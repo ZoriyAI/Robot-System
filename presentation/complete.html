@@ -1,0 +1,1207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Robot-System: ядро Robot X, восстановление состояния и CPU-дообучение моделей в виртуальной машине.">
+  <title>Видоискатель — Robot-System</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --ink:#0b131b; --paper:#eef3ed; --muted:#a5b8c0; --line:#31444c;
+  --cyan:#8df3df; --amber:#f2bf86; --deep:#092926;
+  --mono:ui-monospace,"DejaVu Sans Mono",monospace;
+  --spring:cubic-bezier(.17,.72,.23,1);
+}
+* {box-sizing:border-box}
+html {scroll-behavior:smooth;scroll-padding-top:6rem}
+body {margin:0;background:var(--ink);color:#eff7f4;font:16px/1.6 system-ui,sans-serif}
+a {color:inherit;text-underline-offset:.22em}
+button, select {font:inherit}
+button {cursor:pointer}
+:focus-visible {outline:3px solid var(--amber);outline-offset:4px}
+h1,h2,h3,p {margin:0}
+h1,h2,h3 {line-height:1.045;letter-spacing:-.045em}
+h1 {font-size:clamp(2.25rem,7vw,7.5rem);font-weight:740}
+h2 {font-size:clamp(2.1rem,5.2vw,5.2rem);font-weight:670;text-wrap:balance}
+h3 {font-size:clamp(1.25rem,2vw,1.9rem)}
+small,.label {font:600 .74rem/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.label {color:var(--cyan)}
+p {max-width:65ch}
+.wrap {width:min(100% - 3rem,77rem);margin-inline:auto}
+.skip {position:fixed;z-index:6;left:1rem;top:1rem;padding:.75rem;background:var(--cyan);color:var(--ink);translate:0 -200%}
+.skip:focus {translate:0 0}
+header {position:sticky;top:0;z-index:4;background:#0b131bf4;border-bottom:1px solid var(--line)}
+.bar {min-height:4.2rem;display:flex;align-items:center;gap:1rem;justify-content:space-between}
+.brand {display:inline-flex;gap:.75rem;align-items:center;text-decoration:none;font-size:.86rem;font-weight:740;white-space:nowrap}
+.mark {width:1.65rem;height:1.65rem;display:inline-grid;place-items:center;border:1px solid var(--cyan);color:var(--cyan);
+  clip-path:polygon(0 0,38% 0,38% 10%,62% 10%,62% 0,100% 0,100% 100%,62% 100%,62% 90%,38% 90%,38% 100%,0 100%)}
+.mark::after {content:"";width:.45rem;height:.45rem;border:1px solid currentColor;border-radius:50%}
+nav {display:flex;gap:1.2rem;align-items:center;font-size:.84rem}
+nav a {color:var(--muted);text-decoration:none;white-space:nowrap}
+nav a:hover,nav a[aria-current] {color:var(--cyan)}
+.motion-toggle,.chip {border:1px solid var(--line);border-radius:.3rem;background:transparent;color:inherit;min-height:2.75rem;padding:.55rem .8rem}
+.progress {height:2px;background:var(--cyan);transform:scaleX(var(--progress,0));transform-origin:left}
+.hero {position:relative;isolation:isolate;overflow:hidden;min-height:min(53rem,calc(100svh - 4rem));display:grid;align-items:center}
+.hero::before {content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 79% 58%,#1a3939 0,transparent 57%),linear-gradient(130deg,#101b28,#090f16 67%)}
+.hero::after {content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#9cffe010 1px,transparent 1px),linear-gradient(90deg,#9cffe010 1px,transparent 1px);background-size:3.2rem 3.2rem;mask-image:linear-gradient(90deg,transparent,#000)}
+.hero-grid {display:grid;grid-template-columns:1.06fr .94fr;gap:1.5rem;align-items:center;padding-block:4.5rem}
+.hero-copy {position:relative;z-index:1;animation:enter .9s var(--spring) both}
+.hero-copy h1 {margin:.9rem 0 1.25rem}
+.hero-copy p {color:#c5d4da;font-size:clamp(1.05rem,1.65vw,1.32rem);max-width:41ch}
+.cta {display:inline-flex;align-items:center;gap:1rem;margin-top:1.7rem;font-weight:700;text-decoration:none;background:var(--cyan);color:var(--deep);padding:.75rem 1rem;border-radius:.35rem}
+.cta:hover {background:#bcfff0}
+.optic {position:relative;width:min(100%,34rem);aspect-ratio:1;margin:0 auto;display:grid;place-items:center;container-type:inline-size;isolation:isolate}
+.optic::before,.optic::after {content:"";position:absolute;inset:4%;border-radius:50%;border:1px solid #a7e9d04d}
+.optic::after {inset:11%;border-style:dashed;animation:aperture 1.25s var(--spring) both}
+.optic-ticks {position:absolute;inset:1%;border-radius:50%;background:repeating-conic-gradient(from 1deg,#91f8df86 0deg .4deg,transparent .4deg 5deg);
+ mask:radial-gradient(transparent 67.5%,#000 68% 69%,transparent 69.5%);animation:aperture 1.25s var(--spring) both}
+.optic-core {width:69%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;position:relative;border:1px solid #8df3df65;
+  background:repeating-conic-gradient(from 15deg,#244843 0 16deg,#0f232a 17deg 26deg,#0c1c25 27deg 30deg);
+  box-shadow:inset 0 0 2rem #06101b,0 0 5rem #5deac52e}
+.optic-core::before {content:"";position:absolute;inset:7%;border-radius:50%;border:1px solid #80dbc780;
+  background:radial-gradient(ellipse at 43% 37%,#b8fff6 0%,#8bf0df 1.5%,#337371 4%,transparent 10%),
+  radial-gradient(ellipse at 41% 37%,#1a5057 0%,#10232e 27%,#050c14 54%,#26423e 59%,#071623 69%);
+  box-shadow:0 0 0 .55rem #07141bc8,inset 0 0 1.5rem #031018}
+.cross {position:absolute;inset:31%;border:1px solid #9bf0cb66;animation:aperture 1.3s var(--spring) both}
+.cross::before,.cross::after {content:"";position:absolute;inset:50% -120% auto;height:1px;background:#84d8c14a}
+.cross::after {rotate:90deg}
+.optic small {position:absolute;color:#b6d7d5;letter-spacing:.13em}
+.optic small:first-of-type {top:8%;left:4%}
+.optic small:last-of-type {bottom:8%;right:1%}
+.band {border-bottom:1px solid var(--line);border-top:1px solid var(--line)}
+.band dl {display:grid;grid-template-columns:repeat(3,1fr);margin-block:0}
+.band dl div {padding:1.3rem 1.5rem 1.3rem 0}
+.band dl div+div {border-left:1px solid var(--line);padding-left:1.5rem}
+.band dt {color:var(--muted);font-size:.82rem}
+.band dd {margin:0;font:600 clamp(1.35rem,3.3vw,2.8rem)/1.3 var(--mono)}
+section.block {padding-block:clamp(3.4rem,8vw,7.8rem)}
+.section-head {display:grid;gap:.65rem;margin-bottom:2.4rem}
+.section-head p,.body-copy {color:var(--muted);font-size:1.07rem}
+.split {display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+.flow {list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.flow li {display:grid;grid-template-columns:minmax(5.4rem,9rem) 1fr;gap:1rem;border-bottom:1px solid var(--line);padding:.75rem 0}
+.flow b {font-family:var(--mono);color:var(--cyan);font-size:.86rem}
+.light {background:var(--paper);color:#0f2526;color-scheme:light}
+.light .label {color:#1d6256}
+.light .section-head p,.light .body-copy {color:#365554}
+.light .flow,.light .flow li {border-color:#b0c0b5}
+.light .flow b {color:#185749}
+.terminal {background:#101d24;color:#d7e8e2;border:1px solid #344c51;border-radius:.5rem;overflow:hidden}
+.terminal header {position:static;background:#1a2d34;min-height:2.4rem;display:flex;justify-content:space-between;align-items:center;padding:.55rem .85rem;color:#def4ed;font:600 .74rem var(--mono)}
+.terminal pre {margin:0;padding:1rem;white-space:pre-wrap;overflow-wrap:anywhere;font:clamp(.72rem,1.5vw,.92rem)/1.7 var(--mono)}
+.terminal pre span {color:var(--cyan)}
+.tag {display:inline-block;color:#306458;background:#d9e8db;padding:.25em .55em;border-radius:.18rem}
+.test {border-top:1px solid #b0c0b5;margin-top:1.6rem;padding-top:1rem;color:#365554;font-size:.9rem}
+.boot {background:#0e1920;border-block:1px solid var(--line)}
+.boot-grid {display:grid;grid-template-columns:minmax(10.5rem,1fr) 2.7fr;gap:1.3rem}
+.boot-nav {display:grid;gap:.38rem;align-content:start}
+.step {display:flex;text-align:left;align-items:center;justify-content:space-between;gap:.4rem;border:1px solid var(--line);border-radius:.25rem;background:none;color:#c5d5da;min-height:2.75rem;padding:.45rem .65rem}
+.step span {font:600 .65rem var(--mono);color:var(--muted)}
+.step[aria-pressed="true"] {background:#183b39;color:#e8fffa;border-color:#79d6c4}
+.step[aria-pressed="true"] span {color:var(--cyan)}
+.scenes {min-width:0}
+.scene {min-height:23rem;display:grid;align-content:center;overflow:hidden;position:relative;isolation:isolate;padding:clamp(1.4rem,5vw,4rem);border:1px solid #50676b;border-radius:.6rem;background:#0b161c;margin-bottom:.7rem}
+.scene[hidden] {display:none}
+.scene::before {content:"";position:absolute;inset:0;z-index:-1;opacity:.42;
+ background:radial-gradient(ellipse at 85% 20%,#2c6759,transparent 60%),repeating-linear-gradient(0deg,transparent 0 4px,#badcc110 5px 6px)}
+.scene h3 {font-size:clamp(1.9rem,4vw,3.7rem);margin:.6rem 0 .8rem}
+.scene p {color:#c6d7d9}
+.scene .scene-status {margin-top:1.5rem;font:600 .85rem var(--mono);color:var(--cyan)}
+.scene.recovery .scene-status {color:var(--amber)}
+.scene .scene-in {animation:enter .48s var(--spring) both}
+.caption {font-size:.84rem;color:var(--muted);margin-top:.7rem}
+.profile-grid {display:grid;grid-template-columns:1fr 1fr;gap:1.3rem}
+.profile {padding:1.5rem;border-top:2px solid #277a69;background:#dde8df;display:grid;gap:.8rem;align-content:start}
+.profile:nth-child(2) {background:#d6e8e3}
+.profile pre {margin:0;overflow:auto;font-size:.83rem;padding:.65rem;background:#f5faf6;color:#183d35}
+.preset {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.preset .chip {border-color:#8aada0;color:#1c4741;background:#f5faf6}
+.preset .chip[aria-pressed="true"] {background:#205348;color:#fff;border-color:#205348}
+.exercise {margin-top:1.8rem}
+.matrix {display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.card {border-top:1px solid var(--line);padding:1rem 0;display:grid;gap:.5rem;align-content:start}
+.card p {color:var(--muted);font-size:.96rem}
+.card .label {color:var(--amber)}
+footer {border-top:1px solid var(--line);padding-block:2.3rem}
+footer .wrap {display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+footer p {font-size:.9rem;color:var(--muted)}
+@keyframes enter {from {opacity:0;transform:translateY(.9rem)}to {opacity:1;transform:none}}
+@keyframes aperture {from {opacity:.2;transform:rotate(-24deg) scale(.91)}to {opacity:1;transform:none}}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html:has(body.reduce-motion) {scroll-behavior:auto}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media (max-width:55rem) {
+  .hero-grid {grid-template-columns:1fr;padding-block:3.2rem 1.8rem}
+  .optic {width:min(100%,25rem)}
+  .matrix {grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:44rem) {
+  .wrap {width:calc(100% - 2rem)}
+  .bar {flex-wrap:wrap;padding:.45rem 0;gap:.1rem .5rem}
+  nav {order:3;width:100%;justify-content:space-between;gap:.45rem;overflow:auto;padding:.3rem .1rem}
+  .split,.boot-grid,.profile-grid,.matrix {grid-template-columns:1fr}
+  .boot-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scene {min-height:18rem}
+  .band dl div {padding:.7rem .35rem .7rem 0}
+  .band dl div+div {padding-left:.55rem}
+  .band dt {font-size:.7rem}
+  .hero-copy h1 {font-size:clamp(2rem,9.6vw,4.3rem)}
+}
+@media print {
+  header, .cta, .boot-nav, .preset, .optic {display:none!important}
+  body,.hero,.boot,.scene,.profile,.terminal,.light {background:white!important;color: black!important}
+  body * {color:black!important;animation:none!important}
+  .scene[hidden] {display:grid}
+  .scene, .profile {break-inside:avoid}
+  .hero {min-height:auto}
+}
+
+[hidden] {display:none!important}
+.bench {margin:0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;background:#101e26}
+.bench figcaption {display:grid;gap:.25rem;margin-bottom:1rem}
+.bench figcaption small,.bench p {color:var(--muted)}
+.bench p {font-size:.81rem;margin-top:.9rem}
+.bench-row {display:grid;grid-template-columns:4.2rem minmax(3rem,1fr) 5.6rem;align-items:center;gap:.5rem;margin:.6rem 0}
+.bench-row i {display:block;height:.8rem;border-radius:1rem;background:#274346;overflow:hidden}
+.bench-row i::after {content:"";display:block;height:100%;background:var(--cyan);transform:scaleX(var(--value));transform-origin:left;border-radius:1rem}
+.bench-row b {font:700 .94rem var(--mono);text-align:right;color:var(--cyan)}
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header>
+    <div class="wrap bar">
+      <a href="#top" class="brand"><i class="mark" aria-hidden="true"></i> Robot-System</a>
+      <nav aria-label="Разделы">
+        <a href="#kernel">Ядро</a><a href="#boot">Экраны</a><a href="#profiles">Установка</a><a href="#training">Тесты</a><a href="#roadmap">Планы</a>
+      </nav>
+      <button type="button" class="motion-toggle" aria-pressed="false" hidden>Без анимации</button>
+    </div>
+    <div class="progress" aria-hidden="true"></div>
+  </header>
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="label">Robot-System · x86-64</div>
+          <h1 id="title">Видоискатель</h1>
+          <p>Операционная система для робота и отдельный учебный профиль для дообучения моделей на CPU. Робот восстанавливает рабочее состояние после запуска, а учебная VM позволяет выбирать объём памяти под задачу.</p>
+          <a href="#profiles" class="cta">Два профиля установки <span aria-hidden="true">↓</span></a>
+        </div>
+        <figure class="optic" aria-label="Рабочий знак: объектив с рамкой фокусировки" role="img">
+          <div class="optic-ticks" aria-hidden="true"></div><div class="optic-core" aria-hidden="true"></div><div class="cross" aria-hidden="true"></div>
+          <small aria-hidden="true">x86-64</small><small aria-hidden="true">РОБОТ / VM</small>
+        </figure>
+      </div>
+    </section>
+    <div class="band">
+      <dl class="wrap">
+        <div><dt>Консоль ядра</dt><dd>Ring 3</dd></div>
+        <div><dt>Холодные загрузки</dt><dd>2</dd></div>
+        <div><dt>Настройки RAM учебной VM</dt><dd>20–50<span aria-hidden="true"> </span><small>ГиБ</small></dd></div>
+      </dl>
+    </div>
+    <section class="block wrap" id="kernel">
+      <div class="section-head"><span class="label">Robot X</span><h2>Собственное ядро</h2><p>UEFI передаёт управление ядру x86‑64. Ядро запускает непривилегированную консоль и даёт ей доступ к UART и отдельному VirtIO-диску через системные вызовы.</p></div>
+      <div class="split">
+        <ul class="flow">
+          <li><b>UEFI</b><span>Загрузка образа и передача карты памяти.</span></li>
+          <li><b>Ядро</b><span>Таблицы страниц, обработчики, APIC-таймер и VirtIO-блок.</span></li>
+          <li><b>Ring 3</b><span>Консоль и проверка запрета доступа к памяти ядра.</span></li>
+          <li><b>QEMU/KVM</b><span>Проверка в OVMF с 1 vCPU и 256 МиБ. Сборка <code>bf181a18aac5e053</code>.</span></li>
+        </ul>
+        <div class="terminal">
+          <header><span>UART · журнал проверки</span><span>QEMU/KVM</span></header>
+          <pre>ROBOT_UEFI_ENTRY
+ROBOT_USER_MAP_READY
+ROBOT_STATE_DISK_READY
+<span>ROBOT_USER_SYSCALL cpl=3</span>
+robot&gt; probe
+<span>probe: denied</span></pre>
+        </div>
+      </div>
+    </section>
+    <section class="block light" id="memory">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Проверено в VM</span><h2>Чек-лист и память</h2><p>Чек-лист начинается с редактируемого Markdown. Консоль добавляет события на диск и подтверждает запись после сброса кэша VirtIO. Следующая VM читает тот же диск.</p></div>
+        <div class="split">
+          <div class="terminal"><header><span>Повторная загрузка</span><span>UART</span></header><pre>[ ] #1 Посмотреть, какие устройства обнаружены.
+<span>[x] #4 Проверка 11416017</span>
+resume: Сессия 11416017
+robot&gt; memory
+<span>memory: Заметка 11416017</span></pre></div>
+          <div>
+            <ul class="flow">
+              <li><b>Чек-лист</b><span><code>checklist</code>, <code>task-add</code>, <code>done</code></span></li>
+              <li><b>Память</b><span><code>remember</code>, <code>memory</code>, <code>checkpoint</code>, <code>resume</code></span></li>
+              <li><b>Ошибки</b><span>Повреждённый журнал обнаруживается, запись блокируется.</span></li>
+            </ul>
+            <p class="test">Первый журнал вмещает 128 событий. Сейчас состояние сессии записывается текстом. Восстановление открытых панелей и незавершённых заданий входит в проект следующего этапа.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="block boot" id="boot">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Интерактивный макет</span><h2>Семь экранов запуска</h2><p>Выберите этап, чтобы увидеть его сообщения. Макеты используют наблюдаемые статусы. Текущая гостевая консоль показывает их через UART.</p></div>
+        <div class="boot-grid">
+          <div class="boot-nav" aria-label="Выбрать экран" role="group" hidden>
+            <button class="step" aria-controls="scene-uefi" type="button">Загрузка <span>UEFI</span></button>
+            <button class="step" aria-controls="scene-devices" type="button">Устройства <span>PCI</span></button>
+            <button class="step" aria-controls="scene-memory" type="button">Память <span>DISK</span></button>
+            <button class="step" aria-controls="scene-check" type="button">Чек-лист <span>LIST</span></button>
+            <button class="step" aria-controls="scene-ready" type="button">Готовность <span>CLI</span></button>
+            <button class="step" aria-controls="scene-recovery" type="button">Восстановление <span>SAFE</span></button>
+            <button class="step" aria-controls="scene-off" type="button">Завершение <span>EXIT</span></button>
+          </div>
+          <div class="scenes">
+            <article class="scene" id="scene-uefi" tabindex="0"><div><span class="label">Загрузка · UEFI</span><h3>Видоискатель</h3><p>Образ x86-64 найден. Прошивка передаёт управление собственному ядру.</p><div class="scene-status">› Запуск сборки bf181a18aac5e053</div></div></article>
+            <article class="scene" id="scene-devices" tabindex="0"><div><span class="label">Устройства</span><h3>Диск состояния доступен</h3><p>В проверенном профиле ядро получило ответ от виртуального диска VirtIO. Интерфейс ввода и вывода — UART.</p><div class="scene-status">› VirtIO обнаружен · UART доступен</div></div></article>
+            <article class="scene" id="scene-memory" tabindex="0"><div><span class="label">Память</span><h3>Сессия восстановлена</h3><p>Диск открыт, последовательность событий проверена. Консоль вывела последнее описание сессии и сохранила доступ к заметкам.</p><div class="scene-status">› Сессия 11416017</div></div></article>
+            <article class="scene" id="scene-check" tabindex="0"><div><span class="label">Стартовые инструкции</span><h3>Чек-лист загружен</h3><p>Список показывает пункты, которые ещё ждут отметки, и выполненные задачи.</p><div class="scene-status">[x] #4 Проверка 11416017</div></div></article>
+            <article class="scene" id="scene-ready" tabindex="0"><div><span class="label">Готовность</span><h3>Ожидаю команду</h3><p>Управляйте списком, добавляйте заметки, сохраняйте сессию или открывайте справку.</p><div class="scene-status">robot&gt; help</div></div></article>
+            <article class="scene recovery" id="scene-recovery" tabindex="0"><div><span class="label">Режим восстановления</span><h3>Журнал нечитаем</h3><p>Контрольная сумма не совпала. Запись заблокирована. Для разбора можно открыть отдельную копию диска.</p><div class="scene-status">! Изменения отключены</div></div></article>
+            <article class="scene" id="scene-off" tabindex="0"><div><span class="label">Завершение</span><h3>Консоль завершена</h3><p>Показан статус выхода команды. Проверка завершает процесс виртуальной машины через QMP.</p><div class="scene-status">› ROBOT_USER_EXIT status=0</div></div></article>
+          </div>
+        </div>
+        <p class="caption" id="scene-announcement" aria-live="polite"></p>
+      </div>
+    </section>
+    <section class="block light" id="profiles">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Установщик x86-64</span><h2>Два профиля одной системы</h2><p>Выберите, что подготовить. Robot X собирает устройству загрузочные диски. Учебный профиль выдаёт VM с Ubuntu и отдельно подключаемым набором для CPU-обучения.</p></div>
+        <div class="profile-grid">
+          <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p><pre>python3 -B install.py robot-x</pre></article>
+          <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK, конфигурацию VMware и NoCloud. Тестовый запуск использует QEMU/KVM.</p>
+            <div class="preset" role="group" aria-label="Оперативная память" hidden>
+              <button type="button" class="chip" data-ram="20">20 ГиБ</button><button type="button" class="chip" data-ram="30">30 ГиБ</button><button type="button" class="chip" data-ram="50">50 ГиБ</button>
+            </div>
+            <pre id="training-command" aria-live="polite">python3 -B install.py training-vm --ram-gib 30 --vcpus 4</pre>
+          </article>
+        </div>
+        <p class="test">В CLI задаётся и другой целый объём от 2 ГиБ. Для локального запуска установщик проверяет запас свободной памяти. Файлы VM сохраняются в каталоге прогона.</p>
+      </div>
+    </section>
+    <section class="block wrap" id="training">
+      <div class="section-head"><span class="label">Обучение без GPU</span><h2>Что даст CPU и память</h2><p>Учебный профиль предназначен для прикладных экспериментов с доступными моделями. Для сравнения берём одинаковые веса, текст, число проходов и vCPU в двух свежих VM.</p></div>
+      <div class="split">
+        <figure class="bench" id="benchmark-result"><figcaption><strong>Время дообучения</strong><small> Stories260K · 4 vCPU · 2 эпохи</small></figcaption><div class="bench-row"><span>20 ГиБ</span><i aria-hidden="true" style="--value:0.7922"></i><b>7,922 с</b></div><div class="bench-row"><span>30 ГиБ</span><i aria-hidden="true" style="--value:0.8736"></i><b>8,736 с</b></div><p>Один прогон на конфигурацию. Пик RSS тренера около 41 МиБ. В обеих VM получен одинаковый новый GGUF.</p></figure>
+        <ul class="flow">
+          <li><b>Время</b><span>От запуска обучения до появления новых весов. Загрузка VM вне замера.</span></li>
+          <li><b>Результат</b><span>В госте должен появиться GGUF, SHA‑256 которого отличается от исходного.</span></li>
+          <li><b>Цена</b><span>Часы прогона × тариф VM, плюс хранилище. Сравниваем одинаковую задачу и качество.</span></li>
+        </ul>
+      </div>
+      <div class="matrix exercise">
+        <article class="card"><span class="label">Инференс</span><h3>Запуск весов</h3><p>Модель отвечает на запросы. Это другой режим работы и другой расход памяти.</p></article>
+        <article class="card"><span class="label">Адаптеры</span><h3>LoRA / PEFT</h3><p>Обновляются небольшие дополнительные матрицы. Базовые веса остаются заморожены. Это следующий предмет измерений.</p></article>
+        <article class="card"><span class="label">Полное обучение</span><h3>Обновление весов</h3><p>Нужны вычисления обратного прохода, память для активаций, градиентов и состояния оптимизатора. Большая модель и короткая скорость — отдельные требования.</p></article>
+      </div>
+      <p class="caption"><a href="../docs/CPU-TRAINING.md">Методика, результаты и первоисточники CPU-обучения</a></p>
+    </section>
+    <section class="block boot" id="roadmap">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Развитие системы</span><h2>Модель и устройства</h2><p>На отдельном Ubuntu-стенде Huihui выбрал операцию камеры, гостевой API применил её и подтвердил результат. Собственное ядро пока проверено на консоли и диске.</p></div>
+        <div class="matrix">
+          <article class="card"><span class="label">Проект</span><h3>Навыки и MCP</h3><p>Хранение версий, редактор, проверка и вызов по явно доступным инструментам. Команды <code>skill check</code> и <code>mcp tools</code>.</p></article>
+          <article class="card"><span class="label">Проект</span><h3>Задачи по API</h3><p>Сохранить задание, выдать идентификатор, прочитать прогресс и результат после перезапуска. OpenAPI зависит от подключённых устройств.</p></article>
+          <article class="card"><span class="label">Проект</span><h3>Карта и медиа</h3><p>Определение позы, локализация и навигация. Видео, распознавание речи и синтез речи подключаются через профиль оборудования.</p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><p>Robot-System · «Видоискатель» — рабочее название.</p><p><a href="../README.md">Исходники и запуск</a> · <a href="../LICENSE">Лицензия</a></p></div></footer>
+<script>
+(() => {
+  // node_modules/motion-utils/dist/es/format-error-message.mjs
+  function formatErrorMessage(message, errorCode) {
+    return errorCode ? `${message}. For more information and steps for solving, visit https://motion.dev/troubleshooting/${errorCode}` : message;
+  }
+
+  // node_modules/motion-utils/dist/es/errors.mjs
+  var warning = () => {
+  };
+  var invariant = () => {
+  };
+  if (typeof process !== "undefined" && true) {
+    warning = (check, message, errorCode) => {
+      if (!check && typeof console !== "undefined") {
+        console.warn(formatErrorMessage(message, errorCode));
+      }
+    };
+    invariant = (check, message, errorCode) => {
+      if (!check) {
+        throw new Error(formatErrorMessage(message, errorCode));
+      }
+    };
+  }
+
+  // node_modules/motion-utils/dist/es/global-config.mjs
+  var MotionGlobalConfig = {};
+
+  // node_modules/motion-utils/dist/es/memo.mjs
+  // @__NO_SIDE_EFFECTS__
+  function memo(callback) {
+    let result;
+    return () => {
+      if (result === void 0)
+        result = callback();
+      return result;
+    };
+  }
+
+  // node_modules/motion-utils/dist/es/noop.mjs
+  var noop = /* @__NO_SIDE_EFFECTS__ */ (any) => any;
+
+  // node_modules/motion-utils/dist/es/time-conversion.mjs
+  var secondsToMilliseconds = /* @__NO_SIDE_EFFECTS__ */ (seconds) => seconds * 1e3;
+  var millisecondsToSeconds = /* @__NO_SIDE_EFFECTS__ */ (milliseconds) => milliseconds / 1e3;
+
+  // node_modules/motion-utils/dist/es/easing/utils/is-bezier-definition.mjs
+  var isBezierDefinition = /* @__NO_SIDE_EFFECTS__ */ (easing) => Array.isArray(easing) && typeof easing[0] === "number";
+
+  // node_modules/motion-dom/dist/es/frameloop/frame-data.mjs
+  var frameData = {
+    delta: 0,
+    timestamp: 0,
+    isProcessing: false
+  };
+
+  // node_modules/motion-dom/dist/es/frameloop/sync-time.mjs
+  var now;
+  function clearTime() {
+    now = void 0;
+  }
+  var time = {
+    now: () => {
+      if (now === void 0) {
+        time.set(frameData.isProcessing || MotionGlobalConfig.useManualTiming ? frameData.timestamp : performance.now());
+      }
+      return now;
+    },
+    set: (newTime) => {
+      now = newTime;
+      queueMicrotask(clearTime);
+    }
+  };
+
+  // node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
+  var generateLinearEasing = (easing, duration, resolution = 10) => {
+    let points = "";
+    const numPoints = Math.max(Math.round(duration / resolution), 2);
+    for (let i = 0; i < numPoints; i++) {
+      points += Math.round(easing(i / (numPoints - 1)) * 1e4) / 1e4 + ", ";
+    }
+    return `linear(${points.substring(0, points.length - 2)})`;
+  };
+
+  // node_modules/motion-dom/dist/es/animation/keyframes/get-final.mjs
+  var isNotNull = (value) => value !== null;
+  function getFinalKeyframe(keyframes, { repeat, repeatType = "loop" }, finalKeyframe, speed = 1) {
+    const resolvedKeyframes = keyframes.filter(isNotNull);
+    const useFirstKeyframe = speed < 0 || repeat && repeatType !== "loop" && repeat % 2 === 1;
+    const index = useFirstKeyframe ? 0 : resolvedKeyframes.length - 1;
+    return !index || finalKeyframe === void 0 ? resolvedKeyframes[index] : finalKeyframe;
+  }
+
+  // node_modules/motion-dom/dist/es/animation/utils/notify-inspector.mjs
+  function baseRecord(kind, animation) {
+    return {
+      kind,
+      animation,
+      timestamp: time.now(),
+      frameTimestamp: frameData.timestamp,
+      frameIsProcessing: frameData.isProcessing
+    };
+  }
+  function notifyAnimationStart(animation, options, transition) {
+    const notify = globalThis.__MOTION_INSPECT__;
+    if (!notify)
+      return;
+    try {
+      notify({
+        ...baseRecord("animation-start", animation),
+        options: transition ? { ...options, ...transition } : options
+      });
+    } catch {
+    }
+  }
+
+  // node_modules/motion-dom/dist/es/animation/utils/WithPromise.mjs
+  var WithPromise = class {
+    constructor() {
+      this.isResolved = false;
+    }
+    get finished() {
+      if (!this._finished) {
+        this._finished = this.isResolved ? Promise.resolve() : new Promise((resolve) => {
+          this._resolve = resolve;
+        });
+      }
+      return this._finished;
+    }
+    updateFinished() {
+      this._finished = this._resolve = void 0;
+      this.isResolved = false;
+    }
+    notifyFinished() {
+      this.isResolved = true;
+      this._resolve?.();
+    }
+    /**
+     * Allows the animation to be awaited.
+     *
+     * @deprecated Use `finished` instead.
+     */
+    then(onResolve, onReject) {
+      return this.finished.then(onResolve, onReject);
+    }
+  };
+
+  // node_modules/motion-dom/dist/es/animation/keyframes/utils/fill-wildcards.mjs
+  function fillWildcards(keyframes) {
+    for (let i = 1; i < keyframes.length; i++) {
+      keyframes[i] ?? (keyframes[i] = keyframes[i - 1]);
+    }
+  }
+
+  // node_modules/motion-dom/dist/es/render/dom/is-css-var.mjs
+  var isCSSVar = (name) => name.startsWith("--");
+
+  // node_modules/motion-dom/dist/es/render/dom/style-set.mjs
+  function setStyle(element, name, value) {
+    isCSSVar(name) ? element.style.setProperty(name, value) : element.style[name] = value;
+  }
+
+  // node_modules/motion-dom/dist/es/utils/supports/flags.mjs
+  var supportsFlags = {};
+
+  // node_modules/motion-dom/dist/es/utils/supports/memo.mjs
+  function memoSupports(callback, supportsFlag) {
+    const memoized = memo(callback);
+    return () => supportsFlags[supportsFlag] ?? memoized();
+  }
+
+  // node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
+  var supportsScrollTimeline = /* @__PURE__ */ memoSupports(() => window.ScrollTimeline !== void 0, "scrollTimeline");
+
+  // node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
+  var supportsLinearEasing = /* @__PURE__ */ memoSupports(() => {
+    try {
+      document.createElement("div").animate({ opacity: 0 }, { easing: "linear(0, 1)" });
+    } catch (e) {
+      return false;
+    }
+    return true;
+  }, "linearEasing");
+
+  // node_modules/motion-dom/dist/es/animation/waapi/easing/cubic-bezier.mjs
+  var cubicBezierAsString = ([a, b, c, d]) => `cubic-bezier(${a}, ${b}, ${c}, ${d})`;
+
+  // node_modules/motion-dom/dist/es/animation/waapi/easing/supported.mjs
+  var supportedWaapiEasing = {
+    linear: "linear",
+    ease: "ease",
+    easeIn: "ease-in",
+    easeOut: "ease-out",
+    easeInOut: "ease-in-out",
+    circIn: /* @__PURE__ */ cubicBezierAsString([0, 0.65, 0.55, 1]),
+    circOut: /* @__PURE__ */ cubicBezierAsString([0.55, 0, 1, 0.45]),
+    backIn: /* @__PURE__ */ cubicBezierAsString([0.31, 0.01, 0.66, -0.59]),
+    backOut: /* @__PURE__ */ cubicBezierAsString([0.33, 1.53, 0.69, 0.99])
+  };
+
+  // node_modules/motion-dom/dist/es/animation/waapi/easing/map-easing.mjs
+  function mapEasingToNativeEasing(easing, duration) {
+    if (!easing) {
+      return void 0;
+    } else if (typeof easing === "function") {
+      return supportsLinearEasing() ? generateLinearEasing(easing, duration) : "ease-out";
+    } else if (isBezierDefinition(easing)) {
+      return cubicBezierAsString(easing);
+    } else if (Array.isArray(easing)) {
+      return easing.map((segmentEasing) => mapEasingToNativeEasing(segmentEasing, duration) || supportedWaapiEasing.easeOut);
+    } else {
+      return supportedWaapiEasing[easing];
+    }
+  }
+
+  // node_modules/motion-dom/dist/es/animation/waapi/start-waapi-animation.mjs
+  function startWaapiAnimation(element, valueName, keyframes, { delay = 0, duration = 300, repeat = 0, repeatType = "loop", ease = "easeOut", times } = {}, pseudoElement = void 0) {
+    const keyframeOptions = {
+      [valueName]: keyframes
+    };
+    if (times)
+      keyframeOptions.offset = times;
+    const easing = mapEasingToNativeEasing(ease, duration);
+    if (Array.isArray(easing))
+      keyframeOptions.easing = easing;
+    const options = {
+      delay,
+      duration,
+      easing: !Array.isArray(easing) ? easing : "linear",
+      fill: "both",
+      iterations: repeat + 1,
+      direction: repeatType === "reverse" ? "alternate" : "normal"
+    };
+    if (pseudoElement)
+      options.pseudoElement = pseudoElement;
+    return element.animate(keyframeOptions, options);
+  }
+
+  // node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
+  function isGenerator(type) {
+    return typeof type === "function" && "applyToOptions" in type;
+  }
+
+  // node_modules/motion-dom/dist/es/animation/waapi/utils/apply-generator.mjs
+  function applyGeneratorOptions({ type, ...options }) {
+    if (isGenerator(type) && supportsLinearEasing()) {
+      return type.applyToOptions(options);
+    } else {
+      options.duration ?? (options.duration = 300);
+      options.ease ?? (options.ease = "easeOut");
+    }
+    return options;
+  }
+
+  // node_modules/motion-dom/dist/es/animation/NativeAnimation.mjs
+  var NativeAnimation = class extends WithPromise {
+    constructor(options) {
+      super();
+      this.finishedTime = null;
+      this.isStopped = false;
+      this.manualStartTime = null;
+      if (!options)
+        return;
+      const { element, name, keyframes, pseudoElement, allowFlatten = false, finalKeyframe, onComplete } = options;
+      this.isPseudoElement = Boolean(pseudoElement);
+      this.allowFlatten = allowFlatten;
+      this.options = options;
+      invariant(typeof options.type !== "string", `Mini animate() doesn't support "type" as a string.`, "mini-spring");
+      const transition = applyGeneratorOptions(options);
+      this.animation = startWaapiAnimation(element, name, keyframes, transition, pseudoElement);
+      if (transition.autoplay === false) {
+        this.animation.pause();
+      }
+      this.animation.onfinish = () => {
+        this.finishedTime = this.time;
+        if (!pseudoElement) {
+          const keyframe = getFinalKeyframe(keyframes, this.options, finalKeyframe, this.speed);
+          if (this.updateMotionValue) {
+            this.updateMotionValue(keyframe);
+          }
+          setStyle(element, name, keyframe);
+          this.animation.cancel();
+        }
+        onComplete?.();
+        this.notifyFinished();
+      };
+      notifyAnimationStart(this, options, transition);
+    }
+    play() {
+      if (this.isStopped)
+        return;
+      this.manualStartTime = null;
+      this.animation.play();
+      if (this.state === "finished") {
+        this.updateFinished();
+      }
+    }
+    pause() {
+      this.animation.pause();
+    }
+    complete() {
+      this.animation.finish?.();
+    }
+    cancel() {
+      try {
+        this.animation.cancel();
+      } catch (e) {
+      }
+    }
+    stop() {
+      if (this.isStopped)
+        return;
+      this.isStopped = true;
+      const { state } = this;
+      if (state === "idle" || state === "finished") {
+        return;
+      }
+      if (this.updateMotionValue) {
+        this.updateMotionValue();
+      } else {
+        this.commitStyles();
+      }
+      if (!this.isPseudoElement)
+        this.cancel();
+    }
+    /**
+     * WAAPI doesn't natively have any interruption capabilities.
+     *
+     * In this method, we commit styles back to the DOM before cancelling
+     * the animation.
+     *
+     * This is designed to be overridden by NativeAnimationExtended, which
+     * will create a renderless JS animation and sample it twice to calculate
+     * its current value, "previous" value, and therefore allow
+     * Motion to also correctly calculate velocity for any subsequent animation
+     * while deferring the commit until the next animation frame.
+     */
+    commitStyles() {
+      const element = this.options?.element;
+      if (!this.isPseudoElement && element?.isConnected) {
+        this.animation.commitStyles?.();
+      }
+    }
+    get duration() {
+      const duration = this.animation.effect?.getComputedTiming?.().duration || 0;
+      return millisecondsToSeconds(Number(duration));
+    }
+    get iterationDuration() {
+      const { delay = 0 } = this.options || {};
+      return this.duration + millisecondsToSeconds(delay);
+    }
+    get time() {
+      return millisecondsToSeconds(Number(this.animation.currentTime) || 0);
+    }
+    set time(newTime) {
+      const wasFinished = this.finishedTime !== null;
+      this.manualStartTime = null;
+      this.finishedTime = null;
+      this.animation.currentTime = secondsToMilliseconds(newTime);
+      if (wasFinished) {
+        this.animation.pause();
+      }
+    }
+    /**
+     * The playback speed of the animation.
+     * 1 = normal speed, 2 = double speed, 0.5 = half speed.
+     */
+    get speed() {
+      return this.animation.playbackRate;
+    }
+    set speed(newSpeed) {
+      if (newSpeed < 0)
+        this.finishedTime = null;
+      this.animation.playbackRate = newSpeed;
+    }
+    get state() {
+      return this.finishedTime !== null ? "finished" : this.animation.playState;
+    }
+    get startTime() {
+      return this.manualStartTime ?? Number(this.animation.startTime);
+    }
+    set startTime(newStartTime) {
+      this.manualStartTime = this.animation.startTime = newStartTime;
+    }
+    /**
+     * Attaches a timeline to the animation, for instance the `ScrollTimeline`.
+     */
+    attachTimeline({
+      timeline,
+      onAttach,
+      observe,
+      // Deprecated rangeStart/rangeEnd from framer-motion 13.0–13.4. Removed in v14.
+      ...range
+    }) {
+      if (this.allowFlatten) {
+        this.animation.effect?.updateTiming({ easing: "linear" });
+      }
+      this.animation.onfinish = null;
+      if (timeline && supportsScrollTimeline()) {
+        this.animation.timeline = timeline;
+        Object.assign(this.animation, range);
+        onAttach?.(this.animation);
+        return noop;
+      } else {
+        return observe(this);
+      }
+    }
+  };
+
+  // node_modules/motion-dom/dist/es/animation/GroupAnimation.mjs
+  var GroupAnimation = class {
+    constructor(animations) {
+      this.stop = () => this.runAll("stop");
+      this.animations = animations.filter(Boolean);
+    }
+    get finished() {
+      return Promise.all(this.animations.map((animation) => animation.finished));
+    }
+    /**
+     * TODO: Filter out cancelled or stopped animations before returning
+     */
+    getAll(propName) {
+      return this.animations[0][propName];
+    }
+    setAll(propName, newValue) {
+      for (let i = 0; i < this.animations.length; i++) {
+        this.animations[i][propName] = newValue;
+      }
+    }
+    attachTimeline(timeline) {
+      const subscriptions = this.animations.map((animation) => animation.attachTimeline(timeline));
+      return () => {
+        subscriptions.forEach((cancel, i) => {
+          cancel && cancel();
+          this.animations[i].stop();
+        });
+      };
+    }
+    get time() {
+      return this.getAll("time");
+    }
+    set time(time2) {
+      this.setAll("time", time2);
+    }
+    get speed() {
+      return this.getAll("speed");
+    }
+    set speed(speed) {
+      this.setAll("speed", speed);
+    }
+    get state() {
+      return this.getAll("state");
+    }
+    get startTime() {
+      return this.getAll("startTime");
+    }
+    get duration() {
+      return getMax(this.animations, "duration");
+    }
+    get iterationDuration() {
+      return getMax(this.animations, "iterationDuration");
+    }
+    runAll(methodName) {
+      this.animations.forEach((controls) => controls[methodName]());
+    }
+    play() {
+      this.runAll("play");
+    }
+    pause() {
+      this.runAll("pause");
+    }
+    cancel() {
+      this.runAll("cancel");
+    }
+    complete() {
+      this.runAll("complete");
+    }
+  };
+  function getMax(animations, propName) {
+    let max = 0;
+    for (let i = 0; i < animations.length; i++) {
+      const value = animations[i][propName];
+      if (value !== null && value > max) {
+        max = value;
+      }
+    }
+    return max;
+  }
+
+  // node_modules/motion-dom/dist/es/animation/GroupAnimationWithThen.mjs
+  var GroupAnimationWithThen = class extends GroupAnimation {
+    then(onResolve, _onReject) {
+      return this.finished.finally(onResolve).then(() => {
+      });
+    }
+  };
+
+  // node_modules/motion-dom/dist/es/animation/utils/active-animations.mjs
+  var animationMaps = /* @__PURE__ */ new WeakMap();
+  var animationMapKey = (name, pseudoElement = "") => `${name}:${pseudoElement}`;
+  function getAnimationMap(element) {
+    let map = animationMaps.get(element);
+    if (!map) {
+      map = /* @__PURE__ */ new Map();
+      animationMaps.set(element, map);
+    }
+    return map;
+  }
+
+  // node_modules/motion-dom/dist/es/animation/utils/resolve-transition.mjs
+  function resolveTransition(transition, parentTransition) {
+    if (transition?.inherit && parentTransition) {
+      const { inherit: _, ...rest } = transition;
+      return { ...parentTransition, ...rest };
+    }
+    return transition;
+  }
+
+  // node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
+  function getValueTransition(transition, key) {
+    const valueTransition = transition?.[key] ?? transition?.["default"] ?? transition;
+    if (valueTransition !== transition) {
+      return resolveTransition(valueTransition, transition);
+    }
+    return valueTransition;
+  }
+
+  // node_modules/motion-dom/dist/es/utils/border-radius.mjs
+  var cornerRadiusProps = [
+    "borderTopLeftRadius",
+    "borderTopRightRadius",
+    "borderBottomRightRadius",
+    "borderBottomLeftRadius"
+  ];
+
+  // node_modules/motion-dom/dist/es/animation/waapi/utils/px-values.mjs
+  var pxValues = /* @__PURE__ */ new Set([
+    // Border props
+    "borderWidth",
+    "borderTopWidth",
+    "borderRightWidth",
+    "borderBottomWidth",
+    "borderLeftWidth",
+    "borderRadius",
+    ...cornerRadiusProps,
+    // Positioning props
+    "width",
+    "maxWidth",
+    "height",
+    "maxHeight",
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "inset",
+    "insetBlock",
+    "insetBlockStart",
+    "insetBlockEnd",
+    "insetInline",
+    "insetInlineStart",
+    "insetInlineEnd",
+    // Spacing props
+    "padding",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "paddingBlock",
+    "paddingBlockStart",
+    "paddingBlockEnd",
+    "paddingInline",
+    "paddingInlineStart",
+    "paddingInlineEnd",
+    "margin",
+    "marginTop",
+    "marginRight",
+    "marginBottom",
+    "marginLeft",
+    "marginBlock",
+    "marginBlockStart",
+    "marginBlockEnd",
+    "marginInline",
+    "marginInlineStart",
+    "marginInlineEnd",
+    // Typography
+    "fontSize",
+    // Misc
+    "backgroundPositionX",
+    "backgroundPositionY"
+  ]);
+
+  // node_modules/motion-dom/dist/es/animation/keyframes/utils/apply-px-defaults.mjs
+  function applyPxDefaults(keyframes, name) {
+    for (let i = 0; i < keyframes.length; i++) {
+      if (typeof keyframes[i] === "number" && pxValues.has(name)) {
+        keyframes[i] = keyframes[i] + "px";
+      }
+    }
+  }
+
+  // node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
+  function resolveElements(elementOrSelector, scope, selectorCache) {
+    if (elementOrSelector == null) {
+      return [];
+    }
+    if (elementOrSelector instanceof EventTarget) {
+      return [elementOrSelector];
+    } else if (typeof elementOrSelector === "string") {
+      let root = document;
+      if (scope) {
+        root = scope.current;
+      }
+      const elements = selectorCache?.[elementOrSelector] ?? root.querySelectorAll(elementOrSelector);
+      return elements ? Array.from(elements) : [];
+    }
+    return Array.from(elementOrSelector).filter((element) => element != null);
+  }
+
+  // node_modules/motion-dom/dist/es/render/dom/style-computed.mjs
+  function getComputedStyle(element, name) {
+    const computedStyle = window.getComputedStyle(element);
+    return isCSSVar(name) ? computedStyle.getPropertyValue(name) : computedStyle[name];
+  }
+
+  // node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
+  function animateElements(elementOrSelector, keyframes, options, scope) {
+    if (elementOrSelector == null) {
+      return [];
+    }
+    const elements = resolveElements(elementOrSelector, scope);
+    const numElements = elements.length;
+    invariant(Boolean(numElements), "No valid elements provided.", "no-valid-elements");
+    const animationDefinitions = [];
+    for (let i = 0; i < numElements; i++) {
+      const element = elements[i];
+      const elementTransition = { ...options };
+      if (typeof elementTransition.delay === "function") {
+        elementTransition.delay = elementTransition.delay(i, numElements);
+      }
+      for (const valueName in keyframes) {
+        let valueKeyframes = keyframes[valueName];
+        if (!Array.isArray(valueKeyframes)) {
+          valueKeyframes = [valueKeyframes];
+        }
+        const valueOptions = {
+          ...getValueTransition(elementTransition, valueName)
+        };
+        valueOptions.duration && (valueOptions.duration = secondsToMilliseconds(valueOptions.duration));
+        valueOptions.delay && (valueOptions.delay = secondsToMilliseconds(valueOptions.delay));
+        const map = getAnimationMap(element);
+        const key = animationMapKey(valueName, valueOptions.pseudoElement || "");
+        const currentAnimation = map.get(key);
+        currentAnimation && currentAnimation.stop();
+        animationDefinitions.push({
+          map,
+          key,
+          unresolvedKeyframes: valueKeyframes,
+          options: {
+            ...valueOptions,
+            element,
+            name: valueName,
+            allowFlatten: !elementTransition.type && !elementTransition.ease
+          }
+        });
+      }
+    }
+    for (let i = 0; i < animationDefinitions.length; i++) {
+      const { unresolvedKeyframes, options: animationOptions } = animationDefinitions[i];
+      const { element, name, pseudoElement } = animationOptions;
+      if (!pseudoElement && unresolvedKeyframes[0] === null) {
+        unresolvedKeyframes[0] = getComputedStyle(element, name);
+      }
+      fillWildcards(unresolvedKeyframes);
+      applyPxDefaults(unresolvedKeyframes, name);
+      if (!pseudoElement && unresolvedKeyframes.length < 2) {
+        unresolvedKeyframes.unshift(getComputedStyle(element, name));
+      }
+      animationOptions.keyframes = unresolvedKeyframes;
+    }
+    const animations = [];
+    for (let i = 0; i < animationDefinitions.length; i++) {
+      const { map, key, options: animationOptions } = animationDefinitions[i];
+      const animation = new NativeAnimation(animationOptions);
+      map.set(key, animation);
+      animation.finished.finally(() => map.delete(key));
+      animations.push(animation);
+    }
+    return animations;
+  }
+
+  // node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
+  var createScopedWaapiAnimate = (scope) => {
+    function scopedAnimate(elementOrSelector, keyframes, options) {
+      return new GroupAnimationWithThen(animateElements(elementOrSelector, keyframes, options, scope));
+    }
+    return scopedAnimate;
+  };
+  var animateMini = /* @__PURE__ */ createScopedWaapiAnimate();
+
+  // motion-source.js
+  var motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var toggle = document.querySelector(".motion-toggle");
+  var steps = Array.from(document.querySelectorAll(".step"));
+  var scenes = steps.map((step) => document.getElementById(step.getAttribute("aria-controls")));
+  var sceneNotice = document.querySelector("#scene-announcement");
+  var ramChoices = Array.from(document.querySelectorAll("[data-ram]"));
+  var command = document.getElementById("training-command");
+  var sceneAnimation;
+  var optOut = false;
+  var activeScene = 0;
+  function applyMotionPreference() {
+    const reduced = optOut || motionPreference.matches;
+    document.body.classList.toggle("reduce-motion", reduced);
+    toggle.setAttribute("aria-pressed", String(reduced));
+    toggle.disabled = motionPreference.matches;
+    if (reduced) sceneAnimation?.cancel();
+  }
+  function showScene(index, userAction) {
+    sceneAnimation?.cancel();
+    activeScene = index;
+    for (const [position, scene] of scenes.entries()) {
+      scene.hidden = position !== index;
+      steps[position].setAttribute("aria-pressed", String(position === index));
+    }
+    if (userAction) {
+      sceneNotice.textContent = `\u042D\u043A\u0440\u0430\u043D ${index + 1} \u0438\u0437 ${scenes.length}. ${scenes[index].querySelector("h3").textContent}.`;
+    }
+    if (userAction && !optOut && !motionPreference.matches) {
+      sceneAnimation = animateMini(scenes[index].firstElementChild, {
+        opacity: [0.45, 1],
+        transform: ["translateY(10px)", "translateY(0px)"]
+      }, { duration: 0.38, ease: [0.17, 0.72, 0.23, 1] });
+    }
+  }
+  function setRam(gib) {
+    for (const item of ramChoices) {
+      item.setAttribute("aria-pressed", String(item.dataset.ram === gib));
+    }
+    command.textContent = `python3 -B install.py training-vm --ram-gib ${gib} --vcpus 4`;
+  }
+  toggle.hidden = false;
+  toggle.addEventListener("click", () => {
+    optOut = !optOut;
+    applyMotionPreference();
+  });
+  motionPreference.addEventListener("change", applyMotionPreference);
+  applyMotionPreference();
+  document.querySelector(".boot-nav").hidden = false;
+  for (const [index, step] of steps.entries()) {
+    step.addEventListener("click", () => showScene(index, true));
+    step.addEventListener("keydown", (event) => {
+      const shifts = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: 1, ArrowUp: -1 };
+      const shift = shifts[event.key];
+      if (shift === void 0) return;
+      event.preventDefault();
+      const next = (activeScene + shift + steps.length) % steps.length;
+      steps[next].focus();
+      showScene(next, true);
+    });
+  }
+  showScene(0, false);
+  document.querySelector(".preset").hidden = false;
+  for (const choice of ramChoices) {
+    choice.addEventListener("click", () => setRam(choice.dataset.ram));
+  }
+  setRam("30");
+  var scheduled = false;
+  function updateProgress() {
+    scheduled = false;
+    const available = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = available > 0 ? Math.min(1, Math.max(0, window.scrollY / available)) : 0;
+    document.documentElement.style.setProperty("--progress", String(ratio));
+  }
+  window.addEventListener("scroll", () => {
+    if (!scheduled) {
+      window.requestAnimationFrame(updateProgress);
+      scheduled = true;
+    }
+  }, { passive: true });
+  window.addEventListener("resize", updateProgress);
+  updateProgress();
+  var navigation = Array.from(document.querySelectorAll("nav a"));
+  var visibleSections = /* @__PURE__ */ new Set();
+  var observer = new IntersectionObserver((changes) => {
+    for (const view of changes) {
+      if (view.isIntersecting) visibleSections.add(view.target.id);
+      else visibleSections.delete(view.target.id);
+    }
+    for (const link of navigation) {
+      if (visibleSections.has(link.hash.slice(1))) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }, { rootMargin: "-20% 0px -65% 0px" });
+  for (const link of navigation) observer.observe(document.querySelector(link.hash));
+})();
+</script>
+</body>
+<!--
+Robot-System Noncommercial Source License 1.0
+
+Copyright (c) 2026 Alexey Ponomarenko. All rights reserved.
+
+Covered work
+
+This license applies to the original Robot-System source code, documentation,
+presentation and artwork distributed with this notice. Third-party material
+identified by a separate license remains governed by its own terms.
+
+Permission
+
+Subject to these terms, the copyright holder grants recipients a nonexclusive,
+worldwide, royalty-free permission to inspect, copy, run and modify the covered
+work for personal study, research and other strictly noncommercial purposes.
+Recipients may share unmodified or modified copies for such purposes if every
+copy includes this license and the copyright notices, and any modifications
+are clearly identified.
+
+Commercial use requires prior written permission
+
+Without prior written permission from the copyright holder, no one may use,
+adapt, distribute or make the covered work available for commercial purposes.
+Commercial purposes include use in business or professional operations,
+including internal operations, incorporation into a product or service,
+providing consulting or hosted services, and obtaining any monetary or other
+commercial advantage. This restriction applies whether or not the covered work
+itself is sold or offered free of charge. Access to this repository does not
+constitute written permission to use the work commercially.
+
+Termination
+
+Permissions under this license terminate automatically upon violation. If
+permission terminates, any further exercise of licensed rights requires the
+copyright holder's written consent. Rights and exceptions available by law
+are unaffected.
+
+Disclaimer
+
+THE COVERED WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NON-INFRINGEMENT. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE
+COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
+ARISING FROM THE WORK OR ITS USE.
+
+
+The MIT License (MIT)
+
+Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+The MIT License (MIT)
+
+Copyright (c) 2018 Framer B.V.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+</html>

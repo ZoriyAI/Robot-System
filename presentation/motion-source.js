@@ -1,0 +1,106 @@
+import { animate } from "motion/mini";
+
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+const toggle = document.querySelector(".motion-toggle");
+const steps = Array.from(document.querySelectorAll(".step"));
+const scenes = steps.map((step) => document.getElementById(step.getAttribute("aria-controls")));
+const sceneNotice = document.querySelector("#scene-announcement");
+const ramChoices = Array.from(document.querySelectorAll("[data-ram]"));
+const command = document.getElementById("training-command");
+
+let sceneAnimation;
+let optOut = false;
+let activeScene = 0;
+
+function applyMotionPreference() {
+  const reduced = optOut || motionPreference.matches;
+  document.body.classList.toggle("reduce-motion", reduced);
+  toggle.setAttribute("aria-pressed", String(reduced));
+  toggle.disabled = motionPreference.matches;
+  if (reduced) sceneAnimation?.cancel();
+}
+
+function showScene(index, userAction) {
+  sceneAnimation?.cancel();
+  activeScene = index;
+  for (const [position, scene] of scenes.entries()) {
+    scene.hidden = position !== index;
+    steps[position].setAttribute("aria-pressed", String(position === index));
+  }
+  if (userAction) {
+    sceneNotice.textContent = `Экран ${index + 1} из ${scenes.length}. ${scenes[index].querySelector("h3").textContent}.`;
+  }
+  if (userAction && !optOut && !motionPreference.matches) {
+    sceneAnimation = animate(scenes[index].firstElementChild, {
+      opacity: [0.45, 1],
+      transform: ["translateY(10px)", "translateY(0px)"],
+    }, { duration: 0.38, ease: [0.17, 0.72, 0.23, 1] });
+  }
+}
+
+function setRam(gib) {
+  for (const item of ramChoices) {
+    item.setAttribute("aria-pressed", String(item.dataset.ram === gib));
+  }
+  command.textContent = `python3 -B install.py training-vm --ram-gib ${gib} --vcpus 4`;
+}
+
+toggle.hidden = false;
+toggle.addEventListener("click", () => {
+  optOut = !optOut;
+  applyMotionPreference();
+});
+motionPreference.addEventListener("change", applyMotionPreference);
+applyMotionPreference();
+
+document.querySelector(".boot-nav").hidden = false;
+for (const [index, step] of steps.entries()) {
+  step.addEventListener("click", () => showScene(index, true));
+  step.addEventListener("keydown", (event) => {
+    const shifts = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: 1, ArrowUp: -1 };
+    const shift = shifts[event.key];
+    if (shift === undefined) return;
+    event.preventDefault();
+    const next = (activeScene + shift + steps.length) % steps.length;
+    steps[next].focus();
+    showScene(next, true);
+  });
+}
+showScene(0, false);
+
+document.querySelector(".preset").hidden = false;
+for (const choice of ramChoices) {
+  choice.addEventListener("click", () => setRam(choice.dataset.ram));
+}
+setRam("30");
+
+let scheduled = false;
+function updateProgress() {
+  scheduled = false;
+  const available = document.documentElement.scrollHeight - window.innerHeight;
+  const ratio = available > 0 ? Math.min(1, Math.max(0, window.scrollY / available)) : 0;
+  document.documentElement.style.setProperty("--progress", String(ratio));
+}
+
+window.addEventListener("scroll", () => {
+  if (!scheduled) {
+    window.requestAnimationFrame(updateProgress);
+    scheduled = true;
+  }
+}, { passive: true });
+window.addEventListener("resize", updateProgress);
+updateProgress();
+
+const navigation = Array.from(document.querySelectorAll("nav a"));
+const visibleSections = new Set();
+const observer = new IntersectionObserver((changes) => {
+  for (const view of changes) {
+    if (view.isIntersecting) visibleSections.add(view.target.id);
+    else visibleSections.delete(view.target.id);
+  }
+  for (const link of navigation) {
+    if (visibleSections.has(link.hash.slice(1))) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+}, { rootMargin: "-20% 0px -65% 0px" });
+for (const link of navigation) observer.observe(document.querySelector(link.hash));

@@ -1,0 +1,345 @@
+"""Boot and exercise an isolated Ubuntu guest using the installed QEMU."""
+
+import argparse
+from base64 import b64encode
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import platform
+from secrets import token_hex
+import shutil
+import socket
+import subprocess
+import time
+from urllib.error import HTTPError
+from urllib.request import ProxyHandler, Request, build_opener
+
+from robot_api import action_path
+
+
+ROOT = Path(__file__).resolve().parent
+IMAGE = "ubuntu-24.04-minimal-cloudimg-amd64.img"
+FIRMWARE = Path("/usr/share/OVMF")
+MODEL = "huihui_ai/qwen3.5-abliterated:9b"
+OLLAMA = "http://127.0.0.1:18088/api/chat"
+
+
+def checked_image(path):
+    sums = path.with_name("SHA256SUMS").read_text().splitlines()
+    expected, = [line.split()[0] for line in sums if line.split()[-1].lstrip("*") == path.name]
+    with path.open("rb") as image:
+        actual = hashlib.file_digest(image, "sha256").hexdigest()
+    if actual != expected:
+        raise ValueError("Ubuntu image checksum mismatch")
+    return actual
+
+
+def prepare_guest(run, image, api_token):
+    guest = run / "guest.qcow2"
+    subprocess.run(
+        ["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", str(image), str(guest)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+    shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", run / "vars.fd")
+    (run / "meta-data").write_text(f"instance-id: {run.name}\nlocal-hostname: robot-lab\n")
+    (run / "network-config").write_text(
+        'version: 2\nethernets:\n  robot-nat:\n    match:\n'
+        '      macaddress: "52:54:00:11:22:33"\n    dhcp4: true\n    dhcp6: false\n'
+    )
+    runtime = b64encode((ROOT / "robot_runtime.py").read_bytes()).decode()
+    api = b64encode((ROOT / "robot_api.py").read_bytes()).decode()
+    api_secret = b64encode(api_token.encode()).decode()
+    (run / "user-data").write_text(f"""#cloud-config
+package_update: false
+package_upgrade: false
+ssh_pwauth: false
+write_files:
+  - path: /opt/robot/robot_runtime.py
+    permissions: '0644'
+    encoding: b64
+    content: {runtime}
+  - path: /opt/robot/robot_api.py
+    permissions: '0644'
+    encoding: b64
+    content: {api}
+  - path: /run/robot-api-token
+    permissions: '0600'
+    encoding: b64
+    content: {api_secret}
+runcmd:
+  - [udevadm, settle, "--timeout=20"]
+  - [python3, /opt/robot/robot_runtime.py, --port, /dev/virtio-ports/org.robot.control, --api-token-file, /run/robot-api-token]
+power_state:
+  delay: now
+  mode: poweroff
+  timeout: 60
+  condition: true
+""")
+    subprocess.run(
+        ["xorriso", "-as", "mkisofs", "-quiet", "-output", "seed.iso",
+         "-volid", "cidata", "-rock", "-joliet", "user-data", "meta-data", "network-config"],
+        cwd=run, check=True,
+    )
+
+
+def guest_command(run, api_port):
+    return [
+        "nice", "-n", "10", "qemu-system-x86_64",
+        "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "1", "-m", "1024",
+        "-display", "none", "-monitor", "none", "-serial", "file:guest-console.log",
+        "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE / 'OVMF_CODE_4M.fd'}",
+        "-drive", "if=pflash,format=raw,file=vars.fd",
+        "-drive", "file=guest.qcow2,if=virtio,format=qcow2",
+        "-drive", "file=seed.iso,if=virtio,format=raw,readonly=on",
+        "-nic", f"user,model=virtio-net-pci,mac=52:54:00:11:22:33,hostfwd=tcp:127.0.0.1:{api_port}-:8080",
+        "-device", "virtio-serial-pci",
+        "-chardev", f"socket,id=robot,path={run / 'robot.sock'},server=on,wait=off",
+        "-device", "virtserialport,chardev=robot,name=org.robot.control",
+    ]
+
+
+def connect_guest(run, process):
+    sock = socket.socket(socket.AF_UNIX)
+    try:
+        for _ in range(100):
+            if process.poll() is not None:
+                raise RuntimeError(f"QEMU exited early with status {process.returncode}")
+            try:
+                sock.connect(str(run / "robot.sock"))
+                sock.settimeout(120)
+                return sock
+            except (ConnectionRefusedError, FileNotFoundError):
+                time.sleep(0.1)
+        raise TimeoutError("QEMU control socket did not become available")
+    except BaseException:
+        sock.close()
+        raise
+
+
+def require(condition, name):
+    if not condition:
+        raise RuntimeError(f"guest check failed: {name}")
+
+
+def choose_action(snapshot):
+    schema = {
+        "type": "object",
+        "properties": {
+            "device_id": {"type": "string"},
+            "generation": {"type": "integer"},
+            "operation": {"type": "string"},
+            "arguments": {"type": "object"},
+        },
+        "required": ["device_id", "generation", "operation", "arguments"],
+        "additionalProperties": False,
+    }
+    body = {
+        "model": MODEL,
+        "stream": False,
+        "think": False,
+        "keep_alive": -1,
+        "format": schema,
+        "options": {"temperature": 0, "num_predict": 256},
+        "messages": [
+            {"role": "system", "content": "Верни одну операцию в JSON по реестру устройств. "
+             "Копируй id устройства в device_id и его generation. "
+             "Указывай точное operation и только необходимые arguments."},
+            {"role": "user", "content": "Робот должен остаться на месте. Выставь переднюю "
+             "камеру на 640x480. Реестр: " + json.dumps(snapshot, ensure_ascii=False)},
+        ],
+    }
+    req = Request(OLLAMA, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with build_opener(ProxyHandler({})).open(req, timeout=35) as response:
+        data = json.load(response)
+    return data["model"], json.loads(data["message"]["content"])
+
+
+class GuestApi:
+    def __init__(self, run, port, token):
+        self.run = run
+        self.base_url = f"http://127.0.0.1:{port}"
+        self.token = token
+        self.opener = build_opener(ProxyHandler({}))
+
+    def request(self, path, body=None, authorized=True):
+        headers = {"Authorization": "Bearer " + self.token} if authorized else {}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(body, allow_nan=False).encode()
+        else:
+            data = None
+        req = Request(self.base_url + path, data=data, headers=headers)
+        try:
+            response = self.opener.open(req, timeout=10)
+        except HTTPError as error:
+            response = error
+        with response:
+            status, returned = response.status, json.load(response)
+        with (self.run / "api-exchange.jsonl").open("a") as history:
+            record = {"path": path, "body": body, "authorized": authorized, "status": status, "response": returned}
+            history.write(json.dumps(record) + "\n")
+        return status, returned
+
+    def get(self, path):
+        status, data = self.request(path)
+        require(status == 200, f"API GET {path}: {status}")
+        return data
+
+    def invoke(self, command):
+        return self.request(action_path(command["device_id"], command["operation"]), {
+            "generation": command["generation"], "arguments": command["arguments"],
+        })
+
+
+def exercise_guest(run, sock, use_ollama, api, leave_running):
+    stream = sock.makefile("rb")
+    report = {}
+    with stream:
+        def receive():
+            line = stream.readline(16_385)
+            if not line or len(line) > 16_384 or not line.endswith(b"\n"):
+                raise RuntimeError("Missing or incomplete response from guest")
+            return json.loads(line)
+
+        def request(op, **fields):
+            sock.sendall(json.dumps({"op": op, **fields}, allow_nan=False).encode() + b"\n")
+            answer = receive()
+            with (run / "exchange.jsonl").open("a") as history:
+                history.write(json.dumps({"operation": op, "request": fields, "guest": answer}) + "\n")
+            return answer
+
+        def expect_ok(op, **fields):
+            response = request(op, **fields)
+            require(response.get("ok") is True, f"{op}: {response}")
+            return response["result"]
+
+        report["guest"] = receive()
+        require(report["guest"].get("event") == "ready", "guest ready")
+        require(report["guest"]["boot_id"] != Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+                "separate kernel boot id")
+        require("Ubuntu" in report["guest"]["system"], "Ubuntu guest")
+        sock.settimeout(25)
+        report["internet"] = expect_ok("internet_check")
+        require(report["internet"]["http_status"] == 200 and report["internet"]["noble_release"],
+                "HTTPS from the guest to Ubuntu archive over NAT")
+        status, _ = api.request("/v1/devices", authorized=False)
+        require(status == 401, "API token required")
+        report["initial_devices"] = api.get("/v1/devices")
+        require([d["id"] for d in report["initial_devices"]["devices"]] == ["drive"], "initial discovery")
+        set_mode_path = action_path("front-camera", "camera.set_mode")
+        initial_api = api.get("/openapi.json")
+        require(set_mode_path not in initial_api["paths"], "camera absent from initial OpenAPI")
+        expect_ok("fixture_attach_camera")
+        snapshot = api.get("/v1/devices")
+        camera, = [d for d in snapshot["devices"] if d["kind"] == "camera"]
+        drive, = [d for d in snapshot["devices"] if d["kind"] == "drive"]
+        attached_api = api.get("/openapi.json")
+        schema = attached_api["paths"][set_mode_path]["post"]["requestBody"]["content"]["application/json"]["schema"]
+        require(schema["properties"]["generation"]["const"] == camera["generation"], "active camera schema")
+        require(schema["properties"]["arguments"]["properties"]["mode"]["enum"] == ["320x240", "640x480"],
+                "camera modes come from the adapter")
+        expected = {"device_id": camera["id"], "generation": camera["generation"],
+                    "operation": "camera.set_mode", "arguments": {"mode": "640x480"}}
+        if use_ollama:
+            report["model"], action = choose_action(snapshot)
+            require(action == expected, f"model chose the requested camera operation: {action}")
+        else:
+            action = expected
+            report["model"] = None
+        report["action"] = action
+        require(api.invoke(action) == (200, {"result": {"mode": "640x480"}}), "camera configured through HTTP")
+        readback = {**action, "operation": "camera.status", "arguments": {}}
+        status, data = api.invoke(readback)
+        require(status == 200, "camera status through HTTP")
+        report["camera_readback"] = data["result"]
+        require(report["camera_readback"] == {"mode": "640x480"}, "camera configuration readback")
+        invalid = {"device_id": drive["id"], "generation": drive["generation"],
+                   "operation": "drive.move", "arguments": {"distance_m": 1}}
+        status, report["invalid_move"] = api.invoke(invalid)
+        require(status == 400 and report["invalid_move"] == {"error": "invalid_arguments"}, "movement bounds")
+        stationary = {**invalid, "operation": "drive.status", "arguments": {}}
+        report["drive_state"] = expect_ok("invoke", command=stationary)
+        require(report["drive_state"] == {"position_m": 0.0}, "drive has not moved")
+        expect_ok("fixture_detach_camera")
+        detached_api = api.get("/openapi.json")
+        require(set_mode_path not in detached_api["paths"], "camera operation removed from OpenAPI")
+        status, report["removed_camera"] = api.invoke(action)
+        require(status == 404 and report["removed_camera"] == {"error": "device_unavailable"}, "removed device")
+        expect_ok("fixture_attach_camera")
+        reattached_api = api.get("/openapi.json")
+        status, report["stale_command"] = api.invoke(action)
+        require(status == 409 and report["stale_command"] == {"error": "stale_generation"}, "reattached device")
+        report["api"] = {
+            "unauthorized_status": 401,
+            "revisions": [x["x-device-revision"] for x in (initial_api, attached_api, detached_api, reattached_api)],
+            "camera_operation": set_mode_path,
+            "camera_removed_status": 404,
+            "stale_generation_status": 409,
+        }
+        for name, document in (("initial", initial_api), ("attached", attached_api),
+                               ("detached", detached_api), ("reattached", reattached_api)):
+            (run / f"openapi-{name}.json").write_text(json.dumps(document, indent=2) + "\n")
+        if not leave_running:
+            expect_ok("stop")
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ollama", action="store_true", help="Use the already running host Huihui")
+    parser.add_argument("--api-port", type=int, help="Host loopback port for the guest API")
+    parser.add_argument("--serve", action="store_true", help="Keep the verified VM API running until interrupted")
+    args = parser.parse_args()
+    require(platform.machine() == "x86_64", "x86-64 test host")
+    image = ROOT / ".images" / IMAGE
+    digest = checked_image(image)
+    run = ROOT / ".runs" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    run.mkdir(parents=True, mode=0o700)
+    print(f"Run artifacts: {run}", flush=True)
+    if args.api_port is None:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            args.api_port = sock.getsockname()[1]
+    else:
+        require(0 < args.api_port <= 65535, "valid loopback port")
+    api_token = token_hex(24)
+    api = GuestApi(run, args.api_port, api_token)
+    (run / "api-token").write_text(api_token + "\n")
+    (run / "api-url").write_text(api.base_url + "\n")
+    prepare_guest(run, image, api_token)
+    with (run / "qemu.log").open("w") as log:
+        process = subprocess.Popen(
+            guest_command(run, args.api_port), cwd=run, stdout=log, stderr=log, start_new_session=True,
+        )
+        try:
+            with connect_guest(run, process) as sock:
+                report = exercise_guest(run, sock, args.ollama, api, args.serve)
+                if not args.serve:
+                    require(process.wait(timeout=45) == 0, "clean guest shutdown")
+                report["image_sha256"] = digest
+                (run / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+                if args.serve:
+                    print(f"API ready: {api.base_url} (credential: {run / 'api-token'})", flush=True)
+                    try:
+                        require(process.wait() == 0, "guest shutdown")
+                    except KeyboardInterrupt:
+                        sock.sendall(b'{"op":"stop"}\n')
+                        require(process.wait(timeout=45) == 0, "clean guest shutdown on interrupt")
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        raise SystemExit(str(error)) from error

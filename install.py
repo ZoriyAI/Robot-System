@@ -1,0 +1,186 @@
+"""Prepare either Robot X or an x86-64 Ubuntu CPU training VM without host installation."""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
+
+DEFAULT_RAM_GIB = 30
+DEFAULT_VCPUS = 4
+DEFAULT_DISK_GIB = 32
+
+
+def positive(value):
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be greater than zero")
+    return number
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def make_iso(run, name, volume, *files):
+    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-o", str(run / name),
+                    "-V", volume, "-rock", "-joliet", *map(str, files)], check=True)
+
+
+def prepare_training(args):
+    if args.ram_gib < 2:
+        raise ValueError("training-vm requires at least 2 GiB")
+    if args.disk_gib < 4:
+        raise ValueError("training-vm requires at least 4 GiB of guest disk space")
+    if args.run and args.vcpus > len(os.sched_getaffinity(0)):
+        raise ValueError("requested vCPUs exceed the CPUs available to this process")
+    if bool(args.finetune) != bool(args.model):
+        raise ValueError("--finetune and --model must be supplied together")
+    if args.run and not args.finetune:
+        raise ValueError("--run requires the CPU-only --finetune binary and a --model")
+    paths = [path for path in (args.finetune, args.model, args.ssh_key) if path]
+    if any(not path.is_file() for path in paths):
+        raise ValueError("input paths must be regular files")
+    if args.run:
+        if not os.access("/dev/kvm", os.R_OK | os.W_OK):
+            raise RuntimeError("QEMU benchmark requires accessible /dev/kvm")
+        available = re.search(r"^MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text(), re.M)
+        if available is None or int(available[1]) < (args.ram_gib + 2) * 1024**2:
+            raise RuntimeError("requested RAM plus a 2 GiB host reserve exceeds current available memory")
+    base_sha = checked_image(args.ubuntu_image)
+    run = ROOT / ".runs" / datetime.now(timezone.utc).strftime("training-%Y%m%dT%H%M%S%fZ")
+    run.mkdir(parents=True, mode=0o700)
+    print(f"VM artifacts: {run}", flush=True)
+    staging_disk = run / "training-source.qcow2"
+    subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2",
+                    "-b", str(args.ubuntu_image.resolve()), str(staging_disk), f"{args.disk_gib}G"],
+                   check=True)
+    target = run / "training.vmdk"
+    subprocess.run(["qemu-img", "convert", "-f", "qcow2", "-O", "vmdk",
+                    "-o", "subformat=monolithicSparse", str(staging_disk), str(target)], check=True)
+    cloud = ["#cloud-config", "ssh_pwauth: false"]
+    if args.ssh_key:
+        public_key = args.ssh_key.read_text().strip()
+        if "\n" in public_key or not public_key.startswith(("ssh-ed25519 ", "ssh-rsa ", "ecdsa-sha2-")):
+            raise ValueError("expected one OpenSSH public key line")
+        cloud.extend(["ssh_authorized_keys:", f"  - {json.dumps(public_key)}"])
+    if args.finetune:
+        payload = run / "cpu-payload"
+        payload.mkdir()
+        shutil.copyfile(args.finetune, payload / "llama-finetune")
+        shutil.copyfile(args.model, payload / "model.gguf")
+        for name in ("benchmark.sh", "corpus.txt"):
+            shutil.copyfile(ROOT / "training" / name, payload / name)
+        make_iso(run, "cpu.iso", "ROBOTCPU", payload)
+        cloud.extend([
+            "runcmd:",
+            "  - [udevadm, settle, '--timeout=30']",
+            "  - [mkdir, -p, /mnt/robot-cpu]",
+            "  - [mount, -o, ro, /dev/disk/by-label/ROBOTCPU, /mnt/robot-cpu]",
+            "  - [sh, -c, 'out=/dev/virtio-ports/org.robot.training; test -c \"$out\" || out=/dev/ttyS0; sh /mnt/robot-cpu/benchmark.sh /mnt/robot-cpu > \"$out\" 2>&1']",
+        ])
+        if args.run:
+            cloud.extend(["power_state:", "  mode: poweroff", "  delay: now",
+                          "  timeout: 60", "  condition: true"])
+    (run / "meta-data").write_text(f"instance-id: {run.name}\nlocal-hostname: robot-training\n")
+    (run / "user-data").write_text("\n".join(cloud) + "\n")
+    make_iso(run, "seed.iso", "cidata", run / "user-data", run / "meta-data")
+    vmx = {
+        ".encoding": "UTF-8", "config.version": "8", "virtualHW.version": "19",
+        "displayName": "Robot-System Training", "guestOS": "ubuntu-64", "firmware": "efi",
+        "numvcpus": args.vcpus, "memsize": args.ram_gib * 1024,
+        "ethernet0.present": "TRUE", "ethernet0.connectionType": "nat", "ethernet0.virtualDev": "e1000e",
+        "sata0.present": "TRUE", "sata0:0.present": "TRUE", "sata0:0.fileName": target.name,
+        "sata0:1.present": "TRUE", "sata0:1.deviceType": "cdrom-image", "sata0:1.fileName": "seed.iso",
+        "serial0.present": "TRUE", "serial0.fileType": "file", "serial0.fileName": "vmware-serial.log",
+        "guestinfo.profile": "cpu-training",
+    }
+    if args.finetune:
+        vmx.update({"sata0:2.present": "TRUE", "sata0:2.deviceType": "cdrom-image", "sata0:2.fileName": "cpu.iso"})
+    (run / "training.vmx").write_text("".join(f'{key} = "{value}"\n' for key, value in vmx.items()))
+    info = {"architecture": "x86_64", "profile": "training-vm", "ram_gib": args.ram_gib,
+            "vcpus": args.vcpus, "disk_gib": args.disk_gib, "ubuntu_sha256": base_sha,
+            "gpu_passthrough": False}
+    (run / "profile.json").write_text(json.dumps(info, indent=2) + "\n")
+    if args.run:
+        run_benchmark(run, info)
+    return run
+
+
+def run_benchmark(run, info):
+    shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", run / "vars.fd")
+    command = ["nice", "-n", "10", "qemu-system-x86_64", "-machine", "q35,accel=kvm",
+               "-cpu", "host", "-smp", str(info["vcpus"]), "-m", f'{info["ram_gib"]}G',
+               "-display", "none", "-monitor", "none", "-vga", "none", "-no-reboot",
+               "-serial", "file:serial.log", "-nic", "user,model=virtio-net-pci",
+               "-device", "virtio-serial-pci",
+               "-chardev", "file,id=training,path=training-result.log",
+               "-device", "virtserialport,chardev=training,name=org.robot.training",
+               "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE / 'OVMF_CODE_4M.fd'}",
+               "-drive", "if=pflash,format=raw,file=vars.fd",
+               "-drive", "file=training.vmdk,if=virtio,format=vmdk",
+               "-drive", "file=seed.iso,if=virtio,format=raw,readonly=on",
+               "-drive", "file=cpu.iso,if=virtio,format=raw,readonly=on"]
+    (run / "qemu-command.json").write_text(json.dumps(command, indent=2) + "\n")
+    with (run / "qemu.log").open("w") as log:
+        subprocess.run(command, cwd=run, stdout=log, stderr=log, check=True, timeout=240)
+    readback = run / "training-result.log"
+    serial = readback.read_text(errors="replace")
+    match = re.search(r"ROBOT_CPU_RESULT elapsed_ms=(\d+) input_sha256=([0-9a-f]{64}) "
+                      r"output_sha256=([0-9a-f]{64}) peak_rss_kib=(\d+)", serial)
+    ram = re.search(r"ROBOT_CPU_RAM_KIB=(\d+)", serial)
+    if match is None or ram is None or match[2] == match[3]:
+        raise RuntimeError(f"CPU training benchmark did not complete. See {readback} and serial.log")
+    if match[2] != digest(run / "cpu-payload/model.gguf"):
+        raise RuntimeError("guest training used an unexpected input model")
+    elapsed, input_sha, output_sha, peak_rss = match.groups()
+    result = {**info, "hypervisor": "QEMU/KVM", "guest_ram_kib": int(ram[1]),
+              "elapsed_ms": int(elapsed), "model_input_sha256": input_sha,
+              "model_output_sha256": output_sha, "trainer_peak_rss_kib": int(peak_rss),
+              "result": "pass"}
+    (run / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, indent=2))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    profiles = parser.add_subparsers(dest="profile", required=True)
+    robot = profiles.add_parser("robot-x", help="Build Robot X UEFI and state disks")
+    robot.add_argument("--instructions", type=Path)
+    guest = profiles.add_parser("training-vm", help="Prepare an Ubuntu x86-64 CPU training VM")
+    guest.add_argument("--ram-gib", type=positive, default=DEFAULT_RAM_GIB, help="guest RAM in GiB (default: 30)")
+    guest.add_argument("--vcpus", type=positive, default=DEFAULT_VCPUS, help="virtual CPU count (default: 4)")
+    guest.add_argument("--disk-gib", type=positive, default=DEFAULT_DISK_GIB,
+                       help="sparse guest disk capacity (default: 32 GiB)")
+    guest.add_argument("--ubuntu-image", type=Path, default=ROOT / ".images" / IMAGE)
+    guest.add_argument("--ssh-key", type=Path, help="Optional OpenSSH public key for the default Ubuntu account")
+    guest.add_argument("--finetune", type=Path, help="Standalone CPU-only llama-finetune executable for Linux x86-64")
+    guest.add_argument("--model", type=Path, help="GGUF supported for training by the supplied executable")
+    guest.add_argument("--run", action="store_true", help="Run the training proof in QEMU/KVM")
+    args = parser.parse_args()
+    if platform.machine() != "x86_64":
+        parser.error("x86-64 host required")
+    if args.profile == "robot-x":
+        command = [sys.executable, "-B", str(ROOT / "boot_kernel.py"), "--image-only"]
+        if args.instructions:
+            command.extend(["--instructions", str(args.instructions)])
+        subprocess.run(command, check=True)
+    else:
+        run = prepare_training(args)
+        print(f"Open {run / 'training.vmx'} in VMware Workstation, or use --run to verify in QEMU/KVM.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        raise SystemExit(str(error)) from error

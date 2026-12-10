@@ -1,0 +1,8 @@
+.images/
+.runs/
+__pycache__/
+.checkpoint.json
+node_modules/
+.env
+.env.*
+*.pyc

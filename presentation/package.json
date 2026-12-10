@@ -1,0 +1,15 @@
+{
+  "name": "robot-system-presentation",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild motion-source.js --bundle --format=iife --target=es2022 --legal-comments=inline --outfile=motion-app.js && node pack.mjs"
+  },
+  "dependencies": {
+    "motion": "13.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7"
+  }
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Robot-System: ядро Robot X, восстановление состояния и CPU-дообучение моделей в виртуальной машине.">
+  <title>Видоискатель — Robot-System</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="motion-app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header>
+    <div class="wrap bar">
+      <a href="#top" class="brand"><i class="mark" aria-hidden="true"></i> Robot-System</a>
+      <nav aria-label="Разделы">
+        <a href="#kernel">Ядро</a><a href="#boot">Экраны</a><a href="#profiles">Установка</a><a href="#training">Тесты</a><a href="#roadmap">Планы</a>
+      </nav>
+      <button type="button" class="motion-toggle" aria-pressed="false" hidden>Без анимации</button>
+    </div>
+    <div class="progress" aria-hidden="true"></div>
+  </header>
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="label">Robot-System · x86-64</div>
+          <h1 id="title">Видоискатель</h1>
+          <p>Операционная система для робота и отдельный учебный профиль для дообучения моделей на CPU. Робот восстанавливает рабочее состояние после запуска, а учебная VM позволяет выбирать объём памяти под задачу.</p>
+          <a href="#profiles" class="cta">Два профиля установки <span aria-hidden="true">↓</span></a>
+        </div>
+        <figure class="optic" aria-label="Рабочий знак: объектив с рамкой фокусировки" role="img">
+          <div class="optic-ticks" aria-hidden="true"></div><div class="optic-core" aria-hidden="true"></div><div class="cross" aria-hidden="true"></div>
+          <small aria-hidden="true">x86-64</small><small aria-hidden="true">РОБОТ / VM</small>
+        </figure>
+      </div>
+    </section>
+    <div class="band">
+      <dl class="wrap">
+        <div><dt>Консоль ядра</dt><dd>Ring 3</dd></div>
+        <div><dt>Холодные загрузки</dt><dd>2</dd></div>
+        <div><dt>Настройки RAM учебной VM</dt><dd>20–50<span aria-hidden="true"> </span><small>ГиБ</small></dd></div>
+      </dl>
+    </div>
+    <section class="block wrap" id="kernel">
+      <div class="section-head"><span class="label">Robot X</span><h2>Собственное ядро</h2><p>UEFI передаёт управление ядру x86‑64. Ядро запускает непривилегированную консоль и даёт ей доступ к UART и отдельному VirtIO-диску через системные вызовы.</p></div>
+      <div class="split">
+        <ul class="flow">
+          <li><b>UEFI</b><span>Загрузка образа и передача карты памяти.</span></li>
+          <li><b>Ядро</b><span>Таблицы страниц, обработчики, APIC-таймер и VirtIO-блок.</span></li>
+          <li><b>Ring 3</b><span>Консоль и проверка запрета доступа к памяти ядра.</span></li>
+          <li><b>QEMU/KVM</b><span>Проверка в OVMF с 1 vCPU и 256 МиБ. Сборка <code>bf181a18aac5e053</code>.</span></li>
+        </ul>
+        <div class="terminal">
+          <header><span>UART · журнал проверки</span><span>QEMU/KVM</span></header>
+          <pre>ROBOT_UEFI_ENTRY
+ROBOT_USER_MAP_READY
+ROBOT_STATE_DISK_READY
+<span>ROBOT_USER_SYSCALL cpl=3</span>
+robot&gt; probe
+<span>probe: denied</span></pre>
+        </div>
+      </div>
+    </section>
+    <section class="block light" id="memory">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Проверено в VM</span><h2>Чек-лист и память</h2><p>Чек-лист начинается с редактируемого Markdown. Консоль добавляет события на диск и подтверждает запись после сброса кэша VirtIO. Следующая VM читает тот же диск.</p></div>
+        <div class="split">
+          <div class="terminal"><header><span>Повторная загрузка</span><span>UART</span></header><pre>[ ] #1 Посмотреть, какие устройства обнаружены.
+<span>[x] #4 Проверка 11416017</span>
+resume: Сессия 11416017
+robot&gt; memory
+<span>memory: Заметка 11416017</span></pre></div>
+          <div>
+            <ul class="flow">
+              <li><b>Чек-лист</b><span><code>checklist</code>, <code>task-add</code>, <code>done</code></span></li>
+              <li><b>Память</b><span><code>remember</code>, <code>memory</code>, <code>checkpoint</code>, <code>resume</code></span></li>
+              <li><b>Ошибки</b><span>Повреждённый журнал обнаруживается, запись блокируется.</span></li>
+            </ul>
+            <p class="test">Первый журнал вмещает 128 событий. Сейчас состояние сессии записывается текстом. Восстановление открытых панелей и незавершённых заданий входит в проект следующего этапа.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="block boot" id="boot">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Интерактивный макет</span><h2>Семь экранов запуска</h2><p>Выберите этап, чтобы увидеть его сообщения. Макеты используют наблюдаемые статусы. Текущая гостевая консоль показывает их через UART.</p></div>
+        <div class="boot-grid">
+          <div class="boot-nav" aria-label="Выбрать экран" role="group" hidden>
+            <button class="step" aria-controls="scene-uefi" type="button">Загрузка <span>UEFI</span></button>
+            <button class="step" aria-controls="scene-devices" type="button">Устройства <span>PCI</span></button>
+            <button class="step" aria-controls="scene-memory" type="button">Память <span>DISK</span></button>
+            <button class="step" aria-controls="scene-check" type="button">Чек-лист <span>LIST</span></button>
+            <button class="step" aria-controls="scene-ready" type="button">Готовность <span>CLI</span></button>
+            <button class="step" aria-controls="scene-recovery" type="button">Восстановление <span>SAFE</span></button>
+            <button class="step" aria-controls="scene-off" type="button">Завершение <span>EXIT</span></button>
+          </div>
+          <div class="scenes">
+            <article class="scene" id="scene-uefi" tabindex="0"><div><span class="label">Загрузка · UEFI</span><h3>Видоискатель</h3><p>Образ x86-64 найден. Прошивка передаёт управление собственному ядру.</p><div class="scene-status">› Запуск сборки bf181a18aac5e053</div></div></article>
+            <article class="scene" id="scene-devices" tabindex="0"><div><span class="label">Устройства</span><h3>Диск состояния доступен</h3><p>В проверенном профиле ядро получило ответ от виртуального диска VirtIO. Интерфейс ввода и вывода — UART.</p><div class="scene-status">› VirtIO обнаружен · UART доступен</div></div></article>
+            <article class="scene" id="scene-memory" tabindex="0"><div><span class="label">Память</span><h3>Сессия восстановлена</h3><p>Диск открыт, последовательность событий проверена. Консоль вывела последнее описание сессии и сохранила доступ к заметкам.</p><div class="scene-status">› Сессия 11416017</div></div></article>
+            <article class="scene" id="scene-check" tabindex="0"><div><span class="label">Стартовые инструкции</span><h3>Чек-лист загружен</h3><p>Список показывает пункты, которые ещё ждут отметки, и выполненные задачи.</p><div class="scene-status">[x] #4 Проверка 11416017</div></div></article>
+            <article class="scene" id="scene-ready" tabindex="0"><div><span class="label">Готовность</span><h3>Ожидаю команду</h3><p>Управляйте списком, добавляйте заметки, сохраняйте сессию или открывайте справку.</p><div class="scene-status">robot&gt; help</div></div></article>
+            <article class="scene recovery" id="scene-recovery" tabindex="0"><div><span class="label">Режим восстановления</span><h3>Журнал нечитаем</h3><p>Контрольная сумма не совпала. Запись заблокирована. Для разбора можно открыть отдельную копию диска.</p><div class="scene-status">! Изменения отключены</div></div></article>
+            <article class="scene" id="scene-off" tabindex="0"><div><span class="label">Завершение</span><h3>Консоль завершена</h3><p>Показан статус выхода команды. Проверка завершает процесс виртуальной машины через QMP.</p><div class="scene-status">› ROBOT_USER_EXIT status=0</div></div></article>
+          </div>
+        </div>
+        <p class="caption" id="scene-announcement" aria-live="polite"></p>
+      </div>
+    </section>
+    <section class="block light" id="profiles">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Установщик x86-64</span><h2>Два профиля одной системы</h2><p>Выберите, что подготовить. Robot X собирает устройству загрузочные диски. Учебный профиль выдаёт VM с Ubuntu и отдельно подключаемым набором для CPU-обучения.</p></div>
+        <div class="profile-grid">
+          <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p><pre>python3 -B install.py robot-x</pre></article>
+          <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK, конфигурацию VMware и NoCloud. Тестовый запуск использует QEMU/KVM.</p>
+            <div class="preset" role="group" aria-label="Оперативная память" hidden>
+              <button type="button" class="chip" data-ram="20">20 ГиБ</button><button type="button" class="chip" data-ram="30">30 ГиБ</button><button type="button" class="chip" data-ram="50">50 ГиБ</button>
+            </div>
+            <pre id="training-command" aria-live="polite">python3 -B install.py training-vm --ram-gib 30 --vcpus 4</pre>
+          </article>
+        </div>
+        <p class="test">В CLI задаётся и другой целый объём от 2 ГиБ. Для локального запуска установщик проверяет запас свободной памяти. Файлы VM сохраняются в каталоге прогона.</p>
+      </div>
+    </section>
+    <section class="block wrap" id="training">
+      <div class="section-head"><span class="label">Обучение без GPU</span><h2>Что даст CPU и память</h2><p>Учебный профиль предназначен для прикладных экспериментов с доступными моделями. Для сравнения берём одинаковые веса, текст, число проходов и vCPU в двух свежих VM.</p></div>
+      <div class="split">
+        <figure class="bench" id="benchmark-result"><figcaption><strong>Время дообучения</strong><small> Stories260K · 4 vCPU · 2 эпохи</small></figcaption><div class="bench-row"><span>20 ГиБ</span><i aria-hidden="true" style="--value:0.7922"></i><b>7,922 с</b></div><div class="bench-row"><span>30 ГиБ</span><i aria-hidden="true" style="--value:0.8736"></i><b>8,736 с</b></div><p>Один прогон на конфигурацию. Пик RSS тренера около 41 МиБ. В обеих VM получен одинаковый новый GGUF.</p></figure>
+        <ul class="flow">
+          <li><b>Время</b><span>От запуска обучения до появления новых весов. Загрузка VM вне замера.</span></li>
+          <li><b>Результат</b><span>В госте должен появиться GGUF, SHA‑256 которого отличается от исходного.</span></li>
+          <li><b>Цена</b><span>Часы прогона × тариф VM, плюс хранилище. Сравниваем одинаковую задачу и качество.</span></li>
+        </ul>
+      </div>
+      <div class="matrix exercise">
+        <article class="card"><span class="label">Инференс</span><h3>Запуск весов</h3><p>Модель отвечает на запросы. Это другой режим работы и другой расход памяти.</p></article>
+        <article class="card"><span class="label">Адаптеры</span><h3>LoRA / PEFT</h3><p>Обновляются небольшие дополнительные матрицы. Базовые веса остаются заморожены. Это следующий предмет измерений.</p></article>
+        <article class="card"><span class="label">Полное обучение</span><h3>Обновление весов</h3><p>Нужны вычисления обратного прохода, память для активаций, градиентов и состояния оптимизатора. Большая модель и короткая скорость — отдельные требования.</p></article>
+      </div>
+      <p class="caption"><a href="../docs/CPU-TRAINING.md">Методика, результаты и первоисточники CPU-обучения</a></p>
+    </section>
+    <section class="block boot" id="roadmap">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Развитие системы</span><h2>Модель и устройства</h2><p>На отдельном Ubuntu-стенде Huihui выбрал операцию камеры, гостевой API применил её и подтвердил результат. Собственное ядро пока проверено на консоли и диске.</p></div>
+        <div class="matrix">
+          <article class="card"><span class="label">Проект</span><h3>Навыки и MCP</h3><p>Хранение версий, редактор, проверка и вызов по явно доступным инструментам. Команды <code>skill check</code> и <code>mcp tools</code>.</p></article>
+          <article class="card"><span class="label">Проект</span><h3>Задачи по API</h3><p>Сохранить задание, выдать идентификатор, прочитать прогресс и результат после перезапуска. OpenAPI зависит от подключённых устройств.</p></article>
+          <article class="card"><span class="label">Проект</span><h3>Карта и медиа</h3><p>Определение позы, локализация и навигация. Видео, распознавание речи и синтез речи подключаются через профиль оборудования.</p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><p>Robot-System · «Видоискатель» — рабочее название.</p><p><a href="../README.md">Исходники и запуск</a> · <a href="../LICENSE">Лицензия</a></p></div></footer>
+</body>
+</html>
