@@ -190,3 +190,45 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .lora-results li {grid-template-columns:1fr auto}
   .lora-results li span {grid-column:1/-1;grid-row:2}
 }
+
+.studio-update {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+  padding: clamp(1rem, 4vw, 3rem);
+  border: 1px solid #46615b;
+  border-radius: 1rem;
+  background: #172a29;
+  color: #eef7ef;
+}
+.studio-update h2 { margin-top: 0; }
+.studio-update p { color: #d1e2d8; }
+.studio-update a { color: #d2ffb4; }
+.studio-update .test { margin-bottom: 0; }
+.studio-measurements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 1.25rem;
+  gap: .8rem;
+}
+.studio-measurements > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+  gap: .25rem;
+  padding-top: .65rem;
+  border-top: 1px solid #55746b;
+}
+.studio-measurements dt, .studio-update figcaption { color: #c3d5ce; }
+.studio-measurements dd {
+  margin: 0;
+  color: #d2ffb4;
+  font-size: clamp(1.45rem, 4vw, 2.4rem);
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 50rem) {
+  .studio-update { grid-template-columns: minmax(0, 1fr); }
+}

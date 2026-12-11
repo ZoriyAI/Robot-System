@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Studio shows separate entry points for the workspace, installation, and diagnostic tools. Pick 20, 30, or 50 GiB for CPU training or enter a custom value. Editing RAM checks the configured operation only.
+- Robot X reports completed and total checklist tasks in its workspace status. Studio shows the count. QEMU checks the count after a cold boot.
+
 ## 0.2.0-beta.3 · 2026-12-11
 
 - Run one simulator skill through MCP in Studio and recover the same task ID and result from the Robot X journal after a cold boot.

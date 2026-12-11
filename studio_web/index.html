@@ -16,13 +16,13 @@
   </header>
   <main id="main">
     <section class="intro">
-      <h1>Подготовьте систему.<br>Работайте в виртуалке.</h1>
-      <p>Robot X для чек-листов и работы с памятью. Учебная VM для дообучения моделей на CPU. Все файлы остаются на вашем компьютере.</p>
+      <h1>Viewfinder Studio</h1>
+      <p>Откройте рабочее место Robot X или подготовьте виртуальную машину для дообучения моделей на CPU.</p>
     </section>
     <nav aria-label="Разделы">
-      <a href="#setup" aria-current="page">Установка</a>
-      <a href="#workspace">Рабочее место</a>
-      <a href="#tools">Утилиты и замеры</a>
+      <a href="#workspace"><strong>Рабочее место</strong><small>Чек-лист и память Robot X</small></a>
+      <a href="#setup" aria-current="page"><strong>Установка</strong><small>Robot X ISO и обучение на CPU</small></a>
+      <a href="#tools"><strong>Утилиты и замеры</strong><small>Симулятор и диагностика</small></a>
     </nav>
     <div id="notice" role="status" hidden></div>
     <section id="setup" class="page">
@@ -50,6 +50,11 @@
             <label>vCPU <input name="cpus" type="number" min="1" max="256" value="4" required></label>
             <label>Диск, ГиБ <input name="disk" type="number" min="4" max="4096" value="32" required></label>
           </div>
+          <fieldset class="presets"><legend>Быстрый выбор RAM</legend>
+            <button type="button" class="secondary" data-training-ram="20" aria-pressed="true">20 ГиБ</button>
+            <button type="button" class="secondary" data-training-ram="30" aria-pressed="false">30 ГиБ</button>
+            <button type="button" class="secondary" data-training-ram="50" aria-pressed="false">50 ГиБ</button>
+          </fieldset>
           <fieldset><legend>Как получить Ubuntu</legend>
             <p id="image-hint"></p>
             <a id="ubuntu-url" href="https://cloud-images.ubuntu.com/minimal/releases/noble/release/" target="_blank" rel="noopener">Официальный образ и SHA256SUMS ↗</a>
@@ -82,7 +87,12 @@
           <h3>Чек-лист запуска</h3>
           <p id="prereq-guest" aria-live="polite">Проверяем готовность…</p>
           <p id="state-health">Состояние читается с диска после запуска гостя.</p>
-          <p id="revision"></p>
+          <div id="checklist-progress" class="checklist-progress" hidden>
+            <label for="checklist-meter">Прогресс чек-листа</label>
+            <span id="checklist-count"></span>
+            <progress id="checklist-meter" value="0" max="1"></progress>
+          </div>
+          <p id="revision" hidden></p>
           <ul id="checklist" class="records"></ul>
           <form id="task-form" class="inline" data-operation="task">
             <label>Новая задача <input name="value" required autocomplete="off" maxlength="110"></label>

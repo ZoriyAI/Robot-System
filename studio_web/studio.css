@@ -33,10 +33,18 @@ h2 { font-size: clamp(1.35rem, 3vw, 1.9rem); margin-bottom: .8rem; letter-spacin
 h3 { font-size: 1.15rem; margin-bottom: .45rem; }
 p, small { color: var(--muted); }
 .intro p { max-width: 42rem; font-size: 1.05rem; }
-nav { display: flex; flex-wrap: wrap; gap: .45rem; padding: 0 0 .85rem; border-bottom: 1px solid var(--line); }
+nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
 nav a, .anchor { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .45rem .7rem; }
-nav a { border-radius: .45rem; font-weight: 650; color: var(--muted); text-decoration: none; }
-nav a[aria-current] { color: var(--bg); background: var(--accent); }
+nav a { display: grid; gap: .12rem; border: 1px solid var(--line); border-radius: .65rem; padding: .75rem .9rem; color: var(--text); background: var(--panel); text-decoration: none; }
+nav a:hover { border-color: var(--accent); }
+nav a[aria-current] { border-color: var(--accent); box-shadow: inset 0 .18rem var(--accent); }
+nav a[aria-current] strong { color: var(--accent); }
+nav small { font-size: .82rem; }
+.presets { display: flex; flex-wrap: wrap; gap: .4rem; }
+.presets [aria-pressed="true"] { color: var(--bg); background: var(--accent); }
+.checklist-progress { display: grid; grid-template-columns: 1fr auto; gap: .35rem; margin-block: .5rem .8rem; align-items: center; }
+.checklist-progress span { color: var(--accent); font-variant-numeric: tabular-nums; }
+.checklist-progress progress { grid-column: 1 / -1; width: 100%; height: .55rem; accent-color: var(--accent); }
 .page { padding-block: 1.35rem; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .card { border: 1px solid var(--line); border-radius: .85rem; background: var(--panel); padding: clamp(1rem, 2.3vw, 1.45rem); min-width: 0; }
@@ -87,7 +95,8 @@ footer { border-top: 1px solid var(--line); padding: 1rem 0 2.2rem; color: var(-
 @media (max-width: 29rem) {
   .masthead, main, footer { width: calc(100% - 1.35rem); }
   .local { font-size: .78rem; }
-  .card .inline { grid-template-columns: 1fr; }
+  .card .inline, nav { grid-template-columns: 1fr; }
+  nav a { grid-template-columns: 1fr; gap: 0; padding: .4rem .65rem; }
   footer { display: block; }
   footer a { display: block; }
 }

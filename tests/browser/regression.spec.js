@@ -191,3 +191,86 @@ test("copy uses the selected preset and command remains readable without JavaScr
     await noScript.close();
   }
 });
+
+test("Studio applies a RAM preset and checks only the affected operation", async ({ page }) => {
+  const requests = [];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/setup", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ json: { ...(await response.json()), panel: "setup" } });
+  });
+  await page.route("**/api/preflight", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ready: true, problems: [] } });
+  });
+  await page.goto(studio + "/#setup");
+  await expect.poll(() => requests.length).toBe(7);
+  await expect(page.locator("#prereq-training")).toHaveText("Готово к запуску.");
+  expect(await pageSize(page)).toEqual([390, 390]);
+  requests.length = 0;
+  const training = page.locator("#training-form");
+  await training.getByRole("button", { name: "30 ГиБ" }).click();
+  await expect(training.locator('[name="ram"]')).toHaveValue("30");
+  await expect(training.getByRole("button", { name: "30 ГиБ" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#prereq-training")).toHaveText("Готово к запуску.");
+  expect(requests.map(({ kind, ram }) => [kind, ram])).toEqual([["training", 30]]);
+  requests.length = 0;
+  await training.locator('[name="ram"]').fill("37");
+  await expect(training.getByRole("button", { pressed: true })).toHaveCount(0);
+  await expect(page.locator("#prereq-training")).toHaveText("Готово к запуску.");
+  expect(requests.map(({ kind, ram }) => [kind, ram])).toEqual([["training", 37]]);
+});
+
+test("Studio renders guest checklist progress without calculating from displayed rows", async ({ page }) => {
+  await page.route("**/api/status", route => route.fulfill({ json: { sessions: [], job: {
+    id: "reading", kind: "robot-workspace", status: "running", guest_ready: true, output: "",
+    snapshot: ["journal 9/1024 ready", "checklist-progress 2/3"],
+  } } }));
+  await page.goto(studio + "/#workspace");
+  await expect(page.getByLabel("Прогресс чек-листа")).toHaveAttribute("max", "3");
+  await expect(page.getByLabel("Прогресс чек-листа")).toHaveAttribute("value", "2");
+  await expect(page.locator("#checklist-count")).toHaveText("2 из 3");
+});
+
+test("both showcases explain the measured Studio changes and render the live screenshot", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  for (const [url, title, guide] of [
+    [defaultSite, "Pick up where your checklist left off", "STUDIO.en.md"],
+    [site, "Следующая сессия начинается с вашего прогресса", "STUDIO.md"],
+  ]) {
+    await page.goto(url + (url.endsWith("/") ? "" : "/") + "#studio-update");
+    const update = page.locator("#studio-update");
+    await expect(update.getByRole("heading", { name: title })).toBeVisible();
+    await expect(update.locator("dd")).toHaveText(["7 → 1", "1 / 4"]);
+    await expect(update.getByRole("link")).toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/blob/main/docs/${guide}`);
+    const image = update.getByRole("img");
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(1152);
+    expect(await pageSize(page)).toEqual([390, 390]);
+  }
+});
+
+test("a late Studio status response cannot replace a newly launched guest", async ({ page }) => {
+  let releaseOldStatus;
+  const oldStatus = new Promise(resolve => { releaseOldStatus = resolve; });
+  let served = 0;
+  const job = { id: "new", kind: "robot-workspace", status: "running", guest_ready: false, output: "" };
+  await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
+  await page.route("**/api/jobs", route => route.fulfill({ json: job }));
+  await page.route("**/api/status", async route => {
+    if (++served === 1) {
+      await oldStatus;
+      await route.fulfill({ json: { sessions: [], job: null } });
+    } else {
+      await route.fulfill({ json: { sessions: [], job } });
+    }
+  });
+  await page.goto(studio + "/#workspace");
+  await page.locator("#new-guest").click();
+  await expect(page.locator("#job-status")).toHaveText("В работе");
+  const stale = page.waitForResponse(response => response.url().endsWith("/api/status"));
+  releaseOldStatus();
+  await stale;
+  await expect(page.locator("#cancel-job")).toBeVisible();
+  await expect(page.locator("#new-guest")).toBeDisabled();
+});

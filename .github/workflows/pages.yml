@@ -6,6 +6,7 @@ on:
       - "presentation/**"
       - "docs/assets/robot-system.png"
       - "docs/assets/studio-workspace.png"
+      - "docs/assets/studio-update.png"
       - "docs/assets/mcp-workflow-still.png"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

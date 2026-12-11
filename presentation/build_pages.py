@@ -57,6 +57,9 @@ def build_language(destination, language):
     source = source.replace("</head>", "\n".join(tags) + "\n</head>", 1)
     icon = "../favicon.ico" if russian else "favicon.ico"
     source = re.sub(r'href="data:image/x-icon;base64,[^"]+"', f'href="{icon}"', source, count=1)
+    preview = "../studio-update.png" if russian else "studio-update.png"
+    source = re.sub(r'(<img id="studio-update-preview" src=")data:image/png;base64,[^"]+',
+                    lambda match: match[1] + preview, source, count=1)
     (directory / "index.html").write_text(source, encoding="utf-8")
 
 
@@ -64,6 +67,7 @@ def build(destination):
     for language in ("en", "ru"):
         build_language(destination, language)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
+    shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")
 
 

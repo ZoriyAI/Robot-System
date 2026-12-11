@@ -167,5 +167,12 @@
   "Виртуальная камера переключилась с 320×240 на 640×480.": "The virtual camera changed from 320×240 to 640×480.",
   "Гость прочитал тот же ID, заметку и checkpoint с диска после холодной загрузки.": "After a cold boot, the guest read the same ID, note, and checkpoint from the disk.",
   "Смотреть GIF прогона": "Watch the workflow GIF",
-  "Открыть квитанцию JSON": "View the JSON receipt"
+  "Открыть квитанцию JSON": "View the JSON receipt",
+  "Следующая сессия начинается с вашего прогресса": "Pick up where your checklist left off",
+  "Studio показывает прогресс, который прочитал Robot X. В учебной VM выберите 20, 30 или 50 ГиБ либо укажите свой объём RAM.": "Studio displays the progress read by Robot X. For a training VM, select 20, 30, or 50 GiB, or enter your own RAM size.",
+  "Проверки при одной правке RAM": "Checks per RAM edit",
+  "Выполнено после холодного запуска": "Tasks complete after cold boot",
+  "Что изменилось и как проверить": "What changed and how to verify it",
+  "Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач": "Studio shows the restored Robot X checklist with one of four tasks complete",
+  "Скриншот Studio после повторного открытия диска QEMU/KVM. Возможности доступны в исходниках.": "Studio after reopening the QEMU/KVM disk. These features are available in the source build."
 }

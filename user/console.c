@@ -319,6 +319,21 @@ static void save_record(struct journal *journal, uint8_t kind, const char *text)
     write_text("\n");
 }
 
+static void show_checklist_progress(const struct journal *journal)
+{
+    uint32_t total = 0;
+    uint32_t done = 0;
+    for (uint32_t index = 0; index < journal->count; ++index) {
+        total += journal->tasks[index] != 0;
+        done += journal->tasks[index] == 2;
+    }
+    write_text("checklist-progress ");
+    write_number(done);
+    write_text("/");
+    write_number(total);
+    write_text("\n");
+}
+
 static void execute(struct journal *journal, const char *line)
 {
     if (*line == '\0') {
@@ -345,6 +360,9 @@ static void execute(struct journal *journal, const char *line)
                 write_text(version.text);
                 write_text("\n");
             }
+        }
+        if (journal->healthy) {
+            show_checklist_progress(journal);
         }
         write_text("ROBOT_WORKSPACE_END\n");
     } else if (starts_with(line, "checklist") && line[9] == '\0') {

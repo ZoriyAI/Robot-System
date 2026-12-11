@@ -211,6 +211,13 @@ def verify_console(run, connection, process, received, restored, journal_entries
         connection.sendall((line + "\r").encode())
         return wait_for(marker, offset)
 
+    def progress_readback():
+        answer = command("status")
+        counts = re.search(r"\nchecklist-progress (\d+)/(\d+)\n", answer)
+        if counts is None:
+            raise RuntimeError("Missing checklist progress in the guest workspace")
+        return [int(counts[1]), int(counts[2])]
+
     ready = wait_for("\nrobot> ", timeout=20)
     if "ROBOT_USER_SYSCALL cpl=3\n" not in ready or "ROBOT_CONSOLE_READY\n" not in ready:
         raise RuntimeError("The console did not enter through a ring-3 syscall")
@@ -222,6 +229,8 @@ def verify_console(run, connection, process, received, restored, journal_entries
         history = command("memory")
         if history.count(f"\nmemory: {restored['note']}\n") != 1:
             raise RuntimeError("Cold boot did not restore exactly one saved note")
+        if progress_readback() != restored["checklist_progress"]:
+            raise RuntimeError("Cold boot did not restore checklist progress")
         command("exit", "\nROBOT_USER_EXIT status=0\n")
         return {"startup_checklist": True, "session": True, "memory": True}
 
@@ -245,6 +254,7 @@ def verify_console(run, connection, process, received, restored, journal_entries
     end = tick_readback()
     if end <= start:
         raise RuntimeError("The guest timer did not advance while waiting for console input")
+    done_before, total_before = progress_readback()
     task, note, session = journal_entries or (f"Проверка {nonce}", f"Заметка {nonce}", f"Сессия {nonce}")
     for line in (f"task-add {task}", f"remember {note}", f"checkpoint {session}"):
         ack = re.search(r"\nsaved #(\d+)\n", command(line))
@@ -258,10 +268,13 @@ def verify_console(run, connection, process, received, restored, journal_entries
         raise RuntimeError("Guest did not confirm a durable checklist completion")
     if "\nalready done\n" not in command(f"done {task_id}"):
         raise RuntimeError("Repeating checklist completion was not idempotent")
+    checklist_progress = progress_readback()
+    if checklist_progress != [done_before + 1, total_before + 1]:
+        raise RuntimeError("Checklist totals did not match one new task and one completion")
     command("exit", "\nROBOT_USER_EXIT status=0\n")
     return {"ring": 3, "echo": nonce, "kernel_address_rejected": True,
             "timer_ticks": [start, end], "exit_status": 0, "note": note, "session": session,
-            "task_line": f"\n[x] #{task_id} {task}\n"}
+            "task_line": f"\n[x] #{task_id} {task}\n", "checklist_progress": checklist_progress}
 
 
 def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm", journal_entries=None):

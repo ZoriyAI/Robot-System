@@ -12,7 +12,10 @@ The audit accounts for an independent review by local Huihui and a check of the 
 | Ready for Beta | Publication of measurements | Time, tokens per second, RSS, loss, and quality from guest receipts in Markdown, JSON, and CSV. Conditions and sample size are specified separately. |
 | Ready for Beta | Cancellation and launch requirements | Studio explains operation requirements and stops its own group of processes. |
 | Ready for Beta | Capabilities visible on the first screen | The site leads to Studio, ISO, Skills/MCP, and the release map. In both README versions, grounded examples with commands and real output are available. |
-| P1 | Studio convenience and skill handling | English and Russian interfaces, skill viewing and checking in the UI, the next version number, and a live call via MCP. |
+| Verified in the source build | Studio first launch and checklist visibility | Present workspace, setup, and tools as separate entry points; show guest checklist progress across a cold boot; check only the edited form. |
+| P1 | Interrupted-task recovery | Show the previous result, explain that the user is starting a fresh attempt, then carry forward the original inputs with a new request ID. A repeated click must not enqueue twice. |
+| P1 | Studio languages and skills | Switch English and Russian without losing a filled form or the current guest view. Then add skill version browsing and validation with a live call via the existing queue. |
+| P1 | Profile guest responsiveness | Measure boot-to-console and journal status with the same disk contents and fixed RAM, QEMU accelerator, and CPU allocation. Keep CPU training separate and publish the raw repetitions. |
 | In beta | Journal recovery and task cancellation | Checks for interrupted writes, middle damage, and legacy disks. Task cancellation, independent snapshots, and virtual drive limits. |
 | P1 | One scenario through MCP and Robot X | One ID from the skill call to checkpoint recovery after a cold boot. |
 | P1 | Independent tutorial launch | Studio checks official Ubuntu. The next goal is a simplified offline package preparation on another machine. |

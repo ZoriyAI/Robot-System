@@ -55,6 +55,12 @@ Open **Рабочее место** (Workspace) and start a Robot X session. Add 
 
 [Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
+### Studio updates in the source build
+
+Robot X reports completed and total checklist tasks. Studio shows the count and restores it when the same guest disk is reopened. The training form has 20, 30, and 50 GiB presets and accepts a custom value. A single RAM edit now sends one preflight request, down from seven in the same Chromium scenario. [Studio guide and verification](docs/STUDIO.en.md#first-run-improvements) · [Updated showcase](https://zoriyai.github.io/Robot-System/#studio-update)
+
+[![Studio reopened a Robot X disk and shows one of four tasks complete](docs/assets/studio-update.png)](https://zoriyai.github.io/Robot-System/#studio-update)
+
 ### Explore the boot interface
 
 The presentation turns seven UART boot and recovery stages into screens you can explore. It supports keyboard navigation and reduced motion. [Open the boot screens](https://zoriyai.github.io/Robot-System/#boot)

@@ -7,11 +7,11 @@ const gib = (bytes) => bytes === null ? "неизвестно" : `${number(bytes
 let token;
 let active;
 let submitting = false;
+let statusRevision = 0;
 let lastSessions = "";
 let lastSnapshot = "";
-let checks = {};
-let preflightSequence = 0;
-let preflightTimer;
+const checks = {};
+const pendingChecks = new Map();
 
 function notice(message, error = false) {
   const region = byId("notice");
@@ -77,10 +77,20 @@ function renderWorkspace(rows) {
   notes.replaceChildren();
   text("last-session", "Здесь появится последнее сохранённое состояние.");
   text("revision", "");
+  byId("revision").hidden = true;
+  byId("checklist-progress").hidden = true;
   for (const line of rows) {
     const task = /^\[([x ])\] #(\d+) (.+)$/.exec(line);
     const journal = /^journal (\d+)\/(\d+) (ready|unavailable)$/.exec(line);
-    if (task) {
+    const progress = /^checklist-progress (\d+)\/(\d+)$/.exec(line);
+    if (progress) {
+      const done = Number(progress[1]), total = Number(progress[2]);
+      const meter = byId("checklist-meter");
+      meter.max = total || 1;
+      meter.value = done;
+      text("checklist-count", `${done} из ${total}`);
+      byId("checklist-progress").hidden = false;
+    } else if (task) {
       const row = listItem(tasks, `#${task[2]} ${task[3]}`);
       if (task[1] === "x") {
         row.classList.add("muted");
@@ -104,6 +114,7 @@ function renderWorkspace(rows) {
       text("last-session", line.slice(8));
     } else if (line.startsWith("checklist-version: ")) {
       text("revision", `Версия чек-листа ${line.slice(19, 31)}`);
+      byId("revision").hidden = false;
     } else if (line === "state unavailable") {
       text("state-health", "Диск рабочего состояния недоступен.");
     }
@@ -147,9 +158,9 @@ function renderJob(job) {
   if (byId("job-progress").textContent !== stage) text("job-progress", stage);
   if (job?.image && job.status === "done" && !training.image.value) {
     training.image.value = job.image;
-    schedulePreflight();
+    schedulePreflight("training", "simulation");
   }
-  if (job?.prepared !== oldPrepared) schedulePreflight();
+  if (job?.prepared !== oldPrepared) schedulePreflight("prepared");
   byId("start-import").hidden = !job?.prepared || job.status !== "done";
   const log = byId("job-log");
   if (job && log.textContent !== job.output) {
@@ -176,18 +187,22 @@ function renderJob(job) {
 }
 
 async function tick() {
+  const revision = statusRevision;
   try {
+    if (submitting) return;
     const value = await api("/api/status");
+    if (revision !== statusRevision) return;
     renderSessions(value.sessions);
     renderJob(value.job);
   } catch (error) {
-    notice(`Связь со Studio прервана. ${error.message}`, true);
+    if (revision === statusRevision) notice(`Связь со Studio прервана. ${error.message}`, true);
   } finally {
     setTimeout(tick, ["running", "cancelling"].includes(active?.status) ? 650 : 1700);
   }
 }
 
 async function submit(path, body, message) {
+  ++statusRevision;
   submitting = true;
   updateButtons();
   notice("");
@@ -253,31 +268,46 @@ const trainingOptions = () => ({
   disk: training.disk.valueAsNumber, image: training.image.value, payload: training.payload.value, run: training.run.checked,
 });
 
-function schedulePreflight() {
-  clearTimeout(preflightTimer);
-  const sequence = ++preflightSequence;
-  preflightTimer = setTimeout(() => refreshPreflight(sequence), 180);
+const preflightRequest = {
+  build: () => ({ kind: "robot-install" }),
+  iso: () => ({ kind: "robot-iso" }),
+  guest: () => ({ kind: "robot-workspace" }),
+  prepared: () => ({ kind: "robot-workspace", prepared: active?.prepared }),
+  import: () => ({ kind: "robot-import", image: byId("import-iso").elements.image.value }),
+  training: () => ({ kind: "training", ...trainingOptions() }),
+  simulation: () => ({ kind: "simulation", integrated: simulation.elements.integrated.checked }),
+};
+
+function schedulePreflight(...names) {
+  if (!token) return;
+  for (const name of names) {
+    clearTimeout(pendingChecks.get(name));
+    delete checks[name];
+    const timer = setTimeout(() => refreshPreflight(name, timer), 180);
+    pendingChecks.set(name, timer);
+  }
+  showPreflight();
 }
 
-async function refreshPreflight(sequence) {
-  if (!token) return;
-  const requests = {
-    build: { kind: "robot-install" }, iso: { kind: "robot-iso" },
-    guest: { kind: "robot-workspace" }, prepared: { kind: "robot-workspace", prepared: active?.prepared },
-    import: { kind: "robot-import", image: byId("import-iso").elements.image.value },
-    training: { kind: "training", ...trainingOptions() },
-    simulation: { kind: "simulation", integrated: simulation.elements.integrated.checked },
+async function refreshPreflight(name, timer) {
+  let report;
+  try {
+    report = await api("/api/preflight", preflightRequest[name]());
+  } catch (error) {
+    report = { ready: false, problems: [{ message: error.message }] };
+  }
+  if (pendingChecks.get(name) !== timer) return;
+  pendingChecks.delete(name);
+  checks[name] = report;
+  showPreflight();
+}
+
+function showPreflight() {
+  const explain = (name) => {
+    const report = checks[name];
+    if (!report) return "Проверяем готовность…";
+    return report.ready ? "Готово к запуску." : report.problems.map(item => item.message).join(" ");
   };
-  const results = await Promise.all(Object.entries(requests).map(async ([name, body]) => {
-    try {
-      return [name, await api("/api/preflight", body)];
-    } catch (error) {
-      return [name, { ready: false, problems: [{ message: error.message }] }];
-    }
-  }));
-  if (sequence !== preflightSequence) return;
-  checks = Object.fromEntries(results);
-  const explain = (name) => checks[name].ready ? "Готово к запуску." : checks[name].problems.map(item => item.message).join(" ");
   const updateHint = (id, summary) => {
     if (byId(id).textContent !== summary) text(id, summary);
   };
@@ -297,11 +327,25 @@ function imageHint() {
   training.run.disabled = vmware;
   if (vmware) training.run.checked = false;
 }
+const ramPresets = document.querySelectorAll("[data-training-ram]");
+function selectRamPreset() {
+  for (const button of ramPresets) {
+    button.setAttribute("aria-pressed", String(button.dataset.trainingRam === training.ram.value));
+  }
+}
+for (const button of ramPresets) {
+  button.addEventListener("click", () => {
+    training.ram.value = button.dataset.trainingRam;
+    selectRamPreset();
+    schedulePreflight("training");
+  });
+}
+training.ram.addEventListener("input", selectRamPreset);
 training.hypervisor.addEventListener("change", imageHint);
 imageHint();
-byId("training-form").addEventListener("input", schedulePreflight);
-byId("training-form").addEventListener("change", schedulePreflight);
-byId("import-iso").addEventListener("input", schedulePreflight);
+byId("training-form").addEventListener("input", () => schedulePreflight("training"));
+byId("training-form").addEventListener("change", () => schedulePreflight("training"));
+byId("import-iso").addEventListener("input", () => schedulePreflight("import"));
 byId("download-ubuntu").addEventListener("click", async () => {
   training.image.value = "";
   await start("ubuntu", { hypervisor: training.hypervisor.value });
@@ -310,7 +354,7 @@ byId("training-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("training", trainingOptions());
 });
-simulation.addEventListener("change", schedulePreflight);
+simulation.elements.integrated.addEventListener("change", () => schedulePreflight("simulation"));
 simulation.addEventListener("submit", (event) => {
   event.preventDefault();
   start("simulation", { model: simulation.elements.model.checked, integrated: simulation.elements.integrated.checked });
@@ -334,8 +378,7 @@ async function diagnose() {
       const row = listItem(tools, name);
       row.append(document.createTextNode(found ? "Доступно" : "Отсутствует"));
     }
-    schedulePreflight();
-    updateButtons();
+    schedulePreflight(...Object.keys(preflightRequest));
   } catch (error) {
     notice(error.message, true);
   }

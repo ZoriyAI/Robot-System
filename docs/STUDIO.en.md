@@ -6,7 +6,7 @@
 
 ## First Launch
 
-1. Download **Viewfinder-Studio-linux-x86_64.zip** from the [releases](https://github.com/ZoriyAI/Robot-System/releases) and unpack it into a writable folder. The development option is shown in the [README](../README.ru.md).
+1. Download **Viewfinder-Studio-linux-x86_64.zip** from the [releases](https://github.com/ZoriyAI/Robot-System/releases) and unpack it into a writable folder. The development option is shown in the [README](../README.md).
 2. Open a terminal in the unpacked folder and launch `./start-studio.sh`. The browser will open the local address. To open manually, copy the address from the terminal.
 3. In the **Утилиты и замеры → Готовность компьютера** (Utilities and Benchmarks → Readiness) section, check the environment. The machine needs Linux x86‑64, Python 3.12+, GCC, GNU binutils, QEMU, OVMF, and xorriso. Access to `/dev/kvm` is needed to launch guests. Readiness can also be checked with the `python3 -B studio.py --doctor` command.
 4. Before launching Studio shows missing tools, OVMF, KVM, the Ubuntu image, and the checksum. If they are absent, the reason is indicated next to the button. Disk assembly for Robot X and the ISO is available without KVM.
@@ -41,9 +41,18 @@ New Robot X disks hold 1024 entries. An old log can be transferred via **Session
 
 ## Fine-Tuning
 
-Select **Установка → Дообучение на CPU** (Installation → CPU fine-tuning). Specify memory, number of vCPUs, and virtual disk size. The **Get and Check Ubuntu** button downloads the image and SHA256SUMS from the Ubuntu server or checks an already downloaded standard copy. For your own Ubuntu image, specify the path to `.img`, and save the SHA256SUMS from that release next to it. The installer compares the file before preparing the disk.
+Select **Установка → Дообучение на CPU** (Installation → CPU fine-tuning). Select 20, 30, or 50 GiB, or enter a custom memory size. Set the number of vCPUs and virtual disk size. The **Get and Check Ubuntu** button downloads the image and SHA256SUMS from the Ubuntu server or checks an already downloaded standard copy. For your own Ubuntu image, specify the path to `.img`, and save the SHA256SUMS from that release next to it. The installer compares the file before preparing the disk.
 
 Press **Prepare Training VM**. In the run directory, VMDK and seed.iso will appear. For VMware Workstation, training.vmx also appears. To launch LoRA via QEMU, add the previously prepared ISO and enable **Launch Training After Preparation**. The model and CPU dependencies are prepared according to the [guide](CPU-TRAINING.en.md). After the real guest finishes, a link to result.json appears under the run status.
+
+## First-run improvements
+
+The source build groups workspace, installation, and diagnostic tools into separate entry points. In an open Robot X session, the Checklist panel shows how many tasks are complete. The guest derives the count from the validated journal state, including after a cold restart.
+
+Chromium sent **7 → 1** preflight requests after a single RAM edit with the initial checks complete. The startup checks still run for all operations. Starting a job still checks current prerequisites on the server. This comparison counts HTTP requests from Studio during a RAM edit.
+
+- Browser regression: `npm --prefix tests/browser test -- --grep 'RAM preset|checklist progress'`.
+- Real cold reboot and UART readback: `python3 -B boot_kernel.py --accel tcg`. The smoke check reads the progress before and after submitting and completing one task, then confirms the same count on a new boot from that disk.
 
 ## Standalone Linux launch
 

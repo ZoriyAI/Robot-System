@@ -53,6 +53,12 @@
 
 [Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
+### Что нового в Studio при запуске из исходников
+
+Robot X сообщает, сколько задач выполнено. Studio показывает счётчик и восстанавливает его при повторном открытии того же диска гостя. В форме обучения есть пресеты RAM на 20, 30 и 50 ГиБ и поле для своего значения. Одна правка RAM теперь отправляет один запрос проверки готовности вместо семи в том же сценарии Chromium. [Руководство Studio и проверка](docs/STUDIO.md#проверка-нового-интерфейса) · [Обновлённая витрина](https://zoriyai.github.io/Robot-System/ru/#studio-update)
+
+[![Studio открыла диск Robot X и показывает одну из четырёх завершённых задач](docs/assets/studio-update.png)](https://zoriyai.github.io/Robot-System/ru/#studio-update)
+
 ### Экраны загрузки
 
 В презентации можно пройти семь этапов запуска и восстановления по сообщениям UART. Экраны переключаются с клавиатуры. Анимацию можно отключить. [Открыть экраны](https://zoriyai.github.io/Robot-System/ru/#boot)
