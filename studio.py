@@ -5,6 +5,7 @@ from collections import deque
 from datetime import datetime, timezone
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.util import find_spec
 import codecs
 import json
 import os
@@ -62,7 +63,7 @@ def diagnostics():
         "supported": platform.system() == "Linux" and platform.machine() == "x86_64",
         "tools": {name: bool(shutil.which(name)) for name in (
             "gcc", "ld", "objcopy", "qemu-system-x86_64",
-            "qemu-img", "xorriso", "nice",
+            "qemu-img", "xorriso", "nice", "uv",
         )},
         "firmware": all((FIRMWARE / name).is_file() for name in ("OVMF_CODE_4M.fd", "OVMF_VARS_4M.fd")),
         "kvm": os.access("/dev/kvm", os.R_OK | os.W_OK),
@@ -132,6 +133,10 @@ def preflight(data, host=None, recheck=False):
         required.add("xorriso")
     if kind in ("training", "simulation"):
         required.add("qemu-img")
+    if kind == "simulation" and data.get("integrated") is True:
+        required.update(ROBOT_BUILD)
+        if find_spec("mcp") is None:
+            required.add("uv")
     missing = sorted(name for name in required if not host["tools"].get(name))
     if missing:
         add("tools", "Установите необходимые команды: " + ", ".join(missing) + ".")
@@ -284,11 +289,14 @@ def launch_spec(data, workdir):
             command += ["--run"]
     else:
         local_model = data.get("model", False)
-        if type(local_model) is not bool:
-            raise ValueError("Invalid local model selection")
+        integrated = data.get("integrated", False)
+        if type(local_model) is not bool or type(integrated) is not bool:
+            raise ValueError("Invalid simulation options")
         command += ["vm_smoke.py"]
         if local_model:
             command.append("--ollama")
+        if integrated:
+            command.append("--integrated")
     return kind, command
 
 
@@ -389,7 +397,7 @@ class Job:
             candidate = Path(path).resolve()
             if candidate == self.artifacts:
                 self.prepared = candidate.name
-        if prefix == "Guest state disk" and self.kind in ("robot-workspace", "robot-grow", "robot-checklist"):
+        if prefix == "Guest state disk" and self.kind in ("robot-workspace", "robot-grow", "robot-checklist", "simulation"):
             candidate = Path(path).resolve()
             if candidate.is_relative_to(RUNS) and candidate.name == "state.img":
                 (self.workdir / "state-path.txt").write_text(str(candidate))

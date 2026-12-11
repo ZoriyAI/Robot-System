@@ -1,0 +1,8 @@
+{
+  "name": "camera-640x480",
+  "version": 1,
+  "description": "Set the simulator's front camera to 640x480.",
+  "device_id": "front-camera",
+  "operation": "camera.set_mode",
+  "arguments": {"mode": "640x480"}
+}

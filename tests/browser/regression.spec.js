@@ -152,6 +152,19 @@ test("Studio explains missing KVM and leaves disk build available", async ({ pag
   await expect(page.getByRole("button", { name: "Подготовить диски" })).toBeEnabled();
 });
 
+test("Studio submits a simulator job with a journal checkpoint", async ({ page }) => {
+  await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
+  await page.route("**/api/jobs", route => route.fulfill({ json: {
+    id: "integrated", kind: "simulation", status: "running", output: "",
+  } }));
+  await page.goto(studio + "/#tools");
+  await page.getByLabel("Использовать уже работающий локальный Huihui").check();
+  await page.getByLabel("Вызвать навык по MCP и восстановить итог в Robot X").check();
+  const request = page.waitForRequest("**/api/jobs");
+  await page.getByRole("button", { name: "Запустить проверку", exact: true }).click();
+  expect((await request).postDataJSON()).toEqual({ kind: "simulation", model: true, integrated: true });
+});
+
 
 test("copy uses the selected preset and command remains readable without JavaScript", async ({ page, context, browser }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: defaultSite });

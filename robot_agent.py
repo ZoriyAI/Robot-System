@@ -100,11 +100,12 @@ def serve_mcp(api, folder):
         device = next((device for device in snapshot["devices"] if device["id"] == skill["device_id"]), None)
         if device is None or skill["operation"] not in {cap["operation"] for cap in device["capabilities"]}:
             raise ValueError("The selected skill is unavailable on the current device")
-        return api.request("/v1/tasks", {
+        receipt = api.request("/v1/tasks", {
             "request_id": identifier(request_id), "device_id": device["id"], "generation": device["generation"],
             "operation": skill["operation"], "arguments": skill["arguments"],
             "snapshot_id": snapshot["snapshot_id"],
         })
+        return {**receipt, "snapshot_id": snapshot["snapshot_id"], "generation": device["generation"]}
 
     @server.tool()
     def task_status(task_id: str) -> dict:

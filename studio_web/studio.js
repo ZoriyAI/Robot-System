@@ -247,6 +247,7 @@ document.querySelectorAll("[data-operation]").forEach((form) => form.addEventLis
 }));
 document.querySelectorAll("[data-command]").forEach((button) => button.addEventListener("click", () => send(button.dataset.command)));
 const training = byId("training-form").elements;
+const simulation = byId("sim-form");
 const trainingOptions = () => ({
   hypervisor: training.hypervisor.value, ram: training.ram.valueAsNumber, cpus: training.cpus.valueAsNumber,
   disk: training.disk.valueAsNumber, image: training.image.value, payload: training.payload.value, run: training.run.checked,
@@ -264,7 +265,8 @@ async function refreshPreflight(sequence) {
     build: { kind: "robot-install" }, iso: { kind: "robot-iso" },
     guest: { kind: "robot-workspace" }, prepared: { kind: "robot-workspace", prepared: active?.prepared },
     import: { kind: "robot-import", image: byId("import-iso").elements.image.value },
-    training: { kind: "training", ...trainingOptions() }, simulation: { kind: "simulation" },
+    training: { kind: "training", ...trainingOptions() },
+    simulation: { kind: "simulation", integrated: simulation.elements.integrated.checked },
   };
   const results = await Promise.all(Object.entries(requests).map(async ([name, body]) => {
     try {
@@ -308,9 +310,10 @@ byId("training-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("training", trainingOptions());
 });
-byId("sim-form").addEventListener("submit", (event) => {
+simulation.addEventListener("change", schedulePreflight);
+simulation.addEventListener("submit", (event) => {
   event.preventDefault();
-  start("simulation", { model: event.currentTarget.elements.model.checked });
+  start("simulation", { model: simulation.elements.model.checked, integrated: simulation.elements.integrated.checked });
 });
 
 async function diagnose() {

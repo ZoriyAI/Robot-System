@@ -191,7 +191,7 @@ class ConsolePipe:
         self.stdin.flush()
 
 
-def verify_console(run, connection, process, received, restored):
+def verify_console(run, connection, process, received, restored, journal_entries=None):
     def read():
         return drain_console(connection, received)
 
@@ -245,9 +245,7 @@ def verify_console(run, connection, process, received, restored):
     end = tick_readback()
     if end <= start:
         raise RuntimeError("The guest timer did not advance while waiting for console input")
-    task = f"Проверка {nonce}"
-    note = f"Заметка {nonce}"
-    session = f"Сессия {nonce}"
+    task, note, session = journal_entries or (f"Проверка {nonce}", f"Заметка {nonce}", f"Сессия {nonce}")
     for line in (f"task-add {task}", f"remember {note}", f"checkpoint {session}"):
         ack = re.search(r"\nsaved #(\d+)\n", command(line))
         if ack is None:
@@ -266,7 +264,7 @@ def verify_console(run, connection, process, received, restored):
             "task_line": f"\n[x] #{task_id} {task}\n"}
 
 
-def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm"):
+def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm", journal_entries=None):
     vars_copy = run / "vars.fd"
     shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", vars_copy)
     monitor = run / "qmp.sock"
@@ -303,7 +301,7 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm
         try:
             connection = ConsolePipe(process)
             descriptors, pages = wait_for_kernel(process, build_id, connection, received)
-            console = verify_console(run, connection, process, received, restored)
+            console = verify_console(run, connection, process, received, restored, journal_entries)
             request_qemu_exit(monitor)
             if process.wait(timeout=8) != 0:
                 raise RuntimeError("QEMU did not exit successfully after the boot check")

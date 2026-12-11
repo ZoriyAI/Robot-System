@@ -204,7 +204,7 @@ class GuestApi:
         return self.request(action_path(command["device_id"], command["operation"]), args)
 
 
-def exercise_guest(run, sock, use_ollama, api, leave_running):
+def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False):
     stream = sock.makefile("rb")
     report = {}
     with stream:
@@ -259,27 +259,50 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         else:
             action = expected
             report["model"] = None
+        if integrated:
+            from robot_workflow import CAMERA_SKILL, mcp_submit
+            correlation = str(uuid4())
+            before_code, before = api.invoke({**action, "snapshot_id": snapshot["snapshot_id"],
+                                              "operation": "camera.status", "arguments": {}})
+            require(before_code == 200 and before["result"]["mode"] == "320x240", "camera before MCP")
+            submitted = mcp_submit(run, correlation)
+            require(submitted["generation"] == camera["generation"], "MCP used the discovered camera")
+            require(submitted["task"]["response"] == {"result": {"mode": "640x480"}}, "MCP camera effect")
+            report["workflow"] = {
+                "correlation_id": correlation,
+                "skill": CAMERA_SKILL,
+                "snapshot_id": submitted["snapshot_id"],
+                "generation": submitted["generation"],
+                "arguments": action["arguments"],
+                "camera_before": before["result"],
+                "task": submitted["task"],
+            }
+            snapshot = api.get("/v1/devices")
         action = {**action, "snapshot_id": snapshot["snapshot_id"]}
         report["action"] = action
-        require(api.invoke(action) == (200, {"result": {"mode": "640x480"}}), "camera configured through HTTP")
+        if not integrated:
+            require(api.invoke(action) == (200, {"result": {"mode": "640x480"}}), "camera configured through HTTP")
         readback = {**action, "operation": "camera.status", "arguments": {}}
         status, data = api.invoke(readback)
         require(status == 200, "camera status through HTTP")
         report["camera_readback"] = data["result"]
         require(report["camera_readback"] == {"mode": "640x480"}, "camera configuration readback")
-        scheduled = {"request_id": str(uuid4()), **readback}
-        status, accepted = api.request("/v1/tasks", scheduled)
-        require(status == 202 and accepted["id"] == scheduled["request_id"], "durable task ID")
-        for _ in range(40):
-            task = api.get("/v1/tasks/" + accepted["id"])
-            if task["status"] not in {"accepted", "running", "cancelling"}:
-                break
-            time.sleep(0.05)
-        require(task["status"] == "succeeded" and task["response"] == {"result": {"mode": "640x480"}},
-                "durable camera readback")
-        status, same = api.request("/v1/tasks", scheduled)
-        require(status == 202 and same == task, "task submission replay is idempotent")
-        report["task"] = task
+        if integrated:
+            report["task"] = report["workflow"]["task"]
+        else:
+            scheduled = {"request_id": str(uuid4()), **readback}
+            status, accepted = api.request("/v1/tasks", scheduled)
+            require(status == 202 and accepted["id"] == scheduled["request_id"], "durable task ID")
+            for _ in range(40):
+                task = api.get("/v1/tasks/" + accepted["id"])
+                if task["status"] not in {"accepted", "running", "cancelling"}:
+                    break
+                time.sleep(0.05)
+            require(task["status"] == "succeeded" and task["response"] == {"result": {"mode": "640x480"}},
+                    "durable camera readback")
+            status, same = api.request("/v1/tasks", scheduled)
+            require(status == 202 and same == task, "task submission replay is idempotent")
+            report["task"] = task
         invalid = {"device_id": drive["id"], "generation": drive["generation"],
                    "snapshot_id": snapshot["snapshot_id"],
                    "operation": "drive.move", "arguments": {"distance_m": 1}}
@@ -305,6 +328,16 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         require(pose_code == 200 and pose_after_stop == {"result": {"position_m": 0.0}}, "no motion after stop")
         report["navigation"] = {"plan": plan["result"], "stop_latched": stopped["result"]["stopped"],
                                 "position_after_stop_m": pose_after_stop["result"]["position_m"]}
+        if integrated:
+            report["workflow"]["readback"] = {
+                "camera": report["camera_readback"],
+                "position_m": pose_after_stop["result"]["position_m"],
+                "stop_latched": stopped["result"]["stopped"],
+                "plan": plan["result"],
+                "move_after_stop_status": stopped_move_code,
+            }
+            expect_ok("stop")
+            return report
         restart = {**stationary, "operation": "drive.reset_stop"}
         require(api.invoke(restart) == (200, {"result": {"stopped": False}}), "operator reset in simulation")
         for index in range(1, 17):
@@ -372,7 +405,10 @@ def main():
     parser.add_argument("--validation-output", type=Path, help="Write a public receipt without tokens or local paths")
     parser.add_argument("--check-validation", type=Path, help="Compare the observed API results with a saved receipt")
     parser.add_argument("--source-commit", help="Full Git commit when running a release ZIP without .git")
+    parser.add_argument("--integrated", action="store_true", help="Carry the MCP camera task into a Robot X checkpoint")
     args = parser.parse_args()
+    if args.integrated and (args.serve or args.validation_output or args.check_validation):
+        parser.error("--integrated uses its own result.json and shuts down both guests")
     revision = args.source_commit
     if args.validation_output and revision is None:
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -402,9 +438,12 @@ def main():
         )
         try:
             with connect_guest(run, process) as sock:
-                report = exercise_guest(run, sock, args.ollama, api, args.serve)
+                report = exercise_guest(run, sock, args.ollama, api, args.serve, args.integrated)
                 if not args.serve:
                     require(process.wait(timeout=45) == 0, "clean guest shutdown")
+                if args.integrated:
+                    from robot_workflow import record_and_recover
+                    report["workflow"]["robot_x"] = record_and_recover(run, report["workflow"], args.accel)
                 report["image_sha256"] = digest
                 (run / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
                 if args.check_validation:
