@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "environment": "Ubuntu 24.04 QEMU/KVM, 32 GiB allocated, four vCPUs, FP32 LoRA",
+  "matching": "Three seed pairs on the same variable-length training examples; 3 epochs per run. Model hash from pinned offline manifest.",
+  "timing_scope": "Optimizer phase elapsed. Other host work was not controlled tightly enough for a general speed claim.",
+  "outcome": "Experimental. Existing shuffle remains the default.",
+  "experiments": [
+    {
+      "schema": 1,
+      "seed": 142,
+      "sampler": "length",
+      "torch": "2.8.0+cpu",
+      "transformers": "4.57.6",
+      "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "cpu_threads": 4,
+      "optimization_ms": 106499,
+      "input_tokens": 9918,
+      "allocated_input_positions": 10668,
+      "input_length_min": 56,
+      "input_length_max": 299,
+      "steps": 18,
+      "heldout": {
+        "before": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 2.239372,
+          "correct_tokens": 16,
+          "generation_examples": 12,
+          "generation_exact": 3,
+          "most_common_baseline_exact": 4
+        },
+        "after": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 0.542004,
+          "correct_tokens": 22,
+          "generation_examples": 12,
+          "generation_exact": 6,
+          "most_common_baseline_exact": 4
+        }
+      },
+      "proc_peak_rss_kib": 5345636
+    },
+    {
+      "schema": 1,
+      "seed": 317,
+      "sampler": "length",
+      "torch": "2.8.0+cpu",
+      "transformers": "4.57.6",
+      "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "cpu_threads": 4,
+      "optimization_ms": 94832,
+      "input_tokens": 9918,
+      "allocated_input_positions": 10668,
+      "input_length_min": 56,
+      "input_length_max": 299,
+      "steps": 18,
+      "heldout": {
+        "before": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 2.239372,
+          "correct_tokens": 16,
+          "generation_examples": 12,
+          "generation_exact": 3,
+          "most_common_baseline_exact": 4
+        },
+        "after": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 0.408292,
+          "correct_tokens": 24,
+          "generation_examples": 12,
+          "generation_exact": 8,
+          "most_common_baseline_exact": 4
+        }
+      },
+      "proc_peak_rss_kib": 5339088
+    },
+    {
+      "schema": 1,
+      "seed": 812,
+      "sampler": "length",
+      "torch": "2.8.0+cpu",
+      "transformers": "4.57.6",
+      "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "cpu_threads": 4,
+      "optimization_ms": 53238,
+      "input_tokens": 9918,
+      "allocated_input_positions": 10668,
+      "input_length_min": 56,
+      "input_length_max": 299,
+      "steps": 18,
+      "heldout": {
+        "before": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 2.239372,
+          "correct_tokens": 16,
+          "generation_examples": 12,
+          "generation_exact": 3,
+          "most_common_baseline_exact": 4
+        },
+        "after": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 0.442263,
+          "correct_tokens": 22,
+          "generation_examples": 12,
+          "generation_exact": 6,
+          "most_common_baseline_exact": 4
+        }
+      },
+      "proc_peak_rss_kib": 5337500
+    },
+    {
+      "schema": 1,
+      "seed": 142,
+      "sampler": "shuffle",
+      "torch": "2.8.0+cpu",
+      "transformers": "4.57.6",
+      "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "cpu_threads": 4,
+      "optimization_ms": 78060,
+      "input_tokens": 9918,
+      "allocated_input_positions": 16780,
+      "input_length_min": 56,
+      "input_length_max": 299,
+      "steps": 18,
+      "heldout": {
+        "before": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 2.239372,
+          "correct_tokens": 16,
+          "generation_examples": 12,
+          "generation_exact": 3,
+          "most_common_baseline_exact": 4
+        },
+        "after": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 0.467794,
+          "correct_tokens": 23,
+          "generation_examples": 12,
+          "generation_exact": 7,
+          "most_common_baseline_exact": 4
+        }
+      },
+      "proc_peak_rss_kib": 6296860
+    },
+    {
+      "schema": 1,
+      "seed": 317,
+      "sampler": "shuffle",
+      "torch": "2.8.0+cpu",
+      "transformers": "4.57.6",
+      "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "cpu_threads": 4,
+      "optimization_ms": 83452,
+      "input_tokens": 9918,
+      "allocated_input_positions": 15836,
+      "input_length_min": 56,
+      "input_length_max": 299,
+      "steps": 18,
+      "heldout": {
+        "before": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 2.239372,
+          "correct_tokens": 16,
+          "generation_examples": 12,
+          "generation_exact": 3,
+          "most_common_baseline_exact": 4
+        },
+        "after": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 0.469268,
+          "correct_tokens": 22,
+          "generation_examples": 12,
+          "generation_exact": 6,
+          "most_common_baseline_exact": 4
+        }
+      },
+      "proc_peak_rss_kib": 5730308
+    },
+    {
+      "schema": 1,
+      "seed": 812,
+      "sampler": "shuffle",
+      "torch": "2.8.0+cpu",
+      "transformers": "4.57.6",
+      "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "cpu_threads": 4,
+      "optimization_ms": 71827,
+      "input_tokens": 9918,
+      "allocated_input_positions": 15472,
+      "input_length_min": 56,
+      "input_length_max": 299,
+      "steps": 18,
+      "heldout": {
+        "before": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 2.239372,
+          "correct_tokens": 16,
+          "generation_examples": 12,
+          "generation_exact": 3,
+          "most_common_baseline_exact": 4
+        },
+        "after": {
+          "examples": 12,
+          "target_tokens": 28,
+          "loss": 0.523385,
+          "correct_tokens": 22,
+          "generation_examples": 12,
+          "generation_exact": 6,
+          "most_common_baseline_exact": 4
+        }
+      },
+      "proc_peak_rss_kib": 6296024
+    }
+  ],
+  "aggregate": {
+    "shuffle": {
+      "optimization_ms": {
+        "median": 78060,
+        "min": 71827,
+        "max": 83452
+      },
+      "allocated_input_positions": {
+        "median": 15836,
+        "min": 15472,
+        "max": 16780
+      },
+      "proc_peak_rss_kib": {
+        "median": 6296024,
+        "min": 5730308,
+        "max": 6296860
+      }
+    },
+    "length": {
+      "optimization_ms": {
+        "median": 94832,
+        "min": 53238,
+        "max": 106499
+      },
+      "allocated_input_positions": {
+        "median": 10668,
+        "min": 10668,
+        "max": 10668
+      },
+      "proc_peak_rss_kib": {
+        "median": 5339088,
+        "min": 5337500,
+        "max": 5345636
+      }
+    }
+  },
+  "offline_model_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"
+}

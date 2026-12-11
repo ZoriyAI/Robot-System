@@ -1,0 +1,353 @@
+{
+  "schema": 1,
+  "parallel": {
+    "schema": 1,
+    "fixture_sha256": {
+      "SPEC.md": "e6a968a88522c234c01dbe2cd711023a9f95a2c81c11f43614a83fc2b5afb83d",
+      "test_visible.py": "be9aead39a339e9e5790ffcc04b8264d40b7316126b3c31163aa93ff8f961e0f",
+      "reducer.py": "caa576cbb09c38951a6960a56dc3ed454e2b91286bae7e6362d19b3658f6deeb",
+      "test_independent.py": "b7fe1fe4ff68ee82251c4dfae4b370cc020c45c70f8fdc6a6b9650fd45f7054d"
+    },
+    "method": "Same synthetic instructions and starting files, independent directories. The grader runs outside both tool sessions with an isolated filesystem and network.",
+    "clients": [
+      {
+        "label": "luna",
+        "model": "gpt-6-luna",
+        "reasoning_effort": "medium"
+      },
+      {
+        "label": "opencode",
+        "model": "huihui_ai/qwen3.5-abliterated:9b",
+        "provider": "resident Ollama",
+        "cli_version": "1.19.0"
+      }
+    ],
+    "results": [
+      {
+        "label": "luna",
+        "whole_task_s": 55.602,
+        "exit_code": 0,
+        "changed": true,
+        "visible": {
+          "passed": 4,
+          "total": 4,
+          "exit_code": 0
+        },
+        "independent": {
+          "passed": 10,
+          "total": 10,
+          "exit_code": 0
+        },
+        "tool_events": [
+          {
+            "elapsed_s": 14.494,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 15.306,
+            "event": "File read or local check completed"
+          },
+          {
+            "elapsed_s": 21.747,
+            "event": "File read or local check completed"
+          },
+          {
+            "elapsed_s": 26.129,
+            "event": "Edit submitted"
+          },
+          {
+            "elapsed_s": 35.849,
+            "event": "Edit submitted"
+          },
+          {
+            "elapsed_s": 44.571,
+            "event": "Summary received"
+          }
+        ]
+      },
+      {
+        "label": "opencode",
+        "whole_task_s": 510.065,
+        "exit_code": -15,
+        "changed": false,
+        "visible": {
+          "passed": 1,
+          "total": 4,
+          "exit_code": 1
+        },
+        "independent": {
+          "passed": 2,
+          "total": 10,
+          "exit_code": 1
+        },
+        "tool_events": [
+          {
+            "elapsed_s": 79.366,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 117.433,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 117.434,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 122.495,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 160.775,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 160.775,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 166.316,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 192.962,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 192.962,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 197.381,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 249.215,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 249.215,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 253.329,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 282.896,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 282.896,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 287.056,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 288.368,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 345.352,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 345.352,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 349.761,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 351.504,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 388.505,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 388.507,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 393.836,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 395.579,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 430.287,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 430.287,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 434.288,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 435.67,
+            "event": "Read a file"
+          },
+          {
+            "elapsed_s": 471.198,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 471.198,
+            "event": "Summary received"
+          },
+          {
+            "elapsed_s": 476.219,
+            "event": "Read a file"
+          }
+        ]
+      }
+    ]
+  },
+  "opencode_guided": {
+    "schema": 1,
+    "attempt": "bounded one-read OpenCode follow-up",
+    "comparison_note": "The fixture is identical. The prompting and time budget differ from the parallel trial.",
+    "starting_fixture_sha256": {
+      "SPEC.md": "e6a968a88522c234c01dbe2cd711023a9f95a2c81c11f43614a83fc2b5afb83d",
+      "test_visible.py": "be9aead39a339e9e5790ffcc04b8264d40b7316126b3c31163aa93ff8f961e0f",
+      "reducer.py": "caa576cbb09c38951a6960a56dc3ed454e2b91286bae7e6362d19b3658f6deeb",
+      "test_independent.py": "b7fe1fe4ff68ee82251c4dfae4b370cc020c45c70f8fdc6a6b9650fd45f7054d"
+    },
+    "result": {
+      "label": "opencode",
+      "whole_task_s": 235.167,
+      "exit_code": -15,
+      "changed": false,
+      "visible": {
+        "passed": 1,
+        "total": 4,
+        "exit_code": 1
+      },
+      "independent": {
+        "passed": 2,
+        "total": 10,
+        "exit_code": 1
+      },
+      "tool_events": [
+        {
+          "elapsed_s": 83.123,
+          "event": "Read a file"
+        },
+        {
+          "elapsed_s": 104.977,
+          "event": "Summary received"
+        },
+        {
+          "elapsed_s": 104.977,
+          "event": "Summary received"
+        },
+        {
+          "elapsed_s": 109.985,
+          "event": "Read a file"
+        },
+        {
+          "elapsed_s": 164.994,
+          "event": "Summary received"
+        },
+        {
+          "elapsed_s": 169.849,
+          "event": "Read a file"
+        },
+        {
+          "elapsed_s": 192.018,
+          "event": "Summary received"
+        },
+        {
+          "elapsed_s": 192.018,
+          "event": "Summary received"
+        },
+        {
+          "elapsed_s": 196.965,
+          "event": "Read a file"
+        },
+        {
+          "elapsed_s": 198.329,
+          "event": "Read a file"
+        }
+      ]
+    }
+  },
+  "resident_structured": {
+    "model": "huihui_ai/qwen3.5-abliterated:9b",
+    "method": "structured local response applied by the test harness; no OpenCode tool claim",
+    "wall_seconds": 26.889,
+    "generation_tokens": 631,
+    "generation_ns": 14825747000,
+    "code_sha256": "f26409734e89fd21b1f6ebde1cdcee430a62f7a1f95076935e8873b1d97068a8",
+    "scores": {
+      "test_visible": {
+        "passed": 2,
+        "total": 4,
+        "exit_code": 1
+      },
+      "test_independent": {
+        "passed": 5,
+        "total": 10,
+        "exit_code": 1
+      }
+    }
+  },
+  "scope": {
+    "challenge": "Deterministic replay of simulated camera journal events",
+    "audio": false,
+    "independent_cases": 10,
+    "visible_cases": 4,
+    "frame_timing": "Replay compresses tool pauses and shows original elapsed time on each card",
+    "tool_grading": "Only the unchanged starter or the file on disk after the run is scored"
+  },
+  "resident_visible_feedback": {
+    "model": "huihui_ai/qwen3.5-abliterated:9b",
+    "method": "structured local response applied by the test harness; no OpenCode tool claim",
+    "wall_seconds": 12.211,
+    "generation_tokens": 482,
+    "generation_ns": 11279529000,
+    "code_sha256": "d2bff9503d89bfbb84dd3c00fa052753aceb827fc8ef8f092f49455d9fb3c4da",
+    "scores": {
+      "test_visible": {
+        "passed": 3,
+        "total": 4,
+        "exit_code": 1
+      },
+      "test_independent": {
+        "passed": 7,
+        "total": 10,
+        "exit_code": 1
+      }
+    }
+  },
+  "resident_recheck": {
+    "model": "huihui_ai/qwen3.5-abliterated:9b",
+    "method": "structured local response applied by the test harness; no OpenCode tool claim",
+    "wall_seconds": 12.493,
+    "generation_tokens": 490,
+    "generation_ns": 11525710000,
+    "code_sha256": "1b22dea50c80c1ce2d9f3cb4efcb66971c08823fcce3f217ee413cbb59e1fc55",
+    "scores": {
+      "test_visible": {
+        "passed": 3,
+        "total": 4,
+        "exit_code": 1
+      },
+      "test_independent": {
+        "passed": 7,
+        "total": 10,
+        "exit_code": 1
+      }
+    }
+  }
+}

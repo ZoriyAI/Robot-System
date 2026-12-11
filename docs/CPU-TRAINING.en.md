@@ -187,3 +187,9 @@ On a standard Ubuntu image, booting from VMDK via AHCI and reading NoCloud from 
 On an Ubuntu stand, local Huihui chose camera.set_mode. The guest API applied 640×480 and returned the actual value. A movement argument outside the allowed range was rejected. The position of the virtual drive remained 0 m. The API returned 401 without authorization, 404 when the camera was detached, and 409 for an outdated device generation. The check was performed with a virtual camera and drive.
 
 Data for commands was prepared by local Huihui. Duplicates and ambiguous queries were filtered before launch. The tariff calculation was verified independently against the AWS publication. Quality measurements were made on a fixed held-out sample.
+
+## Batch grouping and memory
+
+On the local 32 GiB KVM guest, we grouped differently sized examples to reduce the padding that PyTorch processes. Three paired seeds used the same training content and four vCPUs. Median padded input positions dropped from 15,836 to 10,668 and median process peak RSS from 6.00 to 5.09 GiB. Optimizer time was 71.83–83.45 s with shuffling and 53.24–106.50 s with grouping. Independent exact-answer scores varied by seed. The trainer continues to use shuffling.
+
+[All pilot runs](CPU-LENGTH-GROUPING-RESULTS.json) · [Transformers batching documentation](https://huggingface.co/docs/transformers/trainer_recipes#group-samples-by-length)

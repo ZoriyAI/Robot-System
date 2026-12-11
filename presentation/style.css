@@ -181,7 +181,7 @@ section.block {padding-block:clamp(3.1rem,6.8vw,6.7rem)}
 .section-head p,.body-copy {color:var(--muted);font-size:1.07rem}
 .split {display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
 .studio-preview {margin:0;min-width:0}
-.studio-preview img {display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.65rem}
+.studio-preview :is(img,video) {display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.65rem}
 .studio-preview figcaption {margin-top:.6rem;color:var(--muted);font-size:.86rem}
 #studio .flow a {text-underline-offset:.2em}
 .flow {list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
