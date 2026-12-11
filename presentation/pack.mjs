@@ -576,6 +576,19 @@ function trainingLiveResults(russian) {
     `<a href="../docs/STUDIO-TRAINING-LIVE-RESULTS.json">${russian ? "Данные прогона" : "Run receipt"}</a></p></div>${movie}</div></section>`;
 }
 
+function releaseInventory(russian) {
+  const title = russian ? "Что входит в выпуск" : "What comes in the release";
+  const explanation = russian
+    ? "В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена."
+    : "The CycloneDX inventory lists published versions and hashes for MCP, CPU LoRA, the showcase build, browser tests, and llama.cpp. We verified 28 MCP wheels and 47 training wheels. The offline installation ran an MCP skill and rejected a test copy with changed bytes.";
+  const guide = russian ? "RELEASING.md#проверьте-состав-пакета" : "RELEASING.en.md#review-the-software-inventory";
+  const url = "https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.22/Robot-System.cdx.json";
+  return `<section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>${title}</h2>` +
+    `<p>${explanation}</p></div><p class="caption"><a href="${url}">${russian ? "Скачать перечень SBOM" : "Download the SBOM"}</a> · ` +
+    `<a href="../docs/${guide}">${russian ? "Проверить файлы выпуска" : "Verify release files"}</a> · ` +
+    `<a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">${russian ? "Данные проверки" : "Verification data"}</a></p></div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -688,6 +701,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
     .replace('<div data-training-live></div>', () => trainingLiveResults(russian))
+    .replace('<div data-release-inventory></div>', () => releaseInventory(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
     .replace('<div data-model-memory></div>', () => modelMemoryResults(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))

@@ -20,6 +20,6 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Add models by catalog, Hugging Face link, or GGUF file | [Import and capacity checks](MODEL-SERVER.md#store-and-activate-a-gguf) · [Real import GIF](assets/model-server-import-preview.gif) |
 | Inspect and reproduce measurements | [Tables](BENCHMARKS.en.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
 | Check priorities and find work to contribute | [Roadmap](ROADMAP.en.md) · [Public audit](PUBLIC-ROADMAP.en.md) |
-| Verify artifacts and reproduce a release | [Release process](RELEASING.en.md) |
+| Verify artifacts and reproduce a release | [Release process](RELEASING.en.md) · [Software inventory](RELEASING.en.md#review-the-software-inventory) |
 
 [How we choose improvements](PROBLEM-DRIVEN.md) · [Verification status](../monitoring/status.md) · [Review the showcase](SHOWCASE-REVIEW.md)

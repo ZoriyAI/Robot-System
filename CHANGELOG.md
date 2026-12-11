@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.22 · 2026-12-11
+
+- **Verify dependency artifacts and include a release inventory.** The MCP Actions job uses the Linux x86-64 CPython 3.12 hash lock, training wheel archives carry SHA‑256, and the kit contains the CycloneDX SBOM under its checksum manifest. [Downloads, negative check, and actual MCP run](docs/DEPENDENCY-INTEGRITY-RESULTS.json)
+- **Generate the browser test inventory reliably.** The npm test harness now declares its version in the manifest and lock, allowing npm to generate its package URLs.
+
 ## 0.2.0-preview.21 · 2026-12-11
 
 - **Show CPU LoRA progress as it runs.** The dashboard tracks training stages, the optimizer count and the input rate from the live VM. It preserves checkpoint and loss readings and links the final report. [Live QEMU and phone verification](docs/STUDIO-TRAINING-LIVE-RESULTS.json)
