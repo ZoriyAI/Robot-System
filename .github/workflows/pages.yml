@@ -13,6 +13,8 @@ on:
       - "docs/MODEL-MEMORY-RESULTS.json"
       - "docs/MODEL-CPU-PRESET-RESULTS.json"
       - "docs/MODEL-BENCHMARK-HISTORY-RESULTS.json"
+      - "docs/MODEL-WARM-PREFIX-RESULTS.json"
+      - "docs/assets/model-warm-followup.*.png"
       - "docs/assets/model-compare.*.png"
       - "docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"
       - "docs/STUDIO-TRAINING-FILE-RESULTS.json"

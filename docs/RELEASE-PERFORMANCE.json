@@ -138,6 +138,12 @@
       "receipts": [],
       "note": "Local file picker and tested ISO packaging. No fresh matched CPU LoRA run.",
       "note_ru": "Выбор файлов и проверенная сборка ISO. Нового сопоставимого замера обучения нет."
+    },
+    {
+      "tag": "v0.2.0-preview.12",
+      "receipts": [],
+      "note": "Paired streaming response timings in Model Server. CPU LoRA throughput was not measured in this release.",
+      "note_ru": "Парные замеры потоковых ответов в Model Server. Скорость обучения LoRA в этом выпуске не измерялась."
     }
   ]
 }

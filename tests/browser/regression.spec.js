@@ -597,6 +597,16 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(presets.locator(".bench-row")).toHaveCount(6);
     await expect(presets.locator('a[href$="MODEL-CPU-PRESET-RESULTS.json"]')).toBeVisible();
     await expect(presets.locator('a[href$="MODEL-BENCHMARK-HISTORY-RESULTS.json"]')).toBeVisible();
+    const warm = page.locator("#model-warm-prefix-results");
+    await expect(warm.locator(".bench-row")).toHaveCount(4);
+    await expect(warm).toContainText(/0[.,]567/);
+    await expect(warm).toContainText(/5[.,]074/);
+    await expect(warm.locator('a[href$="MODEL-WARM-PREFIX-RESULTS.json"]')).toBeVisible();
+    await expect(warm.locator('a[href*="MODEL-SERVER"][href*="#"]')).toHaveAttribute("href",
+      /^https:\/\/github\.com\/ZoriyAI\/Robot-System\/blob\/main\/docs\/MODEL-SERVER(?:\.ru)?\.md#/);
+    const warmImage = warm.locator("#model-warm-followup-preview");
+    await warmImage.scrollIntoViewIfNeeded();
+    await expect.poll(() => warmImage.evaluate(img => img.naturalWidth)).toBe(324);
     const recovery = page.locator("#robot-x-recovery-replay");
     await expect(recovery).toHaveAttribute("preload", "none");
     await expect(recovery).toHaveAttribute("controls", "");
