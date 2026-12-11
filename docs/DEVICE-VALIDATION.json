@@ -1,5 +1,9 @@
 {
+  "commit": "65f306d4dbbde7f00db2ea3c2c8711aee66e5c69",
+  "validated_at": "2026-12-11T04:59:00.518835+00:00",
   "environment": "Ubuntu QEMU/KVM simulation",
+  "ubuntu_image_sha256": "104057a8e744fa36b713544e6b8e73dc7af2ecbfd4fc24914b518b708906041d",
+  "selection": "local-model",
   "local_model": "huihui_ai/qwen3.5-abliterated:9b",
   "camera_readback": {
     "mode": "640x480"
@@ -26,7 +30,7 @@
       ]
     },
     "stop_latched": true,
-    "position_after_stop_m": 0,
+    "position_after_stop_m": 0.0,
     "workspace_limit": {
       "error": "outside_workspace",
       "position_m": 8.0,
@@ -46,6 +50,9 @@
     ],
     "camera_operation": "/v1/devices/front-camera/actions/camera.set_mode",
     "camera_removed_status": 404,
-    "stale_generation_status": 409
+    "stale_generation_status": 409,
+    "invalid_move_status": 400,
+    "virtual_stop_status": 200,
+    "stopped_move_status": 409
   }
 }
