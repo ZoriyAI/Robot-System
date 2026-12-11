@@ -584,6 +584,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(training).toContainText("3 / 12");
     await expect(training).toContainText("10 / 12");
     await expect(training.locator('a[href$="SFT-PROJECTION-RESULTS.json"]')).toBeVisible();
+    const trainerEval = page.locator("#training-eval-results");
+    await expect(trainerEval.locator(".bench-row")).toHaveCount(4);
+    await expect(trainerEval).toContainText(/1[.,]99/);
+    await expect(trainerEval.locator('a[href$="SFT-BATCHED-EVAL-RESULTS.json"]')).toBeVisible();
     const memory = page.locator("#model-memory-results");
     await expect(memory.locator(".bench-row")).toHaveCount(2);
     await expect(memory.locator('a[href$="MODEL-MEMORY-RESULTS.json"]')).toBeVisible();
