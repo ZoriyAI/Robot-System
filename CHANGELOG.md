@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.14 · 2026-12-11
+
+- **Apply the measured weight layout on a known CPU and model.** Auto avoids repacking for Qwen3‑4B on i5‑13400F with four generation threads, four prompt threads and a 4096-token context. A paired series compared weight layout, flash attention, physical batch size and a 0.6B draft model. All 40 outputs matched. [Timings and scope](docs/MODEL-CPU-REPACK-RESULTS.json)
+
 ## 0.2.0-preview.13 · 2026-12-11
 
 - **Exercise Robot X journal recovery over SATA.** A QEMU-only q35 lab image accepts an explicitly tagged journal on the emulated ICH9 controller with the expected sector size and header. Both KVM and TCG recovered the same state and refused the wrong disks without changing them. The production ISO uses VirtIO. [Design](docs/ARCHITECTURE.en.md#qemu-sata-journal-experiment) · [Recorded results](docs/ROBOT-X-SATA-RESULTS.json)

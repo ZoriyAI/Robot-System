@@ -14,6 +14,7 @@ on:
       - "docs/MODEL-CPU-PRESET-RESULTS.json"
       - "docs/MODEL-BENCHMARK-HISTORY-RESULTS.json"
       - "docs/MODEL-WARM-PREFIX-RESULTS.json"
+      - "docs/MODEL-CPU-REPACK-RESULTS.json"
       - "docs/assets/model-warm-followup.*.png"
       - "docs/assets/model-compare.*.png"
       - "docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"
