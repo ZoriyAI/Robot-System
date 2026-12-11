@@ -4,12 +4,16 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.20) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.21) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 21
+
+- **Следите за дообучением на CPU прямо во время работы.** Viewfinder Studio показывает этап, шаги оптимизатора, скорость обработки входных токенов и сохранённые контрольные точки. В автономной QEMU/KVM VM с 20 ГиБ обработали 5 544 токена за **29,16 с** и 24 шага. Повторно загруженный адаптер дал **10 из 12** точных ответов вместо **3 из 12**. Отдельный прогон продолжили с шага 8 и получили адаптер с той же SHA‑256. [Запись на телефоне и отчёт](https://zoriyai.github.io/Robot-System/ru/#studio-training-live)
 
 ## Что нового в Preview 20
 

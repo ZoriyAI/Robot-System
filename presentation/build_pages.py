@@ -149,7 +149,11 @@ def build_language(destination, language):
     source = source.replace(f'href="../docs/assets/{recovery}"', f'href="{relative}{recovery}"')
     source = source.replace('href="../docs/assets/robot-x-console-recovery.gif"',
                             f'href="{relative}robot-x-console-recovery.gif"')
+    training_live = f"studio-training-live.{language}"
+    source = source.replace(f'href="../docs/assets/{training_live}.gif"', f'href="{relative}{training_live}.gif"')
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
+             "studio-training-live-replay": ("poster", training_live + ".png"),
+             "studio-training-live-replay-source": ("src", training_live + ".mp4"),
              "skills-run-preview": ("src", skills), "training-resume-preview": ("src", recovery),
              "model-memory-preview": ("src", f"model-memory.{language}.png"),
              "model-compare-preview": ("src", f"model-compare.{language}.png"),
@@ -180,6 +184,8 @@ def build(destination):
     image_files.update(f"model-server-import-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-skills.{language}.webp" for language in ("en", "ru"))
     image_files.update(f"training-resume-phone.{language}.png" for language in ("en", "ru"))
+    image_files.update(f"studio-training-live.{language}.{extension}"
+                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
     image_files.update(f"{stem}.{language}.png"
                        for language in ("en", "ru")
                        for stem in ("model-memory", "model-compare", "model-warm-followup", "model-ram-planner",
