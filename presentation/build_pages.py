@@ -5,10 +5,13 @@ import html
 from pathlib import Path
 import re
 import shutil
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_URL = "https://zoriyai.github.io/Robot-System/"
 REPOSITORY = "https://github.com/ZoriyAI/Robot-System"
+sys.path.insert(0, str(ROOT))
+from training.benchmark_table import release_history
 MEDIA = {
     "hero-studio-preview": ("src", "studio-showcase.webp"),
     "studio-workspace-preview": ("src", "studio-workspace.png"),
@@ -23,6 +26,50 @@ def documentation_link(match):
     if not (ROOT / "docs" / file).is_file():
         raise ValueError(f"Expected documentation file: {file}")
     return f'href="{REPOSITORY}/blob/main/docs/{file}"'
+
+
+def performance_section():
+    history = release_history()
+    maximum = max((row["tokens_s"] or 0 for row in history["releases"]), default=0) or 1
+    rows = []
+    for row in history["releases"]:
+        tag = html.escape(row["tag"])
+        label = f'<a href="{REPOSITORY}/releases/tag/{tag}">{tag}</a>'
+        note = html.escape(row["note"])
+        if row["samples"]:
+            value = row["tokens_s"]
+            low, high = row["tokens_s_range"]
+            values = (f'<meter min="0" max="{maximum:.6f}" value="{value:.6f}" '
+                      f'aria-label="{tag}: {value:.1f} input tokens per second"></meter>'
+                      f'<strong>{value:.1f}</strong> input tok/s'
+                      f'<small>Range {low:.1f}–{high:.1f}; n={row["samples"]}; '
+                      f'RSS median {row["rss_gib"]:.2f} GiB; held-out {html.escape(row["quality"])}</small>')
+        else:
+            values = "<strong>Not measured for this release</strong>"
+        rows.append(f'<article class="release-observation"><div>{label}</div>'
+                    f'<div>{values}<small>{note}</small></div></article>')
+    scope = html.escape(history["scope"])
+    return (
+        '<section id="release-performance" class="block wrap">'
+        '<style>#release-performance .release-observation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);'
+        'gap:.7rem;padding:1rem 0;border-bottom:1px solid currentColor}'
+        '#release-performance small,#release-performance meter{display:block}'
+        '#release-performance meter{width:100%;height:1rem;margin:0 0 .4rem}'
+        '@media(max-width:540px){#release-performance .release-observation{grid-template-columns:1fr}}</style>'
+        '<h2>Performance by release</h2>'
+        f'<p>{scope}. Qwen2.5-0.5B, 20 GiB, 4 vCPUs, 32 steps, FP32 CPU LoRA. '
+        'Bars show median input throughput of new observations, not an overall OS speed score.</p>'
+        '<p>Historical sample sizes are small and test conditions differ. No speedup is proven by these observations. '
+        'A missing measurement is not zero and is not carried forward from an earlier release.</p>'
+        + "".join(rows) +
+        '<h3>Studio responsiveness · beta.4</h3>'
+        '<p>One RAM edit: seven prerequisite requests reduced to one in the same Chromium scenario. '
+        'This is a request-count result, not a CPU speed measurement. '
+        f'<a href="{REPOSITORY}/blob/main/docs/STUDIO.en.md#first-run-improvements">Reproduction</a>.</p>'
+        f'<p><a href="{REPOSITORY}/blob/main/docs/RELEASE-PERFORMANCE.json">Release-to-receipt index</a> · '
+        f'<a href="{REPOSITORY}/blob/main/docs/CPU-TRAINING-RESULTS.json">Raw benchmark evidence</a> · '
+        f'<a href="{REPOSITORY}/blob/main/docs/BENCHMARKS.en.md">Methodology</a></p></section>'
+    )
 
 
 def build_language(destination, language):
@@ -70,6 +117,8 @@ def build_language(destination, language):
         source, found = re.subn(pattern, lambda match: match[1] + relative + filename, source, count=1)
         if found != 1:
             raise ValueError(f"Missing embedded media: {element}")
+    if not russian:
+        source = source.replace("</main>", performance_section() + "</main>", 1)
     (directory / "index.html").write_text(source, encoding="utf-8")
 
 

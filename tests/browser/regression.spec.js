@@ -338,3 +338,15 @@ test("showcase essentials remain available without JavaScript", async ({ browser
     await context.close();
   }
 });
+
+test("release performance separates fresh measurements from missing runs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(defaultSite + "/#release-performance");
+  const performance = page.locator("#release-performance");
+  await expect(performance.getByRole("heading", { name: "Performance by release" })).toBeVisible();
+  await expect(performance.locator("meter")).toHaveCount(3);
+  await expect(performance.getByText("Not measured for this release")).toHaveCount(3);
+  await expect(performance.getByText("No speedup is proven", { exact: false })).toBeVisible();
+  await expect(performance.getByRole("link", { name: "v0.2.0-beta.4" })).toBeVisible();
+  expect(await pageSize(page)).toEqual([390, 390]);
+});

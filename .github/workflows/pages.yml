@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - "presentation/**"
+      - "docs/RELEASE-PERFORMANCE.json"
+      - "docs/CPU-TRAINING-RESULTS.json"
+      - "training/benchmark_table.py"
       - "docs/assets/robot-system.png"
       - "docs/assets/studio-workspace.png"
       - "docs/assets/studio-update.png"
