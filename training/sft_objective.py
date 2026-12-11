@@ -1,7 +1,7 @@
 """Assistant-response training for the offline Qwen2 workload."""
 
 from collections import Counter
-from itertools import islice
+from itertools import batched, islice
 import json
 from math import prod
 from pathlib import Path
@@ -10,9 +10,9 @@ import re
 import torch
 
 if __package__:
-    from .sft_corpus import normalized_text, read_splits
+    from .sft_corpus import normalized_text, read_splits, text_fingerprint
 else:
-    from sft_corpus import normalized_text, read_splits
+    from sft_corpus import normalized_text, read_splits, text_fingerprint
 
 
 IGNORE = -100
@@ -38,14 +38,18 @@ class InstructionObjective:
             raise ValueError("Choose an SFT sequence length from 32 to 512.")
         if type(self.epochs) is not int or not 1 <= self.epochs <= 10:
             raise ValueError("Choose one to ten SFT epochs.")
+        targets = Counter()
         for name, split in (("train", self.train_rows), ("heldout", self.heldout_rows)):
             for index, row in enumerate(split, start=1):
                 try:
                     prompt, answer = self.encode(row)
                     self.max_input = max(self.max_input, len(prompt) + len(answer))
                     self.max_target = max(self.max_target, len(answer))
+                    if name == "train":
+                        targets[text_fingerprint(row[1])] += 1
                 except ValueError as error:
                     raise ValueError(f"{name} line {index}: {error}") from error
+        self.common_answer = targets.most_common(1)[0][0]
 
     def encode(self, row):
         instruction, response = row
@@ -64,9 +68,8 @@ class InstructionObjective:
         return prompt, answer
 
     def batches(self, rows):
-        for start in range(0, len(rows), self.batch):
-            encoded = [self.encode(row) for row in rows[start:start + self.batch]]
-            yield collate(encoded, self.pad)
+        for group in batched(rows, self.batch):
+            yield collate([self.encode(row) for row in group], self.pad)
 
     def decode_batch(self, model, prompts, limits, width):
         left = [width - len(prompt) for prompt in prompts]
@@ -79,9 +82,8 @@ class InstructionObjective:
             yield self.tokenizer.decode(sequence[width:width + limit], skip_special_tokens=True)
 
     def generated_answers(self, model, rows, batch_size):
-        encoded = [self.encode(row) for row in rows]
-        for start in range(0, len(encoded), batch_size):
-            prompts, targets = zip(*encoded[start:start + batch_size], strict=True)
+        for group in batched(rows, batch_size):
+            prompts, targets = zip(*(self.encode(row) for row in group), strict=True)
             limits = [min(self.max_length - len(prompt), len(target) + 8)
                       for prompt, target in zip(prompts, targets, strict=True)]
             width = max(map(len, prompts))
@@ -96,8 +98,7 @@ class InstructionObjective:
         model.eval()
         loss_sum, tokens, correct, exact = 0., 0, 0, 0
         check_rows = list(islice(self.heldout_rows, GENERATION_SAMPLES))
-        most_common, _ = Counter(normalized_text(response) for _, response in self.train_rows).most_common(1)[0]
-        baseline = sum(normalized_text(response) == most_common for _, response in check_rows)
+        baseline = sum(text_fingerprint(response) == self.common_answer for _, response in check_rows)
         with torch.inference_mode():
             for inputs, labels in self.batches(self.heldout_rows):
                 scores, targets = supervised_scores(model, inputs, labels)
