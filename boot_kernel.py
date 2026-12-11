@@ -13,7 +13,7 @@ import subprocess
 import time
 
 from robot_journal import (
-    LEGACY_STATE_BYTES, STATE_BYTES, VALID_STATE_SIZES, checklist_records, import_checklist, write_disk,
+    STATE_BYTES, VALID_STATE_SIZES, checklist_records, import_checklist, load_records, write_disk,
 )
 
 
@@ -63,12 +63,10 @@ def project_state_path(path):
 
 
 def grow_state(old_path, new_path):
-    original = project_state_path(old_path).read_bytes()
-    if len(original) != LEGACY_STATE_BYTES:
-        raise ValueError("The selected disk already has the current journal capacity")
-    with new_path.open("xb") as stream:
-        stream.write(original)
-        stream.truncate(STATE_BYTES)
+    source = project_state_path(old_path)
+    if source.stat().st_size == STATE_BYTES:
+        raise ValueError("The selected disk already uses the current journal format")
+    write_disk(new_path, [raw for _, _, raw in load_records(source)])
 
 
 def build(run, build_id):

@@ -3,7 +3,8 @@ import tempfile
 from unittest import TestCase
 
 from robot_journal import (
-    CHECKLIST_VERSION, DONE, LEGACY_STATE_BYTES, NOTE, STATE_BYTES, TASK, import_checklist, load_records, record,
+    CHECKLIST_VERSION, CURRENT_MAGIC, DONE, LEGACY_STATE_BYTES, NOTE, RECORD_BYTES, STATE_BYTES, TASK,
+    import_checklist, load_records, record, write_disk,
 )
 
 
@@ -22,7 +23,9 @@ class JournalUpgradeTest(TestCase):
             version = import_checklist(original, instructions, copy)
             self.assertEqual(original.read_bytes(), before)
             self.assertEqual(copy.stat().st_size, STATE_BYTES)
-            self.assertEqual(copy.read_bytes()[:3 * 512], before[:3 * 512])
+            self.assertEqual(copy.read_bytes()[:8], CURRENT_MAGIC)
+            self.assertEqual([(kind, payload) for kind, payload, _ in load_records(copy)][:3],
+                             [(TASK, b"Original task"), (DONE, b"1"), (NOTE, b"Original note")])
             self.assertEqual([(kind, payload) for kind, payload, _ in load_records(copy)][3:],
                              [(CHECKLIST_VERSION, version.encode()), (TASK, b"Check version"), (DONE, b"5")])
             with self.assertRaisesRegex(ValueError, "already recorded"):
@@ -41,3 +44,31 @@ class JournalUpgradeTest(TestCase):
             with self.assertRaisesRegex(ValueError, "failed validation"):
                 import_checklist(original, instructions, destination)
             self.assertFalse(destination.exists())
+
+    def test_partial_first_copy_at_every_offset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            disk = Path(directory) / "state.img"
+            write_disk(disk, [record(1, NOTE, b"Keep this note")])
+            tail = record(2, NOTE, b"Interrupted note", magic=CURRENT_MAGIC)
+            for count in range(RECORD_BYTES):
+                with self.subTest(bytes_written=count):
+                    candidate = tail[:count] + b"\xff" * (RECORD_BYTES - count)
+                    with disk.open("r+b") as stream:
+                        stream.seek(3 * RECORD_BYTES)
+                        stream.write(candidate)
+                    observed = [(kind, payload) for kind, payload, _ in load_records(disk)]
+                    self.assertEqual(observed, [(NOTE, b"Keep this note")])
+
+    def test_a_valid_mirror_preserves_data_and_a_middle_gap_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            disk = Path(directory) / "state.img"
+            write_disk(disk, [record(1, NOTE, b"first"), record(2, NOTE, b"second")])
+            with disk.open("r+b") as stream:
+                stream.seek(RECORD_BYTES)
+                stream.write(bytes(RECORD_BYTES))
+            self.assertEqual([payload for _, payload, _ in load_records(disk)], [b"first", b"second"])
+            with disk.open("r+b") as stream:
+                stream.seek(2 * RECORD_BYTES)
+                stream.write(bytes(RECORD_BYTES))
+            with self.assertRaisesRegex(ValueError, "after a blank or interrupted slot"):
+                load_records(disk)

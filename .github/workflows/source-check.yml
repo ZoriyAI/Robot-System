@@ -66,6 +66,8 @@ jobs:
             printf -- '- [ ] CI task %s\n' "$item"
           done > .runs/ci-checklist.md
           python3 -B boot_kernel.py --accel tcg --instructions .runs/ci-checklist.md
+      - name: Recover from an interrupted journal append
+        run: python3 -B tests/journal_smoke.py
       - name: Upload guest evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -80,3 +82,5 @@ jobs:
             .runs/kernel-*/qemu.log
             .runs/kernel-*/r/serial.log
             .runs/kernel-*/r/qemu.log
+            .runs/journal-fault-*/*.log
+            .runs/journal-fault-*/result.json

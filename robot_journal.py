@@ -6,12 +6,16 @@ import struct
 
 RECORD_BYTES = 512
 STATE_SECTORS = 1024
-STATE_BYTES = STATE_SECTORS * RECORD_BYTES
 LEGACY_STATE_BYTES = 128 * RECORD_BYTES
-VALID_STATE_SIZES = (LEGACY_STATE_BYTES, STATE_BYTES)
+LEGACY_FULL_STATE_BYTES = STATE_SECTORS * RECORD_BYTES
+STATE_BYTES = (1 + 2 * STATE_SECTORS) * RECORD_BYTES
+VALID_STATE_SIZES = (LEGACY_STATE_BYTES, LEGACY_FULL_STATE_BYTES, STATE_BYTES)
 TASK, DONE, NOTE, SESSION, CHECKLIST_VERSION = range(1, 6)
 MAGIC = b"RBTLOG01"
+CURRENT_MAGIC = b"RBTLOG02"
 HEADER = struct.Struct("<8sIIHBB")
+EMPTY = bytes(RECORD_BYTES)
+FORMAT_SECTOR = CURRENT_MAGIC.ljust(RECORD_BYTES, b"\0")
 
 
 def checksum(data):
@@ -21,10 +25,10 @@ def checksum(data):
     return value
 
 
-def record(sequence, kind, payload):
+def record(sequence, kind, payload, *, magic=MAGIC):
     if not 1 <= len(payload) <= 119 or any(byte < 32 or byte == 127 for byte in payload):
         raise ValueError("Journal labels require 1–119 UTF-8 bytes without control characters")
-    data = bytearray(HEADER.pack(MAGIC, sequence, 0, len(payload), kind, 0))
+    data = bytearray(HEADER.pack(magic, sequence, 0, len(payload), kind, 0))
     data.extend(payload.ljust(RECORD_BYTES - HEADER.size, b"\0"))
     struct.pack_into("<I", data, 12, checksum(data))
     return data
@@ -49,8 +53,27 @@ def write_disk(path, records):
     if len(records) > STATE_SECTORS:
         raise ValueError("The checklist and previous records do not fit on the new disk")
     with path.open("xb") as stream:
-        stream.writelines(records)
+        stream.write(FORMAT_SECTOR)
+        for index, raw in enumerate(records, 1):
+            _, _, _, length, kind, _ = HEADER.unpack_from(raw)
+            updated = record(index, kind, raw[HEADER.size:HEADER.size + length], magic=CURRENT_MAGIC)
+            stream.write(updated)
+            stream.write(updated)
         stream.truncate(STATE_BYTES)
+
+
+def decode(raw, sequence, magic):
+    if raw == EMPTY:
+        return None
+    version, stored_sequence, stored_checksum, length, kind, reserved = HEADER.unpack_from(raw)
+    if stored_checksum != checksum(raw[:12] + b"\0\0\0\0" + raw[16:]):
+        return False
+    payload = raw[HEADER.size:HEADER.size + length]
+    if (version != magic or stored_sequence != sequence or kind not in range(TASK, CHECKLIST_VERSION + 1)
+            or reserved or not 1 <= length <= 119 or raw[HEADER.size + length] != 0
+            or any(byte < 32 or byte == 127 for byte in payload)):
+        raise ValueError(f"Journal record {sequence} failed validation")
+    return kind, payload, raw
 
 
 def load_records(source):
@@ -59,20 +82,31 @@ def load_records(source):
         raise ValueError("Unsupported source disk size")
     result = []
     pending = set()
-    empty = bytes(RECORD_BYTES)
-    for offset in range(0, len(data), RECORD_BYTES):
+    mirrored = len(data) == STATE_BYTES
+    if mirrored and data[:RECORD_BYTES] != FORMAT_SECTOR:
+        raise ValueError("Unsupported or damaged RBTLOG02 header")
+    first = RECORD_BYTES if mirrored else 0
+    stride = 2 * RECORD_BYTES if mirrored else RECORD_BYTES
+    magic = CURRENT_MAGIC if mirrored else MAGIC
+    for sequence, offset in enumerate(range(first, len(data), stride), 1):
         raw = data[offset:offset + RECORD_BYTES]
-        if raw == empty:
-            if data[offset:] != bytes(len(data) - offset):
-                raise ValueError("Journal has records after a blank sector")
-            break
-        version, sequence, _, length, kind, reserved = HEADER.unpack_from(raw)
-        payload = raw[HEADER.size:HEADER.size + length]
-        if (version != MAGIC or sequence != len(result) + 1 or kind not in range(TASK, CHECKLIST_VERSION + 1)
-                or reserved or not 1 <= length <= 119 or raw[HEADER.size + length] != 0
-                or any(byte < 32 or byte == 127 for byte in payload)
-                or struct.unpack_from("<I", raw, 12)[0] != checksum(raw[:12] + b"\0\0\0\0" + raw[16:])):
+        primary = decode(raw, sequence, magic)
+        if mirrored:
+            backup = decode(data[offset + RECORD_BYTES:offset + stride], sequence, magic)
+            if primary and backup and primary != backup:
+                raise ValueError(f"Journal record {sequence} has conflicting copies")
+            if primary is False and backup is None:
+                primary = None
+            else:
+                primary = primary or backup
+        if primary is False:
             raise ValueError(f"Journal record {sequence} failed validation")
+        if primary is None:
+            end = offset + stride
+            if data.count(0, end) != len(data) - end:
+                raise ValueError("Journal has records after a blank or interrupted slot")
+            break
+        kind, payload, raw = primary
         if kind == TASK:
             pending.add(sequence)
         elif kind == DONE:

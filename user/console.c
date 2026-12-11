@@ -55,10 +55,23 @@ _Static_assert(sizeof(struct record) == 512, "record occupies one disk sector");
 struct journal {
     uint32_t count, checkpoint, revision, capacity;
     uint8_t tasks[ROBOT_JOURNAL_MAX_SECTORS];
-    int healthy;
+    int healthy, mirrored;
 };
 
-static const unsigned char record_magic[] = "RBTLOG01";
+static const unsigned char legacy_magic[] = "RBTLOG01";
+static const unsigned char current_magic[] = "RBTLOG02";
+
+static int same_bytes(const void *left, const void *right, size_t length)
+{
+    const unsigned char *a = left;
+    const unsigned char *b = right;
+    for (size_t i = 0; i < length; ++i) {
+        if (a[i] != b[i]) {
+            return 0;
+        }
+    }
+    return 1;
+}
 
 static uint32_t checksum(struct record *record)
 {
@@ -73,11 +86,13 @@ static uint32_t checksum(struct record *record)
     return hash;
 }
 
-/* Return 1 for a valid record, 0 for an empty sector, -1 for unreadable data. */
-static int read_record(uint32_t sector, struct record *record)
+enum record_status { invalid = -2, torn = -1, blank = 0, valid = 1, interrupted = 2 };
+
+static int read_record_copy(uint32_t sector, uint32_t sequence, const unsigned char *magic,
+                            struct record *record)
 {
     if (call(USER_SYS_BLOCK_READ, sector, (uintptr_t)record) != 0) {
-        return -1;
+        return invalid;
     }
     const unsigned char *bytes = (const unsigned char *)record;
     size_t pos = 0;
@@ -85,24 +100,67 @@ static int read_record(uint32_t sector, struct record *record)
         ++pos;
     }
     if (pos == sizeof(*record)) {
-        return 0;
+        return blank;
     }
-    for (pos = 0; pos < sizeof(record->magic); ++pos) {
-        if (record->magic[pos] != record_magic[pos]) {
-            return -1;
-        }
+    if (record->checksum != checksum(record)) {
+        return torn;
     }
-    if (record->sequence != sector + 1 || record->reserved != 0
+    if (!same_bytes(record->magic, magic, sizeof(record->magic))
+        || record->sequence != sequence || record->reserved != 0
         || record->kind < task_added || record->kind > checklist_revision
         || record->length == 0 || record->length > text_limit
-        || record->text[record->length] != '\0'
-        || record->checksum != checksum(record)) {
-        return -1;
+        || record->text[record->length] != '\0') {
+        return invalid;
     }
     for (pos = 0; pos < record->length; ++pos) {
         unsigned char byte = (unsigned char)record->text[pos];
         if (byte < ' ' || byte == 127) {
-            return -1;
+            return invalid;
+        }
+    }
+    return valid;
+}
+
+static int read_record(const struct journal *journal, uint32_t index, struct record *record)
+{
+    if (!journal->mirrored) {
+        return read_record_copy(index, index + 1, legacy_magic, record);
+    }
+    uint32_t sector = 1 + 2 * index;
+    struct record mirror;
+    int first = read_record_copy(sector, index + 1, current_magic, record);
+    int second = read_record_copy(sector + 1, index + 1, current_magic, &mirror);
+    if (first == invalid || second == invalid) {
+        return invalid;
+    }
+    if (first == valid) {
+        return second == valid && !same_bytes(record, &mirror, sizeof(mirror)) ? invalid : valid;
+    }
+    if (second == valid) {
+        const unsigned char *source = (const unsigned char *)&mirror;
+        unsigned char *destination = (unsigned char *)record;
+        for (size_t i = 0; i < sizeof(mirror); ++i) {
+            destination[i] = source[i];
+        }
+        return valid;
+    }
+    if (second == blank) {
+        return first == torn ? interrupted : blank;
+    }
+    return invalid;
+}
+
+static int journal_header_ok(void)
+{
+    struct record header;
+    if (call(USER_SYS_BLOCK_READ, 0, (uintptr_t)&header) != 0
+        || !same_bytes(header.magic, current_magic, sizeof(header.magic))) {
+        return 0;
+    }
+    const unsigned char *bytes = (const unsigned char *)&header;
+    for (size_t i = sizeof(header.magic); i < sizeof(header); ++i) {
+        if (bytes[i] != 0) {
+            return 0;
         }
     }
     return 1;
@@ -150,24 +208,33 @@ static void replay(struct journal *journal)
 {
     struct record record;
     int end_of_log = 0;
+    int recovered = 0;
     if (journal->capacity == 0) {
         write_text("ROBOT_STATE_UNAVAILABLE\nRecovery: no state disk. Changes disabled.\n");
         return;
     }
-    for (uint32_t sector = 0; sector < journal->capacity; ++sector) {
-        int status = read_record(sector, &record);
-        if (status == 0) {
-            end_of_log = 1;
-            continue;
+    if (!journal->mirrored || journal_header_ok()) {
+        for (uint32_t index = 0; index < journal->capacity; ++index) {
+            int status = read_record(journal, index, &record);
+            if (status == blank || (status == interrupted && !end_of_log)) {
+                end_of_log = 1;
+                recovered |= status == interrupted;
+                continue;
+            }
+            if (status != valid || end_of_log || !record_applies(journal, &record)) {
+                write_text("ROBOT_STATE_UNAVAILABLE\nRecovery: journal unreadable. Changes disabled.\n");
+                return;
+            }
+            apply_record(journal, &record);
         }
-        if (status < 0 || end_of_log || !record_applies(journal, &record)) {
-            write_text("ROBOT_STATE_UNAVAILABLE\nRecovery: journal unreadable. Changes disabled.\n");
-            return;
+        journal->healthy = 1;
+        if (recovered) {
+            write_text("ROBOT_STATE_TAIL_RECOVERED\nRecovery: interrupted append skipped.\n");
         }
-        apply_record(journal, &record);
+        write_text("ROBOT_CHECKLIST_READY\n");
+    } else {
+        write_text("ROBOT_STATE_UNAVAILABLE\nRecovery: journal header unreadable. Changes disabled.\n");
     }
-    journal->healthy = 1;
-    write_text("ROBOT_CHECKLIST_READY\n");
 }
 
 static void show_records(struct journal *journal, uint8_t kind)
@@ -184,7 +251,7 @@ static void show_records(struct journal *journal, uint8_t kind)
     uint32_t last = kind == session_checkpoint ? journal->checkpoint : journal->count;
     for (uint32_t sector = first; sector < last; ++sector) {
         struct record record;
-        if (read_record(sector, &record) != 1) {
+        if (read_record(journal, sector, &record) != valid) {
             journal->healthy = 0;
             write_text("state unavailable\n");
             return;
@@ -203,6 +270,12 @@ static void show_records(struct journal *journal, uint8_t kind)
     }
 }
 
+static int persist_record(uint32_t sector, struct record *record)
+{
+    return call(USER_SYS_BLOCK_WRITE, sector, (uintptr_t)record) == 0
+           && call(USER_SYS_BLOCK_FLUSH, 0, 0) == 0;
+}
+
 static void save_record(struct journal *journal, uint8_t kind, const char *text)
 {
     if (!journal->healthy || journal->count >= journal->capacity) {
@@ -213,8 +286,9 @@ static void save_record(struct journal *journal, uint8_t kind, const char *text)
     for (size_t i = 0; i < sizeof(record); ++i) {
         ((unsigned char *)&record)[i] = 0;
     }
+    const unsigned char *magic = journal->mirrored ? current_magic : legacy_magic;
     for (size_t i = 0; i < sizeof(record.magic); ++i) {
-        record.magic[i] = record_magic[i];
+        record.magic[i] = magic[i];
     }
     record.sequence = journal->count + 1;
     record.kind = kind;
@@ -232,8 +306,9 @@ static void save_record(struct journal *journal, uint8_t kind, const char *text)
         return;
     }
     record.checksum = checksum(&record);
-    if (call(USER_SYS_BLOCK_WRITE, journal->count, (uintptr_t)&record) != 0
-        || call(USER_SYS_BLOCK_FLUSH, 0, 0) != 0) {
+    uint32_t sector = journal->mirrored ? 1 + 2 * journal->count : journal->count;
+    if (!persist_record(sector, &record)
+        || (journal->mirrored && !persist_record(sector + 1, &record))) {
         journal->healthy = 0;
         write_text("save uncertain; restart to check disk\n");
         return;
@@ -265,7 +340,7 @@ static void execute(struct journal *journal, const char *line)
         show_records(journal, session_checkpoint);
         if (journal->healthy && journal->revision != 0) {
             struct record version;
-            if (read_record(journal->revision - 1, &version) == 1) {
+            if (read_record(journal, journal->revision - 1, &version) == valid) {
                 write_text("checklist-version: ");
                 write_text(version.text);
                 write_text("\n");
@@ -312,8 +387,11 @@ __attribute__((section(".text.start"))) _Noreturn void console_main(void)
     journal.count = journal.checkpoint = journal.revision = 0;
     journal.healthy = 0;
     uint64_t capacity = call(USER_SYS_BLOCK_CAPACITY, 0, 0);
-    journal.capacity = (uint32_t)(capacity > ROBOT_JOURNAL_MAX_SECTORS
-                                 ? ROBOT_JOURNAL_MAX_SECTORS : capacity);
+    journal.mirrored = capacity == ROBOT_JOURNAL_MIRRORED_SECTORS;
+    journal.capacity = (uint32_t)(journal.mirrored ? ROBOT_JOURNAL_MAX_SECTORS : capacity);
+    if (capacity != 128 && capacity != ROBOT_JOURNAL_MAX_SECTORS && !journal.mirrored) {
+        journal.capacity = 0;
+    }
     for (size_t i = 0; i < sizeof(journal.tasks); ++i) {
         journal.tasks[i] = 0;
     }
