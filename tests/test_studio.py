@@ -133,6 +133,12 @@ class StudioTest(TestCase):
         self.assertIn("training/prepare_lora.py", command)
         self.assertEqual(command[command.index("--output-dir") + 1], str(self.folder / "training-package"))
         self.assertEqual(command[command.index("--eval-jsonl") + 1], str(heldout))
+        self.assertEqual(command[command.index("--seed") + 1], "142")
+        _, seeded = studio.launch_spec({**data, "seed": 317}, self.folder)
+        self.assertEqual(seeded[seeded.index("--seed") + 1], "317")
+        for invalid in (True, -1, 2**32):
+            with self.assertRaisesRegex(ValueError, "seed"):
+                studio.launch_spec({**data, "seed": invalid}, self.folder)
         with self.assertRaisesRegex(ValueError, "revision"):
             studio.launch_spec({**data, "revision": "latest"}, self.folder)
 

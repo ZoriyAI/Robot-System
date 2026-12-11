@@ -27,6 +27,7 @@ jobs:
           sh -n training/benchmark.sh
           sh -n training/benchmark_lora.sh
           python3 -B -m json.tool training/intents.json > /dev/null
+          python3 -B training/intent_audit.py --validate
       - name: Rebuild the standalone presentation
         run: |
           npm --prefix presentation ci --ignore-scripts --no-audit --no-fund

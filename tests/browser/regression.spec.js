@@ -36,7 +36,7 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     await expect(section.getByRole("heading", { level: 2 })).toBeVisible();
     expect(await pageSize(page)).toEqual([width, width]);
     const chartInput = modelServerLab.comparison;
-    const plots = section.locator(".model-server-plots").getByRole("figure");
+    const plots = section.locator(":scope > .model-server-plots").getByRole("figure");
     await expect(plots).toHaveCount(2);
     const format = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
     for (const [metric, size, index] of [
@@ -64,7 +64,8 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     await expect(agent.locator("video")).toHaveAttribute("controls", "");
     await expect(agent.locator("source")).toHaveAttribute("src", new RegExp(`agent-journal-replay\\.${lang}\\.mp4$`));
     await expect(agent.locator('a[href$=".gif"]')).toHaveAttribute("href", new RegExp(`agent-journal-replay\\.${lang}\\.gif$`));
-    await expect(section.locator('a[href$="model-server-setup-preview.gif"]')).toBeVisible();
+    await expect(section.locator('a[href="#model-server-panel"]')).toBeVisible();
+    await expect(section.locator(`#model-server-panel a[href$="model-server-panel.${lang}.gif"]`)).toBeVisible();
     await expect(section.locator('a[href$="model-server-speed-preview.gif"]')).toBeVisible();
     await expect(section.getByRole("link", { name: lang === "en" ? "Watch the model import GIF" : "Смотреть добавление модели в GIF" }))
       .toHaveAttribute("href", /model-server-import-preview\.gif$/);
@@ -350,6 +351,22 @@ test("Studio lets the user start the simulator using TCG", async ({ page }) => {
   expect((await request).postDataJSON()).toEqual({ kind: "simulation", model: false, integrated: false, accelerator: "tcg" });
 });
 
+test("Studio reports a failed check after Ubuntu reached readiness", async ({ page }) => {
+  const result = { accelerator: "kvm", stage: "ready", outcome: "failed", verification_phase: "check_contract",
+    failure: "protocol_or_io_error", ready_seconds: 12.27, serial_tail_markers: ["kernel"] };
+  const job = { id: "late-check", kind: "simulation", status: "error", output: "", simulation_startup: result };
+  await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
+  await page.route("**/api/jobs", route => route.fulfill({ json: job }));
+  await page.route("**/api/jobs/late-check", route => route.fulfill({ json: job }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(studio + "/#tools");
+  await page.getByRole("button", { name: "Run the check", exact: true }).click();
+  await expect(page.locator("#job-progress")).toContainText("Ubuntu started. A later check failed.");
+  await expect(page.locator("#startup-report")).toHaveAttribute("href", "/api/startup/late-check");
+  await page.locator('[data-language="ru"]').click();
+  await expect(page.locator("#job-progress")).toContainText("Ubuntu загрузилась. Ошибка произошла");
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
 
 test("copy uses the selected preset and command remains readable without JavaScript", async ({ page, context, browser }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: defaultSite });
@@ -583,6 +600,20 @@ test("each phone showcase explains all four workflows and links to their practic
     await expect.poll(() => photo.evaluate(image => image.naturalWidth)).toBe(370);
     await expect(photo).toHaveAttribute("src", new RegExp(`training-resume-phone\\.${locale}\\.png$`));
     await expect(page.locator("#kernel-paired-results .bench")).toHaveCount(8);
+    const panel = page.locator("#model-server-panel");
+    const video = panel.locator("video");
+    const movie = `model-server-panel.${locale}.mp4`;
+    await expect(panel.locator("ol li")).toHaveCount(5);
+    await expect(video).toHaveAttribute("controls", "");
+    await expect(video).toHaveAttribute("preload", "none");
+    const mediaPath = await video.locator("source").getAttribute("src");
+    expect(mediaPath.split("/").at(-1)).toBe(movie);
+    expect((await page.request.head(new URL(mediaPath, page.url()).href)).ok()).toBe(true);
+    expect((await video.boundingBox()).width).toBeLessThanOrEqual(390);
+    const prefill = page.locator("#model-prefill-microbatch");
+    await expect(prefill.locator(".bench li")).toHaveCount(8);
+    await expect(prefill).toContainText(/77[.,]92/);
+    await expect(prefill.locator('a[href$="MODEL-PREFILL-MICROBATCH-RESULTS.json"]')).toBeVisible();
   }
 });
 
@@ -615,6 +646,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(training).toContainText("3 / 12");
     await expect(training).toContainText("10 / 12");
     await expect(training.locator('a[href$="SFT-PROJECTION-RESULTS.json"]')).toBeVisible();
+    const audit = page.locator("#intent-audit-results");
+    await expect(audit.locator(".bench li")).toHaveCount(4);
+    await expect(audit).toContainText(/139–154/);
+    await expect(audit.locator('a[href$="CPU-INTENT-AUDIT-RESULTS.json"]')).toBeVisible();
     const trainerEval = page.locator("#training-eval-results");
     await expect(trainerEval.locator(".bench-row")).toHaveCount(4);
     await expect(trainerEval).toContainText(/1[.,]99/);
@@ -688,6 +723,11 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(inventory.locator('a[href$="Robot-System.cdx.json"]')).toHaveAttribute("href",
       `https://github.com/ZoriyAI/Robot-System/releases/download/${releaseHistory.releases.at(-1).tag}/Robot-System.cdx.json`);
     await expect(inventory.locator('a[href$="DEPENDENCY-INTEGRITY-RESULTS.json"]')).toBeVisible();
+    const release = releaseHistory.releases.at(-1).tag;
+    for (const name of ["SHA256SUMS", "PREVIEW-VERIFICATION.json"]) {
+      await expect(inventory.locator(`a[href$="/${name}"]`)).toHaveAttribute("href",
+        `https://github.com/ZoriyAI/Robot-System/releases/download/${release}/${name}`);
+    }
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);
@@ -697,8 +737,9 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(page.locator("#robot-x-recovery-replay-source")).toHaveAttribute("src", /robot-x-console-recovery\.mp4$/);
     const startup = page.locator("#ubuntu-startup");
     await expect(startup.locator(".bench-row")).toHaveCount(2);
-    await expect(startup).toContainText(/111[.,]2/);
-    await expect(startup.locator('a[href$="UBUNTU-SIMULATOR-STARTUP.json"]')).toBeVisible();
+    await expect(startup).toContainText(/123[.,]55/);
+    await expect(startup.locator('a[href$="UBUNTU-STARTUP-PHASE-RESULTS.json"]')).toBeVisible();
+    await expect(startup.locator('a[href$="FEDORA-FIRMWARE-RESULTS.json"]')).toBeVisible();
     const studioStartup = page.locator("#studio-simulator-startup");
     await expect(studioStartup).toContainText(/117[.,]24/);
     await expect(studioStartup.locator('a[href$="HOSTED-SIMULATOR-STARTUP.json"]')).toBeVisible();
@@ -763,6 +804,9 @@ test("Studio copies a selected training example file through its local route", a
   await page.goto(studio + "/#setup");
   await page.locator("#training-package > summary").click();
   await expect(page.locator("#prereq-training-package")).not.toHaveText("Checking requirements…");
+  const seed = page.getByLabel("Training seed");
+  await expect(seed).toHaveValue("142");
+  await seed.fill("317");
   await page.getByLabel("Training JSONL file", { exact: true }).setInputFiles({
     name: "studio-browser-example.jsonl", mimeType: "application/octet-stream",
     buffer: Buffer.from('{"instruction":"A fixture","response":"An answer"}\n'),
@@ -771,6 +815,7 @@ test("Studio copies a selected training example file through its local route", a
   await expect(page.locator('input[name="train_jsonl"]')).toHaveValue(/training-inputs\/examples-[^/]+\/examples\.jsonl$/);
   await page.locator('[data-language="ru"]').click();
   await expect(page.locator("#train-file-status")).toContainText("Выбран файл");
+  await expect(page.getByLabel("Начальное число (seed)")).toHaveValue("317");
   expect(await pageSize(page)).toEqual([390, 390]);
 });
 

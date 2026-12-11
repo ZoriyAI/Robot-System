@@ -25,10 +25,43 @@ SemVer orders `0.2.0-beta.6 < 0.2.0-preview.2 < 0.2.0-preview.10 < 0.2.0-rc.1 < 
 1. Open a PR. Check the sources and the cold boot of Robot X in GitHub Actions. Check the download of `robot-x-tcg-evidence` and the exact commit.
 2. Launch a KVM check and scenarios affected by the change. Use a new test disk and record the hypervisor, build, and result.
 3. Update README, CHANGELOG, roadmap, and the public demo if the user scenario changed.
-4. Assemble the source package and ISO from the release commit. Attach SHA256SUMS and only agreed-upon public measurement data.
-5. Create a tag and prerelease. Verify the tag SHA, all downloads without login, and the documentation page availability.
-6. After publishing, run `gh workflow run pages.yml --ref main`. Pages checks for the public ZIP and ISO before deploying. Verify both languages and the public hashes.
+4. After the four source jobs pass on main, push the annotated tag for that exact commit. The release workflow builds from the tag and opens a draft after verifying the archive and ISO under QEMU/TCG.
+5. The workflow compares the draft asset digests with the build, publishes it as a prerelease and requests the Pages deployment for the same commit. It checks an anonymous pull of the matching GHCR image in a separate job.
+6. Download the public files without signing in. Verify `SHA256SUMS`, open the receipt and compare its `source_commit` with the full commit on the tag. Open the English and Russian showcase pages.
 7. Record version limits and known issues. VMware, Windows/macOS, and real controllers require separate verification on the respective platform.
+
+### Rebuild and verify a tagged release
+
+If you want to use the system, download the Studio ZIP or Robot X ISO and the SHA-256 manifest from GitHub Releases. The following procedure is for checking how a release was made. On Ubuntu x86-64 install the [Studio and ISO prerequisites](STUDIO.en.md) including OVMF, QEMU, GCC, binutils, xorriso, Git, Python and npm with the `npm sbom` command. Use a fresh directory and set `tag` to the published preview you are checking.
+
+```bash
+tag=v0.2.0-preview.28
+lab=$(mktemp -d)
+git clone --depth 1 --branch "$tag" https://github.com/ZoriyAI/Robot-System.git "$lab/source"
+cd "$lab/source"
+commit=$(git rev-parse "$tag^{commit}")
+python3 -B .github/scripts/build-preview.py --tag "$tag" --commit "$commit" \
+  --output "$lab/release" --work "$lab/verification"
+(cd "$lab/release" && sha256sum --check --strict SHA256SUMS)
+```
+
+The script opens Studio from the archived ZIP, boots the new ISO and reopens Robot X with the same saved disk. `PREVIEW-VERIFICATION.json` names the tag, full commit and checks that passed. Check each build against the manifest produced for that build. ISO timestamps can differ between independent builds of the same tag. [Public release workflow](https://github.com/ZoriyAI/Robot-System/actions/workflows/preview-release.yml)
+
+### Extract the release from GHCR
+
+Use the registry route if you already work with Docker. The image carries the Studio ZIP, Robot X ISO, proof and SBOM in `/release`. Copy the files out of the image.
+
+```bash
+image=ghcr.io/zoriyai/robot-system:v0.2.0-preview.28
+docker pull "$image"
+docker image inspect --format '{{index .RepoDigests 0}}' "$image"
+bundle=$(mktemp -d)
+container=$(docker create --entrypoint /distribution-only "$image")
+docker cp "$container:/release/." "$bundle/"
+(cd "$bundle" && sha256sum --check --strict SHA256SUMS)
+```
+
+Compare the digest printed by Docker with the release workflow result. `RELEASE-SHA256SUMS` is the complete GitHub release manifest. The image’s `SHA256SUMS` covers the four files it contains. The normal Studio and ISO instructions apply to the extracted files.
 
 ### Review the software inventory
 

@@ -4,12 +4,28 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.25) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.28) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 28
+
+- **Проверьте, из какого кода собран скачанный выпуск.** Git-тег запускает сборку ZIP со Studio, загрузочного ISO Robot X, SBOM и контрольных сумм. Перед публикацией GitHub Actions открывает Studio из архива и повторно запускает Robot X с тем же диском в QEMU/TCG. В отчёте указан точный коммит. [Файлы и проверка](https://zoriyai.github.io/Robot-System/ru/#release-inventory) · [Сборка из тега](docs/RELEASING.md#как-собрать-и-проверить-выпуск-по-тегу)
+
+## Что нового в Preview 27
+
+- **Штатная прошивка OVMF для Fedora.** С подписанной парой из Fedora 45 на хосте Ubuntu запустили Robot X, симулятор и дообучение на CPU. В инструкции есть пакеты и ссылка для отчёта о независимом запуске на Fedora. [Инструкция](docs/STUDIO.md#пакеты-для-fedora-45-x8664) · [Проверка](docs/FEDORA-FIRMWARE-RESULTS.json)
+- **Отчёт показывает, какая проверка симулятора завершилась ошибкой.** Раньше после сигнала готовности Ubuntu поздний сбой мог не попасть в `startup.json`. Теперь видны общий итог и этап. В тесте с неверным эталоном гость штатно выключился, а отчёт отметил ошибку `check_contract`. [Отчёт](docs/UBUNTU-STARTUP-PHASE-RESULTS.json) · [Новые замеры KVM и TCG](https://zoriyai.github.io/Robot-System/ru/#ubuntu-startup)
+
+## Что нового в Preview 26
+
+- **Настройка Model Server в записи для телефона.** На работающем сервере Qwen3‑4B прошли путь от библиотеки и проверки RAM до замера точного ответа и настроек подключения OpenCode. [Смотреть запись](https://zoriyai.github.io/Robot-System/ru/#model-server-panel) · [Данные проверки](docs/MODEL-SERVER-PANEL-RESULTS.json)
+- **Сравнение настроек для длинных запросов.** При четырёх размерах порции Qwen3‑4B выдала 40 точных ответов из 40. В поиске по 86 записям медиана составила 80,44 с при 512 токенах и 77,92 с при 1024. Диапазоны пересекаются. На графике отдельно указаны скорости чтения промпта и генерации ответа. [График](https://zoriyai.github.io/Robot-System/ru/#model-prefill-microbatch) · [Все замеры](docs/MODEL-PREFILL-MICROBATCH-RESULTS.json)
+- **Повтор обучения с выбранным seed.** В пяти чередующихся парах Qwen2.5‑0.5B после повторной загрузки адаптера ответила на 139–154 из 200 синтетических команд. У базовой модели было 66 из 200. При обработке по два примера пик памяти снизился с 3,94 до 3,74 ГиБ, а время шагов оптимизатора выросло с 45,50 до 52,72 с. [Инструкция](docs/CPU-TRAINING.md#как-повторить-обучение-и-проверить-200-запросов) · [Графики](https://zoriyai.github.io/Robot-System/ru/#intent-audit-results)
+- **Приглашение проверить первый запуск.** Пользователи Ubuntu и Fedora могут оставить короткий отчёт после запуска Studio и повторного открытия сеанса Robot X. [Форма отчёта](https://github.com/ZoriyAI/Robot-System/discussions/86)
 
 ## Что нового в Preview 25
 
@@ -191,7 +207,7 @@ Robot X запускается и закрывается из Studio, даже �
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.25/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -201,7 +217,7 @@ Robot X запускается и закрывается из Studio, даже �
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.25/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 

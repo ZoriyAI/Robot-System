@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.25) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.28) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -12,6 +12,22 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 
 [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 28
+
+- **Trace your download back to its source.** The Git tag triggers assembly of the Studio ZIP, bootable Robot X ISO, SBOM and checksums. GitHub Actions opens the archived Studio and cold-reopens the same Robot X disk under QEMU/TCG before publishing. The receipt records the exact source commit. [Release files and verification](https://zoriyai.github.io/Robot-System/#release-inventory) · [Rebuild from the tag](docs/RELEASING.en.md#rebuild-and-verify-a-tagged-release)
+
+## What’s new in Preview 27
+
+- **Use the OVMF package available for your Linux distribution.** Robot X, the simulator and CPU training booted with firmware from the signed Fedora 45 RPM on an Ubuntu host. The guide lists Fedora packages and links to the independent first-run report. [Fedora setup](docs/STUDIO.en.md#packages-for-fedora-45-x8664) · [Verification](docs/FEDORA-FIRMWARE-RESULTS.json)
+- **See where a simulator check failed.** A ready Ubuntu guest could previously leave `startup.json` without the later error. The report now saves the overall result and phase. A deliberately mismatched reference confirmed the `check_contract` failure after a clean guest shutdown. [Read the report](docs/UBUNTU-STARTUP-PHASE-RESULTS.json) · [Fresh KVM and TCG timings](https://zoriyai.github.io/Robot-System/#ubuntu-startup)
+
+## What’s new in Preview 26
+
+- **Watch a live Model Server setup on your phone.** Follow a Qwen3‑4B launch from the library through the RAM check, settings and a scored request, then copy the OpenCode connection settings. [Watch the walkthrough](https://zoriyai.github.io/Robot-System/#model-server-panel) · [Verification data](docs/MODEL-SERVER-PANEL-RESULTS.json)
+- **Compare long-prompt settings.** Qwen3‑4B returned 40/40 exact replies while testing four physical batch sizes. On the 86-record lookup, median time was 80.44 s at 512 and 77.92 s at 1,024, with overlapping ranges. The chart shows input processing and answer generation separately. [Chart](https://zoriyai.github.io/Robot-System/#model-prefill-microbatch) · [All samples](docs/MODEL-PREFILL-MICROBATCH-RESULTS.json)
+- **Repeat training with a chosen seed.** Across five alternating pairs, Qwen2.5‑0.5B went from 66/200 to 139–154/200 on synthetic operator requests after adapter reload. Processing two examples at once reduced median peak memory from 3.94 to 3.74 GiB and raised optimizer time from 45.50 to 52.72 s. [Guide](docs/CPU-TRAINING.en.md#reproduce-training-and-check-200-requests) · [Charts](https://zoriyai.github.io/Robot-System/#intent-audit-results)
+- **Help verify the first launch.** Ubuntu and Fedora testers can submit a short report after starting Studio and reopening a Robot X session. [First-run reporting](https://github.com/ZoriyAI/Robot-System/discussions/86)
 
 ## What’s new in Preview 25
 
@@ -191,7 +207,7 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.25/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -201,7 +217,7 @@ Open **Workspace** and start a Robot X session. Add a checklist item, close the 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.25/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 
