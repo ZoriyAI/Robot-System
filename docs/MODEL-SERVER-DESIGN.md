@@ -118,6 +118,20 @@ In the same 32 GiB, four-vCPU Ubuntu guest, a four-thread copy test with two 512
 
 The fork improves prompt processing in these synthetic cases. Generation speed is close to the pinned engine and the Model Server keeps b13171 for its verified client workflow. The Qwen3‑0.6B fixture is used for transport and performance checks. [Fork revision](https://github.com/ikawrakow/ik_llama.cpp/tree/40d4ad0bf0febae50bf9893b9ea82cbe8799402d) · [Full parameters and samples](MODEL-SERVER-RESULTS.json)
 
+### The same task in Codex Luna and OpenCode
+
+[![Recorded Codex Luna and OpenCode comparison](assets/model-agent-comparison.png)](assets/model-agent-comparison.gif)
+
+The two clients started together from identical files. The task was to fix a camera journal reducer that accepts events out of order. It had to ignore malformed events, keep the first valid event at each sequence number, replay resets, and keep the original input unchanged. Each edit was checked with the same four visible tests and ten independent edge cases. The animation time-compresses captured tool events and keeps the actual elapsed timestamps.
+
+| Run | Whole task | Visible suite | Independent checks |
+| --- | ---: | --- | ---: |
+| Codex Luna, medium, final paired run | 33.29 s | Passed | 10/10 |
+| OpenCode, resident Qwen3.5‑9B on GPU, warm prompt, 2,048-token limit, thinking off | 48.37 s | Passed | 9/10 |
+| OpenCode, Qwen3‑4B in the 32 GiB CPU guest, N‑gram and 4/3 threads | 350.12 s deadline | Failed | 4/10 |
+
+The GPU run lets a malformed camera event claim its sequence number before it validates the camera ID. That prevents the next valid event at the same number from being replayed. Its earlier 768-token trial hit the output limit before editing. On the CPU guest, the first OpenCode turn spent 79.85 s processing 3,099 input tokens. The repeated JSON speed test has a different prompt and workload. [Fixture hashes, earlier trials, and recorded events](MODEL-SERVER-RESULTS.json) · [Watch the GIF](assets/model-agent-comparison.gif)
+
 ### Other execution profiles and GPU reference
 
 - **Robot simulator.** The camera prompt now carries device ID, registry generation and the camera operation schema. The live Ollama A/B cut median prompt size from 477 to 136 tokens and median request latency from 2.138 to 2.014 s, with four correct actions in each variant. The simulator still checks the action against the authoritative registry and lease.

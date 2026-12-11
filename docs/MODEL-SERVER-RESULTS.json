@@ -1196,6 +1196,90 @@
           "threads": 4
         }
       ]
+    },
+    "live_panel_workflow": {
+      "viewport": {
+        "390": {
+          "language": "ru",
+          "fits": true,
+          "measurements": 2
+        },
+        "1440": {
+          "language": "en",
+          "fits": true,
+          "measurements": 2
+        }
+      },
+      "requests": [
+        {
+          "prompt_per_second": 51.952507162024204,
+          "predicted_per_second": 13.424647787584485,
+          "prompt_ms": 2425.292,
+          "predicted_ms": 7448.985,
+          "exact": true,
+          "input_tokens": 126,
+          "output_tokens": 101,
+          "workload": "repeated-json",
+          "settings": {
+            "id": "workspace-model",
+            "name": "workspace-model",
+            "context": 8192,
+            "threads": 4,
+            "prompt_threads": 3,
+            "repack": false,
+            "decoding": "standard",
+            "kv_cache": "f16",
+            "repack_preference": "off"
+          },
+          "wall_ms": 9877.2
+        },
+        {
+          "prompt_per_second": 55.56628661090634,
+          "predicted_per_second": 21.629211721215896,
+          "prompt_ms": 2267.562,
+          "predicted_ms": 4623.377,
+          "exact": true,
+          "input_tokens": 126,
+          "output_tokens": 101,
+          "workload": "repeated-json",
+          "settings": {
+            "id": "workspace-model",
+            "name": "workspace-model",
+            "context": 8192,
+            "threads": 4,
+            "prompt_threads": 3,
+            "repack": false,
+            "decoding": "ngram",
+            "kv_cache": "f16",
+            "repack_preference": "off"
+          },
+          "wall_ms": 6893.7
+        }
+      ],
+      "persisted_active_preferences": true,
+      "library_entries": 2,
+      "registry_q8": {
+        "prompt_per_second": 27.957254363283194,
+        "predicted_per_second": 9.248595542963079,
+        "prompt_ms": 63668.627,
+        "predicted_ms": 4324.981,
+        "exact": true,
+        "input_tokens": 1780,
+        "output_tokens": 41,
+        "workload": "registry",
+        "settings": {
+          "id": "workspace-model",
+          "name": "workspace-model",
+          "context": 8192,
+          "threads": 4,
+          "prompt_threads": 3,
+          "repack": false,
+          "decoding": "standard",
+          "kv_cache": "q8_0",
+          "repack_preference": "off"
+        },
+        "wall_ms": 67998.1
+      }
     }
   },
   "cross_profile": {
@@ -1334,6 +1418,305 @@
           "corpus_sha256": "3172c1badc6c5165ba236e6f93ad692f59654d5bf66811f1c6df1772222f40e6"
         }
       ]
+    }
+  },
+  "agent_comparison": {
+    "task": "Recover active cameras from an out-of-order robot journal. Keep the first valid event per sequence, replay in order, handle resets and malformed input, preserve input arrays.",
+    "fixture_sha256": "850923a5f721f4784da3f04ade360fd711560bc24b988689b11a3abbb7036e49",
+    "visible_test_sha256": "3d765074251cf23016abfbb486fd8b663eadbd56c0f1c60ef87d069f4600ce79",
+    "method": "Concurrent from two independent copies of the same source. Four visible tests, ten independent edge cases, and an unchanged test file. Per-run wall times are not token throughput.",
+    "shown_in_gif": "resident_gpu_warm_2048_no_thinking",
+    "runs": [
+      {
+        "id": "qemu_cpu_ngram",
+        "luna": {
+          "model": "gpt-6-luna",
+          "reasoning_effort": "medium"
+        },
+        "local": {
+          "model": "Qwen3-4B Q4_K_M",
+          "hardware": "QEMU KVM CPU, 32 GiB, 4 vCPUs",
+          "decoding": "ngram",
+          "generation_threads": 4,
+          "prompt_threads": 3,
+          "kv_cache": "f16",
+          "repack": false
+        },
+        "agents": [
+          {
+            "name": "luna",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 35.145,
+            "timeline_end": 35.145,
+            "visible_ok": true,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": true,
+              "reset_and_late_retry": true,
+              "keep_first_valid_duplicate": true,
+              "exact_ids_sorted": true,
+              "non_dict_frames": true,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": true,
+              "bad_camera_types": true,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 10,
+            "test_fingerprint_unchanged": true,
+            "source_changed": true,
+            "passed": true
+          },
+          {
+            "name": "opencode",
+            "exit": -15,
+            "timed_out": true,
+            "seconds": 350.116,
+            "timeline_end": 350.117,
+            "visible_ok": false,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": false,
+              "reset_and_late_retry": false,
+              "keep_first_valid_duplicate": false,
+              "exact_ids_sorted": true,
+              "non_dict_frames": false,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": false,
+              "bad_camera_types": false,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 4,
+            "test_fingerprint_unchanged": true,
+            "source_changed": true,
+            "passed": false
+          }
+        ]
+      },
+      {
+        "id": "resident_gpu_768_token_limit",
+        "luna": {
+          "model": "gpt-6-luna",
+          "reasoning_effort": "medium"
+        },
+        "local": {
+          "model": "Huihui Qwen3.5-9B",
+          "hardware": "resident NVIDIA GPU via Ollama",
+          "decoding": "standard",
+          "generation_threads": null,
+          "prompt_threads": null,
+          "kv_cache": null,
+          "repack": null,
+          "resident_vram_bytes": 5490081790,
+          "ollama_id": "huihui_ai/qwen3.5-abliterated:9b",
+          "model_layer_sha256": "afb54ad43a39f947407f5cabc59856348d70e072baa5c62d436332157c151bcd"
+        },
+        "agents": [
+          {
+            "name": "luna",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 36.334,
+            "timeline_end": 36.334,
+            "visible_ok": true,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": true,
+              "reset_and_late_retry": true,
+              "keep_first_valid_duplicate": true,
+              "exact_ids_sorted": true,
+              "non_dict_frames": true,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": true,
+              "bad_camera_types": true,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 10,
+            "test_fingerprint_unchanged": true,
+            "source_changed": true,
+            "passed": true
+          },
+          {
+            "name": "opencode",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 49.339,
+            "timeline_end": 49.339,
+            "visible_ok": false,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": false,
+              "reset_and_late_retry": false,
+              "keep_first_valid_duplicate": false,
+              "exact_ids_sorted": true,
+              "non_dict_frames": false,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": false,
+              "bad_camera_types": false,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 4,
+            "test_fingerprint_unchanged": true,
+            "source_changed": false,
+            "passed": false
+          }
+        ]
+      },
+      {
+        "id": "resident_gpu_warm_2048_no_thinking",
+        "luna": {
+          "model": "gpt-6-luna",
+          "reasoning_effort": "medium"
+        },
+        "local": {
+          "model": "Huihui Qwen3.5-9B",
+          "hardware": "resident NVIDIA GPU via Ollama",
+          "decoding": "standard",
+          "generation_threads": null,
+          "prompt_threads": null,
+          "kv_cache": null,
+          "repack": null,
+          "resident_vram_bytes": 6207119030,
+          "reasoning_effort": "none",
+          "output_budget": 2048,
+          "ollama_id": "huihui_ai/qwen3.5-abliterated:9b",
+          "model_layer_sha256": "afb54ad43a39f947407f5cabc59856348d70e072baa5c62d436332157c151bcd"
+        },
+        "agents": [
+          {
+            "name": "luna",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 33.29,
+            "timeline_end": 33.29,
+            "visible_ok": true,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": true,
+              "reset_and_late_retry": true,
+              "keep_first_valid_duplicate": true,
+              "exact_ids_sorted": true,
+              "non_dict_frames": true,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": true,
+              "bad_camera_types": true,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 10,
+            "test_fingerprint_unchanged": true,
+            "source_changed": true,
+            "passed": true
+          },
+          {
+            "name": "opencode",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 48.365,
+            "timeline_end": 48.366,
+            "visible_ok": true,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": true,
+              "reset_and_late_retry": true,
+              "keep_first_valid_duplicate": false,
+              "exact_ids_sorted": true,
+              "non_dict_frames": true,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": true,
+              "bad_camera_types": true,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 9,
+            "test_fingerprint_unchanged": true,
+            "source_changed": true,
+            "passed": false
+          }
+        ]
+      }
+    ],
+    "notes": {
+      "cpu_open_code_first_request": {
+        "prompt_tokens": 3099,
+        "prefill_ms": 79846.16,
+        "generated_tokens": 117,
+        "decode_ms": 22796.82
+      },
+      "resident_gpu_768_finish_reason": "length",
+      "shown_open_code_first_request_cache_tokens": 2564,
+      "shown_open_code_failed_case": "An invalid camera event claimed the sequence and prevented the later valid event from being applied."
+    },
+    "replay": {
+      "luna": [
+        {
+          "at": 0,
+          "label": "Task received",
+          "type": "START"
+        },
+        {
+          "at": 7.999,
+          "label": "Outline the repair",
+          "type": "PLAN"
+        },
+        {
+          "at": 9.418,
+          "label": "Locate the task files",
+          "type": "SCAN"
+        },
+        {
+          "at": 23.145,
+          "label": "Patch telemetry.py",
+          "type": "EDIT"
+        },
+        {
+          "at": 26.152,
+          "label": "Run camera journal tests",
+          "type": "TEST"
+        },
+        {
+          "at": 33.29,
+          "label": "All checks passed",
+          "type": "DONE"
+        }
+      ],
+      "opencode": [
+        {
+          "at": 0,
+          "label": "Task received",
+          "type": "START"
+        },
+        {
+          "at": 6.164,
+          "label": "Inspect telemetry.py",
+          "type": "READ"
+        },
+        {
+          "at": 7.184,
+          "label": "Inspect test_telemetry.py",
+          "type": "READ"
+        },
+        {
+          "at": 33.855,
+          "label": "Patch telemetry.py",
+          "type": "EDIT"
+        },
+        {
+          "at": 37.935,
+          "label": "Run camera journal tests",
+          "type": "TEST"
+        },
+        {
+          "at": 48.366,
+          "label": "Checks failed",
+          "type": "DONE"
+        }
+      ]
+    },
+    "gif": {
+      "file": "assets/model-agent-comparison.gif",
+      "width": 1000,
+      "height": 550,
+      "frames": 76,
+      "seconds": 11.5
     }
   }
 }

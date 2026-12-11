@@ -53,6 +53,8 @@ Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and traini
 
 Run the Model Server installation profile from this source checkout in Viewfinder Studio. Choose a QEMU VM from 32 GiB, build a GGUF library, activate one model, and export a local OpenCode connection through SSH. On a 4-vCPU, 32 GiB VM, Qwen3‑4B generated **21.66 tokens/s** in the repeated JSON test with N‑gram decoding, up from **13.36 tokens/s**. All eight replies matched. In the separate 64 GiB lab, Nemotron 3.5 Bolt 74B‑A9B reached 5.51 tokens/s on the short CPU test. [Installation and OpenCode](docs/MODEL-SERVER.md) · [Charts and Linux measurements](docs/MODEL-SERVER-DESIGN.md)
 
+Codex Luna and OpenCode with a resident local GPU model each received the same camera-journal repair. The recorded run shows file reads, edits, and test results. Luna passed **10/10** independent checks, and the local OpenCode run passed **9/10**. [Watch the side-by-side GIF](docs/assets/model-agent-comparison.gif) · [Benchmark conditions and CPU result](docs/MODEL-SERVER-DESIGN.md#the-same-task-in-codex-luna-and-opencode)
+
 ## Start with Viewfinder Studio
 
 [Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.

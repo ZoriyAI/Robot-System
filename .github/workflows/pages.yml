@@ -12,6 +12,8 @@ on:
       - "docs/assets/robot-system.png"
       - "docs/assets/studio-workspace.png"
       - "docs/assets/model-server-dashboard.png"
+      - "docs/assets/model-agent-comparison.png"
+      - "docs/assets/model-agent-comparison.gif"
       - "docs/assets/studio-update.png"
       - "docs/assets/studio-showcase.webp"
       - "docs/assets/mcp-workflow.mp4"

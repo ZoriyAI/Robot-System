@@ -215,5 +215,8 @@
   "Замеры и модели": "Measurements and model candidates",
   "Рабочая панель Model Server с активной моделью, библиотекой GGUF и загрузкой файлов": "Live Model Server dashboard with the active model, GGUF library, and file upload",
   "Панель реальной QEMU‑виртуалки на 32 ГиБ. В библиотеке два GGUF, активна одна модель.": "Live 32 GiB QEMU guest. Two GGUFs on disk and one active model.",
-  "Скачать исходники": "Download source"
+  "Скачать исходники": "Download source",
+  "Итоги одной задачи в двух панелях Codex Luna и OpenCode": "Results of one task in side-by-side Codex Luna and OpenCode panels",
+  "Одна задача по восстановлению журнала камеры. Два агента запущены параллельно, результат проверен одинаковыми тестами.": "Two agents recover the same camera journal in parallel. The same independent tests verify each result.",
+  "Смотреть параллельный прогон в GIF": "Watch the side-by-side GIF"
 }

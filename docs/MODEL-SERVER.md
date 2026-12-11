@@ -50,6 +50,8 @@ ssh -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -NT \
 
 ## Tune inference
 
+[![The live dashboard compares generation settings and reference checks](assets/model-server-speed-panel.png)](assets/model-server-speed-panel.png)
+
 1. Activate a model, choose **Measure speed → Repeated JSON**, then select **Measure active model**. Record the reference result with **General use**. It uses standard decoding, the F16 context cache and automatic weight repacking.
 2. Try **Repeated JSON and code** under **Settings preset**. On four vCPUs this selects four generation threads and three prompt threads. It enables N‑gram decoding and disables weight repacking. Click **Apply to active model**, wait for activation, and measure the same task again. You can also choose the settings manually.
 3. Use **Find a registry record** to measure a longer prompt. Choose a context of at least 3,072 tokens. With a memory-constrained model, compare **Lower RAM** with **General use**. The Q8 cache trades prompt performance for a smaller working set on the measured CPU.

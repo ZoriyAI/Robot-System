@@ -16,6 +16,7 @@ MEDIA = {
     "hero-studio-preview": ("src", "studio-showcase.webp"),
     "studio-workspace-preview": ("src", "studio-workspace.png"),
     "model-server-dashboard": ("src", "model-server-dashboard.png"),
+    "model-agent-comparison": ("src", "model-agent-comparison.png"),
     "mcp-demo": ("poster", "mcp-workflow-still.png"),
     "mcp-demo-source": ("src", "mcp-workflow.mp4"),
 }
