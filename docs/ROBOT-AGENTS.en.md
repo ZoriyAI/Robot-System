@@ -25,7 +25,19 @@ Device capabilities return `task_timeout_seconds`. The simulation gives 5 second
 
 A skill names a single action, its arguments, and the target device. Beta limits skills to an explicit set of virtual camera operations and diagnostics or virtual drive planning.
 
-Skills and MCP do not allow the model to trigger or reset an emergency stop. Safety operations remain in a separate contract for an authorized client.
+### Model operation policy
+
+Skills and MCP expose only these simulator operations.
+
+| Operation | Effect |
+| --- | --- |
+| `camera.status` | Read the virtual camera mode. |
+| `camera.set_mode` | Select one of the supported virtual camera modes. |
+| `drive.status` | Read the virtual drive position. |
+| `drive.safety_status` | Read the virtual emergency stop state. |
+| `drive.plan_to` | Calculate a route inside the workspace. Planning does not execute movement. |
+
+The operator uses a separate authorized call to engage or reset the stop. The model cannot call `drive.emergency_stop`, `drive.reset_stop`, or `drive.move`. Expanding the list requires a dedicated commit with its rationale and an update to both versions of the policy. CI matches the documented lists against the code and checks that movement and stop operations are rejected.
 
 ~~~bash
 python3 -B robot_agent.py skill check skills/camera-status.r1.json
