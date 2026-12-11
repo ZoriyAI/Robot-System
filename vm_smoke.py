@@ -12,6 +12,7 @@ from secrets import token_hex
 import shutil
 import socket
 import subprocess
+import sys
 import time
 from uuid import uuid4
 from urllib.error import HTTPError
@@ -126,6 +127,40 @@ def connect_guest(run, process, ready_timeout=120):
         raise
 
 
+# Only fixed labels from the bounded serial tail may enter a public receipt.
+# Guest output can contain credentials, paths, and arbitrary user-controlled text.
+STARTUP_MARKERS = (
+    ("kernel", b"Linux version "),
+    ("cloud_init_local", b"running 'init-local'"),
+    ("cloud_init_network", b"running 'init'"),
+    ("cloud_init_config", b"running 'modules:config'"),
+    ("cloud_init_final", b"running 'modules:final'"),
+    ("cloud_init_finished", b" finished at "),
+)
+STARTUP_TAIL_BYTES = 256 * 1024
+
+
+def startup_serial_markers(path):
+    try:
+        with path.open("rb") as stream:
+            stream.seek(0, os.SEEK_END)
+            stream.seek(max(0, stream.tell() - STARTUP_TAIL_BYTES))
+            tail = stream.read(STARTUP_TAIL_BYTES)
+    except OSError:
+        return None
+    return [label for label, marker in STARTUP_MARKERS if marker in tail]
+
+
+def write_startup_receipt(run, startup, process, started):
+    receipt = {
+        **startup,
+        "elapsed_seconds": round(time.monotonic() - started, 3),
+        "qemu_exit_code": process.poll(),
+        "serial_tail_markers": startup_serial_markers(run / "guest-console.log"),
+    }
+    (run / "startup.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+
+
 def require(condition, name):
     if not condition:
         raise RuntimeError(f"guest check failed: {name}")
@@ -204,7 +239,7 @@ class GuestApi:
         return self.request(action_path(command["device_id"], command["operation"]), args)
 
 
-def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False):
+def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False, on_ready=None):
     stream = sock.makefile("rb")
     report = {}
     with stream:
@@ -234,6 +269,8 @@ def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False):
         require(report["guest"]["boot_id"] != Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
                 "separate kernel boot id")
         require("Ubuntu" in report["guest"]["system"], "Ubuntu guest")
+        if on_ready is not None:
+            on_ready()
         sock.settimeout(25)
         report["internet"] = expect_ok("internet_check")
         require(report["internet"]["http_status"] == 200 and report["internet"]["noble_release"],
@@ -443,9 +480,28 @@ def main():
             guest_command(run, args.api_port, args.accel), cwd=run, stdout=log, stderr=log,
             start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1",
         )
+        started = time.monotonic()
+        ready_timeout = 240 if args.accel == "tcg" else 120
+        startup = {
+            "schema_version": 1,
+            "accelerator": args.accel,
+            "stage": "control_socket_pending",
+            "readiness_timeout_seconds": ready_timeout,
+            "socket_seconds": None,
+            "ready_seconds": None,
+            "failure": None,
+        }
+
+        def mark_ready():
+            startup["stage"] = "ready"
+            startup["ready_seconds"] = round(time.monotonic() - started, 3)
+
         try:
-            with connect_guest(run, process, ready_timeout=240 if args.accel == "tcg" else 120) as sock:
-                report = exercise_guest(run, sock, args.ollama, api, args.serve, args.integrated)
+            with connect_guest(run, process, ready_timeout=ready_timeout) as sock:
+                startup["stage"] = "guest_ready_pending"
+                startup["socket_seconds"] = round(time.monotonic() - started, 3)
+                report = exercise_guest(run, sock, args.ollama, api, args.serve, args.integrated,
+                                        on_ready=mark_ready)
                 if not args.serve:
                     require(process.wait(timeout=45) == 0, "clean guest shutdown")
                 if args.integrated:
@@ -478,7 +534,24 @@ def main():
                     except KeyboardInterrupt:
                         sock.sendall(b'{"op":"stop"}\n')
                         require(process.wait(timeout=45) == 0, "clean guest shutdown on interrupt")
+        except (Exception, KeyboardInterrupt) as error:
+            if startup["stage"] != "ready":
+                if isinstance(error, KeyboardInterrupt):
+                    startup["failure"] = "interrupted"
+                elif isinstance(error, TimeoutError) or isinstance(error.__cause__, TimeoutError):
+                    startup["failure"] = "timeout"
+                elif process.poll() is not None:
+                    startup["failure"] = "qemu_exited"
+                else:
+                    startup["failure"] = "protocol_or_io_error"
+            raise
         finally:
+            # Snapshot before termination so a timeout is not confused with our
+            # own cleanup signal. Receipt failure must not prevent cleanup.
+            try:
+                write_startup_receipt(run, startup, process, started)
+            except OSError:
+                print("Could not write Ubuntu startup receipt", file=sys.stderr)
             if process.poll() is None:
                 process.terminate()
                 try:

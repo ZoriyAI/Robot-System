@@ -16,6 +16,8 @@
 
 Studio can also launch and close Robot X from deeply nested installation folders. [First launch guide](docs/STUDIO.en.md#first-launch)
 
+For troubleshooting current source checkouts (not the beta.4 ZIP), see [Ubuntu startup diagnostics](docs/ROBOT-SIMULATION.en.md#startup-diagnostics). The diagnostic format records readiness separately from later API checks.
+
 ## What's new in beta.3
 
 - **One task across Studio, MCP, and Robot X.** Studio verifies the virtual camera mode and saves the task ID and result. Robot X reads them back after a cold boot. [Workflow on the showcase](https://zoriyai.github.io/Robot-System/#workflow) · [Recording and receipt](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)

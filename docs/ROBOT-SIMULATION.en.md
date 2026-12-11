@@ -46,3 +46,9 @@ python3 -B vm_smoke.py --accel tcg --check-validation docs/DEVICE-VALIDATION.jso
 ~~~
 
 Pass `--ollama` to use the local Huihui model. To refresh the published receipt, use `--validation-output docs/DEVICE-VALIDATION.json` without the comparison flag. The receipt includes the commit, time, image checksum, and observed responses. Access tokens and local paths stay out of the receipt. CI compares the API results across TCG and KVM runs.
+
+## Startup diagnostics
+
+In current source checkouts, each launched simulator VM writes `.runs/<run>/startup.json` when the run exits. It records the accelerator, seconds from QEMU launch to the control socket and validated guest readiness, readiness timeout, last observed stage, and the QEMU exit code before cleanup. A null timing means the milestone was not reached. The `failure` field describes startup failures only; a ready guest can still fail later API checks.
+
+The optional serial markers are fixed labels detected in the final 256 KiB of the local console log, not a complete boot trace or a definitive diagnosis. Raw console output, QEMU logs, tokens, paths and disks are not included in this public startup receipt. CI retains startup receipts on success and failure under `ubuntu-boot-diagnostics`. Review raw local logs privately when more detail is needed. Compare repeated KVM and TCG runs separately; no startup speedup or change to the existing timeout is claimed.

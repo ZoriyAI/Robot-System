@@ -119,13 +119,11 @@ jobs:
         with:
           name: workflow-evidence
           path: .runs/workflow-evidence.json
-      - name: Retain Ubuntu boot diagnostics on a failed check
-        if: failure()
+      - name: Retain bounded Ubuntu startup diagnostics for comparison
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ubuntu-boot-diagnostics
           if-no-files-found: warn
           include-hidden-files: true
-          path: |
-            .runs/*/guest-console.log
-            .runs/*/qemu.log
+          path: .runs/*/startup.json
