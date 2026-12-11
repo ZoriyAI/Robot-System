@@ -111,7 +111,7 @@ class Job:
     def inspect_line(self, line):
         prefix, _, path = line.partition(": ")
         if prefix in ("Kernel artifacts", "VM artifacts", "Run artifacts", "ISO artifacts",
-                      "Training attempt artifacts") and path:
+                      "Training attempt artifacts", "Training package artifacts") and path:
             candidate = Path(path).resolve()
             if candidate.is_relative_to(RUNS) and candidate.is_dir():
                 self.artifacts = candidate

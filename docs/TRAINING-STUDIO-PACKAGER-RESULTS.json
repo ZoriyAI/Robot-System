@@ -1,0 +1,57 @@
+{
+  "duplicate_rejected_in_russian": true,
+  "package_manifest": {
+    "schema_version": 1,
+    "iso": "lora-cpu.iso",
+    "sha256": "275cc6cd1ceaefef957006a5d1cd14d74cbdb456df8eb2c0c27fb7edb395f303",
+    "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "examples": {
+      "train": 24,
+      "heldout": 12
+    },
+    "training": {
+      "mode": "instruction-sft",
+      "max_sequence_length": 96,
+      "epochs": 4
+    }
+  },
+  "readback_lang": "ru",
+  "reopened_built_package": true,
+  "iso_sha256_valid": true,
+  "training": {
+    "heldout_before": {
+      "examples": 12,
+      "target_tokens": 28,
+      "loss": 2.239372,
+      "correct_tokens": 16,
+      "generation_examples": 12,
+      "generation_exact": 3,
+      "most_common_baseline_exact": 4
+    },
+    "heldout_after": {
+      "examples": 12,
+      "target_tokens": 28,
+      "loss": 0.320297,
+      "correct_tokens": 26,
+      "generation_examples": 12,
+      "generation_exact": 10,
+      "most_common_baseline_exact": 4
+    },
+    "elapsed_ms": 30479,
+    "peak_rss_kib": 3822084,
+    "optimizer_steps": 24
+  },
+  "schema_version": 1,
+  "measured_at_utc": "2026-12-11",
+  "environment": {
+    "host": "Linux x86-64, Intel Core i5-13400F",
+    "guest": "Canonical-signed Ubuntu 24.04, QEMU/KVM",
+    "ram_gib": 20,
+    "vcpus": 4,
+    "gpu_passthrough": false,
+    "browser": "Chromium, 390px, English and Russian"
+  },
+  "example_model": "Qwen2.5-0.5B-Instruct",
+  "input_stored_on_host_only": true,
+  "acceptance": "Built a private offline ISO in a live Studio session, then selected it after a refresh. An Ubuntu guest ran the selected package and reloaded the adapter for scoring."
+}

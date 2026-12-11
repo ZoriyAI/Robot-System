@@ -67,6 +67,7 @@
           </fieldset>
           <label><span data-copy="ubuntuImage">Ubuntu image path</span> <input name="image" placeholder="For example, /home/…/ubuntu.img" data-copy-placeholder="ubuntuImageExample" spellcheck="false"></label>
           <label><span data-copy="loraPath">Offline LoRA package path (optional)</span> <input name="payload" placeholder="/path/to/lora-cpu.iso" data-copy-placeholder="loraExample" spellcheck="false"></label>
+          <button type="button" class="secondary" id="use-training-package" data-copy="useTrainingPackage" hidden>Use the latest package built here</button>
           <label class="check"><input name="run" type="checkbox"> <span data-copy="autoTrain">Start training after setup</span></label>
           <fieldset id="training-checkpoints" hidden>
             <legend data-copy="trainingCheckpoints">Training recovery</legend>
@@ -79,6 +80,31 @@
           <small id="prereq-training" aria-live="polite"><span data-copy="checking">Checking requirements…</span></small>
           <button type="submit" data-start data-preflight="training" aria-describedby="prereq-training"><span data-copy="prepareTraining">Prepare training VM</span></button>
         </form>
+        <details class="card" id="training-package">
+          <summary><strong data-copy="trainingPackage">Build a LoRA package from your JSONL</strong></summary>
+          <form id="training-package-form">
+            <p data-copy="trainingPackageIntro">Use one file to teach the model and a separate file to check it. The ISO keeps both files with your local CPU packages and Qwen2 snapshot.</p>
+            <fieldset>
+              <legend data-copy="trainingExamples">Examples</legend>
+              <label><span data-copy="trainPath">Training JSONL path</span><input name="train_jsonl" required maxlength="4096" spellcheck="false"></label>
+              <label><span data-copy="evalPath">Held-out JSONL path</span><input name="eval_jsonl" required maxlength="4096" spellcheck="false"></label>
+              <small data-copy="trainingExamplesHelp">Use UTF-8 with one instruction and response per line. Keep the instructions in the two files distinct.</small>
+            </fieldset>
+            <fieldset>
+              <legend data-copy="trainingLocalFiles">Local model and dependencies</legend>
+              <label><span data-copy="trainingPackagesPath">CPU package folder</span><input name="packages" required maxlength="4096" spellcheck="false"></label>
+              <label><span data-copy="trainingModelPath">Qwen2 snapshot folder</span><input name="model_dir" required maxlength="4096" spellcheck="false"></label>
+              <label><span data-copy="trainingRevision">Exact model revision</span><input name="revision" minlength="40" maxlength="40" pattern="[a-f0-9]{40}" required spellcheck="false"></label>
+              <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/CPU-TRAINING.en.md#fine-tune-on-your-own-instructions-and-answers" id="training-package-guide" data-copy="trainingPackageGuide">Get the required files and an example</a></p>
+            </fieldset>
+            <div class="equal two">
+              <label><span data-copy="trainingSequence">Max tokens per example</span><input name="max_sequence_length" type="number" min="32" max="512" value="256" required></label>
+              <label><span data-copy="trainingEpochs">Passes over the training data</span><input name="sft_epochs" type="number" min="1" max="10" value="4" required></label>
+            </div>
+            <small id="prereq-training-package" aria-live="polite" data-copy="checking">Checking requirements…</small>
+            <button type="submit" aria-describedby="prereq-training-package" data-start data-preflight="training-package" data-copy="buildTrainingPackage">Build training ISO</button>
+          </form>
+        </details>
         <form id="resume-training-form" class="card" hidden>
           <h3 data-copy="resumeTraining">Continue CPU training</h3>
           <label><span data-copy="savedTraining">Interrupted Training VM</span><select name="resume" required></select></label>

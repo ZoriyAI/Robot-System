@@ -65,9 +65,12 @@ def main():
     for name in ("benchmark_lora.sh", "lora_benchmark.py", "lora_checkpoint.py", "intents.json",
                  "sft_corpus.py", "sft_objective.py"):
         shutil.copyfile(TRAINING / name, staging / name)
+    counts = None
     if objective:
         shutil.copyfile(args.train_jsonl, staging / "train.jsonl")
         shutil.copyfile(args.eval_jsonl, staging / "heldout.jsonl")
+        train_rows, heldout_rows = read_splits(staging / "train.jsonl", staging / "heldout.jsonl")
+        counts = {"train": len(train_rows), "heldout": len(heldout_rows)}
     with tarfile.open(staging / "python.tar.gz", "w:gz", compresslevel=3) as archive:
         archive.add(args.packages.resolve(), arcname=".")
     files = sorted(item for item in staging.rglob("*") if item.is_file())
@@ -80,7 +83,12 @@ def main():
     iso_level = ["-iso-level", "3"] if any(file.stat().st_size >= 2 * 1024**3 for file in files) else []
     subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", *iso_level, "-o", str(payload),
                     "-V", "ROBOTCPU", "-rock", "-joliet", str(staging)], check=True)
-    print(payload, sha256(payload))
+    digest = sha256(payload)
+    report = {"schema_version": 1, "iso": payload.name, "sha256": digest,
+              "model_revision": args.revision, "examples": counts, "training": objective}
+    (output / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Training package artifacts: {output}", flush=True)
+    print(payload, digest)
 
 
 if __name__ == "__main__":
