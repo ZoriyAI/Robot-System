@@ -11,7 +11,7 @@ import subprocess
 import threading
 import time
 
-from vm_smoke import ROOT
+from vm_smoke import ROOT, STARTUP_MARKERS, startup_serial_markers
 
 RUNS = ROOT / ".runs"
 JOB_ID = re.compile(r"studio-\d{8}T\d{12}Z")
@@ -282,6 +282,7 @@ class Job:
                 "dashboard": self.dashboard if self.status() == "running" else None,
                 "interactive_simulation": self.interactive_simulation,
                 "simulation_ready": self.simulation_ready and self.status() == "running",
+                "simulation_startup": self.simulation_startup(),
                 "cancellation": self.cancellation,
             }
 
@@ -289,6 +290,38 @@ class Job:
         if self.kind == "training" and self.artifacts:
             return read_training_progress(self.artifacts / "training-result.log")
         return None
+
+    def simulation_startup(self):
+        if self.kind != "simulation" or not self.artifacts:
+            return None
+        path = self.artifacts / "startup.json"
+        try:
+            if path.is_symlink() or path.stat().st_size > 8192:
+                return None
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if (not isinstance(data, dict) or data.get("schema_version") != 1
+                or data.get("accelerator") not in ("kvm", "tcg")
+                or data.get("stage") not in ("control_socket_pending", "guest_ready_pending", "ready")):
+            return None
+        failure = data.get("failure")
+        if failure not in ("interrupted", "timeout", "qemu_exited", "protocol_or_io_error"):
+            failure = None
+        markers = data.get("serial_tail_markers") or ()
+        if not isinstance(markers, (tuple, list)):
+            markers = ()
+        if data["stage"] == "guest_ready_pending" and not failure:
+            markers = startup_serial_markers(self.artifacts / "guest-console.log") or markers
+        result = {"schema_version": 1, "accelerator": data["accelerator"], "stage": data["stage"],
+                  "serial_tail_markers": [label for label, _ in STARTUP_MARKERS if label in markers],
+                  "failure": failure}
+        for key in ("readiness_timeout_seconds", "socket_seconds", "ready_seconds", "run_elapsed_seconds", "qemu_exit_code"):
+            value = data.get(key)
+            result[key] = value if type(value) in (int, float) and abs(value) < 10**7 else None
+        image = data.get("ubuntu_image_sha256")
+        result["ubuntu_image_sha256"] = image if isinstance(image, str) and re.fullmatch(r"[0-9a-f]{64}", image) else None
+        return result
 
     def result_path(self):
         if self.finished and self.artifacts:

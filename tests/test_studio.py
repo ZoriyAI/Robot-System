@@ -1,4 +1,5 @@
 import io
+import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -21,6 +22,29 @@ class StudioTest(TestCase):
         self.assertEqual(Path(command[-1]).read_text(), "- [ ] An operator task\n")
         with self.assertRaises(ValueError):
             studio.launch_spec({**selection, "checklist_language": "../arbitrary"}, self.folder)
+
+    def test_simulator_uses_tcg_only_when_selected(self):
+        selection = {"kind": "simulation", "live": True}
+        _, command = studio.launch_spec(selection, self.folder)
+        self.assertNotIn("--accel", command)
+        _, tcg = studio.launch_spec({**selection, "accelerator": "tcg"}, self.folder)
+        self.assertEqual(tcg[tcg.index("--accel") + 1], "tcg")
+        self.assertIn("--interactive", tcg)
+        with self.assertRaisesRegex(ValueError, "KVM"):
+            studio.launch_spec({**selection, "accelerator": "unknown"}, self.folder)
+
+    def test_simulator_startup_exposes_only_documented_receipt_fields(self):
+        job = studio.Job.__new__(studio.Job)
+        job.kind, job.artifacts = "simulation", self.folder
+        (self.folder / "startup.json").write_text(json.dumps({
+            "schema_version": 1, "accelerator": "tcg", "stage": "guest_ready_pending",
+            "serial_tail_markers": ["secret guest line"], "socket_seconds": .1, "unused": "credential",
+        }))
+        (self.folder / "guest-console.log").write_bytes(b"Linux version 6.8\n")
+        progress = job.simulation_startup()
+        self.assertEqual(progress["serial_tail_markers"], ["kernel"])
+        self.assertEqual(progress["socket_seconds"], .1)
+        self.assertNotIn("unused", progress)
 
     def test_build_only_and_bounded_training_arguments(self):
         kind, command = studio.launch_spec({"kind": "robot-install"}, self.folder)

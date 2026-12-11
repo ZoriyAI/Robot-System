@@ -151,7 +151,9 @@
     }
   };
 
-  byId("start-simulator").addEventListener("click", () => start("simulation", { live: true }));
+  byId("start-simulator").addEventListener("click", () => start("simulation", {
+    live: true, ...simulationOptions(byId("skills-accelerator").value),
+  }));
   byId("stop-simulator").addEventListener("click", () => {
     submit("/api/jobs/cancel", { id: active.id }, "jobCancelRequested");
   });
@@ -224,9 +226,11 @@
     byId("stop-simulator").hidden = !simulatorActive;
     byId("stop-simulator").disabled = submitting || active?.status === "cancelling";
     byId("prereq-skills").hidden = Boolean(simulatorActive);
+    byId("skills-accelerator-field").hidden = Boolean(simulatorActive);
     const status = job ? "simReady" : active?.status === "cancelling" && simulatorActive ? "simStopping" :
       simulatorActive ? "simStarting" : "simNotRunning";
-    const nextMessage = t(status);
+    const nextMessage = !job && simulatorActive && active.status === "running"
+      ? simulationStartupText(active) || t(status) : t(status);
     if (byId("skills-guest-status").textContent !== nextMessage) text("skills-guest-status", nextMessage);
     updateSkillButtons();
   }

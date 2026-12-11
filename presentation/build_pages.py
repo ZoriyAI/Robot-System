@@ -155,6 +155,7 @@ def build_language(destination, language):
              "model-compare-preview": ("src", f"model-compare.{language}.png"),
              "model-warm-followup-preview": ("src", f"model-warm-followup.{language}.png"),
              "model-ram-planner-preview": ("src", f"model-ram-planner.{language}.png"),
+             "studio-boot-stage-preview": ("src", f"studio-boot-stage.{language}.png"),
              "studio-training-package-preview": ("src", f"studio-training-package.{language}.png")}
     for element, (attribute, filename) in media.items():
         pattern = rf'(<[^>]+\bid="{element}"[^>]*?\s{attribute}=")data:[^"]+'
@@ -181,7 +182,8 @@ def build(destination):
     image_files.update(f"training-resume-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"{stem}.{language}.png"
                        for language in ("en", "ru")
-                       for stem in ("model-memory", "model-compare", "model-warm-followup", "model-ram-planner", "studio-training-package"))
+                       for stem in ("model-memory", "model-compare", "model-warm-followup", "model-ram-planner",
+                                    "studio-training-package", "studio-boot-stage"))
     for filename in sorted(image_files):
         shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")

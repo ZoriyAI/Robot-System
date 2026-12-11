@@ -32,6 +32,7 @@ const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
 const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
+const sftBatch = JSON.parse(await read("../docs/SFT-BATCHED-EVAL-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
 const studioTraining = JSON.parse(await read("../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"));
@@ -47,6 +48,9 @@ const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en
 const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
+const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
+const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
+const studioBootImages = await localizedCapture("studio-boot-stage");
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
 
@@ -184,6 +188,30 @@ function ubuntuStartupResults(russian) {
     `<a href="../docs/${helpPath}">${help}</a></p></section>`;
 }
 
+function studioStartupResults(russian) {
+  const locale = russian ? "ru" : "en";
+  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const heading = russian ? "Запуск симулятора из Studio" : "Starting the simulator from Studio";
+  const summary = russian
+    ? "В разделе «Инструменты» или «Навыки» выберите аппаратное ускорение KVM или эмуляцию TCG. Studio показывает последний наблюдаемый этап загрузки и позволяет скачать отчёт."
+    : "In Tools or Skills, choose KVM hardware acceleration or TCG CPU emulation. Studio shows the latest observed boot stage and provides a downloadable report.";
+  const rows = studioStartup.checks.map(row =>
+    `<li><b>${row.accelerator.toUpperCase()}</b><span>${format.format(row.receipt.ready_seconds)}${russian ? " с" : " s"}</span></li>`).join("");
+  const label = russian ? "Время до готовности Ubuntu в двух запусках через Studio" : "Time to Ubuntu readiness in two Studio launches";
+  const caption = russian ? "Строка статуса из запущенной Studio" : "Status from the running Studio";
+  const guide = russian ? "ROBOT-SIMULATION.md#если-симулятор-долго-загружается" : "ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting";
+  const details = russian ? "Результаты запуска Studio" : "Studio startup receipts";
+  const hosted = russian
+    ? `Выборка GitHub Actions включает успешные проверки (${hostedStartup.observations.length}) и запуски Ubuntu в TCG (${hostedStartup.successful_startups}). Медиана до готовности ${format.format(hostedStartup.median_ready_seconds)} с.`
+    : `${hostedStartup.observations.length} selected successful GitHub Actions runs recorded ${hostedStartup.successful_startups} TCG guest starts. Median readiness was ${format.format(hostedStartup.median_ready_seconds)} s.`;
+  const screenshot = `<figure class="fixes-preview"><img id="studio-boot-stage-preview" loading="lazy" width="336" height="${russian ? 26 : 25}" ` +
+    `src="data:image/png;base64,${studioBootImages[locale]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section id="studio-simulator-startup" class="feature-measurements"><h3>${heading}</h3><div class="fixes-update">` +
+    `<div><p>${summary}</p><ul class="lora-results" aria-label="${label}">${rows}</ul><p class="caption">` +
+    `<a href="../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json">${details}</a> · <a href="../docs/${guide}">${russian ? "Как запустить" : "How to launch"}</a></p></div>` +
+    `${screenshot}</div><p class="caption">${hosted} <a href="../docs/HOSTED-SIMULATOR-STARTUP.json">${russian ? "Сверка CI" : "CI receipts"}</a></p></section>`;
+}
+
 function ownCorpusResults(russian) {
   const { heldout_before: before, heldout_after: after } = sft.qemu;
   const times = sftProjection.summary;
@@ -262,6 +290,26 @@ function loraMeasurements(russian) {
     : "These individual observations help you choose a starting model size and RAM allocation. Compare speed with repeated runs under matching settings.";
   return `<section class="cost-card" id="lora-results"><div class="section-head"><h3>${heading}</h3><p class="caption">${summary}</p></div>` +
     `<ul class="lora-results">${samples}</ul><p class="caption">${explanation} · <a href="../docs/CPU-TRAINING-RESULTS.json">${evidence}</a></p></section>`;
+}
+
+function trainingEvaluationResults(russian) {
+  const labels = russian ? ["По одному", "Группами"] : ["One at a time", "Batched"];
+  const scope = russian ? "Qwen2.5‑0.5B · 12 отложенных примеров" : "Qwen2.5‑0.5B · 12 held-out examples";
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const names = russian ? ["До LoRA", "После LoRA"] : ["Before LoRA", "After LoRA"];
+  const graphs = sftBatch.observations.map(({ median_seconds: result }, index) => {
+    const values = [result.single, result.batch];
+    return featurePlot(names[index], scope, values.map((value, item) =>
+      [labels[item], value, format.format(value) + (russian ? " с" : " s")]), Math.max(...values));
+  }).join("");
+  const heading = russian ? "Быстрее проверка ответов при обучении" : "Faster answer evaluation during training";
+  const text = russian
+    ? "Обе проверки дали одинаковые тексты на всех примерах. В отдельной VM с 20 ГиБ новый ISO обучил адаптер за 24 шага, затем загрузил его заново и повторил проверку. На отложенных примерах результат вырос с 3 до 10 точных ответов из 12."
+    : "Both methods generated identical texts on every example. In a separate 20 GiB VM, the new ISO trained the adapter for 24 steps, reloaded it and reran the checks. Held-out accuracy moved from 3 to 10 exact answers out of 12.";
+  const source = russian ? "Все сравнения и результат ISO" : "All comparisons and the ISO result";
+  return `<section class="feature-measurements" id="training-eval-results"><h3>${heading}</h3>` +
+    `<div class="preset-charts">${graphs}</div><p class="caption">${text} ` +
+    `<a href="../docs/SFT-BATCHED-EVAL-RESULTS.json">${source}</a></p></section>`;
 }
 
 function modelMemoryResults(russian) {
@@ -519,8 +567,10 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
     .replace('<div data-robot-sata></div>', () => sataLabResults(russian))
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
+    .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
+    .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
     .replace('<div data-model-memory></div>', () => modelMemoryResults(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))

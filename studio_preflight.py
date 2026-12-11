@@ -145,6 +145,13 @@ def cached_image_integrity(path, signature):
     return image_integrity(path)
 
 
+def simulation_accelerator(data):
+    accelerator = data.get("accelerator", "kvm")
+    if accelerator not in ("kvm", "tcg"):
+        raise ValueError("Choose KVM acceleration or TCG emulation.")
+    return accelerator
+
+
 def preflight(data, host=None, recheck=False):
     host = host or diagnostics()
     problems = []
@@ -168,6 +175,7 @@ def preflight(data, host=None, recheck=False):
     model_server = kind == "model-server"
     resume = data.get("resume", "") if model_server else ""
     live_vm = kind in ("robot-workspace", "simulation") or training_run or model_server
+    accelerator = simulation_accelerator(data) if kind == "simulation" else "kvm"
     required = set(QEMU_RUN if live_vm else ())
     if kind in ("robot-install", "robot-iso") or (kind == "robot-workspace" and not data.get("prepared")):
         required.update(ROBOT_BUILD)
@@ -193,7 +201,7 @@ def preflight(data, host=None, recheck=False):
         if not model_server and not host["firmware"]:
             add("firmware", "Не найдена прошивка OVMF для запуска UEFI-гостя.",
                 "The OVMF firmware for the UEFI guest was not found.")
-        if host["supported"] and not host["kvm"]:
+        if accelerator == "kvm" and host["supported"] and not host["kvm"]:
             status = host.get("kvm_status", "unavailable")
             add("kvm", *KVM_MESSAGES.get(status, KVM_MESSAGES["unavailable"]))
         ram = 256 * 1024**2 if kind == "robot-workspace" else 1024**3
