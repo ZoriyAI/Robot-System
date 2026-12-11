@@ -13,9 +13,9 @@ from time import monotonic
 
 import torch
 if __package__:
-    from .prepare_lora import checked_microbatch, model_identity, weight_files
+    from .prepare_lora import checked_microbatch, model_identity, ram_preflight, weight_files
 else:
-    from prepare_lora import checked_microbatch, model_identity, weight_files
+    from prepare_lora import checked_microbatch, model_identity, ram_preflight, weight_files
 
 CLASSES = {"status": " A", "diagnose": " B", "stop": " C", "checkpoint": " D"}
 PROMPT = (
@@ -139,6 +139,9 @@ def main():
     report_phase("verify_payload")
     manifest = json.loads((args.payload / "manifest.json").read_text())
     microbatch = checked_microbatch(manifest.get("microbatch", BATCH))
+    activation_checkpointing = manifest.get("activation_checkpointing", False)
+    if type(activation_checkpointing) is not bool:
+        raise ValueError("activation_checkpointing must be boolean")
     model_path = args.payload / "model"
     weights = weight_files(model_path)
     weight_hashes = {name: manifest["sha256"][f"model/{name}"] for name in weights}
@@ -167,6 +170,9 @@ def main():
         return batches(heldout_rows, tokenizer, microbatch)
 
     report_phase("load_model")
+    config = json.loads((model_path / "config.json").read_text())
+    memory = ram_preflight(config, Path("/proc/meminfo").read_text())
+    print("ROBOT_LORA_MEMORY " + json.dumps(memory), flush=True)
     base = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.float32, local_files_only=True)
     model = get_peft_model(base, LoraConfig(r=8, lora_alpha=16, lora_dropout=0,
                                              target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"))
@@ -177,7 +183,11 @@ def main():
     report_phase("evaluate_before")
     before = evaluate(model, heldout_batches(), choices)
     report_phase("training")
+    if activation_checkpointing:
+        base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     timings = train(model, tokenizer, train_rows, choices, microbatch)
+    if activation_checkpointing:
+        base.gradient_checkpointing_disable()
     report_phase("evaluate_after")
     after = evaluate(model, heldout_batches(), choices)
     report_phase("save_adapter")
@@ -196,6 +206,7 @@ def main():
     result = {
         **timings, "seed": SEED, "epochs": EPOCHS, "batch": BATCH, "microbatch": microbatch,
         "threads": threads, "train_examples": len(train_rows),
+        "activation_checkpointing": activation_checkpointing, "ram_preflight": memory,
         "model_revision": manifest["model_revision"], "total_parameters": total,
         "trainable_parameters": trainable, "heldout_before": before, "heldout_after": after,
         "adapter_reloaded": True, "adapter_sha256": sha256(adapter / "adapter_model.safetensors"),

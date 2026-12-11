@@ -66,6 +66,48 @@ def checked_microbatch(value):
     return value
 
 
+def fp32_qwen2_floor(config):
+    """Lower bound for dense Qwen2 FP32 resident weights, not total training RSS."""
+    if config.get("model_type") != "qwen2" or config.get("quantization_config"):
+        raise ValueError("Expected unquantized dense Qwen2 for CPU FP32 training")
+    keys = ("hidden_size", "intermediate_size", "num_hidden_layers", "vocab_size",
+            "num_attention_heads")
+    dimensions = [config.get(key) for key in keys]
+    if any(type(n) is not int or n <= 0 for n in dimensions):
+        raise ValueError("Invalid Qwen2 model dimensions")
+    hidden, intermediate, layers, vocab, heads = dimensions
+    kv_heads = config.get("num_key_value_heads", heads)
+    head_dim = config.get("head_dim", hidden // heads)
+    if (type(kv_heads) is not int or kv_heads <= 0 or kv_heads > heads
+            or heads % kv_heads or type(head_dim) is not int or head_dim <= 0):
+        raise ValueError("Invalid Qwen2 attention dimensions")
+    # Q/K/V/O and gate/up/down matrices; omit all biases, norms, adapters
+    # and even the LM head (which may share the embedding).
+    attention = 2 * hidden * head_dim * (heads + kv_heads)
+    mlp = 3 * hidden * intermediate
+    return 4 * (vocab * hidden + layers * (attention + mlp))
+
+
+def ram_preflight(config, meminfo):
+    """Reject insufficient currently available RAM for this no-offload path."""
+    values = {}
+    for key in ("MemTotal", "MemAvailable"):
+        match = re.search(r"^" + key + r":\s+(\d+)\s+kB\s*$", meminfo, re.M)
+        if not match:
+            raise ValueError(f"Cannot determine guest {key}")
+        values[key] = int(match[1]) * 1024
+    floor = fp32_qwen2_floor(config)
+    report = {"fp32_weight_floor_bytes": floor, "ram_total_bytes": values["MemTotal"],
+              "ram_available_bytes": values["MemAvailable"]}
+    if floor > min(values.values()):
+        raise ValueError(f"Insufficient available RAM for resident FP32 base weights: "
+                         f"need at least {floor / 1024**3:.2f} GiB; "
+                         f"available {values['MemAvailable'] / 1024**3:.2f} GiB. "
+                         "Increase guest RAM or choose a smaller model; "
+                         "activations and optimizer require extra memory.")
+    return report
+
+
 def sha256(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -77,6 +119,8 @@ def main():
     parser.add_argument("--model-dir", type=Path, required=True, help="Local Qwen2 snapshot with single or indexed safetensors weights")
     parser.add_argument("--microbatch", type=int, choices=(1, 2, 4), default=4,
                         help="Examples per forward/backward pass; effective batch remains 4")
+    parser.add_argument("--activation-checkpointing", action="store_true",
+                        help="Recompute activations during backward to trade speed for RAM")
     parser.add_argument("--revision", required=True, help="Exact 40-character upstream snapshot hash")
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for the payload and ISO")
     args = parser.parse_args()
@@ -85,8 +129,10 @@ def main():
     versions = {item.metadata["Name"].lower(): item.version for item in distributions(path=[str(args.packages)])}
     if not versions.get("torch", "").endswith("+cpu") or not {"transformers", "peft", "accelerate"} <= versions.keys():
         parser.error("Package target must include CPU-only PyTorch, Transformers, PEFT and Accelerate")
-    if json.loads((args.model_dir / "config.json").read_text()).get("model_type") != "qwen2":
-        parser.error("The benchmark requires a local Qwen2 model")
+    config = json.loads((args.model_dir / "config.json").read_text())
+    floor = fp32_qwen2_floor(config)
+    print(f"FP32 resident weight lower bound: {floor / 1024**3:.2f} GiB "
+          "(additional training memory required)", flush=True)
     names = (*MODEL_FILES, *weight_files(args.model_dir))
     for name in names:
         if not (args.model_dir / name).is_file():
@@ -104,6 +150,7 @@ def main():
     files = sorted(item for item in staging.rglob("*") if item.is_file())
     manifest = {"model_revision": args.revision, "packages": versions,
                 "microbatch": checked_microbatch(args.microbatch),
+                "activation_checkpointing": args.activation_checkpointing,
                 "sha256": {str(file.relative_to(staging)): sha256(file) for file in files}}
     (staging / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     payload = output / "lora-cpu.iso"

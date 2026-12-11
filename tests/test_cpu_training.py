@@ -6,7 +6,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 
-from training.prepare_lora import checked_microbatch, model_identity, weight_files
+from training.prepare_lora import (checked_microbatch, fp32_qwen2_floor, model_identity,
+                                   ram_preflight, weight_files)
 
 
 class ModelFilesTest(TestCase):
@@ -94,3 +95,69 @@ class AccumulationTest(TestCase):
         torch.optim.SGD(split.parameters(), lr=0.1).step()
         for p, q in zip(baseline.parameters(), split.parameters(), strict=True):
             torch.testing.assert_close(p, q)
+
+class MemoryPreflightTest(TestCase):
+    config = {"model_type": "qwen2", "hidden_size": 8, "intermediate_size": 16,
+              "num_hidden_layers": 2, "vocab_size": 64, "num_attention_heads": 2,
+              "num_key_value_heads": 1}
+
+    def test_floor_excludes_activations_and_counts_grouped_query_attention(self):
+        self.assertEqual(fp32_qwen2_floor(self.config), 6656)
+        full_attention = {**self.config, "num_key_value_heads": 2}
+        self.assertGreater(fp32_qwen2_floor(full_attention), fp32_qwen2_floor(self.config))
+
+    def test_insufficient_ram_and_malformed_metadata(self):
+        for data in ("MemTotal: 16 kB\nMemAvailable: 6 kB\n",
+                     "MemTotal: 6 kB\nMemAvailable: 16 kB\n",
+                     "MemTotal: 32 kB\n"):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                ram_preflight(self.config, data)
+        actual = ram_preflight(self.config, "MemTotal: 16 kB\nMemAvailable: 12 kB\n")
+        self.assertEqual(actual, {"fp32_weight_floor_bytes": 6656,
+                                  "ram_total_bytes": 16384, "ram_available_bytes": 12288})
+
+    def test_invalid_or_quantized_config_is_not_silently_supported(self):
+        for fields in ({"hidden_size": True}, {"num_attention_heads": 0},
+                       {"num_key_value_heads": 3}, {"quantization_config": {"bits": 4}},
+                       {"model_type": "qwen2_moe"}):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                fp32_qwen2_floor({**self.config, **fields})
+
+
+@skipUnless(all(importlib.util.find_spec(name) for name in ("torch", "transformers", "peft")),
+            "pinned CPU ML dependencies required")
+class CheckpointingTest(TestCase):
+    def test_tiny_qwen_lora_gradients_match_with_recompute(self):
+        import torch
+        from peft import LoraConfig, get_peft_model
+        from transformers import Qwen2Config, Qwen2ForCausalLM
+        from training.lora_benchmark import accumulated_loss
+
+        def new_model(checkpoint):
+            torch.manual_seed(142)
+            base = Qwen2ForCausalLM(Qwen2Config(vocab_size=64, hidden_size=32,
+                intermediate_size=64, num_hidden_layers=2, num_attention_heads=4,
+                num_key_value_heads=2, max_position_embeddings=32, attention_dropout=0.0))
+            model = get_peft_model(base, LoraConfig(r=4, lora_alpha=8, lora_dropout=0.0,
+                                   target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"))
+            if checkpoint:
+                base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+            model.train()
+            return model
+
+        a, b = new_model(False), new_model(True)
+        inputs = {"input_ids": torch.tensor([[1, 2, 3], [2, 3, 4]]),
+                  "attention_mask": torch.ones((2, 3), dtype=torch.long)}
+        targets, choices = torch.tensor([0, 1]), torch.arange(4)
+        first = accumulated_loss(a, inputs, targets, choices, 1)
+        second = accumulated_loss(b, inputs, targets, choices, 1)
+        self.assertAlmostEqual(first, second, places=5)
+        nonzero = False
+        for (an, ap), (bn, bp) in zip(a.named_parameters(), b.named_parameters(), strict=True):
+            self.assertEqual(an, bn)
+            if ap.requires_grad:
+                self.assertIsNotNone(ap.grad)
+                self.assertIsNotNone(bp.grad)
+                torch.testing.assert_close(ap.grad, bp.grad, atol=1e-6, rtol=1e-4)
+                nonzero |= bool(torch.count_nonzero(ap.grad))
+        self.assertTrue(nonzero)

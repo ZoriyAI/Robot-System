@@ -41,3 +41,15 @@ These are source-linked external reports, not confirmed Robot-System defects. Us
 Local agent handoff: run the existing source checks and a real CPU LoRA guest with a freshly prepared offline payload. Reproduce the old and new behavior, preserve raw receipts under the existing run paths, measure the memory effect rather than assuming it, and update both root READMEs only when verified. A source change, mocked UI test or external issue does not prove a guest result.
 
 Next CPU/RAM validation: compare microbatch 4/2/1 at the same effective batch and seed on 0.5B and 1.5B fixtures, then test indexed Qwen2.5-7B without a GPU if RAM/disk permit. Record timing, RSS and quality, including failures. Packaging is not proof of training capacity. Continue #22 with native CPU vs guest baseline; then prioritize resumable training and user corpora.
+
+## Proposed next-release track: affordable local AI training
+
+Coordinate with the beta.4 delivery PR #46; do not block or overwrite its showcase/packaging work. The CPU training changes in #45 are a separate candidate, not an already published release.
+
+| Target (proposed, evidence-gated) | User problem and direct work | Release gate |
+| --- | --- | --- |
+| Next training beta after beta.4 | RAM guard, indexed weights, live progress, gradient accumulation, optional activation recomputation; existing trainer only | CI at exact SHA; real CPU LoRA adapter reload/quality; matched 0.5B/1.5B baseline; try 7B only when resources suffice |
+| v0.2.0-rc.1 | Interrupted training loses work; user's own dataset; measurable CPU/RAM capacity | Atomic adapter + optimizer + RNG + cursor checkpoints, explicit resume on same guest disk, independent quality split and native CPU vs VM comparison (#22), documented compatibility |
+| Subsequent performance release | CPU bandwidth/threads, kernel overhead, optional limited-VRAM GPU assistance | Profile bottleneck first (#44 for Robot X); compare native Linux at matched CPU/RAM/workload; validate numerical results and transfer overhead; no claim that training runs inside the custom kernel until demonstrated |
+
+Local workers own reproduction, implementation, source search, repeated native/QEMU runs and compact receipts. Cloud review checks hypotheses and release gates, not repeated log reading. Search user reports such as [CPU RAM preprocessing #9531](https://github.com/hiyouga/LlamaFactory/issues/9531), [model loading memory #48285](https://github.com/huggingface/transformers/issues/48285) and [resume difficulty #9766](https://github.com/hiyouga/LlamaFactory/issues/9766). Upstream environments differ; reproduce the relevant class of problem here, not the exact foreign bug by assertion. Update both README problem catalogs only for demonstrated solutions. Preserve the existing physical robot restrictions. No new bridges.
