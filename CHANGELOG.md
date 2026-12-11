@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Retain bounded Ubuntu simulator startup receipts for successful and failed runs. Distinguish control-socket connection, guest readiness, and subsequent device checks without publishing raw console logs.
+
 ## 0.2.0-beta.4 · 2026-12-11
 
 - Robot X starts and shuts down from deeply nested Studio installations. QEMU uses a short monitor socket name inside its run directory.
