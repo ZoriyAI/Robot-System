@@ -88,12 +88,8 @@ static uint32_t checksum(struct record *record)
 
 enum record_status { invalid = -2, torn = -1, blank = 0, valid = 1, interrupted = 2 };
 
-static int read_record_copy(uint32_t sector, uint32_t sequence, const unsigned char *magic,
-                            struct record *record)
+static int classify_record(uint32_t sequence, const unsigned char *magic, struct record *record)
 {
-    if (call(USER_SYS_BLOCK_READ, sector, (uintptr_t)record) != 0) {
-        return invalid;
-    }
     const unsigned char *bytes = (const unsigned char *)record;
     size_t pos = 0;
     while (pos < sizeof(*record) && bytes[pos] == 0) {
@@ -121,27 +117,42 @@ static int read_record_copy(uint32_t sector, uint32_t sequence, const unsigned c
     return valid;
 }
 
+static int read_record_copy(uint32_t sector, uint32_t sequence, const unsigned char *magic,
+                            struct record *record)
+{
+    if (call(USER_SYS_BLOCK_READ, sector, (uintptr_t)record) != 0) {
+        return invalid;
+    }
+    return classify_record(sequence, magic, record);
+}
+
 static int read_record(const struct journal *journal, uint32_t index, struct record *record)
 {
     if (!journal->mirrored) {
         return read_record_copy(index, index + 1, legacy_magic, record);
     }
     uint32_t sector = 1 + 2 * index;
-    struct record mirror;
-    int first = read_record_copy(sector, index + 1, current_magic, record);
-    int second = read_record_copy(sector + 1, index + 1, current_magic, &mirror);
+    struct record copies[2];
+    int first, second;
+    if (call(USER_SYS_BLOCK_READ_PAIR, sector, (uintptr_t)copies) == 0) {
+        first = classify_record(index + 1, current_magic, &copies[0]);
+        second = classify_record(index + 1, current_magic, &copies[1]);
+    } else {
+        first = read_record_copy(sector, index + 1, current_magic, &copies[0]);
+        second = read_record_copy(sector + 1, index + 1, current_magic, &copies[1]);
+    }
     if (first == invalid || second == invalid) {
         return invalid;
     }
     if (first == valid) {
-        return second == valid && !same_bytes(record, &mirror, sizeof(mirror)) ? invalid : valid;
+        if (second == valid && !same_bytes(&copies[0], &copies[1], sizeof(*record))) {
+            return invalid;
+        }
+        *record = copies[0];
+        return valid;
     }
     if (second == valid) {
-        const unsigned char *source = (const unsigned char *)&mirror;
-        unsigned char *destination = (unsigned char *)record;
-        for (size_t i = 0; i < sizeof(mirror); ++i) {
-            destination[i] = source[i];
-        }
+        *record = copies[1];
         return valid;
     }
     if (second == blank) {

@@ -21,7 +21,7 @@ static volatile struct descriptor *descriptors;
 static volatile uint16_t *available, *used_index;
 static volatile struct used_entry *used;
 static struct request header;
-static unsigned char bounce[sector_size];
+static unsigned char bounce[2 * sector_size];
 static volatile uint8_t response;
 static int online;
 
@@ -130,9 +130,9 @@ void block_init(void)
     uart_write("ROBOT_STATE_DISK_UNAVAILABLE\n");
 }
 
-static int transfer(unsigned operation, uint64_t sector)
+static int transfer(unsigned operation, uint64_t sector, uint32_t bytes)
 {
-    if (!online || sector >= capacity) {
+    if (!online || sector >= capacity || bytes / sector_size > capacity - sector) {
         return -1;
     }
     header = (struct request){operation, 0, sector};
@@ -141,7 +141,7 @@ static int transfer(unsigned operation, uint64_t sector)
     descriptors[0] = (struct descriptor){(uintptr_t)&header, sizeof(header), desc_next, 1};
     if (status_slot == 2) {
         descriptors[1] = (struct descriptor){
-            (uintptr_t)bounce, sizeof(bounce), desc_next | (operation == disk_read ? desc_write : 0), 2
+            (uintptr_t)bounce, bytes, desc_next | (operation == disk_read ? desc_write : 0), 2
         };
     }
     descriptors[status_slot] = (struct descriptor){(uintptr_t)&response, 1, desc_write, 0};
@@ -155,7 +155,7 @@ static int transfer(unsigned operation, uint64_t sector)
         if (*used_index == submitted) {
             __atomic_thread_fence(__ATOMIC_SEQ_CST);
             (void)in8(base + 19);
-            uint32_t expected_bytes = operation == disk_read ? sector_size + 1 : 1;
+            uint32_t expected_bytes = operation == disk_read ? bytes + 1 : 1;
             return used[previous % queue_size].id == 0
                 && used[previous % queue_size].length == expected_bytes && response == 0 ? 0 : -1;
         }
@@ -168,13 +168,22 @@ static int transfer(unsigned operation, uint64_t sector)
 
 uint64_t block_user_transfer(uint64_t sector, uint64_t buffer, int write)
 {
-    if (write && memory_copy_stack(buffer, bounce, sizeof(bounce), 0) != 0) {
+    if (write && memory_copy_stack(buffer, bounce, sector_size, 0) != 0) {
         return UINT64_MAX;
     }
-    if (transfer(write ? disk_write : disk_read, sector) != 0) {
+    if (transfer(write ? disk_write : disk_read, sector, sector_size) != 0) {
         return UINT64_MAX;
     }
-    if (!write && memory_copy_stack(buffer, bounce, sizeof(bounce), 1) != 0) {
+    if (!write && memory_copy_stack(buffer, bounce, sector_size, 1) != 0) {
+        return UINT64_MAX;
+    }
+    return 0;
+}
+
+uint64_t block_user_read_pair(uint64_t sector, uint64_t buffer)
+{
+    if (transfer(disk_read, sector, sizeof(bounce)) != 0
+        || memory_copy_stack(buffer, bounce, sizeof(bounce), 1) != 0) {
         return UINT64_MAX;
     }
     return 0;
@@ -182,7 +191,7 @@ uint64_t block_user_transfer(uint64_t sector, uint64_t buffer, int write)
 
 uint64_t block_flush(void)
 {
-    return transfer(disk_flush, 0) == 0 ? 0 : UINT64_MAX;
+    return transfer(disk_flush, 0, 0) == 0 ? 0 : UINT64_MAX;
 }
 
 uint64_t block_capacity(void)

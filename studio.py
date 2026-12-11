@@ -13,13 +13,13 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 import webbrowser
 
-from install import VMWARE_IMAGE
+from install import VMWARE_IMAGE, saved_training
 from model_server_vm import profile_dir, PROFILE as MODEL_SERVER_PROFILE
 from boot_kernel import project_state_path
 from robot_agent import RobotClient, filename, installed_skills, publish_skill, queue_skill, read_skill, validate_skill
 from robot_tasks import identifier
 from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
-from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job
+from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
     image_integrity, input_file, integer, preflight,
@@ -61,7 +61,7 @@ def write_checklist(instructions, workdir):
 def launch_spec(data, workdir):
     kind = data.get("kind")
     if kind not in ("robot-install", "robot-iso", "robot-import", "robot-workspace",
-                    "robot-grow", "robot-checklist", "training", "model-server", "simulation", "ubuntu"):
+                    "robot-grow", "robot-checklist", "training", "training-resume", "model-server", "simulation", "ubuntu"):
         raise ValueError("Unsupported operation")
     command = [sys.executable, "-u", "-B"]
     if kind in ("robot-install", "robot-iso", "robot-workspace"):
@@ -123,6 +123,9 @@ def launch_spec(data, workdir):
             image = input_file(data, "image", ".img")
             if image:
                 command += ["--ubuntu-image", image]
+    elif kind == "training-resume":
+        saved, _ = saved_training(data.get("resume"))
+        return "training", command + ["install.py", "training-vm", "--resume", str(saved)]
     elif kind == "training":
         hypervisor = data.get("hypervisor")
         run = data.get("run", False)
@@ -132,6 +135,9 @@ def launch_spec(data, workdir):
         payload = input_file(data, "payload", ".iso")
         if run and (not payload or hypervisor != "qemu"):
             raise ValueError("Training execution requires QEMU and a prepared LoRA ISO")
+        checkpoint_every = int(integer({"interval": data.get("checkpoint_every", 0)}, "interval", 0, 10_000))
+        if checkpoint_every and not run:
+            raise ValueError("Enable QEMU LoRA execution to save training checkpoints.")
         command += ["install.py", "training-vm", "--hypervisor", hypervisor,
                     "--ram-gib", integer(data, "ram", 2, 1024),
                     "--vcpus", integer(data, "cpus", 1, 256),
@@ -140,6 +146,8 @@ def launch_spec(data, workdir):
             command += ["--ubuntu-image", image]
         if payload:
             command += ["--lora-payload", payload]
+        if checkpoint_every:
+            command += ["--checkpoint-every", str(checkpoint_every)]
         if run:
             command += ["--run"]
     else:
@@ -273,7 +281,18 @@ class Workspace:
                         servers.append({"id": path.parent.name, "ram": info["ram_gib"], "cpus": info["vcpus"]})
                 except (OSError, ValueError, KeyError, TypeError):
                     continue
-            return {"job": job, "sessions": sessions, "model_servers": servers}
+            training = []
+            for path in sorted(RUNS.glob("training-*/profile.json"), reverse=True)[:30]:
+                try:
+                    run, info = saved_training(path.parent.name)
+                    for trace in sorted(run.glob("attempt-*/training-result.log"), reverse=True):
+                        progress = read_training_progress(trace) or {}
+                        if step := progress.get("checkpoint_step"):
+                            training.append({"id": run.name, "ram": info["ram_gib"], "cpus": info["vcpus"], "step": step})
+                            break
+                except (ValueError, OSError, TypeError, KeyError):
+                    continue
+            return {"job": job, "sessions": sessions, "model_servers": servers, "training_sessions": training}
 
 
 class Server(ThreadingHTTPServer):

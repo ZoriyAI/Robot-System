@@ -10,6 +10,7 @@ let submitting = false;
 let statusRevision = 0;
 let lastSessions = "";
 let lastModelServers = "";
+let lastTrainingSessions = "";
 let lastSnapshot = "";
 let latestStatus;
 let latestHost;
@@ -167,9 +168,14 @@ function renderJob(job) {
   text("job-status", t(job ? statuses[job.status] : "jobIdle", { code: job?.exit_code }));
   text("artifacts", job ? t("artifactPaths", { files: job.artifacts, log: job.log }) : "");
   const progress = job?.progress;
-  const stage = progress ? t("trainingProgress", {
-    epoch: progress.epoch, steps: progress.steps, loss: number(progress.loss, 6),
-  }) : "";
+  const updates = [];
+  if (progress?.epoch !== undefined) {
+    updates.push(t("trainingProgress", {
+      epoch: progress.epoch, steps: progress.steps, loss: number(progress.loss, 6),
+    }));
+  }
+  if (progress?.checkpoint_step) updates.push(t("durableStep", { step: progress.checkpoint_step }));
+  const stage = updates.join(" · ");
   if (byId("job-progress").textContent !== stage) text("job-progress", stage);
   if (job?.image && job.status === "done" && !training.image.value) {
     training.image.value = job.image;
@@ -203,6 +209,7 @@ function renderJob(job) {
 function renderStatus(value) {
   renderSessions(value.sessions);
   renderModelServers(value.model_servers || []);
+  renderTrainingSessions(value.training_sessions || []);
   renderJob(value.job);
 }
 
@@ -322,11 +329,27 @@ byId("open-model-server").addEventListener("click", async () => {
 });
 
 const training = byId("training-form").elements;
+const resumeTraining = byId("resume-training-form");
+const trainingSelection = resumeTraining.elements.resume;
 const simulation = byId("sim-form");
 const trainingOptions = () => ({
   hypervisor: training.hypervisor.value, ram: training.ram.valueAsNumber, cpus: training.cpus.valueAsNumber,
   disk: training.disk.valueAsNumber, image: training.image.value, payload: training.payload.value, run: training.run.checked,
+  checkpoint_every: training.run.checked ? training.checkpoint_every.valueAsNumber : 0,
 });
+
+function renderTrainingSessions(sessions) {
+  const signature = JSON.stringify(sessions);
+  if (signature === lastTrainingSessions) return;
+  lastTrainingSessions = signature;
+  const selection = trainingSelection.value;
+  trainingSelection.replaceChildren(...sessions.map((item) => new Option(
+    [t("durableStep", { step: item.step }), t("gib", { value: item.ram }), item.id].join(" · "), item.id,
+  )));
+  if (sessions.some((item) => item.id === selection)) trainingSelection.value = selection;
+  resumeTraining.hidden = !sessions.length;
+  if (trainingSelection.value) schedulePreflight("training-resume");
+}
 
 const preflightRequest = {
   build: () => ({ kind: "robot-install" }),
@@ -335,6 +358,7 @@ const preflightRequest = {
   prepared: () => ({ kind: "robot-workspace", prepared: active?.prepared }),
   import: () => ({ kind: "robot-import", image: byId("import-iso").elements.image.value }),
   training: () => ({ kind: "training", ...trainingOptions() }),
+  "training-resume": () => ({ kind: "training-resume", resume: trainingSelection.value }),
   "model-server": () => ({ kind: "model-server", ...modelServerOptions() }),
   simulation: () => ({ kind: "simulation", integrated: simulation.elements.integrated.checked }),
   skills: () => ({ kind: "simulation", live: true }),
@@ -383,6 +407,7 @@ function showPreflight() {
     updateHint(`prereq-${name}`, explain(name));
   }
   updateHint("prereq-skills", explain("skills"));
+  updateHint("prereq-training-resume", explain("training-resume"));
   updateButtons();
 }
 
@@ -393,6 +418,7 @@ function imageHint() {
   byId("ubuntu-url").href = vmware ? "https://cloud-images.ubuntu.com/noble/current/" : "https://cloud-images.ubuntu.com/minimal/releases/noble/release/";
   training.run.disabled = vmware;
   if (vmware) training.run.checked = false;
+  byId("training-checkpoints").hidden = !training.run.checked;
 }
 const ramPresets = document.querySelectorAll("[data-training-ram]");
 function selectRamPreset() {
@@ -409,9 +435,11 @@ for (const button of ramPresets) {
 }
 training.ram.addEventListener("input", selectRamPreset);
 training.hypervisor.addEventListener("change", imageHint);
+training.run.addEventListener("change", () => {
+  byId("training-checkpoints").hidden = !training.run.checked;
+});
 imageHint();
 byId("training-form").addEventListener("input", () => schedulePreflight("training"));
-byId("training-form").addEventListener("change", () => schedulePreflight("training"));
 byId("import-iso").addEventListener("input", () => schedulePreflight("import"));
 byId("download-ubuntu").addEventListener("click", async () => {
   training.image.value = "";
@@ -420,6 +448,11 @@ byId("download-ubuntu").addEventListener("click", async () => {
 byId("training-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("training", trainingOptions());
+});
+trainingSelection.addEventListener("change", () => schedulePreflight("training-resume"));
+resumeTraining.addEventListener("submit", (event) => {
+  event.preventDefault();
+  start("training-resume", { resume: trainingSelection.value });
 });
 simulation.elements.integrated.addEventListener("change", () => schedulePreflight("simulation"));
 simulation.addEventListener("submit", (event) => {
@@ -450,7 +483,8 @@ async function diagnose() {
     }
     latestHost = result.diagnostics;
     renderHost(latestHost);
-    schedulePreflight(...Object.keys(preflightRequest));
+    schedulePreflight(...Object.keys(preflightRequest).filter((name) =>
+      name !== "training-resume" || trainingSelection.value));
   } catch (error) {
     notice(error.message, true);
   }
@@ -486,10 +520,11 @@ document.querySelectorAll("[data-language]").forEach((button) => button.addEvent
   } catch {
     // The current tab still retains its locale without local storage.
   }
-  lastSessions = lastModelServers = lastSnapshot = "";
+  lastSessions = lastModelServers = lastSnapshot = lastTrainingSessions = "";
   if (latestStatus) {
     renderSessions(latestStatus.sessions);
     renderModelServers(latestStatus.model_servers || []);
+    renderTrainingSessions(latestStatus.training_sessions || []);
   }
   renderJob(active);
   if (latestHost) renderHost(latestHost);

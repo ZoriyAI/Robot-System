@@ -173,6 +173,9 @@ void arch_dispatch(struct trap_frame *frame)
     case USER_SYS_BLOCK_WRITE:
         frame->rax = block_user_transfer(frame->rdi, frame->rsi, frame->rax == USER_SYS_BLOCK_WRITE);
         break;
+    case USER_SYS_BLOCK_READ_PAIR:
+        frame->rax = block_user_read_pair(frame->rdi, frame->rsi);
+        break;
     case USER_SYS_BLOCK_FLUSH:
         frame->rax = block_flush();
         break;

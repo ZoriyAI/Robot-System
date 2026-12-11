@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 source_dir=$1
+shift
 work_dir=/var/lib/robot-training
 install -d -m 0700 "$work_dir" "$work_dir/python"
 awk '/^MemTotal:/{print "ROBOT_CPU_RAM_KIB=" $2}' /proc/meminfo
@@ -24,4 +25,4 @@ export PYTHONPATH="$work_dir/python"
 export PYTHONDONTWRITEBYTECODE=1
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
-exec python3 -B "$source_dir/lora_benchmark.py" "$source_dir" "$work_dir/lora"
+exec python3 -B "$source_dir/lora_benchmark.py" "$source_dir" "$work_dir/lora" "$@"

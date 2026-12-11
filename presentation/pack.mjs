@@ -9,6 +9,8 @@ const assets = await Promise.all([
   ["src", "studio-workspace.png", "image/png"],
   ["src", "studio-skills.en.webp", "image/webp"],
   ["src", "studio-skills.ru.webp", "image/webp"],
+  ["src", "training-resume-phone.en.png", "image/png"],
+  ["src", "training-resume-phone.ru.png", "image/png"],
   ["src", "model-server-import.png", "image/png"],
   ["srcset", "model-server-import-phone.en.png", "image/png"],
   ["srcset", "model-server-import-phone.ru.png", "image/png"],
@@ -23,6 +25,7 @@ const assets = await Promise.all([
 const english = JSON.parse(await read("english.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
+const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
 const comparison = modelLab.comparison;
 
 
@@ -39,6 +42,8 @@ function englishPage(page) {
     .replace('<html lang="ru">', '<html lang="en">')
     .replaceAll("model-server-import-phone.ru.png", "model-server-import-phone.en.png")
     .replaceAll("studio-skills.ru.webp", "studio-skills.en.webp")
+    .replaceAll("training-resume-phone.ru.png", "training-resume-phone.en.png")
+    .replace('width="370" height="244"', 'width="370" height="243"')
     .replace('width="370" height="1763"', 'width="370" height="1635"')
     .replace('href="../docs/CHANGELOG.ru.md"', 'href="../CHANGELOG.md"')
     .replace('href="../docs/model-server-preview.html?lang=ru"', 'href="../docs/model-server-preview.html"')
@@ -46,7 +51,7 @@ function englishPage(page) {
     .replace('href="../docs/README.ru.md" hreflang="ru"', 'href="../docs/README.ru.md" lang="ru" hreflang="ru"')
     .replace('href="complete.html" lang="en" hreflang="en" data-language-switch aria-label="English site">EN',
              'href="complete.ru.html" lang="ru" hreflang="ru" data-language-switch aria-label="Русская версия">RU')
-    .replace(/href="\.\.\/docs\/(CPU-TRAINING|BENCHMARKS|STUDIO|QUICKSTART|DEMONSTRATIONS|ISO|ROBOT-AGENTS|PUBLIC-ROADMAP|RELEASING)\.md"/g,
+    .replace(/href="\.\.\/docs\/(CPU-TRAINING|BENCHMARKS|STUDIO|QUICKSTART|DEMONSTRATIONS|ISO|ROBOT-AGENTS|ROBOT-SIMULATION|PUBLIC-ROADMAP|RELEASING)\.md"/g,
              'href="../docs/$1.en.md"');
 }
 
@@ -62,6 +67,36 @@ function robotResponseMeasurements(russian) {
     rows.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + format(value) + '</dd></div>').join("") +
     '</dl><p>' + environment + ' · <a href="../docs/ROBOT-X-RESPONSE.json">' +
     (russian ? "Все замеры" : "All samples") + '</a></p>';
+}
+
+function pairedRobotMeasurements(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+  const labels = {
+    first_boot: russian ? "Первый запуск" : "First boot",
+    cold_reopen: russian ? "Повторная загрузка" : "Cold reopen",
+    console_ready_ms: russian ? "До консоли" : "Console ready",
+    journal_status_ms: russian ? "Ответ журнала" : "Journal reply",
+  };
+  const plots = (profile) => Object.entries(robotPaired.summary[profile].after).map(([stage, values]) => {
+    const rows = Object.entries(values).map(([metric, after]) => {
+      const before = robotPaired.summary[profile].before[stage][metric];
+      const max = Math.max(before.median, after.median);
+      const bars = [["before", before, "preview.1"], ["after", after, "preview.2"]].map(([style, value, tag]) =>
+        `<div class="bench-row ${style}"><span>${tag}</span><i aria-hidden="true" style="--value:${value.median / max}"></i>` +
+        `<b>${format.format(value.median)} ${russian ? "мс" : "ms"}</b></div>`).join("");
+      return `<figure class="bench"><figcaption><strong>${labels[stage]} · ${labels[metric]}</strong></figcaption>${bars}</figure>`;
+    }).join("");
+    return `<div class="split">${rows}</div>`;
+  }).join("");
+  const count = robotPaired.samples.populated.before.length;
+  const title = russian ? "Отклик Robot X с 96 задачами" : "Robot X response with 96 tasks";
+  const details = russian ? "Замеры со стандартным чек-листом" : "Standard checklist measurements";
+  const method = russian ? `Медианы ${count} повторов на версию · QEMU/KVM · 1 vCPU · 256 МиБ`
+    : `${count} repetitions per version, median · QEMU/KVM · 1 vCPU · 256 MiB`;
+  const raw = russian ? "Исходные замеры и диапазоны" : "Raw results and ranges";
+  return `<section class="robot-paired" id="kernel-paired-results"><h3>${title}</h3><p>${method} · ` +
+    `<a href="../docs/ROBOT-X-PAIRED-RESPONSE.json">${raw}</a></p>${plots("populated")}` +
+    `<details><summary>${details}</summary>${plots("standard")}</details></section>`;
 }
 
 function modelBenchmarks(russian) {
@@ -161,6 +196,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
+    .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")
     .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);

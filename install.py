@@ -20,6 +20,7 @@ DEFAULT_RAM_GIB = 30
 DEFAULT_VCPUS = 4
 DEFAULT_DISK_GIB = 32
 VMWARE_IMAGE = "noble-server-cloudimg-amd64.img"
+TRAINING_PROFILE = re.compile(r"training-\d{8}T\d{12}Z")
 
 
 def positive(value):
@@ -39,13 +40,72 @@ def make_iso(run, name, volume, *files):
                     "-V", volume, "-rock", "-joliet", *map(str, files)], check=True)
 
 
+def require_training_capacity(ram_gib, vcpus):
+    if vcpus > len(os.sched_getaffinity(0)):
+        raise ValueError("requested vCPUs exceed the CPUs available to this process")
+    if not os.access("/dev/kvm", os.R_OK | os.W_OK):
+        raise RuntimeError("QEMU benchmark requires accessible /dev/kvm")
+    available = re.search(r"^MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text(), re.M)
+    if available is None or int(available[1]) < (ram_gib + 2) * 1024**2:
+        raise RuntimeError("requested RAM plus a 2 GiB host reserve exceeds current available memory")
+
+
+def training_profile(path):
+    run = path.resolve()
+    if run.parent != ROOT / ".runs" or not TRAINING_PROFILE.fullmatch(run.name):
+        raise ValueError("Select a saved Training VM profile from this project.")
+    for name in ("profile.json", "training.vmdk", "seed.iso", "cpu.iso"):
+        artifact = run / name
+        if not artifact.is_file() or artifact.is_symlink():
+            raise ValueError("The selected Training VM is missing an intact profile artifact.")
+    info = json.loads((run / "profile.json").read_text())
+    if info.get("workload") != "cpu-lora" or not 1 <= info.get("checkpoint_every", 0) <= 10_000:
+        raise ValueError("Choose a QEMU Training VM that was created with checkpointing enabled.")
+    return run, info
+
+
+def saved_training(identifier):
+    if not isinstance(identifier, str) or not TRAINING_PROFILE.fullmatch(identifier):
+        raise ValueError("Select a saved Training VM.")
+    run, info = training_profile(ROOT / ".runs" / identifier)
+    if (run / "result.json").exists():
+        raise ValueError("This Training VM has a completed result.")
+    return run, info
+
+
+def checkpoint_payload(path):
+    """Identify an offline ISO that contains the checkpoint-aware trainer."""
+    try:
+        result = subprocess.run(["xorriso", "-report_about", "FAILURE", "-indev", str(path),
+                                 "-find", "/lora_checkpoint.py", "-type", "f", "-exec", "echo", "--"],
+                                capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and result.stdout.strip() == "'/lora_checkpoint.py'"
+
+
+def checkpoint_cloud(interval):
+    script = (ROOT / "training" / "checkpoint_boot.sh").read_text().splitlines()
+    return [
+        "write_files:",
+        "  - path: /var/lib/cloud/scripts/per-boot/robot-training",
+        "    permissions: '0700'",
+        "    content: |",
+        *("      " + line for line in script),
+        "  - path: /etc/robot-training-checkpoint-interval",
+        "    permissions: '0600'",
+        f"    content: '{interval}'",
+    ]
+
+
 def prepare_training(args):
     if args.ram_gib < 2:
         raise ValueError("training-vm requires at least 2 GiB")
     if args.disk_gib < 4:
         raise ValueError("training-vm requires at least 4 GiB of guest disk space")
-    if args.run and args.vcpus > len(os.sched_getaffinity(0)):
-        raise ValueError("requested vCPUs exceed the CPUs available to this process")
+    if args.checkpoint_every and (args.hypervisor != "qemu" or not args.lora_payload or not args.run
+                                  or not 1 <= args.checkpoint_every <= 10_000):
+        raise ValueError("Checkpointing requires a running QEMU LoRA VM and an interval from 1 to 10000.")
     if bool(args.finetune) != bool(args.model):
         raise ValueError("--finetune and --model must be supplied together")
     if args.run and not (args.finetune or args.lora_payload):
@@ -53,12 +113,10 @@ def prepare_training(args):
     paths = [path for path in (args.finetune, args.model, args.ssh_key, args.lora_payload) if path]
     if any(not path.is_file() for path in paths):
         raise ValueError("input paths must be regular files")
+    if args.checkpoint_every and not checkpoint_payload(args.lora_payload):
+        raise ValueError("Rebuild the offline LoRA ISO with this release of training/prepare_lora.py to use checkpoints.")
     if args.run:
-        if not os.access("/dev/kvm", os.R_OK | os.W_OK):
-            raise RuntimeError("QEMU benchmark requires accessible /dev/kvm")
-        available = re.search(r"^MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text(), re.M)
-        if available is None or int(available[1]) < (args.ram_gib + 2) * 1024**2:
-            raise RuntimeError("requested RAM plus a 2 GiB host reserve exceeds current available memory")
+        require_training_capacity(args.ram_gib, args.vcpus)
     vmware = args.hypervisor == "vmware"
     images = ROOT / ".images"
     image = args.ubuntu_image or (images / "vmware" / VMWARE_IMAGE if vmware else images / IMAGE)
@@ -99,7 +157,9 @@ def prepare_training(args):
             if error.errno != EXDEV:
                 raise
             shutil.copyfile(args.lora_payload, run / "cpu.iso")
-    if args.finetune or args.lora_payload:
+    if args.checkpoint_every:
+        cloud.extend(checkpoint_cloud(args.checkpoint_every))
+    elif args.finetune or args.lora_payload:
         benchmark = "benchmark_lora.sh" if args.lora_payload else "benchmark.sh"
         cloud.extend([
             "runcmd:",
@@ -123,6 +183,8 @@ def prepare_training(args):
     if args.lora_payload:
         info["workload"] = "cpu-lora"
         info["payload_sha256"] = digest(run / "cpu.iso")
+    if args.checkpoint_every:
+        info["checkpoint_every"] = args.checkpoint_every
     if vmware:
         info["storage_transport"] = "ahci"
     (run / "profile.json").write_text(json.dumps(info, indent=2) + "\n")
@@ -147,8 +209,15 @@ def write_vmx(run, args, disk_name):
     (run / "training.vmx").write_text("".join(f'{key} = "{value}"\n' for key, value in vmx.items()))
 
 
-def run_benchmark(run, info):
-    shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", run / "vars.fd")
+def run_benchmark(run, info, *, resume=False):
+    checkpointed = bool(info.get("checkpoint_every"))
+    if checkpointed:
+        attempt = run / datetime.now(timezone.utc).strftime("attempt-%Y%m%dT%H%M%S%fZ")
+        attempt.mkdir(mode=0o700)
+        print(f"Training attempt artifacts: {attempt}", flush=True)
+    else:
+        attempt = run
+    shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", attempt / "vars.fd")
     lora = info.get("workload") == "cpu-lora"
     # The offline payload still uses DHCP so Ubuntu's network-online target is reached.
     network = "user,restrict=on,model=virtio-net-pci" if lora else "user,model=virtio-net-pci"
@@ -161,23 +230,27 @@ def run_benchmark(run, info):
                "-device", "virtserialport,chardev=training,name=org.robot.training",
                "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE / 'OVMF_CODE_4M.fd'}",
                "-drive", "if=pflash,format=raw,file=vars.fd",
-               *training_drives(info.get("storage_transport") == "ahci")]
-    (run / "qemu-command.json").write_text(json.dumps(command, indent=2) + "\n")
-    with (run / "qemu.log").open("w") as log:
-        subprocess.run(command, cwd=run, stdout=log, stderr=log, check=True,
-                       timeout=720 if lora else 240)
-    readback = run / "training-result.log"
+               *training_drives(info.get("storage_transport") == "ahci", run if checkpointed else None)]
+    if checkpointed:
+        command += ["-smbios", f"type=1,serial=robot-training-{'resume' if resume else 'start'}"]
+    (attempt / "qemu-command.json").write_text(json.dumps(command, indent=2) + "\n")
+    with (attempt / "qemu.log").open("w") as log:
+        subprocess.run(command, cwd=attempt, stdout=log, stderr=log, check=True,
+                       timeout=None if checkpointed else 720 if lora else 240)
+    readback = attempt / "training-result.log"
     serial = readback.read_text(errors="replace")
     ram = re.search(r"ROBOT_CPU_RAM_KIB=(\d+)", serial)
     if ram is None:
         raise RuntimeError(f"Guest did not report RAM. See {readback} and serial.log")
     result = {**info, "hypervisor": "QEMU/KVM", "guest_ram_kib": int(ram[1]), "result": "pass"}
     result.update(read_lora(serial, readback) if lora else read_full_tune(run, serial, readback))
-    (run / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    (attempt / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    if checkpointed:
+        (run / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
 
-def training_drives(sata):
+def training_drives(sata, folder=None):
     disks = [
         ("training.vmdk", "vmdk", False),
         ("seed.iso", "raw", True),
@@ -185,7 +258,8 @@ def training_drives(sata):
     ]
     command = []
     for index, (name, fmt, read_only) in enumerate(disks):
-        backend = f"file={name},format={fmt}" + (",readonly=on" if read_only else "")
+        file = str(folder / name).replace(",", ",,") if folder else name
+        backend = f"file={file},format={fmt}" + (",readonly=on" if read_only else "")
         if sata:
             backend += f",if=none,id=training_disk_{index}"
             device = "ide-cd" if read_only else "ide-hd"
@@ -235,8 +309,10 @@ def main():
     workloads.add_argument("--finetune", type=Path,
                            help="Standalone CPU-only llama-finetune executable for Linux x86-64")
     workloads.add_argument("--lora-payload", type=Path, help="Offline CPU LoRA ISO built by training/prepare_lora.py")
+    workloads.add_argument("--resume", type=Path, help="Continue an interrupted local QEMU LoRA training VM")
     guest.add_argument("--model", type=Path, help="GGUF supported for training by the supplied executable")
     guest.add_argument("--run", action="store_true", help="Run the training proof in QEMU/KVM")
+    guest.add_argument("--checkpoint-every", type=positive, default=0, help="Save a resumable checkpoint every N LoRA steps")
     server = profiles.add_parser("model-server", help="Prepare a CPU Model Server VM with at least 32 GiB RAM")
     model_server_vm.add_arguments(server, positive)
     args = parser.parse_args()
@@ -250,6 +326,16 @@ def main():
     elif args.profile == "model-server":
         model_server_vm.execute(args)
     else:
+        if args.resume:
+            run, info = training_profile(args.resume)
+            if (run / "result.json").is_file():
+                raise ValueError("The selected Training VM already has a completed result.")
+            require_training_capacity(info["ram_gib"], info["vcpus"])
+            if digest(run / "cpu.iso") != info["payload_sha256"]:
+                raise ValueError("The offline training payload differs from the saved profile.")
+            print(f"VM artifacts: {run}", flush=True)
+            run_benchmark(run, info, resume=True)
+            return
         run = prepare_training(args)
         if args.hypervisor == "vmware":
             print(f"VMware Workstation profile: {run / 'training.vmx'}")

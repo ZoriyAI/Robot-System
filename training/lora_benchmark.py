@@ -1,19 +1,27 @@
 """Train and reload a CPU-only Qwen adapter with an independent four-way test."""
 
 import argparse
+import fcntl
 import gc
 import hashlib
+from importlib.metadata import version
 import json
 import os
 from pathlib import Path
 import random
 import resource
 from statistics import mean
+import tempfile
 from time import monotonic
 
 import torch
 from peft import LoraConfig, PeftModel, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+if __package__:
+    from .lora_checkpoint import Progress, load_checkpoint, save_checkpoint, sync_directory
+else:
+    from lora_checkpoint import Progress, load_checkpoint, save_checkpoint, sync_directory
 
 CLASSES = {"status": " A", "diagnose": " B", "stop": " C", "checkpoint": " D"}
 PROMPT = (
@@ -76,40 +84,59 @@ def evaluate(model, example_batches, choices):
     return {"examples": total, "correct": correct, "loss": round(mean(losses), 6)}
 
 
-def train(model, tokenizer, train_rows, choices):
+def train(model, tokenizer, train_rows, choices, *, checkpoint_directory, fingerprint, every, resume):
     optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
                                   lr=LEARNING_RATE)
     rng = random.Random(SEED)
-    step_count = token_count = 0
+    if resume:
+        progress, last_checkpoint = load_checkpoint(checkpoint_directory, fingerprint, model, optimizer, rng,
+                                                    length=len(train_rows), batch=BATCH, epochs=EPOCHS)
+        print(f"ROBOT_LORA_RESUME step={progress.steps}", flush=True)
+    else:
+        progress = Progress(1, 0, 0, 0, 0, list(range(len(train_rows))))
+        last_checkpoint = None
+    resumed_from = progress.steps if resume else None
+    carried_ms = progress.elapsed_ms
     model.train()
     start = monotonic()
-    for epoch in range(1, EPOCHS + 1):
-        rng.shuffle(train_rows)
-        for inputs, targets in batches(train_rows, tokenizer):
+    while progress.epoch <= EPOCHS:
+        epoch = progress.epoch
+        if progress.cursor == 0:
+            rng.shuffle(progress.order)
+        remaining = [train_rows[index] for index in progress.order[progress.cursor:]]
+        for inputs, targets in batches(remaining, tokenizer):
             optimizer.zero_grad(set_to_none=True)
             loss = torch.nn.functional.cross_entropy(choice_logits(model, inputs, choices), targets)
             loss.backward()
             optimizer.step()
-            token_count += int(inputs["attention_mask"].sum())
-            step_count += 1
-        print(f"ROBOT_LORA_EPOCH epoch={epoch} steps={step_count} last_loss={loss.item():.6f}", flush=True)
-    return {"elapsed_ms": round((monotonic() - start) * 1000), "steps": step_count,
-            "input_tokens": token_count}
+            progress.input_tokens += int(inputs["attention_mask"].sum())
+            progress.steps += 1
+            progress.cursor += len(targets)
+            if progress.cursor == len(train_rows):
+                progress.epoch += 1
+                progress.cursor = 0
+            if every and (progress.steps % every == 0 or progress.epoch > EPOCHS):
+                progress.elapsed_ms = carried_ms + round((monotonic() - start) * 1000)
+                last_checkpoint = save_checkpoint(checkpoint_directory, fingerprint, progress, model, optimizer, rng)
+                print(f"ROBOT_LORA_CHECKPOINT step={progress.steps}", flush=True)
+        print(f"ROBOT_LORA_EPOCH epoch={epoch} steps={progress.steps} last_loss={loss.item():.6f}", flush=True)
+    result = {"elapsed_ms": carried_ms + round((monotonic() - start) * 1000), "steps": progress.steps,
+              "input_tokens": progress.input_tokens}
+    if last_checkpoint is not None:
+        result.update(resumed_from_step=resumed_from, checkpoint_every=every,
+                      training_state_sha256=sha256(last_checkpoint / "state.safetensors"))
+    return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("payload", type=Path)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    manifest = json.loads((args.payload / "manifest.json").read_text())
+def run(args):
+    manifest_path = args.payload / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
     for name, wanted in manifest["sha256"].items():
         path = args.payload / name
         if sha256(path) != wanted:
             raise ValueError(f"Payload checksum mismatch: {name}")
     corpus_path = args.payload / "intents.json"
     train_rows, heldout_rows = load_corpus(corpus_path)
-    args.output.mkdir(parents=True, exist_ok=False)
     threads = len(os.sched_getaffinity(0))
     torch.set_num_threads(threads)
     torch.set_num_interop_threads(1)
@@ -131,10 +158,26 @@ def main():
     if not 0 < trainable < total:
         raise ValueError("Expected the base model to be frozen and the adapter trainable")
     before = evaluate(model, heldout, choices)
-    timings = train(model, tokenizer, train_rows, choices)
+    fingerprint = {
+        "payload_sha256": sha256(manifest_path), "model_sha256": manifest["sha256"]["model/model.safetensors"],
+        "corpus_sha256": manifest["sha256"]["intents.json"], "python_versions": {
+            name: version(name) for name in ("torch", "transformers", "peft", "safetensors")
+        },
+        "seed": SEED, "batch": BATCH, "epochs": EPOCHS, "learning_rate": LEARNING_RATE,
+        "threads": threads, "dtype": "float32",
+    }
+    timings = train(model, tokenizer, train_rows, choices, checkpoint_directory=args.output / "checkpoints",
+                    fingerprint=fingerprint, every=args.checkpoint_every, resume=args.resume)
     after = evaluate(model, heldout, choices)
     adapter = args.output / "adapter"
-    model.save_pretrained(adapter)
+    staged = Path(tempfile.mkdtemp(prefix=".adapter-", dir=args.output))
+    model.save_pretrained(staged)
+    if adapter.exists():
+        if sha256(adapter / "adapter_model.safetensors") != sha256(staged / "adapter_model.safetensors"):
+            raise ValueError("The saved final adapter differs from the resumed training run.")
+    else:
+        staged.rename(adapter)
+        sync_directory(args.output)
     del model, base
     gc.collect()
     fresh_base = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.float32, local_files_only=True)
@@ -154,8 +197,40 @@ def main():
         "corpus_sha256": manifest["sha256"]["intents.json"],
         "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
     }
-    (args.output / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.output,
+                                     prefix=".result-", delete=False) as target:
+        json.dump(result, target, indent=2, allow_nan=False)
+        target.write("\n")
+        target.flush()
+        os.fsync(target.fileno())
+        ready = Path(target.name)
+    ready.rename(args.output / "result.json")
+    sync_directory(args.output)
     print("ROBOT_LORA_RESULT " + json.dumps(result, allow_nan=False), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("payload", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--checkpoint-every", type=int, default=0, help="Keep optimizer checkpoints every N steps")
+    parser.add_argument("--resume", action="store_true", help="Resume an existing interrupted output directory")
+    args = parser.parse_args()
+    if not 0 <= args.checkpoint_every <= 10_000 or args.resume and not args.checkpoint_every:
+        parser.error("Use a positive checkpoint interval when resuming.")
+    try:
+        if args.resume:
+            if not args.output.is_dir() or args.output.is_symlink():
+                raise ValueError("Select a local interrupted output directory.")
+        else:
+            args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
+        with (args.output / ".training.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if (args.output / "result.json").exists():
+                raise ValueError("This training output already has a completed result.")
+            run(args)
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
 
 
 if __name__ == "__main__":

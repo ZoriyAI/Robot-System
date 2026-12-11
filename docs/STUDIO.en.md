@@ -54,9 +54,11 @@ The **Stop simulator** button closes that guest. The live queue is displayed whi
 
 ## Fine-Tuning
 
-Select **Установка → Дообучение на CPU** (Installation → CPU fine-tuning). Select 20, 30, or 50 GiB, or enter a custom memory size. Set the number of vCPUs and virtual disk size. The **Get and Check Ubuntu** button downloads the image and SHA256SUMS from the Ubuntu server or checks an already downloaded standard copy. For your own Ubuntu image, specify the path to `.img`, and save the SHA256SUMS from that release next to it. The installer compares the file before preparing the disk.
+Select **Setup → CPU fine-tuning**. Select 20, 30, or 50 GiB, or enter a custom memory size. Set the number of vCPUs and the virtual disk size. **Download and verify Ubuntu** downloads the official image and its SHA256SUMS or checks the existing files. For your own Ubuntu image, specify the path to `.img` and place that release's SHA256SUMS next to it. The installer checks the image before preparing the disk.
 
-Press **Prepare Training VM**. In the run directory, VMDK and seed.iso will appear. For VMware Workstation, training.vmx also appears. To launch LoRA via QEMU, add the previously prepared ISO and enable **Launch Training After Preparation**. The model and CPU dependencies are prepared according to the [guide](CPU-TRAINING.en.md). After the real guest finishes, a link to result.json appears under the run status.
+Select **Prepare training VM**. The run directory contains the VMDK and `seed.iso`. The VMware Workstation profile adds `training.vmx`. To launch LoRA via QEMU, add the prepared ISO and enable **Start training after setup**. After the guest finishes, a link to `result.json` appears under the run status. [Prepare the offline package](CPU-TRAINING.en.md)
+
+Choose **Training recovery** and enter a checkpoint interval, then start training. When you cancel after a saved step, Studio lists the original disk under **Continue CPU training**. Select the run to continue. [Recovery steps and CLI commands](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training)
 
 ## First-run improvements
 
@@ -69,7 +71,7 @@ Chromium sent **7 → 1** preflight requests after a single RAM edit with the in
 
 ## Standalone Linux launch
 
-Extract the release ZIP in a writable folder. Run `./start-studio.sh` to open a local browser. Use **Setup** to create Robot X or an Ubuntu training VM, **Workspace** for the guest checklist and notes, and **Tools and measurements** for diagnostics. The beta.6 ZIP opens in Russian. The language selector and Skills workspace are available from the current source. The web UI and QEMU execution target Linux x86‑64. VMware export and native VMware execution have separate verification status.
+Extract the release ZIP in a writable folder. Run `./start-studio.sh` to open a local browser. Use **Setup** to create Robot X or an Ubuntu training VM, **Workspace** for the guest checklist and notes, and **Tools and measurements** for diagnostics. Studio opens in English by default. Use **RU** to switch to Russian. The web UI and QEMU execution target Linux x86‑64. Native VMware execution remains open on the compatibility roadmap.
 
 ## Launch Cancellation
 

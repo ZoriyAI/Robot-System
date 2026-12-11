@@ -2,7 +2,7 @@
 
 [English documentation](README.md) · [О проекте](../README.ru.md) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Обсуждения](https://github.com/ZoriyAI/Robot-System/discussions)
 
-Начните со [Studio](STUDIO.md), если удобнее работать в браузере, или с [команд терминала](QUICKSTART.md), если хотите проверить загрузку Robot X из исходников.
+Выберите задачу в [описании четырёх режимов](https://zoriyai.github.io/Robot-System/ru/#use-cases). Там видно, что нужно для запуска, какой результат можно проверить и что означают термины. Для первого запуска откройте [Studio](STUDIO.md) или [команды терминала](QUICKSTART.md).
 
 | Задача | Руководство |
 | --- | --- |
@@ -14,7 +14,8 @@
 | Управлять виртуальным устройством через HTTP | [Симулятор и HTTP API](ROBOT-SIMULATION.md) |
 | Отправить задание или вызвать навык по MCP | [Задания, навыки и MCP](ROBOT-AGENTS.md) |
 | Дообучить модель на CPU | [Руководство по дообучению](CPU-TRAINING.md) |
-| Запустить модель на CPU и подключить OpenCode | [Сервер моделей](MODEL-SERVER.ru.md) · [Замеры скорости](MODEL-SERVER-DESIGN.ru.md) |
+| Продолжить прерванное дообучение | [Восстановление через Studio и CLI](CPU-TRAINING.md#как-продолжить-прерванное-дообучение-на-cpu) · [Результаты проверки](LORA-RECOVERY-RESULTS.json) |
+| Запустить модель на CPU и подключить OpenCode | [Model Server](MODEL-SERVER.ru.md) · [Замеры скорости](MODEL-SERVER-DESIGN.ru.md) |
 | Добавить модель из каталога, по ссылке Hugging Face или из файла GGUF | [Загрузка моделей](MODEL-SERVER.ru.md#загрузка-и-запуск-моделей) · [Сценарий на витрине](https://zoriyai.github.io/Robot-System/ru/#model-server) |
 | Сверить измерения | [Методика и таблицы](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
 | Посмотреть планы и выбрать задачу | [Дорожная карта](ROADMAP.md) · [Задачи для участников](PUBLIC-ROADMAP.md) |

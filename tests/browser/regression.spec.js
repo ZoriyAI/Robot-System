@@ -143,7 +143,7 @@ test("the English phone view loads the portrait shot and keeps the replay above 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(defaultSite + "/");
-  await page.getByRole("link", { name: "Explore Model Server", exact: true }).click();
+  await page.locator('#use-cases a[href="#model-server"]').click();
   await expect(page).toHaveURL(defaultSite + "/#model-server");
   await expect(page.getByRole("link", { name: "Watch the model import GIF" })).toBeInViewport();
   const importPanel = page.locator("#model-server-dashboard");
@@ -162,7 +162,7 @@ test("English is the default and the language switch opens the Russian showcase"
   await expect(page.getByRole("link", { name: "Документация на русском" }))
     .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/blob/main/docs/README.ru.md");
   const workflow = page.locator("#workflow");
-  await expect(workflow.getByRole("heading", { name: "One task ID from MCP to Robot X" })).toBeVisible();
+  await expect(workflow.getByRole("heading", { name: "Keep a robot's task result across a restart" })).toBeVisible();
   await expect(workflow.getByRole("link", { name: "Watch the workflow GIF" }))
     .toHaveAttribute("href", "https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/mcp-workflow-preview.gif");
   await expect(workflow.getByRole("link", { name: "View the JSON receipt" }))
@@ -351,6 +351,23 @@ test("Studio applies a RAM preset and checks only the affected operation", async
   expect(requests.map(({ kind, ram }) => [kind, ram])).toEqual([["training", 37]]);
 });
 
+test("Studio starts checkpointed training on the first tap after editing the interval", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
+  await page.route("**/api/jobs", route => route.fulfill({ json: {
+    id: "training", kind: "training", status: "running", output: "",
+  } }));
+  await page.goto(studio + "/#setup");
+  const form = page.locator("#training-form");
+  await form.locator('[name="payload"]').fill("/var/tmp/lora-cpu.iso");
+  await form.locator('[name="run"]').check();
+  await form.locator('[name="checkpoint_every"]').fill("4");
+  const launch = form.getByRole("button", { name: "Prepare training VM" });
+  await expect(launch).toBeEnabled();
+  const [request] = await Promise.all([page.waitForRequest("**/api/jobs"), launch.click()]);
+  expect(request.postDataJSON()).toMatchObject({ kind: "training", run: true, checkpoint_every: 4 });
+});
+
 test("Studio renders guest checklist progress without calculating from displayed rows", async ({ page }) => {
   await page.route("**/api/status", route => route.fulfill({ json: { sessions: [], job: {
     id: "reading", kind: "robot-workspace", status: "running", guest_ready: true, output: "",
@@ -472,11 +489,38 @@ test("the phone showcase keeps download, demo, and language access in the first 
   await expect(page.getByRole("link", { name: "К содержанию" })).toBeFocused();
   await demo.click();
   await expect(page).toHaveURL(site + "#workflow");
-  await expect(page.getByRole("heading", { name: "Один ID от MCP до Robot X" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Как робот помнит результат после перезапуска" })).toBeInViewport();
   await expect(language).toHaveAttribute("href", defaultSite + "/#workflow");
   await language.click();
   await expect(page).toHaveURL(defaultSite + "/#workflow");
-  await expect(page.getByRole("heading", { name: "One task ID from MCP to Robot X" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Keep a robot's task result across a restart" })).toBeInViewport();
+});
+
+test("each phone showcase explains all four workflows and links to their practical guides", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [url, locale] of [[defaultSite + "/", "en"], [site, "ru"]]) {
+    await page.goto(url);
+    await page.locator('.hero-links a[href="#use-cases"]').click();
+    const choices = page.locator("#use-cases");
+    await expect(choices.locator("h2")).toBeInViewport();
+    await expect(choices.locator(".use-case h3")).toHaveCount(4);
+    for (const [index, id] of ["model-server", "workflow", "training", "kernel"].entries()) {
+      await choices.locator(".use-case").nth(index).locator("a").click();
+      await expect(page.locator(`#${id} h2`).first()).toBeInViewport();
+      await expect(page.locator(`#${id} .mode-explainer h3`)).toHaveCount(3);
+    }
+    const glossary = choices.locator(".use-case-glossary");
+    await glossary.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(glossary.locator("dt").first()).toBeVisible();
+    expect(await pageSize(page)).toEqual([390, 390]);
+    const photo = page.locator("#training-resume-preview");
+    await photo.scrollIntoViewIfNeeded();
+    await expect.poll(() => photo.evaluate(image => image.naturalWidth)).toBe(370);
+    await expect(photo).toHaveAttribute("src", new RegExp(`training-resume-phone\\.${locale}\\.png$`));
+    await expect(page.locator("#kernel-paired-results .bench")).toHaveCount(8);
+  }
 });
 
 test("the real demo plays on demand with native controls and reduced motion", async ({ page }) => {

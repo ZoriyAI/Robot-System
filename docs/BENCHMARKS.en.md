@@ -66,6 +66,31 @@ taskset -c 0,1 python3 -B benchmark_robot_x.py --workdir /tmp --output robot-x-r
 
 [Raw results](ROBOT-X-RESPONSE.json)
 
+### Mirrored journal before and after
+
+Robot X now reads both sectors of a mirrored journal record in one VirtIO request. The paired experiment interleaved preview.1 and preview.2 on one QEMU/KVM host, using the same starting state per pair and one read-only boot disk per build. Each version has five trials for each journal. The rows show medians in milliseconds.
+
+| Journal | Operation | preview.1 | preview.2 |
+| --- | --- | ---: | ---: |
+| Standard | First boot to console | 1366.2 | 1254.3 |
+| Standard | First-boot journal reply | 129.0 | 178.3 |
+| Standard | Cold reopen to console | 1314.2 | 1340.6 |
+| Standard | Journal reply after reopen | 98.5 | 95.2 |
+| 96 tasks | First boot to console | 984.7 | 914.5 |
+| 96 tasks | First-boot journal reply | 330.6 | 225.1 |
+| 96 tasks | Cold reopen to console | 1035.3 | 928.7 |
+| 96 tasks | Journal reply after reopen | 361.5 | 300.4 |
+
+Every cold reopen recovered the checklist, session, and memory. On the populated disk, the first journal reply was about 32% shorter. The standard checklist's first reply was slower in this series. The results describe host-observed latency on these two journal sizes. Run the paired check in a quiet interval and review the ranges and host load in its JSON.
+
+~~~bash
+git worktree add --detach /tmp/robot-x-preview1 v0.2.0-preview.1
+python3 -B benchmark_robot_x.py --baseline /tmp/robot-x-preview1 --workdir /tmp \
+  --repetitions 5 --output robot-x-paired.json
+~~~
+
+[Full measurements and hashes](ROBOT-X-PAIRED-RESPONSE.json) · [Bilingual charts](https://zoriyai.github.io/Robot-System/#kernel-paired-results)
+
 ## Release history
 
 For a claim about RAM or hypervisor performance, alternate comparable configurations, run at least five repeats per configuration, and use at least three seeds and 200 independent held-out examples checked for overlap with training. Publish the sample size, median, range, and raw receipts. Native Ubuntu and the VM need the same CPU, model, dataset, and settings.

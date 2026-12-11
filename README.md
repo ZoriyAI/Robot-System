@@ -1,14 +1,20 @@
 # Robot-System
 
-**A virtual lab for robotics and local AI.**
+**Run language models on CPUs. Test robot software before connecting hardware.**
 
-Boot Robot X in QEMU, test virtual robot devices, and run or fine-tune language models on CPUs. Robot-System contains the source, guides, and test results for Linux x86-64.
+Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.1) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.2) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
-[Boot the kernel](docs/QUICKSTART.en.md) · [Call a robot skill over MCP](docs/ROBOT-AGENTS.en.md) · [Repeat a CPU training run](docs/CPU-TRAINING.en.md)
+[Choose a workflow](https://zoriyai.github.io/Robot-System/#use-cases) · [Model Server and OpenCode](docs/MODEL-SERVER.md) · [Simulator and MCP](docs/ROBOT-SIMULATION.en.md) · [CPU training](docs/CPU-TRAINING.en.md) · [Boot Robot X](docs/QUICKSTART.en.md)
+
+## What’s new in preview.2
+
+- **Continue interrupted CPU LoRA training.** Studio and the CLI reopen the same VM disk and continue from a saved optimizer step. After a power cut at step 8, the Ubuntu guest reached step 32 with the same adapter and optimizer/RNG tensors as an uninterrupted run. [Resume a run](docs/CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) · [Verification](docs/LORA-RECOVERY-RESULTS.json)
+- **Faster journal reads on the populated test disk.** With 96 tasks, median time to the Robot X console went from 984.7 to 914.5 ms. Standard checklist timings varied by operation. [Comparison and method](docs/BENCHMARKS.en.md#mirrored-journal-before-and-after) · [All repetitions](docs/ROBOT-X-PAIRED-RESPONSE.json)
+- **A first-run guide for each workflow.** The phone-friendly showcase explains the problem each mode solves, what it needs, and how to check the result, in English and Russian. It includes a glossary, the live Studio recovery screen, and before-and-after graphs. [Explore the workflows](https://zoriyai.github.io/Robot-System/#use-cases) · [Changes and fixes](https://zoriyai.github.io/Robot-System/#latest-update)
 
 ## What’s new in preview.1
 
@@ -79,7 +85,7 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -89,7 +95,7 @@ Open **Workspace** and start a Robot X session. Add a checklist item, close the 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 
