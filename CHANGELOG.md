@@ -22,7 +22,7 @@
 | Model Server showed a generic measurement failure when a 158-token prompt exceeded a 128-token model context. | The dashboard shows both counts. The native guest returned HTTP 422 with `measurement_context`. A model with a longer context completed the measurement. [Native result](docs/MODEL-SERVER-RUNTIME-RESULTS.json) |
 | Rebuilding the FAT boot image between timings produced different disk bytes. | Build one read-only boot image. Copy the same base journal for each pair and compare SHA-256. Five fresh boots and five reopens passed. [Raw results](docs/ROBOT-X-RESPONSE.json) |
 
-During verification, the extracted GGUF module initially lacked its `re` import. The import was restored and the model tests passed. Playwright's bundled browser path was missing, so the browser checks used installed Chrome. The default local assistant endpoint refused the connection. The running Huihui model supplied the queue review.
+During verification, the extracted GGUF module initially lacked its `re` import. The import was restored and the model tests passed. Playwright's bundled browser path was missing, so the browser checks used installed Chrome. The showcase screenshot assertion now waits for the lazy image to decode before checking its width. The default local assistant endpoint refused the connection. The running Huihui model supplied the queue review.
 
 - Edited the Russian guides and kept original product names. Documented Model Server as the fourth profile and added a rented-VM verification checklist in both languages.
 - Redesigned the showcase opener with real Robot X and Model Server screens, responsive phone captures, and a keyboard-accessible switch that respects reduced motion.

@@ -445,7 +445,7 @@ test("both showcase languages publish the repair evidence and live simulator cap
     await expect(update.getByRole("heading", { name: heading })).toBeVisible();
     const capture = update.locator("#skills-run-preview");
     await capture.scrollIntoViewIfNeeded();
-    expect(await capture.evaluate(img => img.naturalWidth)).toBe(370);
+    await expect.poll(() => capture.evaluate(img => img.naturalWidth)).toBe(370);
     await expect(capture).toHaveAttribute("src", new RegExp("studio-skills\\." + language + "\\.webp$"));
     await expect(update.locator("dd")).toHaveCount(2);
     await expect(update.locator('a[href$="ROBOT-X-RESPONSE.json"]')).toBeVisible();
