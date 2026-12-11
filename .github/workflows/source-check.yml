@@ -27,3 +27,28 @@ jobs:
           npm --prefix presentation ci --ignore-scripts --no-audit --no-fund
           npm --prefix presentation run build
           git diff --exit-code -- presentation/motion-app.js presentation/complete.html
+  robot-x:
+    name: Boot Robot X and recover the state disk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install guest build and emulation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y gcc binutils ovmf qemu-system-x86 qemu-utils
+      - name: Boot two guests and verify cold recovery
+        run: python3 -B boot_kernel.py --accel tcg
+      - name: Upload guest evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: robot-x-tcg-evidence
+          if-no-files-found: ignore
+          path: |
+            .runs/kernel-*/result.json
+            .runs/kernel-*/build.log
+            .runs/kernel-*/serial.log
+            .runs/kernel-*/qemu.log
+            .runs/kernel-*/r/serial.log
+            .runs/kernel-*/r/qemu.log

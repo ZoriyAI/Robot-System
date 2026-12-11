@@ -14,6 +14,8 @@ cd Robot-System
 python3 -B boot_kernel.py
 ~~~
 
+На Linux x86-64 без доступа к KVM выполните `python3 -B boot_kernel.py --accel tcg`. Эмуляция TCG используется также в [проверках GitHub](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml). В артефакт `robot-x-tcg-evidence` входят UART и отчёт о двух холодных запусках.
+
 Признаки успеха в консоли и итоговом result.json:
 
 - ROBOT_USER_SYSCALL cpl=3 и ROBOT_CONSOLE_READY.

@@ -163,32 +163,31 @@ def request_qemu_exit(monitor):
             greeting = json.loads(stream.readline())
             if "QMP" not in greeting:
                 raise RuntimeError("Invalid QMP greeting")
-            control.sendall(b'{"execute":"qmp_capabilities"}\n')
-            while True:
-                reply = json.loads(stream.readline())
-                if "return" in reply:
-                    break
-                if "error" in reply:
-                    raise RuntimeError(f"QMP initialization failed: {reply['error']}")
-        control.sendall(b'{"execute":"quit"}\n')
+            for command in ("qmp_capabilities", "quit"):
+                control.sendall((json.dumps({"execute": command}) + "\n").encode())
+                while (line := stream.readline()):
+                    reply = json.loads(line)
+                    if "error" in reply:
+                        raise RuntimeError(f"QMP {command} failed: {reply['error']}")
+                    if "return" in reply:
+                        break
+                else:
+                    if command != "quit":
+                        raise RuntimeError("QMP disconnected during initialization")
 
 
-def connect_console(path, process):
-    connection = socket.socket(socket.AF_UNIX)
-    try:
-        for _ in range(100):
-            try:
-                connection.connect(str(path))
-                connection.setblocking(False)
-                return connection
-            except (FileNotFoundError, ConnectionRefusedError):
-                if process.poll() is not None:
-                    raise RuntimeError("QEMU exited before the serial socket became ready")
-                time.sleep(0.05)
-        raise TimeoutError("QEMU serial socket did not appear")
-    except BaseException:
-        connection.close()
-        raise
+class ConsolePipe:
+    def __init__(self, process):
+        self.stdout = process.stdout
+        self.stdin = process.stdin
+        os.set_blocking(self.stdout.fileno(), False)
+
+    def recv(self, size):
+        return os.read(self.stdout.fileno(), size)
+
+    def sendall(self, data):
+        self.stdin.write(data)
+        self.stdin.flush()
 
 
 def verify_console(run, connection, process, received, restored):
@@ -266,16 +265,16 @@ def verify_console(run, connection, process, received, restored):
             "task_line": f"\n[x] #{task_id} {task}\n"}
 
 
-def boot(run, disk, state_disk, build_id, interactive, restored=None):
+def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm"):
     vars_copy = run / "vars.fd"
     shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", vars_copy)
     monitor = run / "qmp.sock"
-    serial = run / "serial.sock"
-    frontend = ("stdio,id=console,signal=on,logfile=serial.log" if interactive
-                else f"socket,id=console,path={serial},server=on,wait=off,logfile=serial.log")
+    signal_mode = "on" if interactive else "off"
+    frontend = f"stdio,id=console,signal={signal_mode},logfile=serial.log"
     command = [
         "nice", "-n", "10", "qemu-system-x86_64", "-nodefaults",
-        "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "1", "-m", str(GUEST_MEMORY_MIB),
+        "-machine", f"q35,accel={accel}", "-cpu", "host" if accel == "kvm" else "max",
+        "-smp", "1", "-m", str(GUEST_MEMORY_MIB),
         "-display", "none", "-monitor", "none", "-no-reboot",
         "-chardev", frontend,
         "-serial", "chardev:console",
@@ -297,12 +296,13 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None):
             pass
         return None
     with (run / "qemu.log").open("w") as log:
-        process = subprocess.Popen(command, cwd=run, stdout=log, stderr=log, start_new_session=True)
+        process = subprocess.Popen(command, cwd=run, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=log, start_new_session=True)
         received = bytearray()
         try:
-            with connect_console(serial, process) as connection:
-                descriptors, pages = wait_for_kernel(process, build_id, connection, received)
-                console = verify_console(run, connection, process, received, restored)
+            connection = ConsolePipe(process)
+            descriptors, pages = wait_for_kernel(process, build_id, connection, received)
+            console = verify_console(run, connection, process, received, restored)
             request_qemu_exit(monitor)
             if process.wait(timeout=8) != 0:
                 raise RuntimeError("QEMU did not exit successfully after the boot check")
@@ -315,6 +315,8 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
+            process.stdin.close()
+            process.stdout.close()
     return descriptors, pages, console
 
 
@@ -323,6 +325,8 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--interactive", action="store_true", help="Open a guest console in this terminal")
     mode.add_argument("--image-only", action="store_true", help="Build the x86-64 UEFI and state images")
+    parser.add_argument("--accel", choices=("kvm", "tcg"), default="kvm",
+                        help="QEMU accelerator; TCG runs without /dev/kvm")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--instructions", type=Path, help="Seed a fresh disk with this Markdown checklist")
     source.add_argument("--state-disk", type=Path, help="Reopen an existing project run's state.img in the guest")
@@ -332,7 +336,7 @@ def main():
         parser.error("Saved state and prepared VM disks require --interactive")
     if os.uname().machine != "x86_64":
         raise RuntimeError("Building the guest image requires an x86-64 host")
-    if not args.image_only and not os.access("/dev/kvm", os.R_OK | os.W_OK):
+    if not args.image_only and args.accel == "kvm" and not os.access("/dev/kvm", os.R_OK | os.W_OK):
         raise RuntimeError("Running the smoke check requires accessible /dev/kvm")
     host_boot = Path("/proc/sys/kernel/random/boot_id")
     boot_id = host_boot.read_text()
@@ -350,7 +354,7 @@ def main():
                 or sha256(disk) != marker.read_text().strip()):
             raise ValueError("Expected intact Robot X disks installed by build_iso.py --import-iso")
         print(f"Guest state disk: {state_disk}", flush=True)
-        boot(run, disk, state_disk, build_id, True)
+        boot(run, disk, state_disk, build_id, True, accel=args.accel)
         return
     if args.state_disk:
         state_disk = args.state_disk.resolve()
@@ -366,7 +370,7 @@ def main():
     if args.image_only:
         print(f"x86-64 UEFI boot disk: {disk}")
         return
-    result = boot(run, disk, state_disk, build_id, args.interactive)
+    result = boot(run, disk, state_disk, build_id, args.interactive, accel=args.accel)
     if result is None:
         return
     descriptors, pages, console = result
@@ -375,7 +379,7 @@ def main():
         raise RuntimeError("Guest did not change the state disk")
     restart = run / "r"
     restart.mkdir()
-    _, _, recovered = boot(restart, disk, state_disk, build_id, False, console)
+    _, _, recovered = boot(restart, disk, state_disk, build_id, False, console, accel=args.accel)
     if sha256(state_disk) != saved_state:
         raise RuntimeError("Read-only recovery unexpectedly changed the journal")
     if host_boot.read_text() != boot_id:
@@ -390,7 +394,7 @@ def main():
         "disk_sha256": sha256(disk),
         "serial_log": str(run / "serial.log"),
         "console_readback": str(run / "uart-received.log"),
-        "hypervisor": "QEMU/KVM, x86-64, OVMF",
+        "hypervisor": f"QEMU/{args.accel.upper()}, x86-64, OVMF",
         "guest_ram_mib": GUEST_MEMORY_MIB,
         "memory_descriptors": descriptors,
         "conventional_pages": pages,
