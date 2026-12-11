@@ -8,10 +8,11 @@ import re
 from threading import Thread
 from urllib.parse import urlsplit
 
-from robot_tasks import TaskCapacity, TaskConflict, identifier
+from robot_tasks import EMERGENCY_STOP, TaskCapacity, TaskConflict, identifier
 
 ACTION_PATH = re.compile(r"/v1/devices/([a-z0-9-]+)/actions/([a-z0-9._]+)")
 TASK_CANCEL_PATH = re.compile(r"/v1/tasks/([0-9a-fA-F-]{36})/cancel")
+SNAPSHOT_ID_SCHEMA = {"type": "string", "format": "uuid"}
 
 
 def action_path(device, operation):
@@ -30,6 +31,7 @@ def openapi(snapshot, has_tasks=False):
     if has_tasks:
         paths["/v1/tasks"] = {"post": {
             "summary": "Submit one current adapter command and get a durable task ID",
+            "description": "New tasks require a current snapshot_id except emergency stop. Replays retain their saved status.",
             "requestBody": {"required": True, "content": {"application/json": {"schema": {
                 "type": "object", "additionalProperties": False,
                 "required": ["request_id", "device_id", "generation", "operation", "arguments"],
@@ -37,6 +39,7 @@ def openapi(snapshot, has_tasks=False):
                     "request_id": {"type": "string", "format": "uuid"},
                     "device_id": {"type": "string"}, "generation": {"type": "integer"},
                     "operation": {"type": "string"}, "arguments": {"type": "object"},
+                    "snapshot_id": SNAPSHOT_ID_SCHEMA,
                 },
             }}}},
             "responses": {"202": {"description": "Durable task status"}, "409": {"description": "Submission ID reused"},
@@ -75,6 +78,9 @@ def openapi(snapshot, has_tasks=False):
                     },
                 },
             }
+            if operation != EMERGENCY_STOP:
+                schema["required"].append("snapshot_id")
+                schema["properties"]["snapshot_id"] = SNAPSHOT_ID_SCHEMA
             paths[action_path(device["id"], operation)] = {
                 "post": {
                     "operationId": f'{device["id"]}.{operation}',
@@ -141,7 +147,7 @@ def serving(registry, token, failure_type, bind, tasks=None):
                 case "/v1/devices":
                     self.send_json(200, registry.snapshot())
                 case "/openapi.json":
-                    self.send_json(200, openapi(registry.snapshot(), tasks is not None))
+                    self.send_json(200, openapi(registry.snapshot(issue_lease=False), tasks is not None))
                 case _:
                     self.send_json(404, {"error": "unknown_path"})
 
@@ -175,8 +181,16 @@ def serving(registry, token, failure_type, bind, tasks=None):
                 if len(raw) != length:
                     raise ValueError("incomplete request body")
                 body = json.loads(raw)
-                if not isinstance(body, dict) or (not submit and body.keys() != {"generation", "arguments"}):
+                if not isinstance(body, dict):
                     raise ValueError("unexpected request keys")
+                if not submit:
+                    required = {"generation", "arguments"}
+                    if match[2] != EMERGENCY_STOP:
+                        required.add("snapshot_id")
+                    if body.keys() != required:
+                        raise ValueError("unexpected request keys")
+                    if "snapshot_id" in required:
+                        body["snapshot_id"] = identifier(body["snapshot_id"])
             except (ValueError, OSError):
                 self.send_json(400, {"error": "invalid_body"})
                 return
@@ -201,8 +215,9 @@ def serving(registry, token, failure_type, bind, tasks=None):
                     "stale_generation": 409,
                     "expired_snapshot": 409,
                     "emergency_stop_active": 409,
+                    "outside_workspace": 409,
                 }.get(error, 400)
-                self.send_json(status, {"error": error})
+                self.send_json(status, {"error": error, **failure.details})
                 return
             self.send_json(200, {"result": result})
 

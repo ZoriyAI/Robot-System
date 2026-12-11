@@ -70,6 +70,7 @@ class DurableTasksTest(TestCase):
             task = {"request_id": TASK_ID, "device_id": "camera", "generation": 1,
                     "operation": "camera.set_mode", "arguments": {"mode": "640x480"}}
             try:
+                task["snapshot_id"] = self.request(url, "/v1/devices")[1]["snapshot_id"]
                 self.assertEqual(self.request(url, "/v1/tasks", task, authorized=False)[0], 401)
                 self.assertIn("/v1/tasks", self.request(url, "/openapi.json")[1]["paths"])
                 self.assertEqual(self.request(url, "/v1/tasks", task)[0], 202)
@@ -81,6 +82,8 @@ class DurableTasksTest(TestCase):
                     time.sleep(0.03)
                 self.assertEqual(stored["response"], {"result": {"mode": "640x480"}})
                 self.assertEqual(self.request(url, "/v1/tasks", task), (202, stored))
+                fresh = self.request(url, "/v1/devices")[1]["snapshot_id"]
+                self.assertEqual(self.request(url, "/v1/tasks", {**task, "snapshot_id": fresh}), (202, stored))
                 cancel = f"/v1/tasks/{TASK_ID}/cancel"
                 self.assertEqual(self.request(url, cancel, authorized=False, method="POST")[0], 401)
                 self.assertEqual(self.request(url, cancel, method="POST"), (200, stored))
@@ -95,9 +98,9 @@ class DurableTasksTest(TestCase):
             try:
                 self.assertEqual(self.request(url, f"/v1/tasks/{TASK_ID}"), (200, stored))
                 self.assertEqual(self.request(url, f"/v1/tasks/{incomplete}")[1]["status"], "interrupted")
-                self.request(url, "/v1/devices")
+                lease = self.request(url, "/v1/devices")[1]["snapshot_id"]
                 route = "/v1/devices/camera/actions/camera.status"
-                self.assertEqual(self.request(url, route, {"arguments": {}, "generation": 1}),
+                self.assertEqual(self.request(url, route, {"arguments": {}, "generation": 1, "snapshot_id": lease}),
                                  (200, {"result": {"mode": "320x240"}}))
             finally:
                 self.stop_server(restarted)
@@ -148,7 +151,7 @@ class DurableTasksTest(TestCase):
                 self.assertEqual(changes, [])
 
     def submit(self, queue, operation="camera.status"):
-        return queue.submit({"request_id": str(uuid4()), "device_id": "camera",
+        return queue.submit({"request_id": str(uuid4()), "snapshot_id": str(uuid4()), "device_id": "camera",
                              "operation": operation, "generation": 1, "arguments": {}})
 
     def wait_task(self, queue, task_id):

@@ -67,6 +67,10 @@ def identifier(value):
     return str(UUID(value))
 
 
+def canonical_json(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
 class TaskQueue:
     def __init__(self, path, dispatch, rejected, *,
                  timeout=ADAPTER_TIMEOUT_SECONDS, limit=TASK_LIMIT, clock=monotonic):
@@ -114,25 +118,33 @@ class TaskQueue:
         self.owner.close()
 
     def submit(self, body):
-        if body.keys() != {"request_id", "device_id", "generation", "operation", "arguments"}:
+        if body.keys() - {"snapshot_id"} != {"request_id", "device_id", "generation", "operation", "arguments"}:
             raise ValueError("Unexpected task fields")
         task_id = identifier(body["request_id"])
         task = {key: body[key] for key in ("device_id", "generation", "operation", "arguments")}
+        if "snapshot_id" in body:
+            task["snapshot_id"] = identifier(body["snapshot_id"])
         if (type(task["device_id"]) is not str or type(task["generation"]) is not int
                 or type(task["operation"]) is not str or type(task["arguments"]) is not dict):
             raise ValueError("Invalid task format")
-        command = json.dumps(task, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        command = canonical_json(task)
         now = timestamp()
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             result = db.execute("SELECT command FROM tasks WHERE id=?", (task_id,)).fetchone()
             if result is None:
+                if task["operation"] != EMERGENCY_STOP and "snapshot_id" not in task:
+                    raise ValueError("New tasks require a snapshot_id")
                 if db.execute("SELECT count(*) FROM tasks").fetchone()[0] >= self.limit:
                     raise TaskCapacity("task_capacity")
                 db.execute("INSERT INTO tasks VALUES (?,?, 'accepted', ?, ?, NULL)",
                            (task_id, command, now, now))
-            elif result["command"] != command:
-                raise TaskConflict("request_id already used")
+            else:
+                previous = json.loads(result["command"])
+                previous.pop("snapshot_id", None)
+                task.pop("snapshot_id", None)
+                if canonical_json(previous) != canonical_json(task):
+                    raise TaskConflict("request_id already used")
         self.wakeup.set()
         return self.get(task_id)
 
@@ -191,7 +203,7 @@ class TaskQueue:
             except TaskStopped as failure:
                 response, status = {"error": failure.error}, failure.status
             except self.rejected as failure:
-                response, status = {"error": str(failure)}, "failed"
+                response, status = {"error": str(failure), **failure.details}, "failed"
             except Exception:
                 response, status = {"error": "adapter_failed"}, "failed"
             with self.lock, closing(self.connect()) as db, db:

@@ -103,6 +103,7 @@ def serve_mcp(api, folder):
         return api.request("/v1/tasks", {
             "request_id": identifier(request_id), "device_id": device["id"], "generation": device["generation"],
             "operation": skill["operation"], "arguments": skill["arguments"],
+            "snapshot_id": snapshot["snapshot_id"],
         })
 
     @server.tool()

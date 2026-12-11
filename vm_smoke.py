@@ -195,9 +195,12 @@ class GuestApi:
         return data
 
     def invoke(self, command):
-        return self.request(action_path(command["device_id"], command["operation"]), {
+        args = {
             "generation": command["generation"], "arguments": command["arguments"],
-        })
+        }
+        if command["operation"] != "drive.emergency_stop":
+            args["snapshot_id"] = command["snapshot_id"]
+        return self.request(action_path(command["device_id"], command["operation"]), args)
 
 
 def exercise_guest(run, sock, use_ollama, api, leave_running):
@@ -255,6 +258,7 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         else:
             action = expected
             report["model"] = None
+        action = {**action, "snapshot_id": snapshot["snapshot_id"]}
         report["action"] = action
         require(api.invoke(action) == (200, {"result": {"mode": "640x480"}}), "camera configured through HTTP")
         readback = {**action, "operation": "camera.status", "arguments": {}}
@@ -267,7 +271,7 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         require(status == 202 and accepted["id"] == scheduled["request_id"], "durable task ID")
         for _ in range(40):
             task = api.get("/v1/tasks/" + accepted["id"])
-            if task["status"] != "accepted" and task["status"] != "running":
+            if task["status"] not in {"accepted", "running", "cancelling"}:
                 break
             time.sleep(0.05)
         require(task["status"] == "succeeded" and task["response"] == {"result": {"mode": "640x480"}},
@@ -276,6 +280,7 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         require(status == 202 and same == task, "task submission replay is idempotent")
         report["task"] = task
         invalid = {"device_id": drive["id"], "generation": drive["generation"],
+                   "snapshot_id": snapshot["snapshot_id"],
                    "operation": "drive.move", "arguments": {"distance_m": 1}}
         status, report["invalid_move"] = api.invoke(invalid)
         require(status == 400 and report["invalid_move"] == {"error": "invalid_arguments"}, "movement bounds")
@@ -293,6 +298,16 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         require(api.invoke(bounded) == (409, {"error": "emergency_stop_active"}), "latched virtual drive")
         require(api.invoke(stationary) == (200, {"result": {"position_m": 0.0}}), "no motion after stop")
         report["navigation"] = {"plan": plan["result"], "stop_latched": True, "position_after_stop_m": 0}
+        restart = {**stationary, "operation": "drive.reset_stop"}
+        require(api.invoke(restart) == (200, {"result": {"stopped": False}}), "operator reset in simulation")
+        for index in range(1, 17):
+            advance = {**bounded, "arguments": {"distance_m": 0.5}}
+            require(api.invoke(advance) == (200, {"result": {"position_m": index * 0.5}}), "advance in workspace")
+        code, boundary = api.invoke(bounded)
+        require(code == 409 and boundary["error"] == "outside_workspace"
+                and boundary["position_m"] == 8.0, "refuse crossing workspace boundary")
+        require(api.invoke(stationary) == (200, {"result": {"position_m": 8.0}}), "read back workspace boundary")
+        report["navigation"]["workspace_limit"] = boundary
         expect_ok("fixture_detach_camera")
         detached_api = api.get("/openapi.json")
         require(set_mode_path not in detached_api["paths"], "camera operation removed from OpenAPI")
