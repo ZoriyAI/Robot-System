@@ -33,3 +33,14 @@ The boundaries of the virtual drive are visible in the `workspace` field of the 
 A confirmed run changed the virtual camera resolution to 640×480 and read it via the same API. A movement command with an unpermitted argument ended with an error, leaving the drive at point 0 meters. Without a token, a 401 is returned; for a disconnected device, 404; for an outdated generation, 409. [Numeric result](DEVICE-VALIDATION.json)
 
 For a physical robot, a specific board profile and an independent stop check will be required. In the current stand, the camera and drive are virtual.
+
+## Reproduce API validation
+
+Use the verified Ubuntu image from the [quick start guide](QUICKSTART.en.md). The default scenario uses a fixed action selection. The guest executes it through the standard HTTP API.
+
+~~~bash
+python3 -B vm_smoke.py --accel tcg --check-validation docs/DEVICE-VALIDATION.json \
+  --validation-output .runs/device-validation.json
+~~~
+
+Pass `--ollama` to use the local Huihui model. To refresh the published receipt, use `--validation-output docs/DEVICE-VALIDATION.json` without the comparison flag. The receipt includes the commit, time, image checksum, and observed responses. Access tokens and local paths stay out of the receipt. CI compares the API results across TCG and KVM runs.

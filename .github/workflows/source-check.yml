@@ -84,3 +84,27 @@ jobs:
             .runs/kernel-*/r/qemu.log
             .runs/journal-fault-*/*.log
             .runs/journal-fault-*/result.json
+  device-api:
+    name: Verify device API in an Ubuntu guest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install QEMU and fetch the Ubuntu image
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ovmf qemu-system-x86 qemu-utils xorriso
+          mkdir -p .images .runs
+          image_url=https://cloud-images.ubuntu.com/minimal/releases/noble/release
+          for file in SHA256SUMS ubuntu-24.04-minimal-cloudimg-amd64.img; do
+            curl --fail --silent --show-error --location --retry 3 "$image_url/$file" -o ".images/$file"
+          done
+      - name: Compare actual HTTP results with the published contract
+        run: |
+          python3 -B vm_smoke.py --accel tcg --check-validation docs/DEVICE-VALIDATION.json \
+            --validation-output .runs/device-validation.json
+      - name: Upload the public receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: device-validation
+          path: .runs/device-validation.json

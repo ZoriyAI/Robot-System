@@ -91,10 +91,11 @@ power_state:
     )
 
 
-def guest_command(run, api_port):
+def guest_command(run, api_port, accel):
     return [
         "nice", "-n", "10", "qemu-system-x86_64",
-        "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "1", "-m", "1024",
+        "-machine", f"q35,accel={accel}", "-cpu", "host" if accel == "kvm" else "max",
+        "-smp", "1", "-m", "1024",
         "-display", "none", "-monitor", "none", "-serial", "file:guest-console.log",
         "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE / 'OVMF_CODE_4M.fd'}",
         "-drive", "if=pflash,format=raw,file=vars.fd",
@@ -234,8 +235,8 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         report["internet"] = expect_ok("internet_check")
         require(report["internet"]["http_status"] == 200 and report["internet"]["noble_release"],
                 "HTTPS from the guest to Ubuntu archive over NAT")
-        status, _ = api.request("/v1/devices", authorized=False)
-        require(status == 401, "API token required")
+        unauthorized_code, _ = api.request("/v1/devices", authorized=False)
+        require(unauthorized_code == 401, "API token required")
         report["initial_devices"] = api.get("/v1/devices")
         require([d["id"] for d in report["initial_devices"]["devices"]] == ["drive"], "initial discovery")
         set_mode_path = action_path("front-camera", "camera.set_mode")
@@ -282,8 +283,9 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         invalid = {"device_id": drive["id"], "generation": drive["generation"],
                    "snapshot_id": snapshot["snapshot_id"],
                    "operation": "drive.move", "arguments": {"distance_m": 1}}
-        status, report["invalid_move"] = api.invoke(invalid)
-        require(status == 400 and report["invalid_move"] == {"error": "invalid_arguments"}, "movement bounds")
+        invalid_move_code, report["invalid_move"] = api.invoke(invalid)
+        require(invalid_move_code == 400 and report["invalid_move"] == {"error": "invalid_arguments"},
+                "movement bounds")
         stationary = {**invalid, "operation": "drive.status", "arguments": {}}
         report["drive_state"] = expect_ok("invoke", command=stationary)
         require(report["drive_state"] == {"position_m": 0.0}, "drive has not moved")
@@ -293,11 +295,16 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
                 and len(plan["result"]["distances_m"]) == 3
                 and abs(sum(plan["result"]["distances_m"]) - 1.2) < 0.0001, "bounded virtual path")
         stop = {**stationary, "operation": "drive.emergency_stop"}
-        require(api.invoke(stop) == (200, {"result": {"stopped": True}}), "virtual emergency stop")
+        stop_code, stopped = api.invoke(stop)
+        require(stop_code == 200 and stopped == {"result": {"stopped": True}}, "virtual emergency stop")
         bounded = {**invalid, "arguments": {"distance_m": 0.25}}
-        require(api.invoke(bounded) == (409, {"error": "emergency_stop_active"}), "latched virtual drive")
-        require(api.invoke(stationary) == (200, {"result": {"position_m": 0.0}}), "no motion after stop")
-        report["navigation"] = {"plan": plan["result"], "stop_latched": True, "position_after_stop_m": 0}
+        stopped_move_code, stopped_move = api.invoke(bounded)
+        require(stopped_move_code == 409 and stopped_move == {"error": "emergency_stop_active"},
+                "latched virtual drive")
+        pose_code, pose_after_stop = api.invoke(stationary)
+        require(pose_code == 200 and pose_after_stop == {"result": {"position_m": 0.0}}, "no motion after stop")
+        report["navigation"] = {"plan": plan["result"], "stop_latched": stopped["result"]["stopped"],
+                                "position_after_stop_m": pose_after_stop["result"]["position_m"]}
         restart = {**stationary, "operation": "drive.reset_stop"}
         require(api.invoke(restart) == (200, {"result": {"stopped": False}}), "operator reset in simulation")
         for index in range(1, 17):
@@ -311,18 +318,21 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         expect_ok("fixture_detach_camera")
         detached_api = api.get("/openapi.json")
         require(set_mode_path not in detached_api["paths"], "camera operation removed from OpenAPI")
-        status, report["removed_camera"] = api.invoke(action)
-        require(status == 404 and report["removed_camera"] == {"error": "device_unavailable"}, "removed device")
+        removed_code, report["removed_camera"] = api.invoke(action)
+        require(removed_code == 404 and report["removed_camera"] == {"error": "device_unavailable"}, "removed device")
         expect_ok("fixture_attach_camera")
         reattached_api = api.get("/openapi.json")
-        status, report["stale_command"] = api.invoke(action)
-        require(status == 409 and report["stale_command"] == {"error": "stale_generation"}, "reattached device")
+        stale_code, report["stale_command"] = api.invoke(action)
+        require(stale_code == 409 and report["stale_command"] == {"error": "stale_generation"}, "reattached device")
         report["api"] = {
-            "unauthorized_status": 401,
+            "unauthorized_status": unauthorized_code,
             "revisions": [x["x-device-revision"] for x in (initial_api, attached_api, detached_api, reattached_api)],
             "camera_operation": set_mode_path,
-            "camera_removed_status": 404,
-            "stale_generation_status": 409,
+            "camera_removed_status": removed_code,
+            "stale_generation_status": stale_code,
+            "invalid_move_status": invalid_move_code,
+            "virtual_stop_status": stop_code,
+            "stopped_move_status": stopped_move_code,
         }
         for name, document in (("initial", initial_api), ("attached", attached_api),
                                ("detached", detached_api), ("reattached", reattached_api)):
@@ -332,12 +342,42 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
     return report
 
 
+def device_contract(report):
+    return {
+        "camera_readback": report["camera_readback"],
+        "task_result": {key: report["task"][key] for key in ("status", "response")},
+        "virtual_drive": report["navigation"],
+        "http": report["api"],
+    }
+
+
+def validation_receipt(report, accel, commit):
+    return {
+        "commit": commit,
+        "validated_at": datetime.now(timezone.utc).isoformat(),
+        "environment": f"Ubuntu QEMU/{accel.upper()} simulation",
+        "ubuntu_image_sha256": report["image_sha256"],
+        "selection": "local-model" if report["model"] else "fixed-fixture",
+        "local_model": report["model"],
+        **device_contract(report),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ollama", action="store_true", help="Use the already running host Huihui")
     parser.add_argument("--api-port", type=int, help="Host loopback port for the guest API")
     parser.add_argument("--serve", action="store_true", help="Keep the verified VM API running until interrupted")
+    parser.add_argument("--accel", choices=("kvm", "tcg"), default="kvm", help="QEMU accelerator")
+    parser.add_argument("--validation-output", type=Path, help="Write a public receipt without tokens or local paths")
+    parser.add_argument("--check-validation", type=Path, help="Compare the observed API results with a saved receipt")
+    parser.add_argument("--source-commit", help="Full Git commit when running a release ZIP without .git")
     args = parser.parse_args()
+    revision = args.source_commit
+    if args.validation_output and revision is None:
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if revision is not None and (len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision)):
+        parser.error("--source-commit must be a full lowercase Git SHA")
     require(platform.machine() == "x86_64", "x86-64 test host")
     image = ROOT / ".images" / IMAGE
     digest = checked_image(image)
@@ -357,7 +397,7 @@ def main():
     prepare_guest(run, image, api_token)
     with (run / "qemu.log").open("w") as log:
         process = subprocess.Popen(
-            guest_command(run, args.api_port), cwd=run, stdout=log, stderr=log,
+            guest_command(run, args.api_port, args.accel), cwd=run, stdout=log, stderr=log,
             start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1",
         )
         try:
@@ -367,6 +407,14 @@ def main():
                     require(process.wait(timeout=45) == 0, "clean guest shutdown")
                 report["image_sha256"] = digest
                 (run / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+                if args.check_validation:
+                    expected = json.loads(args.check_validation.read_text(encoding="utf-8"))
+                    for key, observed in device_contract(report).items():
+                        require(expected.get(key) == observed, f"receipt mismatch for {key}")
+                if args.validation_output:
+                    receipt = validation_receipt(report, args.accel, revision)
+                    args.validation_output.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n",
+                                                      encoding="utf-8")
                 if args.serve:
                     print(f"API ready: {api.base_url} (credential: {run / 'api-token'})", flush=True)
                     try:
