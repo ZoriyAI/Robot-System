@@ -26,6 +26,9 @@ const english = JSON.parse(await read("english.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
+const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
+const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
+const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const comparison = modelLab.comparison;
 
 
@@ -97,6 +100,52 @@ function pairedRobotMeasurements(russian) {
   return `<section class="robot-paired" id="kernel-paired-results"><h3>${title}</h3><p>${method} · ` +
     `<a href="../docs/ROBOT-X-PAIRED-RESPONSE.json">${raw}</a></p>${plots("populated")}` +
     `<details><summary>${details}</summary>${plots("standard")}</details></section>`;
+}
+
+function featurePlot(title, subtitle, rows, maximum) {
+  const bars = rows.map(([label, value, measurement]) =>
+    `<div class="bench-row"><span>${label}</span><i aria-hidden="true" style="--value:${value / maximum}"></i><b>${measurement}</b></div>`).join("");
+  return `<figure class="bench"><figcaption><strong>${title}</strong><small>${subtitle}</small></figcaption>${bars}</figure>`;
+}
+
+function ownCorpusResults(russian) {
+  const { heldout_before: before, heldout_after: after } = sft.qemu;
+  const times = sftProjection.summary;
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const fraction = (value) => `${value} / ${after.generation_examples}`;
+  const time = (value) => format.format(value / 1000) + (russian ? " с" : " s");
+  const goal = russian ? "Точные ответы на отдельной выборке" : "Exact answers on held-out requests";
+  const setup = russian ? "Qwen2.5‑0.5B‑Instruct · 20 ГиБ · 4 vCPU" : "Qwen2.5‑0.5B‑Instruct · 20 GiB · 4 vCPU";
+  const speed = russian ? "Время прямого и обратного прохода" : "Forward and backward time";
+  const speedScope = russian ? "Нативный CPU · один длинный батч · медианы 5 пар" : "Native CPU · one long batch · median of five pairs";
+  const heading = russian ? "Что вышло на своих данных" : "What the custom data changed";
+  const quality = featurePlot(goal, setup, [
+    [russian ? "Исходная" : "Base model", before.generation_exact, fraction(before.generation_exact)],
+    [russian ? "Частый ответ" : "Most common", before.most_common_baseline_exact, fraction(before.most_common_baseline_exact)],
+    [russian ? "С адаптером" : "With adapter", after.generation_exact, fraction(after.generation_exact)],
+  ], after.generation_examples);
+  const projection = featurePlot(speed, speedScope, [
+    [russian ? "Все позиции" : "All positions", times.full.median_ms, time(times.full.median_ms)],
+    [russian ? "Только ответ" : "Answer only", times.assistant_positions.median_ms, time(times.assistant_positions.median_ms)],
+  ], Math.max(times.full.median_ms, times.assistant_positions.median_ms));
+  return `<section class="feature-measurements" id="own-corpus-results"><h3>${heading}</h3><div class="split">${quality}${projection}</div>` +
+    `<p class="caption"><a href="../docs/SFT-RESULTS.json">${russian ? "Полный прогон и восстановление" : "Full run and recovery"}</a> · ` +
+    `<a href="../docs/SFT-PROJECTION-RESULTS.json">${russian ? "Замеры оптимизации" : "Projection measurements"}</a></p></section>`;
+}
+
+function modelActivationResults(russian) {
+  const { before, after } = activation.summary;
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+  const time = (value) => format.format(value) + (russian ? " мс" : " ms");
+  const heading = russian ? "Когда активная модель уже подходит" : "When the right model is already running";
+  const title = russian ? "Применение тех же настроек" : "Reapply unchanged settings";
+  const setup = russian ? "32 ГиБ · 4 vCPU · 5 чередующихся пар" : "32 GiB · 4 vCPU · 5 alternating pairs";
+  const text = russian ? "Замер от запроса панели до завершения смены настроек. Для нового ответа модель продолжает использовать CPU."
+    : "Time from the dashboard request to job completion. Requests to the model continue to use the CPU.";
+  const plot = featurePlot(title, setup, [["preview.2", before.median_ms, time(before.median_ms)],
+    ["preview.3", after.median_ms, time(after.median_ms)]], Math.max(before.median_ms, after.median_ms));
+  return `<section class="feature-measurements" id="model-activation-results"><h3>${heading}</h3>${plot}` +
+    `<p class="caption">${text} <a href="../docs/MODEL-ACTIVATION-RESULTS.json">${russian ? "Все замеры и восстановление" : "All measurements and recovery"}</a></p></section>`;
 }
 
 function modelBenchmarks(russian) {
@@ -197,6 +246,8 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
+    .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
+    .replace('<div data-activation-results></div>', () => modelActivationResults(russian))
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")
     .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);

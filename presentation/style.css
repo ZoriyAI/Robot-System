@@ -308,6 +308,10 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .fixes-preview img { width: 100%; max-height: 34rem; display: block; object-fit: cover; object-position: 50% 100%; }
 .fixes-preview figcaption { padding: .7rem 1rem; color: #c0d1ca; font-size: .86rem; }
 .fixes-update .studio-measurements { margin-block: 1.35rem .6rem; }
+.release-current { margin-bottom: 2.4rem; }
+.release-current li > a { grid-column: 2; min-height: 2.75rem; display: inline-flex; align-items: center; }
+.feature-measurements { margin-block: 1.8rem 2.5rem; }
+.feature-measurements .bench-row { grid-template-columns: minmax(5.4rem,7.2rem) minmax(1.75rem,1fr) minmax(4.5rem,5.8rem); }
 .release-training { margin: 0 0 2.4rem; align-items: center; }
 .release-training .fixes-preview img { object-fit: contain; }
 .robot-paired { margin: 0 0 2.4rem; }

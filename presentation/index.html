@@ -33,14 +33,14 @@
           <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
           <p class="hero-description">Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.3/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
             <a href="../docs/QUICKSTART.md">Быстрый старт</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.2">v0.2.0-preview.2</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.3">v0.2.0-preview.3</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -90,8 +90,8 @@
         <article class="use-case">
           <span class="profile-name">Training VM</span>
           <h3>Дообучить модель под конкретную задачу</h3>
-          <p>В Ubuntu VM можно обучить компактный адаптер LoRA к модели Qwen на CPU. Начните с готового примера, в котором модель распознаёт тип команды для робота. Панель позволяет выбрать ресурсы, сохранять контрольные точки и продолжать после остановки.</p>
-          <p class="case-proof">Показательный прогон с 20 ГиБ RAM улучшил результат классификации с 14 до 24 из 32 примеров на отложенной выборке.</p>
+          <p>В Ubuntu VM можно обучить компактный адаптер LoRA к модели Qwen на CPU. Дайте модели файл с примерами желаемых ответов, подготовьте отдельную проверочную выборку и загрузите пакет в Studio.</p>
+          <p class="case-proof">В живом примере с пользовательским JSONL модель распознала 10 из 12 отложенных запросов после дообучения. Исходная модель распознала 3 из 12.</p>
           <a href="#training">Повторить дообучение и сравнить результат <span aria-hidden="true">↗</span></a>
         </article>
         <article class="use-case">
@@ -194,6 +194,11 @@
         <h2 id="latest-update-title">Что изменилось и что исправили</h2>
         <p>Эти изменения проверены в текущих исходниках. Для прогона использованы отдельные VM Robot X и Ubuntu в QEMU/KVM.</p>
       </div>
+      <ul class="flow release-current" aria-label="Исправления текущего предрелиза">
+        <li><b>Свои примеры для дообучения</b><span>Studio запускает офлайн-пакет с двумя файлами JSONL. Слишком длинный пример или нехватку памяти гость определяет до чтения весов.</span><a href="#own-corpus-results">Результат дообучения и команды</a></li>
+        <li><b>Прежняя модель восстанавливается после неудачной смены</b><span>При повторе настроек движок остаётся запущенным. В тесте с отсутствующим файлом новой модели по прежнему подключению снова прошёл потоковый ответ.</span><a href="#model-activation-results">Сравнение времени и проверка восстановления</a></li>
+        <li><b>Ubuntu теперь проверяется по подписи</b><span>Проверка подтверждает, что список хешей подписал Canonical. Готовый образ из Studio могут использовать три режима Ubuntu.</span><a href="../docs/UBUNTU-IMAGE-RESULTS.json">Результат проверки подписи и загрузки</a></li>
+      </ul>
       <div class="split release-training" id="training-recovery">
         <div>
           <h3>Дообучение продолжается с сохранённого шага</h3>
@@ -303,7 +308,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.3/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -354,6 +359,7 @@ robot&gt; memory
         </picture>
         <figcaption>На панели QEMU/KVM с 32 ГиБ видна проверка перед добавлением трёх частей GGUF.</figcaption>
       </figure>
+      <div data-activation-results></div>
       <div data-model-benchmark></div>
       <div data-agent-results></div>
       <figure class="studio-preview model-server-preview">
@@ -375,9 +381,10 @@ robot&gt; memory
       <div class="section-head"><span class="label">Training VM</span><h2>Дообучение модели на CPU</h2><p>В этом режиме можно изменить поведение модели для ограниченной задачи и проверить, появился ли эффект на примерах, которые она не видела во время обучения.</p></div>
       <div class="mode-explainer" aria-label="Как работает дообучение на CPU">
         <article><h3>Когда нужно обучение</h3><p>Если готовая модель должна стабильнее распознавать команды, можно обучить адаптер LoRA. Он меняет поведение на выбранной задаче. Базовый файл модели остаётся прежним, а адаптер хранится отдельно и загружается вместе с ним.</p></article>
-        <article><h3>Что подготовить</h3><p>Соберите офлайн ISO с совместимой моделью Qwen2.5, зависимостями и проверочным корпусом. В Studio выберите RAM, vCPU и диск. Включите запуск после подготовки и задайте интервал сохранения, если хотите продолжить прерванный прогон. Рабочий пример начните с 20 ГиБ и 4 vCPU.</p><a href="../docs/CPU-TRAINING.md">Подготовить ISO и запустить обучение</a></article>
+        <article><h3>Что подготовить</h3><p>Соберите офлайн ISO с моделью Qwen2.5 и зависимостями. Для своей задачи добавьте обучающий и проверочный файлы JSONL. Возьмите готовые файлы из инструкции, если ещё не знаете формат. В Studio начните с 20 ГиБ и 4 vCPU. Задайте интервал сохранения, если хотите продолжить после остановки.</p><a href="../docs/CPU-TRAINING.md">Подготовить ISO и запустить обучение</a></article>
         <article><h3>Что считать успехом</h3><p>Сравните ответы базовой модели и загруженного адаптера на отдельной выборке. Смотрите время и пиковую память процесса. Для данного примера Qwen2.5‑0.5B результат вырос с 14 до 24 из 32. Большая виртуальная память помогает вместить веса и рабочие данные. Ускорение нужно проверять на одинаковом числе потоков и той же задаче.</p><a href="#training-recovery">Посмотреть восстановление после остановки</a></article>
       </div>
+      <div data-sft-results></div>
       <div class="split">
         <figure class="bench" id="benchmark-result"><figcaption><strong>Время дообучения</strong><small> Stories260K · 4 vCPU · 2 эпохи</small></figcaption><div class="bench-row"><span>20 ГиБ</span><i aria-hidden="true" style="--value:0.7922"></i><b>7,922 с</b></div><div class="bench-row"><span>30 ГиБ</span><i aria-hidden="true" style="--value:0.8736"></i><b>8,736 с</b></div><div class="bench-row"><span>50 ГиБ</span><i aria-hidden="true" style="--value:0.8395"></i><b>8,395 с</b></div><p>Один прогон на конфигурацию. Пик RSS тренера около 41 МиБ. Во всех трёх VM получен одинаковый новый GGUF.</p></figure>
         <ul class="flow">

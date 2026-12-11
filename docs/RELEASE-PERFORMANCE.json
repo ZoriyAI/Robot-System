@@ -73,6 +73,11 @@
       "tag": "v0.2.0-preview.2",
       "receipts": [],
       "note": "Checkpoint durability and paired Robot X latency were measured separately from the CPU LoRA throughput series."
+    },
+    {
+      "tag": "v0.2.0-preview.3",
+      "receipts": [],
+      "note": "JSONL instruction tuning and repeated engine settings were measured on separate workloads. No matching baseline CPU LoRA run."
     }
   ]
 }

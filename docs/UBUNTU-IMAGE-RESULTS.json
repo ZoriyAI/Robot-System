@@ -66,5 +66,12 @@
       "virtual_stop_status": 200,
       "stopped_move_status": 409
     }
+  },
+  "standard_ubuntu_for_vmware": {
+    "filename": "noble-server-cloudimg-amd64.img",
+    "verified_image_sha256": "04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94",
+    "publisher_signature_verified": true,
+    "vmx_and_vmdk_prepared": true,
+    "execution_environment": "Linux preparation only"
   }
 }

@@ -4,9 +4,15 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.2) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.3) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
+
+## Что нового в preview.3
+
+- **Дообучение на своих примерах JSONL.** Подготовьте отдельные файлы обучения и проверки, запустите на CPU и продолжайте с контрольной точки после остановки. В опубликованном примере Qwen2.5‑0.5B‑Instruct дала 10 точных ответов из 12 вместо 3. Нативный CPU и Ubuntu QEMU/KVM дали одинаковый итог. [Пошаговая инструкция](docs/CPU-TRAINING.md#дообучение-на-своих-запросах-и-ответах) · [Графики](https://zoriyai.github.io/Robot-System/ru/#own-corpus-results)
+- **Model Server сохраняет работающую модель.** Повторное применение тех же настроек заняло медиану 4,8 мс вместо 1 411,4 мс в пяти чередующихся парах. После неудачной смены сервер восстановил прежнюю модель и подключение. [Как это работает](docs/MODEL-SERVER.ru.md#что-происходит-при-изменении-настроек) · [Исходные замеры](docs/MODEL-ACTIVATION-RESULTS.json)
+- **Ubuntu проверяется перед созданием VM.** Studio сверяет подпись Canonical и хеш файла образа. Эту загрузку можно использовать для симулятора и Model Server. [Быстрый старт](docs/QUICKSTART.md) · [Результаты проверки](docs/UBUNTU-IMAGE-RESULTS.json)
 
 ## Что нового в preview.2
 
@@ -85,7 +91,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.3/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -95,7 +101,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.3/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 
