@@ -1,6 +1,11 @@
 #include "arch.h"
 #include "block.h"
 #include "memory.h"
+#include "pci.h"
+#ifdef ROBOT_QEMU_AHCI
+#include "block_ahci.h"
+#include "user_abi.h"
+#endif
 
 enum {
     status_ack = 1, status_driver = 2, status_driver_ok = 4, status_failed = 128,
@@ -25,6 +30,9 @@ static struct request header;
 static unsigned char bounce[2 * sector_size];
 static volatile uint8_t response;
 static int online;
+#ifdef ROBOT_QEMU_AHCI
+static int sata;
+#endif
 
 static void out8(uint16_t port, uint8_t value)
 {
@@ -60,17 +68,6 @@ static uint32_t in32(uint16_t port)
     uint32_t value;
     __asm__ volatile("inl %1,%0" : "=a"(value) : "Nd"(port));
     return value;
-}
-
-static uint32_t pci_address(unsigned slot, unsigned function, unsigned reg)
-{
-    return UINT32_C(0x80000000) | (slot << 11) | (function << 8) | reg;
-}
-
-static uint32_t pci_read(unsigned slot, unsigned function, unsigned reg)
-{
-    out32(0xcf8, pci_address(slot, function, reg));
-    return in32(0xcfc);
 }
 
 static int prepare_queue(void)
@@ -109,17 +106,15 @@ void block_init(void)
 {
     for (unsigned slot = 0; slot < 32; ++slot) {
         for (unsigned function = 0; function < 8; ++function) {
-            if (pci_read(slot, function, 0) != UINT32_C(0x10011af4)) {
+            if (pci_read_bus0(slot, function, 0) != UINT32_C(0x10011af4)) {
                 continue;
             }
-            uint32_t bar = pci_read(slot, function, 0x10);
+            uint32_t bar = pci_read_bus0(slot, function, 0x10);
             if (bar < 4 || bar >= 0xffe0 || (bar & 1) == 0) {
                 continue;
             }
             base = bar & 0xfffc;
-            uint16_t command = pci_read(slot, function, 4);
-            out32(0xcf8, pci_address(slot, function, 4));
-            out16(0xcfc, command | 5);
+            pci_enable_bus0(slot, function, 5);
             if (prepare_queue() == 0) {
                 online = 1;
                 uart_write("ROBOT_STATE_DISK_READY\n");
@@ -128,6 +123,16 @@ void block_init(void)
             out8(base + 18, status_failed);
         }
     }
+#ifdef ROBOT_QEMU_AHCI
+    if (ahci_journal_open() == 0) {
+        sata = 1;
+        online = 1;
+        capacity = ROBOT_JOURNAL_MIRRORED_SECTORS;
+        uart_write("ROBOT_STATE_DISK_TRANSPORT ahci\n");
+        uart_write("ROBOT_STATE_DISK_READY\n");
+        return;
+    }
+#endif
     uart_write("ROBOT_STATE_DISK_UNAVAILABLE\n");
 }
 
@@ -157,6 +162,14 @@ static int transfer(unsigned operation, uint64_t sector, uint32_t bytes)
     if (!online || sector >= capacity || bytes / sector_size > capacity - sector) {
         return -1;
     }
+#ifdef ROBOT_QEMU_AHCI
+    if (sata) {
+        int status = operation == disk_flush ? ahci_journal_flush()
+            : ahci_journal_transfer(sector, bounce, bytes, operation == disk_write);
+        online = status == 0;
+        return status;
+    }
+#endif
     header = (struct request){operation, 0, sector};
     response = 0xff;
     unsigned status_slot = operation == disk_flush ? 1 : 2;

@@ -77,6 +77,9 @@ class ModelServerTests(unittest.TestCase):
         cpu = "Intel(R) Core(TM) i5-13400F"
         self.assertFalse(select_repack(measured, 8, True, "auto", cpu))
         self.assertTrue(select_repack(measured, 4, True, "auto", cpu))
+        self.assertFalse(select_repack(measured, 4, True, "auto", cpu, context=4096, prompt_threads=4))
+        self.assertTrue(select_repack(measured, 4, True, "auto", cpu, context=8192, prompt_threads=4))
+        self.assertTrue(select_repack(measured, 4, True, "auto", cpu, context=4096, prompt_threads=3))
         self.assertTrue(select_repack(measured, 8, True, "auto", "AMD EPYC"))
         self.assertTrue(select_repack(other, 8, True, "auto", cpu))
         self.assertFalse(select_repack(other, 8, False, "auto", cpu))

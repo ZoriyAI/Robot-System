@@ -33,14 +33,14 @@
           <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
           <p class="hero-description">Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.15/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
             <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.12">v0.2.0-preview.12</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.15">v0.2.0-preview.15</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -268,6 +268,7 @@
         </figure>
       </div>
       <div data-robot-paired></div>
+      <div data-robot-sata></div>
       <div class="fixes-update">
         <div>
           <ul class="flow">
@@ -377,7 +378,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.15/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -432,6 +433,8 @@ robot&gt; memory
       <div data-activation-results></div>
       <div data-cpu-presets></div>
       <div data-warm-prefix></div>
+      <div data-model-repack></div>
+      <div data-model-ram-planner></div>
       <div data-model-benchmark></div>
       <div data-agent-results></div>
       <figure class="studio-preview model-server-preview">

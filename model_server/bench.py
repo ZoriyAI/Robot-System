@@ -40,12 +40,14 @@ def read_completion(engine, request, timeout):
         raise
 
 
-def select_repack(model, threads, memory_allows_repack, preference, cpu_description):
+def select_repack(model, threads, memory_allows_repack, preference, cpu_description, *,
+                  context=None, prompt_threads=None):
     if not memory_allows_repack or preference == "off":
         return False
-    tested = (threads == 8 and "i5-13400F" in cpu_description and
+    matched_threads = threads == 8 or (threads == prompt_threads == 4 and context == 4096)
+    tested = (matched_threads and "i5-13400F" in cpu_description and
               model["files"][0]["sha256"] == QWEN3_4B_SHA256)
-    # This exact CPU, GGUF and thread count had higher decode throughput without repacking.
+    # The exact CPU and GGUF were faster without repacking in these profiles.
     return not tested
 
 

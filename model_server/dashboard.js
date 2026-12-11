@@ -9,6 +9,7 @@ let sending = false, measuring = false, sequence = 0;
 let importSource = "catalog", importOptions = [], inspection = 0, inspecting = false;
 let importError = null, selectedVariant = "", catalogSignature = "", inspectedLink = "";
 let measurements = [], historyUnavailable = false;
+let planChoices = "", plan = null, planError = null, planGeneration = 0, planning = false;
 const t = (en, ru) => russian ? ru : en;
 const show = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const gib = n => Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 1 }).format(n / 2**30)
@@ -153,7 +154,75 @@ function applyPreset() {
   by("repack").value = preset === "repeat" ? "off" : "auto";
   by("decoding").value = preset === "repeat" ? "ngram" : "standard";
   by("kv-cache").value = preset === "ram" ? "q8_0" : "f16";
+  resetMemoryPlan();
   refreshInspection();
+}
+
+function memoryPlanner() {
+  const select = by("memory-model");
+  const key = JSON.stringify([russian, snapshot.models.map(({ id, name }) => [id, name])]);
+  if (key !== planChoices) {
+    const selected = select.value || snapshot.active?.id;
+    planChoices = key;
+    select.replaceChildren(new Option(t("Choose a model", "Выберите модель"), ""),
+      ...snapshot.models.map(item => new Option(item.name, item.id)));
+    select.value = snapshot.models.some(item => item.id === selected) ? selected : "";
+  }
+  by("plan-memory").disabled = planning || !select.value;
+  let message = "";
+  if (planning) message = t("Reading the model and guest memory…", "Читаем модель и проверяем память VM…");
+  else if (planError === "context") message = t("Choose a whole number between 1,024 and 32,768 context tokens.",
+    "Укажите целое число токенов контекста от 1 024 до 32 768.");
+  else if (planError) message = t("The estimate is unavailable. Check the settings and try again.",
+    "Расчёт недоступен. Проверьте настройки и попробуйте ещё раз.");
+  else if (plan) {
+    const limit = t("Budget at check", "Лимит на момент проверки") + " " + capacitySize(plan.budget);
+    const total = t("Estimated", "Расчёт") + " " + capacitySize(plan.estimated);
+    const cache = typeof plan.kv_bytes === "number"
+      ? t("Context cache", "Кэш контекста") + " " + capacitySize(plan.kv_bytes)
+      : t("General estimate", "Общий расчёт");
+    const explanation = {
+      ready: t("The estimate fits the current budget.", "Оценка укладывается в текущий лимит."),
+      recheck: t("Available RAM is below the estimate at the moment.", "Сейчас доступной RAM меньше расчёта."),
+      short: t("Lower the context or choose a smaller model.", "Уменьшите контекст или выберите модель меньшего размера."),
+    }[plan.fit] || "";
+    message = [total, cache, limit].join(" · ") + ". " + explanation;
+  }
+  assign("memory-plan-status", message);
+}
+
+function resetMemoryPlan() {
+  ++planGeneration;
+  plan = planError = null;
+  planning = false;
+  if (snapshot) memoryPlanner();
+}
+
+async function checkMemoryPlan(event) {
+  event.preventDefault();
+  resetMemoryPlan();
+  const settings = activeSettings(by("memory-model").value);
+  const context = by("context");
+  if (!Number.isInteger(settings.context) || settings.context < +context.min || settings.context > +context.max) {
+    planError = "context";
+    memoryPlanner();
+    return;
+  }
+  const ticket = planGeneration;
+  planning = true;
+  memoryPlanner();
+  try {
+    const result = await api("/manage/import/inspect", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({source: "installed", id: settings.id, context: settings.context, kv_cache: settings.kv_cache})});
+    if (ticket === planGeneration) plan = result.variants[0].ram;
+  } catch (error) {
+    if (ticket === planGeneration) planError = error;
+  } finally {
+    if (ticket === planGeneration) {
+      planning = false;
+      memoryPlanner();
+    }
+  }
 }
 
 function importMessage(error) {
@@ -443,6 +512,7 @@ function jobText(job) {
 
 function paint() {
   if (!snapshot) return;
+  memoryPlanner();
   const { active, job, memory, threads } = snapshot;
   const locked = sending || measuring || job?.state === "running";
   assign("resources", [gib(memory.MemTotal), threads + " vCPU", gib(memory.MemAvailable) + t(" available", " доступно")].join(" · "));
@@ -566,6 +636,8 @@ by("language").addEventListener("click", () => { russian = !russian; locale(); }
 by("stop").addEventListener("click", () => submit("stop", {}));
 by("preset").addEventListener("change", applyPreset);
 for (const id of settingIds) by(id).addEventListener("input", () => { by("preset").value = "custom"; });
+for (const id of ["context", "kv-cache", "memory-model"]) by(id).addEventListener("input", resetMemoryPlan);
+by("memory-planner").addEventListener("submit", checkMemoryPlan);
 by("apply-settings").addEventListener("click", () => submit("activate", activeSettings(snapshot.active.id)));
 by("measure").addEventListener("click", measure);
 by("version").addEventListener("change", connection);

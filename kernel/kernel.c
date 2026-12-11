@@ -54,8 +54,13 @@ _Noreturn void kernel_main(const struct boot_info *info)
     uart_write("\n");
     arch_prepare();
     memory_start_user(info);
+#ifdef ROBOT_QEMU_AHCI
+    arch_start_timer();
+    block_init();
+#else
     block_init();
     arch_start_timer();
+#endif
     uart_write("ROBOT_KERNEL_BOOT_OK build=" ROBOT_BUILD_ID "\n");
     arch_enter_user(USER_CODE_BASE, USER_STACK_TOP - 8);
 }

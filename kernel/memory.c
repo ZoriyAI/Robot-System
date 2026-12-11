@@ -143,6 +143,17 @@ void memory_start_user(const struct boot_info *info)
     uart_write("ROBOT_USER_MAP_READY\n");
 }
 
+#ifdef ROBOT_QEMU_AHCI
+void memory_mark_mmio(uint32_t address)
+{
+    const uint64_t entry_address_mask = UINT64_C(0x000ffffffffff000);
+    uint64_t *l3 = (void *)(uintptr_t)(root[0] & entry_address_mask);
+    uint64_t *l2 = (void *)(uintptr_t)(l3[address >> 30] & entry_address_mask);
+    l2[(address >> 21) & 511] |= cache_disable;
+    __asm__ volatile("invlpg (%0)" : : "r"((uintptr_t)address) : "memory");
+}
+#endif
+
 void memory_reset_user_stack(void)
 {
     for (size_t page = 0; page < user_pages; ++page) {
