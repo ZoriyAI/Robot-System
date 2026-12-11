@@ -248,7 +248,7 @@ static void replay(struct journal *journal)
     }
 }
 
-static void show_records(struct journal *journal, uint8_t kind)
+static void show_records(struct journal *journal, uint8_t kind, int pending_only)
 {
     if (!journal->healthy) {
         write_text("state unavailable\n");
@@ -260,14 +260,19 @@ static void show_records(struct journal *journal, uint8_t kind)
     }
     uint32_t first = kind == session_checkpoint ? journal->checkpoint - 1 : 0;
     uint32_t last = kind == session_checkpoint ? journal->checkpoint : journal->count;
+    int shown = 0;
     for (uint32_t sector = first; sector < last; ++sector) {
+        if (pending_only && journal->tasks[sector] != 1) {
+            continue;
+        }
         struct record record;
-        if (read_record(journal, sector, &record) != valid) {
+        if (read_record(journal, sector, &record) != valid || (pending_only && record.kind != task_added)) {
             journal->healthy = 0;
             write_text("state unavailable\n");
             return;
         }
         if (record.kind == kind) {
+            shown = 1;
             if (kind == task_added) {
                 write_text(journal->tasks[sector] == 2 ? "[x] #" : "[ ] #");
                 write_number(record.sequence);
@@ -278,6 +283,9 @@ static void show_records(struct journal *journal, uint8_t kind)
             write_text(record.text);
             write_text("\n");
         }
+    }
+    if (pending_only && !shown) {
+        write_text("No pending checklist items.\n");
     }
 }
 
@@ -353,6 +361,7 @@ static void execute(struct journal *journal, const char *line)
     if (starts_with(line, "help") && line[4] == '\0') {
         write_text("commands: help, echo TEXT, ticks, probe, exit\n");
         write_text("checklist, task-add TEXT, done ID, remember TEXT, memory, checkpoint TEXT, resume\n");
+        write_text("checklist pending: show unfinished items by their original IDs\n");
         write_text("status: show the saved workspace and journal capacity\n");
     } else if (starts_with(line, "status") && line[6] == '\0') {
         write_text("ROBOT_WORKSPACE_BEGIN\n");
@@ -361,9 +370,9 @@ static void execute(struct journal *journal, const char *line)
         write_text("/");
         write_number(journal->capacity);
         write_text(journal->healthy ? " ready\n" : " unavailable\n");
-        show_records(journal, task_added);
-        show_records(journal, memory_note);
-        show_records(journal, session_checkpoint);
+        show_records(journal, task_added, 0);
+        show_records(journal, memory_note, 0);
+        show_records(journal, session_checkpoint, 0);
         if (journal->healthy && journal->revision != 0) {
             struct record version;
             if (read_record(journal, journal->revision - 1, &version) == valid) {
@@ -377,7 +386,9 @@ static void execute(struct journal *journal, const char *line)
         }
         write_text("ROBOT_WORKSPACE_END\n");
     } else if (starts_with(line, "checklist") && line[9] == '\0') {
-        show_records(journal, task_added);
+        show_records(journal, task_added, 0);
+    } else if (starts_with(line, "checklist pending") && line[17] == '\0') {
+        show_records(journal, task_added, 1);
     } else if (starts_with(line, "task-add ")) {
         save_record(journal, task_added, line + 9);
     } else if (starts_with(line, "done ")) {
@@ -385,11 +396,11 @@ static void execute(struct journal *journal, const char *line)
     } else if (starts_with(line, "remember ")) {
         save_record(journal, memory_note, line + 9);
     } else if (starts_with(line, "memory") && line[6] == '\0') {
-        show_records(journal, memory_note);
+        show_records(journal, memory_note, 0);
     } else if (starts_with(line, "checkpoint ")) {
         save_record(journal, session_checkpoint, line + 11);
     } else if (starts_with(line, "resume") && line[6] == '\0') {
-        show_records(journal, session_checkpoint);
+        show_records(journal, session_checkpoint, 0);
     } else if (starts_with(line, "echo ")) {
         write_text("echo: ");
         write_text(line + 5);
@@ -433,8 +444,8 @@ __attribute__((section(".text.start"))) _Noreturn void console_main(void)
     replay(&journal);
     if (journal.healthy) {
         write_text("Startup checklist\n");
-        show_records(&journal, task_added);
-        show_records(&journal, session_checkpoint);
+        show_records(&journal, task_added, 0);
+        show_records(&journal, session_checkpoint, 0);
     }
     write_text("ROBOT_CONSOLE_READY\nrobot> ");
     for (;;) {

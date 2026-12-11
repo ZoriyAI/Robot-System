@@ -79,6 +79,16 @@ function updateButtons() {
   byId("stop-simulator").disabled = !token || submitting || active?.status !== "running";
 }
 
+function filterChecklist() {
+  const rows = [...byId("checklist").querySelectorAll("[data-task-state]")];
+  const onlyPending = byId("pending-only").checked;
+  for (const row of rows) row.hidden = onlyPending && row.dataset.taskState === "done";
+  byId("checklist-filter").hidden = rows.length === 0;
+  byId("all-tasks-complete").hidden = !onlyPending || rows.length === 0 || rows.some(row => !row.hidden);
+}
+
+byId("pending-only").addEventListener("change", filterChecklist);
+
 function renderWorkspace(rows) {
   const key = JSON.stringify(rows);
   if (key === lastSnapshot) return;
@@ -104,6 +114,7 @@ function renderWorkspace(rows) {
       byId("checklist-progress").hidden = false;
     } else if (task) {
       const row = listItem(tasks, `#${task[2]} ${task[3]}`);
+      row.dataset.taskState = task[1] === "x" ? "done" : "pending";
       if (task[1] === "x") {
         row.classList.add("muted");
         row.append(document.createTextNode(t("completed")));
@@ -134,6 +145,7 @@ function renderWorkspace(rows) {
   if (rows.length === 0) text("state-health", t("stateInitial"));
   else if (!tasks.childElementCount) listItem(tasks, t("noTasks"));
   if (rows.length && !notes.childElementCount) listItem(notes, t("noNotes"));
+  filterChecklist();
 }
 
 function renderSessions(sessions) {
