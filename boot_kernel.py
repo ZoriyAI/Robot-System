@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import re
 import select
-import shutil
 import socket
 import subprocess
 import time
@@ -17,12 +16,12 @@ from robot_journal import (
     STATE_BYTES, STATE_SECTORS, VALID_STATE_SIZES, checklist_records, compact_disk,
     import_checklist, load_records, write_disk,
 )
+from qemu_firmware import require_firmware
 from vm_transport import connect_local_socket
 
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "kernel"
-FIRMWARE = Path("/usr/share/OVMF")
 GUEST_MEMORY_MIB = 256
 KERNEL_SOURCES = (
     "arch.c", "arch.h", "block.c", "block.h", "boot.h", "entry.S", "kernel.c", "memory.c", "memory.h",
@@ -306,8 +305,7 @@ def verify_console(run, connection, process, received, restored, journal_entries
 
 def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm", journal_entries=None, timings=None,
          *, verify_user_fault=False, sata_serial=None):
-    vars_copy = run / "vars.fd"
-    shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", vars_copy)
+    firmware_drives = require_firmware().drives(run)
     monitor = run / "qmp.sock"
     signal_mode = "on" if interactive else "off"
     frontend = f"stdio,id=console,signal={signal_mode},logfile=serial.log"
@@ -323,8 +321,7 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm
         "-chardev", frontend,
         "-serial", "chardev:console",
         "-qmp", f"unix:{monitor.name},server=on,wait=off",
-        "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE / 'OVMF_CODE_4M.fd'}",
-        "-drive", "if=pflash,format=raw,file=vars.fd",
+        *firmware_drives,
         "-drive", f"file={disk},if=none,id=boot_disk,format=raw,readonly=on",
         "-device", "virtio-blk-pci,drive=boot_disk,disable-legacy=on,bootindex=1",
         "-drive", f"file={str(state_disk).replace(',', ',,')},if=none,id=state_disk,format=raw,cache=writeback",

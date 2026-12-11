@@ -13,10 +13,11 @@ import shutil
 
 from install import VMWARE_IMAGE, checkpoint_payload, saved_training
 from model_server_vm import profile_dir, RUNS, PROFILE as MODEL_SERVER_PROFILE
+from qemu_firmware import installed_firmware
 from training.prepare_lora import MODEL_FILES
 from training.sft_corpus import CorpusError, DEFAULT_SEED, MAX_SEED, MAX_SPLIT_BYTES, read_splits
 from ubuntu_image import UbuntuImageError, available_image, checked_image, metadata
-from vm_smoke import FIRMWARE, IMAGE, ROOT
+from vm_smoke import IMAGE, ROOT
 
 UBUNTU_IMAGES = {
     "qemu": (ROOT / ".images" / IMAGE, "https://cloud-images.ubuntu.com/minimal/releases/noble/release/"),
@@ -73,7 +74,7 @@ def diagnostics():
             "gcc", "ld", "objcopy", "qemu-system-x86_64",
             "qemu-img", "xorriso", "nice", "uv", "ssh", "ssh-keygen", "ssh-keyscan", "gpgv",
         )},
-        "firmware": all((FIRMWARE / name).is_file() for name in ("OVMF_CODE_4M.fd", "OVMF_VARS_4M.fd")),
+        "firmware": installed_firmware() is not None,
         "kvm": kvm == "available",
         "kvm_status": kvm,
         "available_bytes": available,

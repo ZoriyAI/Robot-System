@@ -48,6 +48,8 @@ on:
       - "docs/assets/model-memory.*.png"
       - "docs/CPU-TRAINING-RESULTS.json"
       - "docs/UBUNTU-SIMULATOR-STARTUP.json"
+      - "docs/UBUNTU-STARTUP-PHASE-RESULTS.json"
+      - "docs/FEDORA-FIRMWARE-RESULTS.json"
       - "docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"
       - "docs/HOSTED-SIMULATOR-STARTUP.json"
       - "docs/assets/studio-boot-stage.*.png"

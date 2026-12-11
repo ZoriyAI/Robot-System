@@ -228,6 +228,12 @@
       "receipts": [],
       "note": "A bilingual intent audit and a separate measurement of long-prompt inference. This chart keeps its original LoRA workload.",
       "note_ru": "Добавили двуязычную проверку и отдельный замер для длинных запросов. Этот график сохраняет исходный сценарий LoRA."
+    },
+    {
+      "tag": "v0.2.0-preview.27",
+      "receipts": [],
+      "note": "Verified Fedora firmware and compared actual Ubuntu readiness and API stages.",
+      "note_ru": "Проверили прошивку Fedora и разделили этапы готовности Ubuntu и проверки API."
     }
   ]
 }

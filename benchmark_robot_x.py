@@ -12,7 +12,8 @@ import subprocess
 import sys
 import tempfile
 
-from boot_kernel import FIRMWARE, GUEST_MEMORY_MIB, ROOT, boot, build, seed_state, sha256, source_identity
+from boot_kernel import GUEST_MEMORY_MIB, ROOT, boot, build, seed_state, sha256, source_identity
+from qemu_firmware import require_firmware
 
 
 def trial(folder, disk, base_state, identity, accel, ordinal):
@@ -39,7 +40,7 @@ def environment(run, accel):
            "guest_vcpus": 1, "cpu_affinity": sorted(os.sched_getaffinity(0)),
            "disk_medium": subprocess.check_output(["stat", "-f", "-c", "%T", str(run)], text=True).strip(),
            "qemu_version": subprocess.check_output(["qemu-system-x86_64", "--version"], text=True).splitlines()[0],
-           "ovmf_sha256": sha256(FIRMWARE / "OVMF_CODE_4M.fd"), "harness_sha256": sha256(ROOT / "boot_kernel.py")}
+           "ovmf_sha256": sha256(require_firmware().code), "harness_sha256": sha256(ROOT / "boot_kernel.py")}
     processor = re.search(r"^model name\s*:\s*(.+)$", Path("/proc/cpuinfo").read_text(), re.M)
     env["host_cpu"] = processor[1] if processor else None
     return env

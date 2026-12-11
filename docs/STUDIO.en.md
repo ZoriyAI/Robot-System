@@ -29,6 +29,15 @@ sudo apt-get install python3 gcc binutils qemu-system-x86 qemu-utils ovmf xorris
 
 Launching QEMU/KVM also requires virtualization to be enabled and the current user to have access to `/dev/kvm`. For assembling Robot X, Python, GCC, binutils, and qemu-img are sufficient. To assemble the ISO, add xorriso. Preparing the Ubuntu VMDK uses qemu-img, xorriso, and a verified Ubuntu image.
 
+### Packages for Fedora 45 x86‑64
+
+~~~bash
+sudo dnf install python3 gcc binutils qemu-system-x86-core qemu-img edk2-ovmf xorriso gnupg2-verify
+python3 -B studio.py --doctor
+~~~
+
+The launcher accepts Fedora's matching `OVMF_CODE_4M.qcow2` and `OVMF_VARS_4M.qcow2` files. It opens the code read-only and copies the variables for each VM run. We verified the actual Fedora 45 package signature and UEFI pair, then ran Robot X, the Ubuntu simulator and CPU training under QEMU on an Ubuntu host. A first full launch on an independent Fedora system remains open. [Firmware proof](FEDORA-FIRMWARE-RESULTS.json) · [Fedora OVMF](https://packages.fedoraproject.org/pkgs/edk2/edk2-ovmf/fedora-45-updates.html) · [First-run reporting](https://github.com/ZoriyAI/Robot-System/discussions/86)
+
 ## Workspace and Utilities
 
 | Feature | Action |

@@ -13,6 +13,7 @@ import subprocess
 import sys
 from urllib.request import ProxyHandler, Request, build_opener
 
+from qemu_firmware import installed_firmware
 from robot_agent import NoRedirect
 
 ROOT = Path(__file__).resolve().parent
@@ -84,7 +85,7 @@ def system_observations():
         "kvm_accessible": os.access("/dev/kvm", os.R_OK | os.W_OK),
         "qemu_version": observed_version(("qemu-system-x86_64", "--version"), r"QEMU emulator version ([0-9.]+)"),
         "vmware_version": observed_version(("vmware", "-v"), r"VMware Workstation ([0-9.]+)"),
-        "ovmf_4m": Path("/usr/share/OVMF/OVMF_CODE_4M.fd").is_file(),
+        "ovmf_4m": installed_firmware() is not None,
     }
 
 
