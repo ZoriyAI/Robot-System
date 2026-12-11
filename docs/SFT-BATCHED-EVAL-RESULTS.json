@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "threads": 4,
+  "dtype": "float32",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "batch_size": 4,
+  "train": {
+    "elapsed_ms": 31735,
+    "steps": 24,
+    "input_tokens": 5544
+  },
+  "observations": [
+    {
+      "stage": "base",
+      "generated_samples": 12,
+      "exact_to_reference": 3,
+      "repetitions": 4,
+      "equal_decoded_texts": 48,
+      "partial_batch_checked": 11,
+      "seconds": {
+        "single": [
+          4.444414,
+          4.981625,
+          4.588581,
+          4.766596
+        ],
+        "batch": [
+          3.567433,
+          2.946361,
+          3.132931,
+          3.02622
+        ]
+      },
+      "median_seconds": {
+        "single": 4.6775885,
+        "batch": 3.0795755
+      }
+    },
+    {
+      "stage": "after-lora",
+      "generated_samples": 12,
+      "exact_to_reference": 10,
+      "repetitions": 4,
+      "equal_decoded_texts": 48,
+      "partial_batch_checked": 11,
+      "seconds": {
+        "single": [
+          3.35609,
+          3.338165,
+          3.139955,
+          3.103371
+        ],
+        "batch": [
+          1.956477,
+          1.977896,
+          1.992856,
+          2.224239
+        ]
+      },
+      "median_seconds": {
+        "single": 3.2390600000000003,
+        "batch": 1.985376
+      }
+    }
+  ],
+  "guest": "Ubuntu 24.04 QEMU/KVM, 32 GiB, 4 vCPU, Intel i5-13400F",
+  "runtime_training_vm": {
+    "ram_gib": 20,
+    "vcpus": 4,
+    "guest_ram_kib": 20475116,
+    "elapsed_ms": 27287,
+    "steps": 24,
+    "train_examples": 24,
+    "heldout_before": {
+      "examples": 12,
+      "target_tokens": 28,
+      "loss": 2.239372,
+      "correct_tokens": 16,
+      "generation_examples": 12,
+      "generation_exact": 3,
+      "most_common_baseline_exact": 4
+    },
+    "heldout_after": {
+      "examples": 12,
+      "target_tokens": 28,
+      "loss": 0.320297,
+      "correct_tokens": 26,
+      "generation_examples": 12,
+      "generation_exact": 10,
+      "most_common_baseline_exact": 4
+    },
+    "adapter_reloaded": true,
+    "adapter_sha256": "df530461979de9c32ef050395d7c3929a95d436490dd504a8557777ad848ced0",
+    "model_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "peak_rss_kib": 3298520,
+    "hypervisor": "QEMU/KVM"
+  },
+  "objective_source_sha256": "f00ae6665c6b0479bd1fd41bdc22226c74af289e58c3e639addaa3f6e3172824",
+  "scope": "Paired held-out text generation, float32 on the same model checkpoint, before and after LoRA. Optimizer timing is reported separately. A fresh 20 GiB Training VM also completed the normal offline ISO path."
+}

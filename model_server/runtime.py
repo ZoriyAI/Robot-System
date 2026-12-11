@@ -38,7 +38,7 @@ class Controller:
         self.models = ModelLibrary(data / "models", HERE / "catalog.json", self.update, self.progress)
         self.admin_key = (data / "admin.key").read_text().strip()
         self.client_key = (data / "client.key").read_text().strip()
-        self.engine = Engine(data, self.models.lib, self.update)
+        self.engine = Engine(data, self.models.lib, self.update, lookup_model=self.models.for_launch)
         self.history = History(data / "measurements.json")
         self.operation = threading.Lock()
         self.state_lock = threading.Lock()
@@ -55,7 +55,11 @@ class Controller:
         models = self.models.installed_models()
         if usage is not None:
             model = next((item for item in models if item["id"] == active["id"]), None)
-            usage["estimate_bytes"] = memory_estimate(model["bytes"], active["context"]) if model else None
+            plan = active.get("memory_plan")
+            usage["estimate_bytes"] = (plan["estimated"] if plan else
+                                       memory_estimate(model["bytes"], active["context"]) if model else None)
+            if plan:
+                usage["kv_bytes"] = plan["kv_bytes"]
         with self.state_lock:
             switching = switching or self.switching or self.engine_revision != revision
             if switching:
@@ -307,7 +311,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.control.new_job("import", ident)
                 self.control.background(self.control.models.download_link, url, ident)
             elif self.path == "/manage/activate":
-                item = self.control.models.installed(body.get("id"))
+                item = self.control.models.for_launch(body.get("id"))
                 context = model_context(body.get("context", 8192))
                 max_threads = len(os.sched_getaffinity(0))
                 threads = body.get("threads", max_threads)

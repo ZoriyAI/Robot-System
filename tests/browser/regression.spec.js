@@ -600,6 +600,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(training).toContainText("3 / 12");
     await expect(training).toContainText("10 / 12");
     await expect(training.locator('a[href$="SFT-PROJECTION-RESULTS.json"]')).toBeVisible();
+    const trainerEval = page.locator("#training-eval-results");
+    await expect(trainerEval.locator(".bench-row")).toHaveCount(4);
+    await expect(trainerEval).toContainText(/1[.,]99/);
+    await expect(trainerEval.locator('a[href$="SFT-BATCHED-EVAL-RESULTS.json"]')).toBeVisible();
     const memory = page.locator("#model-memory-results");
     await expect(memory.locator(".bench-row")).toHaveCount(2);
     await expect(memory.locator('a[href$="MODEL-MEMORY-RESULTS.json"]')).toBeVisible();
@@ -624,6 +628,15 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await warmImage.scrollIntoViewIfNeeded();
     await expect.poll(() => warmImage.evaluate(img => img.naturalWidth)).toBe(324);
     const recovery = page.locator("#robot-x-recovery-replay");
+    const repack = page.locator("#model-repack-results");
+    await expect(repack.locator(".bench-row")).toHaveCount(4);
+    await expect(repack.locator('a[href$="MODEL-CPU-REPACK-RESULTS.json"]')).toBeVisible();
+    const ramPlanner = page.locator("#model-kv-cache-results");
+    await expect(ramPlanner.locator(".bench-row")).toHaveCount(2);
+    await expect(ramPlanner).toContainText(/2[.,]39/);
+    await expect(ramPlanner.locator('a[href$="MODEL-KV-CACHE-RESULTS.json"]')).toBeVisible();
+    await ramPlanner.locator("img").scrollIntoViewIfNeeded();
+    await expect.poll(() => ramPlanner.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);

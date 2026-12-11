@@ -17,6 +17,7 @@ else:
 
 IGNORE = -100
 GENERATION_SAMPLES = 16
+GENERATION_BATCH = 4
 CHAT_END = "<|im_end|>"
 
 
@@ -67,6 +68,30 @@ class InstructionObjective:
             encoded = [self.encode(row) for row in rows[start:start + self.batch]]
             yield collate(encoded, self.pad)
 
+    def decode_batch(self, model, prompts, limits, width):
+        left = [width - len(prompt) for prompt in prompts]
+        ids = torch.tensor([[self.pad] * padding + prompt for prompt, padding in zip(prompts, left, strict=True)])
+        masks = torch.tensor([[0] * padding + [1] * len(prompt)
+                              for prompt, padding in zip(prompts, left, strict=True)])
+        output = model.generate(input_ids=ids, attention_mask=masks, do_sample=False,
+                                eos_token_id=self.stop, pad_token_id=self.pad, max_new_tokens=max(limits))
+        for sequence, limit in zip(output, limits, strict=True):
+            yield self.tokenizer.decode(sequence[width:width + limit], skip_special_tokens=True)
+
+    def generated_answers(self, model, rows, batch_size):
+        encoded = [self.encode(row) for row in rows]
+        for start in range(0, len(encoded), batch_size):
+            prompts, targets = zip(*encoded[start:start + batch_size], strict=True)
+            limits = [min(self.max_length - len(prompt), len(target) + 8)
+                      for prompt, target in zip(prompts, targets, strict=True)]
+            width = max(map(len, prompts))
+            if width + max(limits) <= self.max_length:
+                yield from self.decode_batch(model, prompts, limits, width)
+            else:
+                # Do not use a larger padded context than the user's budget.
+                for prompt, limit in zip(prompts, limits, strict=True):
+                    yield from self.decode_batch(model, [prompt], [limit], len(prompt))
+
     def evaluate(self, model):
         model.eval()
         loss_sum, tokens, correct, exact = 0., 0, 0, 0
@@ -79,13 +104,8 @@ class InstructionObjective:
                 loss_sum += torch.nn.functional.cross_entropy(scores, targets, reduction="sum").item()
                 correct += int((scores.argmax(dim=-1) == targets).sum())
                 tokens += targets.numel()
-            for row in check_rows:
-                prompt, answer = self.encode(row)
-                ids = torch.tensor([prompt])
-                output = model.generate(input_ids=ids, attention_mask=torch.ones_like(ids), do_sample=False,
-                                        eos_token_id=self.stop, pad_token_id=self.pad,
-                                        max_new_tokens=min(self.max_length - len(prompt), len(answer) + 8))
-                text = self.tokenizer.decode(output[0, len(prompt):], skip_special_tokens=True)
+            generated = self.generated_answers(model, check_rows, min(self.batch, GENERATION_BATCH))
+            for row, text in zip(check_rows, generated, strict=True):
                 exact += normalized_text(text) == normalized_text(row[1])
         return {"examples": len(self.heldout_rows), "target_tokens": tokens, "loss": round(loss_sum / tokens, 6),
                 "correct_tokens": correct, "generation_examples": len(check_rows), "generation_exact": exact,

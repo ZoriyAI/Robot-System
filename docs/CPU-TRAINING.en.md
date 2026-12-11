@@ -86,6 +86,12 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 --run \
 
 Alpha runs used the previous set of libraries. Current `training/lora-requirements.txt` is fixed for beta. To reproduce historical strings, take the source and dependencies from the alpha.2 tag.
 
+### Read the held-out evaluation time
+
+Training VM generates answers in groups of up to four. It keeps each example's output limit and uses individual requests when padding would exceed the chosen sequence length. In a 32 GiB QEMU/KVM guest with four vCPUs, four paired repeats per phase produced identical texts. Median answer-generation evaluation went from **4.68 to 3.08 s** before training and **3.24 to 1.99 s** after training. The optimizer has its own separate timing in the report.
+
+A fresh 20 GiB Training VM booted the updated offline ISO, ran 24 optimizer steps with Qwen2.5‑0.5B‑Instruct, reloaded the new adapter and repeated the same evaluation. Exact held-out answers increased from 3 to 10 out of 12. Results depend on the model, length of the answers and your data. [Paired and full ISO receipts](SFT-BATCHED-EVAL-RESULTS.json)
+
 ## Resume interrupted CPU LoRA training
 
 Build the offline ISO with `training/prepare_lora.py` from this release. In Viewfinder Studio, go to **Setup → CPU fine-tuning**, choose QEMU/KVM, enter the ISO path, and turn on **Start training after setup**. Under **Training recovery**, enter an optimizer-step interval such as `4`. Use **Cancel job** to interrupt the run. The job log shows the last committed step. When **Continue CPU training** appears, select that run and start it again. Studio opens its original VM disk.

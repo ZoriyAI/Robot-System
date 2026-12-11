@@ -1,0 +1,86 @@
+"""Regression coverage for GGUF-derived RAM estimates and older libraries."""
+
+import json
+from pathlib import Path
+import struct
+from tempfile import TemporaryDirectory
+import unittest
+
+from model_server.capacity import gguf_layout, kv_cache_size, memory_profile
+from model_server.common import GIB
+from model_server.engine import choose_memory
+from model_server.library import ModelLibrary, read_gguf_header
+
+
+MIB = 1024**2
+PROPERTIES = {"qwen3.block_count": 36, "qwen3.attention.head_count_kv": 8,
+              "qwen3.attention.key_length": 128, "qwen3.attention.value_length": 128}
+
+
+def metadata_file(path, entries):
+    def string(value):
+        data = value.encode("utf-8")
+        return struct.pack("<Q", len(data)) + data
+
+    data = b"GGUF" + struct.pack("<IQQ", 3, 1, len(entries))
+    for key, value in entries:
+        data += string(key)
+        data += struct.pack("<II", 4, value) if type(value) is int else struct.pack("<I", 8) + string(value)
+    path.write_bytes(data + bytes(24))
+
+
+class CapacityTest(unittest.TestCase):
+    def test_qwen3_single_slot_matches_the_engine_storage_types(self):
+        layout = gguf_layout("qwen3", PROPERTIES)
+        self.assertEqual(kv_cache_size(layout, 4096, "f16"), 576 * MIB)
+        self.assertEqual(kv_cache_size(layout, 4096, "q8_0"), 306 * MIB)
+        self.assertEqual(kv_cache_size(layout, 4097, "f16"), 612 * MIB)
+        self.assertEqual(kv_cache_size(layout, 32768, "f16"), 4608 * MIB)
+
+    def test_optional_metadata_preserves_a_safe_fallback(self):
+        unsafe = dict(PROPERTIES, **{"qwen3.block_count": True})
+        self.assertIsNone(gguf_layout("qwen3", unsafe))
+        self.assertIsNone(gguf_layout("qwen3next", PROPERTIES))
+        p = memory_profile(GIB, 4096, {"architecture": []}, "q8_0")
+        self.assertEqual(p["estimated"], 6 * GIB)
+        self.assertIsNone(p["kv_bytes"])
+
+    def test_known_qwen3_uses_the_selected_cache_and_retains_the_ram_cap(self):
+        layout = gguf_layout("qwen3", PROPERTIES)
+        general = memory_profile(17 * GIB, 32768)
+        known = memory_profile(17 * GIB, 32768, layout, "f16")
+        small = memory_profile(17 * GIB, 32768, layout, "q8_0")
+        self.assertGreater(general["estimated"], known["estimated"])
+        self.assertGreater(known["estimated"], small["estimated"])
+        self.assertFalse(choose_memory(17 * GIB, 32768, 26 * GIB, 29 * GIB, layout=layout))
+        with self.assertRaisesRegex(ValueError, "Current engine budget"):
+            choose_memory(17 * GIB, 32768, 21 * GIB, 29 * GIB, layout=layout)
+
+    def test_legacy_metadata_is_used_without_rewriting_the_library(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / "catalog.json"
+            catalog.write_text("[]")
+            lib = ModelLibrary(root / "models", catalog, lambda **_: None, lambda _: None)
+            folder = lib.lib / "sample"
+            folder.mkdir()
+            file = folder / "model.gguf"
+            manifest = folder / "manifest.json"
+            metadata_file(file, [*PROPERTIES.items(), ("general.architecture", "qwen3")])
+            model = {"id": "sample", "architecture": "qwen3", "name": "Sample",
+                     "files": [{"name": file.name, "bytes": file.stat().st_size}], "bytes": file.stat().st_size}
+            manifest.write_text(json.dumps(model))
+            before = manifest.read_bytes()
+            detail = lib.for_launch("sample")
+            self.assertEqual(detail["kv_layout"], gguf_layout("qwen3", PROPERTIES))
+            self.assertEqual(manifest.read_bytes(), before)
+            with file.open("ab") as source:
+                source.write(b"changed")
+            self.assertNotIn("kv_layout", lib.for_launch("sample"))
+
+    def test_duplicate_cache_metadata_is_not_used_for_admission(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "model.gguf"
+            metadata_file(path, [("general.architecture", "qwen3"), *PROPERTIES.items(),
+                                 ("qwen3.attention.head_count_kv", "unknown")])
+            self.assertEqual(read_gguf_header(path, collect_layout=True), ("qwen3", None))

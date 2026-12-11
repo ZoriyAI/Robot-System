@@ -32,18 +32,21 @@ const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
 const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
+const sftBatch = JSON.parse(await read("../docs/SFT-BATCHED-EVAL-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
 const studioTraining = JSON.parse(await read("../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"));
 const cpuPresets = JSON.parse(await read("../docs/MODEL-CPU-PRESET-RESULTS.json"));
 const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
 const warmPrefix = JSON.parse(await read("../docs/MODEL-WARM-PREFIX-RESULTS.json"));
+const repackLab = JSON.parse(await read("../docs/MODEL-CPU-REPACK-RESULTS.json"));
+const kvLab = JSON.parse(await read("../docs/MODEL-KV-CACHE-RESULTS.json"));
 const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
 })));
-const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages] = await Promise.all(
-  ["model-memory", "model-compare", "studio-training-package", "model-warm-followup"].map(localizedCapture));
+const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
+  ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
@@ -262,6 +265,26 @@ function loraMeasurements(russian) {
     `<ul class="lora-results">${samples}</ul><p class="caption">${explanation} · <a href="../docs/CPU-TRAINING-RESULTS.json">${evidence}</a></p></section>`;
 }
 
+function trainingEvaluationResults(russian) {
+  const labels = russian ? ["По одному", "Группами"] : ["One at a time", "Batched"];
+  const scope = russian ? "Qwen2.5‑0.5B · 12 отложенных примеров" : "Qwen2.5‑0.5B · 12 held-out examples";
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const names = russian ? ["До LoRA", "После LoRA"] : ["Before LoRA", "After LoRA"];
+  const graphs = sftBatch.observations.map(({ median_seconds: result }, index) => {
+    const values = [result.single, result.batch];
+    return featurePlot(names[index], scope, values.map((value, item) =>
+      [labels[item], value, format.format(value) + (russian ? " с" : " s")]), Math.max(...values));
+  }).join("");
+  const heading = russian ? "Быстрее проверка ответов при обучении" : "Faster answer evaluation during training";
+  const text = russian
+    ? "Обе проверки дали одинаковые тексты на всех примерах. В отдельной VM с 20 ГиБ новый ISO обучил адаптер за 24 шага, затем загрузил его заново и повторил проверку. На отложенных примерах результат вырос с 3 до 10 точных ответов из 12."
+    : "Both methods generated identical texts on every example. In a separate 20 GiB VM, the new ISO trained the adapter for 24 steps, reloaded it and reran the checks. Held-out accuracy moved from 3 to 10 exact answers out of 12.";
+  const source = russian ? "Все сравнения и результат ISO" : "All comparisons and the ISO result";
+  return `<section class="feature-measurements" id="training-eval-results"><h3>${heading}</h3>` +
+    `<div class="preset-charts">${graphs}</div><p class="caption">${text} ` +
+    `<a href="../docs/SFT-BATCHED-EVAL-RESULTS.json">${source}</a></p></section>`;
+}
+
 function modelMemoryResults(russian) {
   const heading = russian ? "Память во время работы модели" : "Memory while the model runs";
   const title = russian ? "Расчёт памяти перед запуском" : "Memory estimate before launch";
@@ -370,6 +393,49 @@ function warmPrefixResults(russian) {
     `<a href="../docs/MODEL-WARM-PREFIX-RESULTS.json">${docs[2]}</a></p>${panel}</div></section>`;
 }
 
+function repackResults(russian) {
+  const { repack, standard } = repackLab.summary;
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const seconds = value => format.format(value / 1000) + (russian ? " с" : " s");
+  const labels = russian ? ["С переупаковкой", "Без переупаковки"] : ["Repacking on", "Repacking off"];
+  const method = russian ? "Qwen3‑4B · 4 vCPU · контекст 4096" : "Qwen3‑4B · 4 vCPU · 4096 context";
+  const tasks = russian ? ["Повторяющийся JSON", "Поиск в реестре"] : ["Repeated JSON", "Registry lookup"];
+  const charts = ["repeated-json", "registry"].map((task, index) => {
+    const timings = [repack[task].wall_ms.median, standard[task].wall_ms.median];
+    return featurePlot(tasks[index], method, timings.map((value, ii) => [labels[ii], value, seconds(value)]),
+      Math.max(...timings));
+  }).join("");
+  const heading = russian ? "Когда переупаковка весов мешает скорости" : "When repacking weights adds latency";
+  const text = russian
+    ? "На i5-13400F отключение переупаковки сократило время в обеих задачах. Всего пять настроек, по четыре повтора на задачу. Все 40 ответов совпали с эталоном. Дополнительная модель для чернового вывода замедлила эти запросы."
+    : "Turning off repacking shortened both tasks on i5-13400F. Five profiles ran four repetitions per task. All 40 answers matched. A second model used to draft tokens took longer on these requests.";
+  return `<section class="feature-measurements" id="model-repack-results"><h3>${heading}</h3><div class="preset-charts">${charts}</div>` +
+    `<p class="caption">${text} <a href="../docs/MODEL-CPU-REPACK-RESULTS.json">${russian ? "Все замеры" : "All measurements"}</a></p></section>`;
+}
+
+function kvPlannerResults(russian) {
+  const language = russian ? "ru" : "en";
+  const formatter = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const cache = kvLab.checks.filter(row => row.model === "qwen3-4b" && row.context === 32768);
+  const unit = russian ? " ГиБ" : " GiB";
+  const rows = cache.map(row => [row.cache === "f16" ? "F16" : "Q8", row.observed_kv_mib,
+    formatter.format(row.observed_kv_mib / 1024) + unit]);
+  const title = russian ? "Оценка RAM перед запуском" : "Estimate RAM before loading";
+  const heading = russian ? "Размер кэша контекста по замеру движка" : "Context cache measured by llama.cpp";
+  const scope = russian ? "Qwen3‑4B · 32 768 токенов · QEMU/KVM" : "Qwen3‑4B · 32,768 tokens · QEMU/KVM";
+  const text = russian
+    ? "Выберите модель из библиотеки, контекст и тип кэша. Панель покажет расчёт памяти и текущий лимит. В шести проверках объём кэша совпал с фактическим выделением памяти llama.cpp."
+    : "Choose an installed model, context and cache type. The dashboard estimates memory and shows the current budget. The planned cache size matched the llama.cpp allocation in six checks.";
+  const doc = russian ? "MODEL-SERVER.ru.md#оцените-ram-перед-запуском" : "MODEL-SERVER.md#estimate-ram-before-loading";
+  const caption = russian ? "Расчёт для Qwen3‑4B на 32 768 токенов с кэшем Q8" : "Qwen3‑4B estimate at 32,768 tokens and Q8 cache";
+  const image = `<figure class="fixes-preview"><img id="model-ram-planner-preview" loading="lazy" width="324" height="343" ` +
+    `src="data:image/png;base64,${ramPlannerImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  const chart = featurePlot(heading, scope, rows, Math.max(...cache.map(row => row.observed_kv_mib)));
+  return `<section class="feature-measurements" id="model-kv-cache-results"><h3>${title}</h3><div class="fixes-update">` +
+    `<div>${chart}<p class="caption">${text} <a href="../docs/${doc}">${russian ? "Как проверить" : "How to check"}</a> · ` +
+    `<a href="../docs/MODEL-KV-CACHE-RESULTS.json">${russian ? "Все замеры" : "All measurements"}</a></p></div>${image}</div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -466,6 +532,8 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
+    .replace('<div data-model-repack></div>', () => repackResults(russian))
+    .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
@@ -474,6 +542,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
+    .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
     .replace('<div data-model-memory></div>', () => modelMemoryResults(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))
