@@ -12,12 +12,15 @@ from secrets import token_hex
 import shutil
 import socket
 import subprocess
+import sys
+from threading import Thread
 import time
 from uuid import uuid4
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 from robot_api import action_path
+from vm_transport import connect_local_socket
 
 
 ROOT = Path(__file__).resolve().parent
@@ -91,7 +94,7 @@ power_state:
     )
 
 
-def guest_command(run, api_port, accel):
+def guest_command(api_port, accel):
     return [
         "nice", "-n", "10", "qemu-system-x86_64",
         "-machine", f"q35,accel={accel}", "-cpu", "host" if accel == "kvm" else "max",
@@ -103,7 +106,7 @@ def guest_command(run, api_port, accel):
         "-drive", "file=seed.iso,if=virtio,format=raw,readonly=on",
         "-nic", f"user,model=virtio-net-pci,mac=52:54:00:11:22:33,hostfwd=tcp:127.0.0.1:{api_port}-:8080",
         "-device", "virtio-serial-pci",
-        "-chardev", f"socket,id=robot,path={run / 'robot.sock'},server=on,wait=off",
+        "-chardev", "socket,id=robot,path=robot.sock,server=on,wait=off",
         "-device", "virtserialport,chardev=robot,name=org.robot.control",
     ]
 
@@ -115,7 +118,7 @@ def connect_guest(run, process, ready_timeout=120):
             if process.poll() is not None:
                 raise RuntimeError(f"QEMU exited early with status {process.returncode}")
             try:
-                sock.connect(str(run / "robot.sock"))
+                connect_local_socket(sock, run / "robot.sock")
                 sock.settimeout(ready_timeout)
                 return sock
             except (ConnectionRefusedError, FileNotFoundError):
@@ -186,14 +189,14 @@ class GuestApi:
         self.token = token
         self.opener = build_opener(ProxyHandler({}))
 
-    def request(self, path, body=None, authorized=True):
+    def request(self, path, body=None, authorized=True, *, method=None):
         headers = {"Authorization": "Bearer " + self.token} if authorized else {}
         if body is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(body, allow_nan=False).encode()
         else:
             data = None
-        req = Request(self.base_url + path, data=data, headers=headers)
+        req = Request(self.base_url + path, data=data, headers=headers, method=method)
         try:
             response = self.opener.open(req, timeout=10)
         except HTTPError as error:
@@ -219,7 +222,7 @@ class GuestApi:
         return self.request(action_path(command["device_id"], command["operation"]), args)
 
 
-def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False):
+def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False, interactive=False):
     stream = sock.makefile("rb")
     report = {}
     with stream:
@@ -250,6 +253,12 @@ def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False):
                 "separate kernel boot id")
         require("Ubuntu" in report["guest"]["system"], "Ubuntu guest")
         sock.settimeout(25)
+        if interactive:
+            expect_ok("fixture_attach_camera")
+            inventory = api.get("/v1/devices")
+            require(inventory["profile"] == "simulation", "simulator API ready")
+            report["interactive"] = True
+            return report
         report["internet"] = expect_ok("internet_check")
         require(report["internet"]["http_status"] == 200 and report["internet"]["noble_release"],
                 "HTTPS from the guest to Ubuntu archive over NAT")
@@ -321,6 +330,34 @@ def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False):
             status, same = api.request("/v1/tasks", scheduled)
             require(status == 202 and same == task, "task submission replay is idempotent")
             report["task"] = task
+        source_id = str(uuid4())
+        request_id = {"request_id": source_id, "device_id": camera["id"], "generation": camera["generation"],
+                      "operation": "camera.status", "arguments": {}, "snapshot_id": str(uuid4())}
+        code, _ = api.request("/v1/tasks", request_id)
+        require(code == 202, "accept task with expired fixture snapshot")
+
+        def settled(task_id):
+            for _ in range(80):
+                receipt = api.get(f"/v1/tasks/{task_id}")
+                if receipt["status"] in ("failed", "succeeded"):
+                    return receipt
+                time.sleep(0.075)
+            raise TimeoutError("Guest task did not complete")
+
+        failed = settled(source_id)
+        require(failed["response"] == {"error": "expired_snapshot"} and failed["retry"]["available"],
+                "retry offered for expired snapshot")
+        retry = f"/v1/tasks/{source_id}/retry"
+        code, attempt = api.request(retry, method="POST")
+        require(code == 202 and attempt["id"] != source_id and attempt["retry_of"] == source_id,
+                "retry has a separate durable ID")
+        retried = settled(attempt["id"])
+        require(retried["response"] == {"result": {"mode": "640x480"}}, "retry reads the current camera")
+        require(api.request(retry, method="POST") == (202, retried), "retry replay returns exactly the same receipt")
+        previous = api.get(f"/v1/tasks/{source_id}")
+        require(previous["response"] == failed["response"] and previous["retry"]["attempt_id"] == attempt["id"],
+                "retry preserves original failure and links the new ID")
+        report["retry"] = {"original": previous, "attempt": retried}
         invalid = {"device_id": drive["id"], "generation": drive["generation"],
                    "snapshot_id": snapshot["snapshot_id"],
                    "operation": "drive.move", "arguments": {"distance_m": 1}}
@@ -419,6 +456,7 @@ def main():
     parser.add_argument("--ollama", action="store_true", help="Use the already running host Huihui")
     parser.add_argument("--api-port", type=int, help="Host loopback port for the guest API")
     parser.add_argument("--serve", action="store_true", help="Keep the verified VM API running until interrupted")
+    parser.add_argument("--interactive", action="store_true", help="Open a clean simulator for skill work")
     parser.add_argument("--accel", choices=("kvm", "tcg"), default="kvm", help="QEMU accelerator")
     parser.add_argument("--validation-output", type=Path, help="Write a public receipt without tokens or local paths")
     parser.add_argument("--check-validation", type=Path, help="Compare the observed API results with a saved receipt")
@@ -427,6 +465,9 @@ def main():
     parser.add_argument("--workflow-output", type=Path, help="Write the portable integrated workflow receipt")
     parser.add_argument("--check-workflow", type=Path, help="Compare integrated results with a published workflow receipt")
     args = parser.parse_args()
+    if args.interactive and (args.ollama or args.integrated or args.validation_output or args.check_validation):
+        parser.error("--interactive opens a simulator without running the verification scenario")
+    args.serve = args.serve or args.interactive
     if args.integrated and (args.serve or args.validation_output or args.check_validation):
         parser.error("--integrated uses its own result.json and shuts down both guests")
     if (args.workflow_output or args.check_workflow) and not args.integrated:
@@ -455,12 +496,12 @@ def main():
     prepare_guest(run, image, api_token)
     with (run / "qemu.log").open("w") as log:
         process = subprocess.Popen(
-            guest_command(run, args.api_port, args.accel), cwd=run, stdout=log, stderr=log,
+            guest_command(args.api_port, args.accel), cwd=run, stdout=log, stderr=log,
             start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1",
         )
         try:
             with connect_guest(run, process, ready_timeout=240 if args.accel == "tcg" else 120) as sock:
-                report = exercise_guest(run, sock, args.ollama, api, args.serve, args.integrated)
+                report = exercise_guest(run, sock, args.ollama, api, args.serve, args.integrated, args.interactive)
                 if not args.serve:
                     require(process.wait(timeout=45) == 0, "clean guest shutdown")
                 if args.integrated:
@@ -488,6 +529,11 @@ def main():
                                                       encoding="utf-8")
                 if args.serve:
                     print(f"API ready: {api.base_url} (credential: {run / 'api-token'})", flush=True)
+                    if args.interactive and os.environ.get("ROBOT_STUDIO_JOB") == "1":
+                        def watch_parent():
+                            if sys.stdin.readline() in ("stop\n", "") and process.poll() is None:
+                                sock.sendall(b'{"op":"stop"}\n')
+                        Thread(target=watch_parent, daemon=True).start()
                     try:
                         require(process.wait() == 0, "guest shutdown")
                     except KeyboardInterrupt:

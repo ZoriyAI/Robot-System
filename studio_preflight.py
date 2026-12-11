@@ -84,17 +84,19 @@ def preflight(data, host=None, recheck=False):
     host = host or diagnostics()
     problems = []
 
-    def add(code, message):
-        problems.append({"code": code, "message": message})
+    def add(code, message_ru, message_en):
+        problems.append({"code": code, "message": message_ru, "message_ru": message_ru, "message_en": message_en})
 
     kind = data.get("kind")
     if kind not in ("robot-install", "robot-iso", "robot-import", "robot-workspace",
                     "robot-grow", "robot-checklist", "training", "model-server", "simulation", "ubuntu"):
         raise ValueError("Unknown Studio operation")
     if not host["supported"]:
-        add("platform", "Эта версия Studio проверена на Linux x86-64.")
+        add("platform", "Эта версия Studio проверена на Linux x86-64.",
+            "This version of Studio is verified on Linux x86-64.")
     if host["free_disk_bytes"] <= 0:
-        add("disk", "На диске проекта закончилось свободное место.")
+        add("disk", "На диске проекта закончилось свободное место.",
+            "The project disk is out of free space.")
     training_run = kind == "training" and data.get("run") is True
     model_server = kind == "model-server"
     resume = data.get("resume", "") if model_server else ""
@@ -116,12 +118,15 @@ def preflight(data, host=None, recheck=False):
             required.add("uv")
     missing = sorted(name for name in required if not host["tools"].get(name))
     if missing:
-        add("tools", "Установите необходимые команды: " + ", ".join(missing) + ".")
+        names = ", ".join(missing)
+        add("tools", f"Установите необходимые команды: {names}.", f"Install the required commands: {names}.")
     if live_vm:
         if not model_server and not host["firmware"]:
-            add("firmware", "Не найдена прошивка OVMF для запуска UEFI-гостя.")
+            add("firmware", "Не найдена прошивка OVMF для запуска UEFI-гостя.",
+                "The OVMF firmware for the UEFI guest was not found.")
         if not host["kvm"]:
-            add("kvm", "Нет доступа к /dev/kvm. Проверьте виртуализацию и права пользователя.")
+            add("kvm", "Нет доступа к /dev/kvm. Проверьте виртуализацию и права пользователя.",
+                "Studio cannot access /dev/kvm. Check virtualization and user permissions.")
         ram = 256 * 1024**2 if kind == "robot-workspace" else 1024**3
         if model_server:
             try:
@@ -136,52 +141,66 @@ def preflight(data, host=None, recheck=False):
                     integer(data, "disk", 8, 4096)
                 ram = (ram_gib + 8) * 1024**3
                 if host["cpus"] is not None and cpus > host["cpus"]:
-                    add("cpu", "Запрошено больше vCPU, чем доступно Studio.")
+                    add("cpu", "Запрошено больше vCPU, чем доступно Studio.",
+                        "The requested vCPU count exceeds what Studio can use.")
             except (ValueError, OSError, KeyError, TypeError):
-                add("configuration", "Проверьте RAM, vCPU, диск или сохранённый профиль сервера моделей.")
+                add("configuration", "Проверьте RAM, vCPU, диск или сохранённый профиль сервера моделей.",
+                    "Check RAM, vCPUs, disk size, or the saved Model Server profile.")
         if training_run:
             try:
                 ram = (int(integer(data, "ram", 2, 1024)) + 2) * 1024**3
                 cpus = int(integer(data, "cpus", 1, 256))
                 if host["cpus"] is not None and cpus > host["cpus"]:
-                    add("cpu", "Запрошено больше vCPU, чем доступно Studio.")
+                    add("cpu", "Запрошено больше vCPU, чем доступно Studio.",
+                        "The requested vCPU count exceeds what Studio can use.")
             except ValueError:
-                add("configuration", "Проверьте значения RAM и vCPU.")
+                add("configuration", "Проверьте значения RAM и vCPU.",
+                    "Check RAM and vCPU values.")
         if host["available_bytes"] is None or host["available_bytes"] < ram:
-            add("ram", "Не подтверждён объём свободной RAM для выбранного запуска.")
+            add("ram", "Не подтверждён объём свободной RAM для выбранного запуска.",
+                "The available RAM could not be confirmed for this launch.")
     if kind in ("training", "simulation") or (model_server and not resume):
         hypervisor = "qemu" if model_server else data.get("hypervisor", "qemu")
         if not isinstance(hypervisor, str) or hypervisor not in UBUNTU_IMAGES:
-            add("hypervisor", "Выберите QEMU или VMware.")
+            add("hypervisor", "Выберите QEMU или VMware.",
+                "Choose QEMU or VMware.")
         else:
             try:
                 override = input_file(data, "image", ".img") if kind in ("training", "model-server") else None
                 image = Path(override) if override else UBUNTU_IMAGES[hypervisor][0]
                 sums = image.with_name("SHA256SUMS")
                 if not image.is_file():
-                    add("image", "Укажите образ Ubuntu или нажмите «Получить и проверить Ubuntu».")
+                    add("image", "Укажите образ Ubuntu или нажмите «Получить и проверить Ubuntu».",
+                        "Select an Ubuntu image or choose Download and verify Ubuntu.")
                 elif not sums.is_file():
-                    add("image_manifest", "Положите SHA256SUMS из того же выпуска рядом с образом Ubuntu.")
+                    add("image_manifest", "Положите SHA256SUMS из того же выпуска рядом с образом Ubuntu.",
+                        "Place the SHA256SUMS from the same release next to the Ubuntu image.")
                 else:
                     signature = tuple((info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
                                       for info in (image.stat(), sums.stat()))
                     verified = image_integrity(image) if recheck else cached_image_integrity(image, signature)
                     if not verified:
-                        add("image_checksum", "SHA-256 образа Ubuntu расходится с SHA256SUMS.")
+                        add("image_checksum", "SHA-256 образа Ubuntu расходится с SHA256SUMS.",
+                            "The Ubuntu image SHA-256 does not match SHA256SUMS.")
             except (OSError, ValueError):
-                add("image", "Не удалось прочитать указанный файл образа Ubuntu.")
+                add("image", "Не удалось прочитать указанный файл образа Ubuntu.",
+                    "Studio could not read the selected Ubuntu image.")
     if training_run:
         try:
             if data.get("hypervisor") != "qemu" or not input_file(data, "payload", ".iso"):
-                add("payload", "Для обучения выберите QEMU и подготовленный ISO LoRA.")
+                add("payload", "Для обучения выберите QEMU и подготовленный ISO LoRA.",
+                    "Select QEMU and a prepared LoRA ISO for training.")
         except ValueError:
-            add("payload", "Не найден указанный ISO LoRA.")
+            add("payload", "Не найден указанный ISO LoRA.",
+                "The selected LoRA ISO was not found.")
     if kind == "robot-import":
         try:
             if not input_file(data, "image", ".iso"):
-                add("iso", "Укажите путь к ISO Robot X.")
+                add("iso", "Укажите путь к ISO Robot X.",
+                    "Enter the path to a Robot X ISO.")
         except ValueError:
-            add("iso", "Указанный ISO Robot X не найден.")
+            add("iso", "Указанный ISO Robot X не найден.",
+                "The selected Robot X ISO was not found.")
     return {"ready": not problems, "problems": problems}
 
 

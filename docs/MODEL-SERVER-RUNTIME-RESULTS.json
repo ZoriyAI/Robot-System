@@ -1,0 +1,68 @@
+{
+  "environment": "Ubuntu 24.04 x86-64 in QEMU/KVM, 32 GiB and 4 vCPUs",
+  "scope": "Local verification of the current source. The rented Ubuntu and native VMware validations remain independent.",
+  "guest_reboot_observed": true,
+  "registered_models_after_reboot": 2,
+  "all_model_files_rehashed": true,
+  "files": [
+    {
+      "id": "audit-v7-local",
+      "files": [
+        {
+          "bytes": 1185376,
+          "sha256": "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d",
+          "matches_disk": true
+        }
+      ]
+    },
+    {
+      "id": "stories15m-q8-0-6a1f3e7d3f52",
+      "files": [
+        {
+          "bytes": 10517152,
+          "sha256": "8a3a74042ae05dda34985dff2d49adf2ee3f9d0fd73b03fa6cc4307c924e4040",
+          "matches_disk": true
+        },
+        {
+          "bytes": 10381216,
+          "sha256": "4a70d35fdd275b054c29979da9c5d27e7045f011fdf11f736a652a03b1ffb355",
+          "matches_disk": true
+        },
+        {
+          "bytes": 5773312,
+          "sha256": "b2d72a3315df3e2834be32adbbc737ca02cc443125e26bbc2cfe8695ec3814bc",
+          "matches_disk": true
+        }
+      ]
+    }
+  ],
+  "native_context_refusal": {
+    "error": "The model context is too small for this test.",
+    "code": "measurement_context",
+    "prompt_tokens": 158,
+    "context_tokens": 128
+  },
+  "native_context_http_status": 422,
+  "compatible_measurement": {
+    "prompt_per_second": 288.35383233333704,
+    "predicted_per_second": 49.065426292689985,
+    "prompt_ms": 450.835,
+    "predicted_ms": 407.619,
+    "exact": false,
+    "input_tokens": 130,
+    "output_tokens": 21,
+    "workload": "repeated-json",
+    "settings": {
+      "id": "connection-check",
+      "name": "Qwen3 0.6B Q8_0 · connection check",
+      "context": 1024,
+      "threads": 4,
+      "prompt_threads": 4,
+      "repack": true,
+      "decoding": "standard",
+      "kv_cache": "f16",
+      "repack_preference": "auto"
+    },
+    "wall_ms": 861.8
+  }
+}

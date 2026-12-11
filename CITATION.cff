@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "When referencing Robot-System or its CPU benchmark, cite the software and the exact commit used."
-title: "Robot-System · Viewfinder"
+title: "Robot-System"
 type: software
 authors:
   - family-names: "Ponomarenko"

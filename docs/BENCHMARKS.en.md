@@ -47,6 +47,25 @@ Four vCPU, two epochs, identical dataset. In all three runs, a single SHA‑256 
 
 Launch `python3 -B training/benchmark_table.py /path/to/result.json > my-run.csv`. Without an argument, the script exports published runs. Parameters and hashes in JSON allow comparing the launch composition, while the CPU methodology explains what is included in each measurement.
 
+## Robot X responsiveness
+
+QEMU/KVM, i5-13400F, 1 vCPU, 256 MiB, fixed CPU affinity and tmpfs. Each of the five pairs used the same read-only boot image and an exact copy of the initial state disk.
+
+| Measurement | Median, ms | Min–max, ms |
+| --- | ---: | ---: |
+| First boot to console | 519.6 | 487.4–520.9 |
+| Journal reply on first boot | 126.6 | 92.2–156.9 |
+| Reopening the same disk to console | 511.8 | 494.8–517.2 |
+| Journal reply after reopening | 124.6 | 90.0–126.0 |
+
+The measurements use the host clock. They cover QEMU startup through the verified console prompt, and the UART round trip for the journal status command. The JSON includes all samples, host load, QEMU version, disk hashes, and firmware hash.
+
+~~~bash
+taskset -c 0,1 python3 -B benchmark_robot_x.py --workdir /tmp --output robot-x-response.json
+~~~
+
+[Raw results](ROBOT-X-RESPONSE.json)
+
 ## Release history
 
 For a claim about RAM or hypervisor performance, alternate comparable configurations, run at least five repeats per configuration, and use at least three seeds and 200 independent held-out examples checked for overlap with training. Publish the sample size, median, range, and raw receipts. Native Ubuntu and the VM need the same CPU, model, dataset, and settings.

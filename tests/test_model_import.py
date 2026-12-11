@@ -7,7 +7,9 @@ import unittest
 from unittest.mock import patch
 
 from model_server import hub_import
-from model_server.runtime import CHUNK, Controller, DISK_RESERVE, GIB
+from model_server.common import CHUNK, GIB
+from model_server.library import DISK_RESERVE
+from model_server.runtime import Controller
 
 
 def model_bytes(index=0, count=1):
@@ -67,40 +69,40 @@ class HubImportTest(unittest.TestCase):
             controller.new_job("import", item["id"], item["bytes"])
             with patch.object(hub_import, "open_weight", side_effect=[io.BytesIO(self.parts[0]), io.BytesIO(b"")]):
                 with self.assertRaisesRegex(ValueError, "before the declared file size"):
-                    controller.download_item(item)
-            self.assertEqual(list(controller.lib.iterdir()), [])
-            self.assertEqual(controller.library(), [])
+                    controller.models.download_item(item)
+            self.assertEqual(list(controller.models.lib.iterdir()), [])
+            self.assertEqual(controller.models.installed_models(), [])
             controller.finish("interrupted")
 
             controller.new_job("import", item["id"], item["bytes"])
             with patch.object(hub_import, "open_weight", side_effect=map(io.BytesIO, self.parts)):
-                controller.download_item(item)
+                controller.models.download_item(item)
             controller.finish()
-            stored, = controller.library()
+            stored, = controller.models.installed_models()
             self.assertEqual(stored["revision"], self.commit)
             self.assertEqual(stored["architecture"], "llama")
             self.assertEqual([part["sha256"] for part in stored["files"]],
                              [hashlib.sha256(payload).hexdigest() for payload in self.parts])
-            self.assertEqual([path.name for path in controller.lib.iterdir()], [item["id"]])
+            self.assertEqual([path.name for path in controller.models.lib.iterdir()], [item["id"]])
 
     def test_upload_checks_split_header_and_separates_disk_from_runtime_fit(self):
         with tempfile.TemporaryDirectory() as temp:
             controller = self.controller(temp)
             controller.new_job("upload", "example", len(self.parts[0]))
             with self.assertRaisesRegex(ValueError, "complete model parts"):
-                controller.upload("example", io.BytesIO(self.parts[0]), len(self.parts[0]), None, "Example")
-            self.assertEqual(controller.library(), [])
-            self.assertEqual(list(controller.lib.iterdir()), [])
+                controller.models.upload("example", io.BytesIO(self.parts[0]), len(self.parts[0]), None, "Example")
+            self.assertEqual(controller.models.installed_models(), [])
+            self.assertEqual(list(controller.models.lib.iterdir()), [])
             controller.finish("only one shard")
             stats = {"MemAvailable": 12 * GIB, "MemTotal": 32 * GIB}
-            sizes = controller.resources(6 * GIB, 8192, (stats, 27 * GIB, 7 * GIB))
+            sizes = controller.models.resources(6 * GIB, 8192, (stats, 27 * GIB, 7 * GIB))
             self.assertTrue(sizes["disk"]["fits"])
             self.assertEqual(sizes["disk"]["required"], 6 * GIB + DISK_RESERVE)
             self.assertEqual(sizes["ram"]["fit"], "recheck")
-            with patch("model_server.runtime.shutil.disk_usage") as usage:
+            with patch("model_server.library.shutil.disk_usage") as usage:
                 usage.return_value.free = CHUNK
                 with self.assertRaisesRegex(ValueError, "too little free space"):
-                    with controller.stage("example", len(self.parts[0])):
+                    with controller.models.stage("example", len(self.parts[0])):
                         self.fail("A disk shortage must prevent staging")
 
     @staticmethod

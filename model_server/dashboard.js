@@ -29,7 +29,9 @@ try {
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { "X-Model-Token": secret, ...options.headers } });
   const data = await response.json();
-  if (!response.ok) throw Object.assign(new Error(data.error?.message || data.error || response.statusText), { code: data.code });
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || data.error || response.statusText), {
+    code: data.code, promptTokens: data.prompt_tokens, contextTokens: data.context_tokens,
+  });
   return data;
 }
 
@@ -372,7 +374,13 @@ async function measure() {
     paintMeasurements();
     assign("measure-status", "");
   } catch (error) {
-    assign("measure-status", error.message);
+    if (error.code === "measurement_context") {
+      const counts = number(error.promptTokens) + " / " + number(error.contextTokens);
+      assign("measure-status", t("Prompt tokens / model context: ", "Токенов в запросе / контекст модели: ") + counts +
+        t(". Choose a model with a longer context to run this test.", ". Для этого теста выберите модель с большим контекстом."));
+    } else {
+      assign("measure-status", error.message);
+    }
   } finally {
     measuring = false;
     paint();

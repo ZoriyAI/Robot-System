@@ -2,8 +2,10 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
+import tempfile
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -43,9 +45,38 @@ def read_skill(path):
 
 
 def filename(name, version):
-    if not NAME.fullmatch(name) or type(version) is not int or not 1 <= version <= 9999:
+    if not isinstance(name, str) or not NAME.fullmatch(name) or type(version) is not int or not 1 <= version <= 9999:
         raise ValueError("Invalid skill name or version")
     return f"{name}.r{version}.json"
+
+
+def installed_skills(folder):
+    return [read_skill(path) for path in sorted(folder.glob("*.r*.json"))]
+
+
+def publish_skill(draft, folder):
+    skill = validate_skill(draft)
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    destination = folder / filename(skill["name"], skill["version"])
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=folder, delete=False) as output:
+            temporary = Path(output.name)
+            json.dump(skill, output, ensure_ascii=False, indent=2, allow_nan=False)
+            output.write("\n")
+            output.flush()
+            os.fsync(output.fileno())
+        # Publish only a complete file, and never overwrite an immutable version.
+        os.link(temporary, destination)
+        descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+    finally:
+        if temporary is not None:
+            temporary.unlink()
+    return destination
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -64,14 +95,31 @@ class RobotClient:
             raise ValueError("The guest bearer token file is invalid")
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
-    def request(self, path, body=None):
+    def request(self, path, body=None, *, method=None):
         headers = {"Authorization": "Bearer " + self.token}
         data = None
         if body is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(body, allow_nan=False).encode()
-        with self.opener.open(Request(self.address + path, data=data, headers=headers), timeout=8) as reply:
+        request = Request(self.address + path, data=data, headers=headers, method=method)
+        with self.opener.open(request, timeout=8) as reply:
             return json.load(reply)
+
+
+def queue_skill(api, skill, request_id):
+    from robot_tasks import identifier
+
+    snapshot = api.request("/v1/devices")
+    if snapshot.get("profile") != "simulation":
+        raise ValueError("Only the simulated robot profile is authorized")
+    device = next((device for device in snapshot["devices"] if device["id"] == skill["device_id"]), None)
+    if device is None or skill["operation"] not in {cap["operation"] for cap in device["capabilities"]}:
+        raise ValueError("The selected skill is unavailable on the current device")
+    receipt = api.request("/v1/tasks", {
+        "request_id": identifier(request_id), "device_id": device["id"], "generation": device["generation"],
+        "operation": skill["operation"], "arguments": skill["arguments"], "snapshot_id": snapshot["snapshot_id"],
+    })
+    return {**receipt, "snapshot_id": snapshot["snapshot_id"], "generation": device["generation"]}
 
 
 def serve_mcp(api, folder):
@@ -88,24 +136,13 @@ def serve_mcp(api, folder):
     @server.tool()
     def skills() -> list[dict]:
         """List the reviewed skills installed on this machine."""
-        return [read_skill(path) for path in sorted(folder.glob("*.r*.json"))]
+        return installed_skills(folder)
 
     @server.tool()
     def submit_skill(name: str, version: int, request_id: str) -> dict:
         """Submit a specific installed skill version and return the durable task ID."""
         skill = read_skill(folder / filename(name, version))
-        snapshot = devices()
-        if snapshot.get("profile") != "simulation":
-            raise ValueError("Only the simulated robot profile is authorized")
-        device = next((device for device in snapshot["devices"] if device["id"] == skill["device_id"]), None)
-        if device is None or skill["operation"] not in {cap["operation"] for cap in device["capabilities"]}:
-            raise ValueError("The selected skill is unavailable on the current device")
-        receipt = api.request("/v1/tasks", {
-            "request_id": identifier(request_id), "device_id": device["id"], "generation": device["generation"],
-            "operation": skill["operation"], "arguments": skill["arguments"],
-            "snapshot_id": snapshot["snapshot_id"],
-        })
-        return {**receipt, "snapshot_id": snapshot["snapshot_id"], "generation": device["generation"]}
+        return queue_skill(api, skill, request_id)
 
     @server.tool()
     def task_status(task_id: str) -> dict:
@@ -135,13 +172,8 @@ def main():
         if args.operation == "check":
             print(json.dumps(read_skill(args.path), ensure_ascii=False))
         elif args.operation == "create":
-            draft = validate_skill(json.loads(args.draft.read_text(encoding="utf-8")))
-            args.skills_dir.mkdir(parents=True, exist_ok=True)
-            destination = args.skills_dir / filename(draft["name"], draft["version"])
-            with destination.open("x", encoding="utf-8") as output:
-                json.dump(draft, output, ensure_ascii=False, indent=2)
-                output.write("\n")
-            print(destination)
+            draft = json.loads(args.draft.read_text(encoding="utf-8"))
+            print(publish_skill(draft, args.skills_dir))
         elif args.operation == "tools":
             print("\n".join(TOOL_NAMES))
         else:

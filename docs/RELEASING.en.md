@@ -4,7 +4,7 @@
 
 [Changelog](../CHANGELOG.md) · [Roadmap](ROADMAP.en.md) · [GitHub Actions](https://github.com/ZoriyAI/Robot-System/actions) · [Releases](https://github.com/ZoriyAI/Robot-System/releases)
 
-## Beta criteria
+## Prerelease criteria
 
 - **Clear first launch.** The public Studio archive and a separate ISO are downloaded, verified against SHA256SUMS, and launched from a fresh catalog on Linux x86‑64. Studio specifies necessary dependencies.
 - **Cold recovery.** The same guest disk undergoes two separate launches. Saved marks, notes, and work context are re-read. UART and `result.json` are preserved.
@@ -26,6 +26,21 @@
 Unpack the old ZIP into a separate catalog. For the older Robot X version, use the source disk of that version. Leave the disk with added entries of the new checklist version in the beta catalog and open it again with the new version. Preserve the release history and source data.
 
 Requests and priorities are tracked in [roadmap](ROADMAP.en.md) and [Issues](https://github.com/ZoriyAI/Robot-System/issues). Installation scenarios, questions, and reproduction reports can be discussed in [Discussions](https://github.com/ZoriyAI/Robot-System/discussions).
+
+## External verification
+
+Download the ZIP or ISO and `SHA256SUMS` from the same release. Open the release on the target machine and keep its `result.json` from the first run. In the following command, set `RELEASE_TAG` and `RELEASE_COMMIT` to the release's tag and full commit, then adjust the artifact and result paths.
+
+~~~bash
+python3 -B collect_report.py --profile robot-x --environment qemu-kvm \
+  --release "$RELEASE_TAG" --commit "$RELEASE_COMMIT" \
+  --asset Viewfinder-Studio-linux-x86_64.zip --checksums SHA256SUMS \
+  --result /path/to/result.json --output report.json
+~~~
+
+The report includes the asset digest, operating system, architecture, tool availability, guest receipt checks, and the execution environment supplied by the operator. Read it before sharing. For native VMware Workstation, select `vmware-workstation`. Include the host OS and Workstation version, the `training.vmx` used, first power-on and guest boot outcomes, and whether the guest rebooted from the same disk. Keep hostnames, local paths, tokens, and personal logs out of the published report.
+
+Send an independent report with a short account of where the run succeeded or stopped. For a provider VM use the [Model Server checklist](MODEL-SERVER.md#verify-on-a-rented-vm). [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Performance release gate
 

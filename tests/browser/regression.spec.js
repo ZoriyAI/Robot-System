@@ -223,7 +223,7 @@ test("training snippet is focusable and labelled", async ({ page }) => {
   await expect(command).toHaveAccessibleName(/Команда/);
 });
 
-test("presentation links beta downloads, Studio, ISO and agent documentation", async ({ page }) => {
+test("presentation links release downloads, Studio, ISO and agent documentation", async ({ page }) => {
   await page.goto(site);
   for (const [name, file, language] of [["Документация на русском", "README.ru.md", "ru"],
                                         ["English documentation", "README.md", "en"]]) {
@@ -267,10 +267,10 @@ for (const kind of ["robot-workspace", "ubuntu", "training", "simulation", "robo
     await page.goto(studio + "/#workspace");
     await expect(page.locator("#cancel-job")).toBeEnabled();
     await page.locator("#cancel-job").click();
-    await expect(page.locator("#job-status")).toHaveText("Остановка");
+    await expect(page.locator("#job-status")).toHaveText("Stopping");
     await expect(page.locator("#new-guest")).toBeDisabled();
     status = "cancelled";
-    await expect(page.locator("#job-status")).toHaveText("Отменено");
+    await expect(page.locator("#job-status")).toHaveText("Cancelled");
     await expect(page.locator("#new-guest")).toBeEnabled();
   });
 }
@@ -287,7 +287,7 @@ test("Studio explains missing KVM and leaves disk build available", async ({ pag
   await expect(page.locator("#prereq-guest")).toContainText("/dev/kvm");
   await expect(page.locator("#new-guest")).toBeDisabled();
   await page.locator('nav a[href="#setup"]').click();
-  await expect(page.getByRole("button", { name: "Подготовить диски" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Prepare disks" })).toBeEnabled();
 });
 
 test("Studio submits a simulator job with a journal checkpoint", async ({ page }) => {
@@ -296,10 +296,10 @@ test("Studio submits a simulator job with a journal checkpoint", async ({ page }
     id: "integrated", kind: "simulation", status: "running", output: "",
   } }));
   await page.goto(studio + "/#tools");
-  await page.getByLabel("Использовать уже работающий локальный Huihui").check();
-  await page.getByLabel("Вызвать навык по MCP и восстановить итог в Robot X").check();
+  await page.getByLabel("Use the running local Huihui model").check();
+  await page.getByLabel("Call a skill through MCP and recover the result in Robot X").check();
   const request = page.waitForRequest("**/api/jobs");
-  await page.getByRole("button", { name: "Запустить проверку", exact: true }).click();
+  await page.getByRole("button", { name: "Run the check", exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ kind: "simulation", model: true, integrated: true });
 });
 
@@ -334,20 +334,20 @@ test("Studio applies a RAM preset and checks only the affected operation", async
     return route.fulfill({ json: { ready: true, problems: [] } });
   });
   await page.goto(studio + "/#setup");
-  await expect.poll(() => requests.length).toBe(8);
-  await expect(page.locator("#prereq-training")).toHaveText("Готово к запуску.");
+  await expect.poll(() => requests.length).toBe(9);
+  await expect(page.locator("#prereq-training")).toHaveText("Ready to launch.");
   expect(await pageSize(page)).toEqual([390, 390]);
   requests.length = 0;
   const training = page.locator("#training-form");
-  await training.getByRole("button", { name: "30 ГиБ" }).click();
+  await training.getByRole("button", { name: "30 GiB" }).click();
   await expect(training.locator('[name="ram"]')).toHaveValue("30");
-  await expect(training.getByRole("button", { name: "30 ГиБ" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#prereq-training")).toHaveText("Готово к запуску.");
+  await expect(training.getByRole("button", { name: "30 GiB" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#prereq-training")).toHaveText("Ready to launch.");
   expect(requests.map(({ kind, ram }) => [kind, ram])).toEqual([["training", 30]]);
   requests.length = 0;
   await training.locator('[name="ram"]').fill("37");
   await expect(training.getByRole("button", { pressed: true })).toHaveCount(0);
-  await expect(page.locator("#prereq-training")).toHaveText("Готово к запуску.");
+  await expect(page.locator("#prereq-training")).toHaveText("Ready to launch.");
   expect(requests.map(({ kind, ram }) => [kind, ram])).toEqual([["training", 37]]);
 });
 
@@ -357,9 +357,9 @@ test("Studio renders guest checklist progress without calculating from displayed
     snapshot: ["journal 9/1024 ready", "checklist-progress 2/3"],
   } } }));
   await page.goto(studio + "/#workspace");
-  await expect(page.getByLabel("Прогресс чек-листа")).toHaveAttribute("max", "3");
-  await expect(page.getByLabel("Прогресс чек-листа")).toHaveAttribute("value", "2");
-  await expect(page.locator("#checklist-count")).toHaveText("2 из 3");
+  await expect(page.getByLabel("Checklist progress")).toHaveAttribute("max", "3");
+  await expect(page.getByLabel("Checklist progress")).toHaveAttribute("value", "2");
+  await expect(page.locator("#checklist-count")).toHaveText("2 of 3");
 });
 
 test("both showcases explain the measured Studio changes and render the live hero screenshot", async ({ page }) => {
@@ -397,12 +397,61 @@ test("a late Studio status response cannot replace a newly launched guest", asyn
   });
   await page.goto(studio + "/#workspace");
   await page.locator("#new-guest").click();
-  await expect(page.locator("#job-status")).toHaveText("В работе");
+  await expect(page.locator("#job-status")).toHaveText("Running");
   const stale = page.waitForResponse(response => response.url().endsWith("/api/status"));
   releaseOldStatus();
   await stale;
   await expect(page.locator("#cancel-job")).toBeVisible();
   await expect(page.locator("#new-guest")).toBeDisabled();
+});
+
+test("Studio switches language in place and retains a draft and the running Robot X view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/status", route => route.fulfill({ json: { sessions: [], job: {
+    id: "running-guest", kind: "robot-workspace", status: "running", guest_ready: true, output: "",
+    snapshot: ["journal 9/1024 ready", "checklist-progress 2/3", "[ ] #3 Next action"],
+  } } }));
+  await page.goto(studio + "/#workspace");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  const note = page.locator("#note-form input");
+  await expect(page.locator("#checklist-count")).toHaveText("2 of 3");
+  await note.fill("Keep the draft");
+  await page.getByRole("button", { name: "RU", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await expect(page.locator("#run-title")).toHaveText("Сессия Robot X");
+  await expect(page.locator("#checklist-count")).toHaveText("2 из 3");
+  await expect(note).toHaveValue("Keep the draft");
+  await expect(page).toHaveURL(/#workspace$/);
+  expect(await pageSize(page)).toEqual([390, 390]);
+  const missing = await page.evaluate(() => {
+    const bound = [...document.querySelectorAll("[data-copy], [data-copy-label], [data-copy-placeholder]")]
+      .flatMap(node => [node.dataset.copy, node.dataset.copyLabel, node.dataset.copyPlaceholder]).filter(Boolean);
+    return [...new Set([...Object.keys(studioCopy), ...bound])]
+      .filter(key => studioCopy[key]?.length !== 2 || studioCopy[key].some(text => !text));
+  });
+  expect(missing).toEqual([]);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+});
+
+test("both showcase languages publish the repair evidence and live simulator capture", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  for (const [language, url, heading, changelog] of [
+    ["en", defaultSite, "Changes and fixes", "CHANGELOG.md"],
+    ["ru", site, "Что изменилось и что исправили", "docs/CHANGELOG.ru.md"],
+  ]) {
+    await page.goto(url);
+    const update = page.locator("#latest-update");
+    await expect(update.getByRole("heading", { name: heading })).toBeVisible();
+    const capture = update.locator("#skills-run-preview");
+    await capture.scrollIntoViewIfNeeded();
+    await expect.poll(() => capture.evaluate(img => img.naturalWidth)).toBe(370);
+    await expect(capture).toHaveAttribute("src", new RegExp("studio-skills\\." + language + "\\.webp$"));
+    await expect(update.locator("dd")).toHaveCount(2);
+    await expect(update.locator('a[href$="ROBOT-X-RESPONSE.json"]')).toBeVisible();
+    await expect(update.locator('a[href$="/blob/main/' + changelog + '"]')).toBeVisible();
+    expect(await pageSize(page)).toEqual([390, 390]);
+  }
 });
 
 test("the phone showcase keeps download, demo, and language access in the first screen", async ({ page }) => {

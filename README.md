@@ -1,14 +1,22 @@
-# Robot-System · Viewfinder
+# Robot-System
 
 **A virtual lab for robotics and local AI.**
 
 Boot Robot X in QEMU, test virtual robot devices, and run or fine-tune language models on CPUs. Robot-System contains the source, guides, and test results for Linux x86-64.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.1) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
 [Boot the kernel](docs/QUICKSTART.en.md) · [Call a robot skill over MCP](docs/ROBOT-AGENTS.en.md) · [Repeat a CPU training run](docs/CPU-TRAINING.en.md)
+
+## What’s new in preview.1
+
+- **Viewfinder Studio in English and Russian.** Switch languages while a Robot X session is running. The open workspace and unsaved form inputs stay in place. [Studio guide](docs/STUDIO.en.md#language-and-skills)
+- **Skills and retry.** Select or publish a version, run it in the Ubuntu simulator, and inspect the result. Retrying an eligible task keeps its old result and gives one new ID, even if the request is replayed. [Real QEMU/KVM run](docs/STUDIO-SKILLS-RESULTS.json) · [API](docs/ROBOT-AGENTS.en.md#task-queue-via-api)
+- **External verification.** Collect the release checksum, platform, and observed outcome in a shareable JSON. The rented Ubuntu guide includes before-and-after Model Server reports and an SSH identity check. [Verification guide](docs/RELEASING.en.md#external-verification) · [Model Server checklist](docs/MODEL-SERVER.md#verify-on-a-rented-vm)
+
+[Changes, fixes, and live captures](https://zoriyai.github.io/Robot-System/#latest-update) · [Robot X response measurements](docs/BENCHMARKS.en.md#robot-x-responsiveness) · [Changelog](CHANGELOG.md)
 
 ## What's new in beta.6
 
@@ -61,7 +69,7 @@ Switch between real Robot X and Model Server screens on the first page. At phone
 | **Robot simulation** | A separate Ubuntu guest on QEMU/KVM | A separate Ubuntu guest with a local-model bridge. The model selected a new virtual camera resolution, the API returned the applied value, and an out-of-bounds movement request was rejected. |
 | **Model Server** | Ubuntu 24.04 on QEMU/KVM, 32 GiB and up | Build a GGUF library, run one model on the CPU, and connect OpenCode over SSH. [Model Server guide](docs/MODEL-SERVER.md) |
 
-Robot-System is a **Linux/QEMU beta**. Each of the four profiles runs in a separate VM. Physical robot and VMware Workstation verification are open items. [Architecture](docs/ARCHITECTURE.en.md)
+Robot-System is a **Linux/QEMU prerelease**. Each of the four profiles runs in a separate VM. Physical robot and VMware Workstation verification are open items. [Architecture](docs/ARCHITECTURE.en.md)
 
 ### CPU Model Server
 
@@ -71,17 +79,17 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
 ~~~
 
-Open **Рабочее место** (Workspace) and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Установка** (Setup) to install the ISO or prepare an Ubuntu training VM.
+Open **Workspace** and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Setup** to install the ISO or prepare an Ubuntu training VM.
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import select
 import shutil
 import socket
 import subprocess
@@ -16,6 +17,7 @@ from robot_journal import (
     STATE_BYTES, STATE_SECTORS, VALID_STATE_SIZES, checklist_records, compact_disk,
     import_checklist, load_records, write_disk,
 )
+from vm_transport import connect_local_socket
 
 
 ROOT = Path(__file__).resolve().parent
@@ -141,19 +143,14 @@ def wait_for_kernel(process, build_id, connection, received):
             return descriptors, pages
         if process.poll() is not None:
             raise RuntimeError(f"QEMU stopped before the kernel marker, exit {process.returncode}")
-        time.sleep(0.1)
+        select.select([connection.stdout], [], [], max(0, min(0.1, deadline - time.monotonic())))
     raise TimeoutError("Missing kernel boot marker; see serial.log and qemu.log")
 
 
 def request_qemu_exit(monitor):
     with socket.socket(socket.AF_UNIX) as control:
         control.settimeout(5)
-        # Linux counts the supplied socket address before resolving the path.
-        directory = os.open(monitor.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            control.connect(f"/proc/self/fd/{directory}/{monitor.name}")
-        finally:
-            os.close(directory)
+        connect_local_socket(control, monitor)
         with control.makefile("rb") as stream:
             deadline = time.monotonic() + 5
             while (remaining := deadline - time.monotonic()) > 0:
@@ -196,7 +193,7 @@ class ConsolePipe:
         self.stdin.flush()
 
 
-def verify_console(run, connection, process, received, restored, journal_entries=None):
+def verify_console(run, connection, process, received, restored, journal_entries=None, timings=None):
     def read():
         return drain_console(connection, received)
 
@@ -208,7 +205,7 @@ def verify_console(run, connection, process, received, restored, journal_entries
                 raise RuntimeError("Guest failed during console verification")
             if marker in transcript[offset:]:
                 return transcript[offset:]
-            time.sleep(0.025)
+            select.select([connection.stdout], [], [], max(0, min(0.025, deadline - time.monotonic())))
         raise TimeoutError(f"Guest did not return {marker!r}")
 
     def command(line, marker="\nrobot> "):
@@ -224,10 +221,16 @@ def verify_console(run, connection, process, received, restored, journal_entries
         return [int(counts[1]), int(counts[2])]
 
     ready = wait_for("\nrobot> ", timeout=20)
+    if timings is not None:
+        timings["console_ready_ms"] = (time.perf_counter_ns() - timings.pop("started_ns")) / 1_000_000
     if "ROBOT_USER_SYSCALL cpl=3\n" not in ready or "ROBOT_CONSOLE_READY\n" not in ready:
         raise RuntimeError("The console did not enter through a ring-3 syscall")
     if "ROBOT_STATE_DISK_READY\n" not in ready or "ROBOT_CHECKLIST_READY\n" not in ready:
         raise RuntimeError("The console failed to open the state disk")
+    if timings is not None:
+        start = time.perf_counter_ns()
+        progress_readback()
+        timings["journal_status_ms"] = (time.perf_counter_ns() - start) / 1_000_000
     if restored:
         if restored["task_line"] not in ready or f"\nresume: {restored['session']}\n" not in ready:
             raise RuntimeError("Startup did not restore the checklist and saved session")
@@ -282,7 +285,7 @@ def verify_console(run, connection, process, received, restored, journal_entries
             "task_line": f"\n[x] #{task_id} {task}\n", "checklist_progress": checklist_progress}
 
 
-def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm", journal_entries=None):
+def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm", journal_entries=None, timings=None):
     vars_copy = run / "vars.fd"
     shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", vars_copy)
     monitor = run / "qmp.sock"
@@ -313,13 +316,15 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm
             pass
         return None
     with (run / "qemu.log").open("w") as log:
+        if timings is not None:
+            timings["started_ns"] = time.perf_counter_ns()
         process = subprocess.Popen(command, cwd=run, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=log, start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1")
         received = bytearray()
         try:
             connection = ConsolePipe(process)
             descriptors, pages = wait_for_kernel(process, build_id, connection, received)
-            console = verify_console(run, connection, process, received, restored, journal_entries)
+            console = verify_console(run, connection, process, received, restored, journal_entries, timings)
             request_qemu_exit(monitor)
             if process.wait(timeout=8) != 0:
                 raise RuntimeError("QEMU did not exit successfully after the boot check")
@@ -416,7 +421,8 @@ def main():
     if args.image_only:
         print(f"x86-64 UEFI boot disk: {disk}")
         return
-    result = boot(run, disk, state_disk, build_id, args.interactive, accel=args.accel)
+    first_timing = {}
+    result = boot(run, disk, state_disk, build_id, args.interactive, accel=args.accel, timings=first_timing)
     if result is None:
         return
     descriptors, pages, console = result
@@ -425,7 +431,8 @@ def main():
         raise RuntimeError("Guest did not change the state disk")
     restart = run / "r"
     restart.mkdir()
-    _, _, recovered = boot(restart, disk, state_disk, build_id, False, console, accel=args.accel)
+    reboot_timing = {}
+    _, _, recovered = boot(restart, disk, state_disk, build_id, False, console, accel=args.accel, timings=reboot_timing)
     if sha256(state_disk) != saved_state:
         raise RuntimeError("Read-only recovery unexpectedly changed the journal")
     if host_boot.read_text() != boot_id:
@@ -454,6 +461,7 @@ def main():
         "state_sha256_after": saved_state,
         "restart_console_readback": str(restart / "uart-received.log"),
         "cold_boot_recovery": recovered,
+        "timing": {"first_boot": first_timing, "cold_reopen": reboot_timing},
         "host_boot_unchanged": True,
     }
     (run / "result.json").write_text(json.dumps(receipt, indent=2) + "\n")

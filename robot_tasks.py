@@ -7,12 +7,18 @@ import json
 import sqlite3
 from threading import Event, Lock, Thread
 from time import monotonic
-from uuid import UUID
+from uuid import UUID, uuid4
 
 
 EMERGENCY_STOP = "drive.emergency_stop"
 ADAPTER_TIMEOUT_SECONDS = 5
 TASK_LIMIT = 10_000
+# These simulated operations read, plan, or assign an absolute value. Relative
+# movement and safety-latch changes can never be repeated through this route.
+RETRY_OPERATIONS = frozenset({
+    "camera.status", "camera.set_mode", "drive.status", "drive.safety_status", "drive.plan_to",
+})
+RETRY_STATUSES = {"failed", "interrupted"}
 
 
 class TaskConflict(ValueError):
@@ -102,6 +108,10 @@ class TaskQueue:
                     id TEXT PRIMARY KEY, command TEXT NOT NULL, status TEXT NOT NULL,
                     created TEXT NOT NULL, updated TEXT NOT NULL, response TEXT
                 )""")
+                db.execute("""CREATE TABLE IF NOT EXISTS task_retries (
+                    source_id TEXT PRIMARY KEY REFERENCES tasks(id),
+                    attempt_id TEXT UNIQUE NOT NULL REFERENCES tasks(id)
+                )""")
                 db.execute("""UPDATE tasks SET status='interrupted', updated=?, response=?
                            WHERE status IN ('accepted','running','cancelling')""",
                            (timestamp(), '{"error":"runtime_restarted_before_result"}'))
@@ -135,10 +145,7 @@ class TaskQueue:
             if result is None:
                 if task["operation"] != EMERGENCY_STOP and "snapshot_id" not in task:
                     raise ValueError("New tasks require a snapshot_id")
-                if db.execute("SELECT count(*) FROM tasks").fetchone()[0] >= self.limit:
-                    raise TaskCapacity("task_capacity")
-                db.execute("INSERT INTO tasks VALUES (?,?, 'accepted', ?, ?, NULL)",
-                           (task_id, command, now, now))
+                self.insert(db, task_id, command, now)
             else:
                 previous = json.loads(result["command"])
                 previous.pop("snapshot_id", None)
@@ -148,15 +155,67 @@ class TaskQueue:
         self.wakeup.set()
         return self.get(task_id)
 
-    def get(self, task_id):
-        with closing(self.connect()) as db:
-            row = db.execute("SELECT id,status,created,updated,response FROM tasks WHERE id=?", (task_id,)).fetchone()
-        if row is None:
-            return None
+    def insert(self, db, task_id, command, now):
+        if db.execute("SELECT count(*) FROM tasks").fetchone()[0] >= self.limit:
+            raise TaskCapacity("task_capacity")
+        db.execute("INSERT INTO tasks VALUES (?,?, 'accepted', ?, ?, NULL)",
+                   (task_id, command, now, now))
+
+    def retry(self, task_id, renew_snapshot):
+        """Read or enqueue one explicit new attempt while preserving the source."""
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            source = db.execute("SELECT status,command FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if source is None:
+                return None
+            previous = db.execute("SELECT attempt_id FROM task_retries WHERE source_id=?", (task_id,)).fetchone()
+            if previous is not None:
+                attempt_id = previous["attempt_id"]
+            else:
+                command = json.loads(source["command"])
+                if source["status"] not in RETRY_STATUSES or command.get("operation") not in RETRY_OPERATIONS:
+                    raise TaskConflict("task_not_retryable")
+                command["snapshot_id"] = renew_snapshot(command)
+                attempt_id = str(uuid4())
+                self.insert(db, attempt_id, canonical_json(command), timestamp())
+                db.execute("INSERT INTO task_retries VALUES (?,?)", (task_id, attempt_id))
+        self.wakeup.set()
+        return self.get(attempt_id)
+
+    @staticmethod
+    def receipt(row, *, include_command=False):
         item = dict(row)
+        command = json.loads(item.pop("command"))
+        next_attempt = item.pop("attempt_id")
+        source = item.pop("source_id")
         if item["response"] is not None:
             item["response"] = json.loads(item["response"])
+        if item["status"] in RETRY_STATUSES and command.get("operation") in RETRY_OPERATIONS:
+            item["retry"] = {"available": next_attempt is None, "attempt_id": next_attempt}
+        if source is not None:
+            item["retry_of"] = source
+        if include_command:
+            command.pop("snapshot_id", None)
+            item["command"] = command
         return item
+
+    def receipts(self, *, task_id=None):
+        query = """SELECT task.*, next.attempt_id, previous.source_id
+                   FROM tasks task
+                   LEFT JOIN task_retries next ON next.source_id=task.id
+                   LEFT JOIN task_retries previous ON previous.attempt_id=task.id"""
+        if task_id is not None:
+            query += " WHERE task.id=?"
+            values = (task_id,)
+        else:
+            query += " ORDER BY task.created DESC, task.id DESC LIMIT 50"
+            values = ()
+        with closing(self.connect()) as db:
+            return [self.receipt(row, include_command=task_id is None) for row in db.execute(query, values)]
+
+    def get(self, task_id):
+        items = self.receipts(task_id=task_id)
+        return items[0] if items else None
 
     def cancel(self, task_id):
         with self.lock, closing(self.connect()) as db, db:

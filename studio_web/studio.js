@@ -2,8 +2,8 @@
 
 const byId = (id) => document.getElementById(id);
 const text = (id, value) => { byId(id).textContent = value; };
-const number = (value, digits = 1) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits }).format(value);
-const gib = (bytes) => bytes === null ? "неизвестно" : `${number(bytes / (1024 ** 3))} ГиБ`;
+const number = (value, digits = 1) => new Intl.NumberFormat(studioLanguage, { maximumFractionDigits: digits }).format(value);
+const gib = (bytes) => bytes === null ? t("unknown") : t("gib", { value: number(bytes / (1024 ** 3)) });
 let token;
 let active;
 let submitting = false;
@@ -11,8 +11,14 @@ let statusRevision = 0;
 let lastSessions = "";
 let lastModelServers = "";
 let lastSnapshot = "";
+let latestStatus;
+let latestHost;
+let latestBenchmarks;
 const checks = {};
 const pendingChecks = new Map();
+const panels = ["setup", "workspace", "tools", "skills"];
+
+applyStudioLanguage(initialStudioLanguage());
 
 function notice(message, error = false) {
   const region = byId("notice");
@@ -22,18 +28,21 @@ function notice(message, error = false) {
 }
 
 async function api(path, value) {
-  const response = await fetch(path, value === undefined ? {} : {
+  const response = await fetch(path, value === undefined ? {
+    headers: token ? { "X-Studio-Token": token } : {},
+  } : {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Studio-Token": token },
     body: JSON.stringify(value),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Ошибка запроса");
+  const problem = data.preflight?.problems?.[0];
+  if (!response.ok) throw new Error(problem ? preflightMessage(problem) : serverMessage(data.error || "requestError"));
   return data;
 }
 
 function section() {
-  const target = ["#setup", "#workspace", "#tools"].includes(location.hash) ? location.hash : "#setup";
+  const target = panels.includes(location.hash.slice(1)) ? location.hash : "#setup";
   document.querySelectorAll(".page").forEach((page) => { page.hidden = `#${page.id}` !== target; });
   document.querySelectorAll("nav a").forEach((link) => {
     if (link.hash === target) link.setAttribute("aria-current", "page");
@@ -66,6 +75,7 @@ function updateButtons() {
   });
   byId("cancel-job").hidden = !activeJob;
   byId("cancel-job").disabled = !token || submitting || active?.status !== "running";
+  byId("stop-simulator").disabled = !token || submitting || active?.status !== "running";
 }
 
 function renderWorkspace(rows) {
@@ -76,7 +86,7 @@ function renderWorkspace(rows) {
   const notes = byId("notes");
   tasks.replaceChildren();
   notes.replaceChildren();
-  text("last-session", "Здесь появится последнее сохранённое состояние.");
+  text("last-session", t("lastSessionInitial"));
   text("revision", "");
   byId("revision").hidden = true;
   byId("checklist-progress").hidden = true;
@@ -89,40 +99,40 @@ function renderWorkspace(rows) {
       const meter = byId("checklist-meter");
       meter.max = total || 1;
       meter.value = done;
-      text("checklist-count", `${done} из ${total}`);
+      text("checklist-count", t("checklistCount", { done, total }));
       byId("checklist-progress").hidden = false;
     } else if (task) {
       const row = listItem(tasks, `#${task[2]} ${task[3]}`);
       if (task[1] === "x") {
         row.classList.add("muted");
-        row.append(document.createTextNode("Выполнено"));
+        row.append(document.createTextNode(t("completed")));
       } else {
         const done = document.createElement("button");
         done.type = "button";
         done.className = "secondary";
         done.dataset.guest = "";
-        done.textContent = "Готово";
-        done.setAttribute("aria-label", `Отметить выполненной задачу ${task[3]}`);
+        done.textContent = t("markDone");
+        done.setAttribute("aria-label", t("markDoneLabel", { task: task[3] }));
         done.addEventListener("click", () => send("done", task[2]));
         row.append(done);
       }
     } else if (journal) {
       text("state-health", journal[3] === "ready" ?
-        `Записей на диске ${journal[1]} из ${journal[2]}` : "Диск рабочего состояния недоступен.");
+        t("recordCount", { count: journal[1], max: journal[2] }) : t("diskUnavailable"));
     } else if (line.startsWith("memory: ")) {
       listItem(notes, line.slice(8));
     } else if (line.startsWith("resume: ") && line !== "resume: no saved session") {
       text("last-session", line.slice(8));
     } else if (line.startsWith("checklist-version: ")) {
-      text("revision", `Версия чек-листа ${line.slice(19, 31)}`);
+      text("revision", t("checklistVersion", { version: line.slice(19, 31) }));
       byId("revision").hidden = false;
     } else if (line === "state unavailable") {
-      text("state-health", "Диск рабочего состояния недоступен.");
+      text("state-health", t("diskUnavailable"));
     }
   }
-  if (rows.length === 0) text("state-health", "Состояние читается с диска после запуска гостя.");
-  else if (!tasks.childElementCount) listItem(tasks, "В журнале пока нет задач.");
-  if (rows.length && !notes.childElementCount) listItem(notes, "Пока нет заметок.");
+  if (rows.length === 0) text("state-health", t("stateInitial"));
+  else if (!tasks.childElementCount) listItem(tasks, t("noTasks"));
+  if (rows.length && !notes.childElementCount) listItem(notes, t("noNotes"));
 }
 
 function renderSessions(sessions) {
@@ -133,7 +143,7 @@ function renderSessions(sessions) {
   const selected = select.value;
   select.replaceChildren();
   if (!sessions.length) {
-    select.add(new Option("Сохранённых сессий пока нет", ""));
+    select.add(new Option(t("noSessions"), ""));
   } else {
     for (const entry of sessions) {
       const label = entry.state.split("/").at(-2) || entry.id;
@@ -146,20 +156,24 @@ function renderSessions(sessions) {
 function renderJob(job) {
   const oldPrepared = active?.prepared;
   active = job;
-  const titles = { "robot-install": "Сборка Robot X", "robot-iso": "Сборка ISO Robot X",
-    "robot-import": "Установка из ISO", "robot-workspace": "Сессия Robot X",
-    "robot-grow": "Перенос журнала", "robot-checklist": "Новая версия чек-листа",
-    training: "Учебная VM", "model-server": "Сервер моделей", simulation: "Проверка симулятора", ubuntu: "Подготовка Ubuntu" };
-  text("run-title", job ? titles[job.kind] : "Последний запуск");
-  text("job-status", job ? { running: "В работе", cancelling: "Остановка", cancelled: "Отменено",
-    done: "Готово", error: `Ошибка (${job.exit_code})` }[job.status] : "Ожидание");
-  text("artifacts", job ? `Файлы ${job.artifacts} · лог ${job.log}` : "");
+  const titles = { "robot-install": "jobBuild", "robot-iso": "jobIso",
+    "robot-import": "jobImport", "robot-workspace": "jobWorkspace",
+    "robot-grow": "jobGrow", "robot-checklist": "jobChecklist", training: "jobTraining",
+    "model-server": "modelServerName", simulation: job?.interactive_simulation ? "simulatorJob" : "simCheck",
+    ubuntu: "jobUbuntu" };
+  const statuses = { running: "jobRunning", cancelling: "jobStopping", cancelled: "jobCancelled",
+    done: "jobDone", error: "jobFailed" };
+  text("run-title", t(job ? titles[job.kind] : "latestRun"));
+  text("job-status", t(job ? statuses[job.status] : "jobIdle", { code: job?.exit_code }));
+  text("artifacts", job ? t("artifactPaths", { files: job.artifacts, log: job.log }) : "");
   const progress = job?.progress;
-  const stage = progress ? `Эпоха ${progress.epoch} · шагов ${progress.steps} · текущий loss ${number(progress.loss, 6)}` : "";
+  const stage = progress ? t("trainingProgress", {
+    epoch: progress.epoch, steps: progress.steps, loss: number(progress.loss, 6),
+  }) : "";
   if (byId("job-progress").textContent !== stage) text("job-progress", stage);
   if (job?.image && job.status === "done" && !training.image.value) {
     training.image.value = job.image;
-    schedulePreflight("training", "simulation");
+    schedulePreflight("training", "simulation", "skills");
   }
   if (job?.prepared !== oldPrepared) schedulePreflight("prepared");
   byId("start-import").hidden = !job?.prepared || job.status !== "done";
@@ -175,17 +189,21 @@ function renderJob(job) {
   if (job?.result) report.href = `/api/report/${job.id}`;
   const feedback = job?.feedback || "";
   const guestMessage = {
-    "probe: denied": "Изоляция подтверждена. Гостевой пользовательский процесс не прочитал память ядра.",
-    "probe: failed": "Проверка изоляции завершилась ошибкой.",
-    "state disk full": "Журнал заполнен. Текущий диск сохранён. Для новых записей откройте новую сессию.",
-    "state unavailable": "Гость не смог прочитать или записать журнал.",
-    "already done": "Эта задача уже выполнена.",
-    "unknown task": "Гость не нашёл задачу.",
+    "probe: denied": "isolationPassed", "probe: failed": "isolationFailed",
+    "state disk full": "diskFull", "state unavailable": "diskError",
+    "already done": "alreadyDone", "unknown task": "unknownTask",
   };
-  text("guest-feedback", guestMessage[feedback] ||
-    feedback.replace(/^saved #/, "Записано в диск #").replace(/^ticks: /, "Тиков гостя: "));
+  text("guest-feedback", guestMessage[feedback] ? t(guestMessage[feedback]) :
+    feedback.replace(/^saved #/, t("savedPrefix")).replace(/^ticks: /, t("ticksPrefix")));
   renderWorkspace(job?.snapshot || []);
   updateButtons();
+  document.dispatchEvent(new Event("studio-job"));
+}
+
+function renderStatus(value) {
+  renderSessions(value.sessions);
+  renderModelServers(value.model_servers || []);
+  renderJob(value.job);
 }
 
 async function tick() {
@@ -194,11 +212,10 @@ async function tick() {
     if (submitting) return;
     const value = await api("/api/status");
     if (revision !== statusRevision) return;
-    renderSessions(value.sessions);
-    renderModelServers(value.model_servers || []);
-    renderJob(value.job);
+    latestStatus = value;
+    renderStatus(value);
   } catch (error) {
-    if (revision === statusRevision) notice(`Связь со Studio прервана. ${error.message}`, true);
+    if (revision === statusRevision) notice(t("connectionLost", { message: error.message }), true);
   } finally {
     setTimeout(tick, ["running", "cancelling"].includes(active?.status) ? 650 : 1700);
   }
@@ -213,7 +230,7 @@ async function submit(path, body, message) {
     const result = await api(path, body);
     if (result.kind) renderJob(result);
     else if (active) active.guest_ready = false;
-    notice(message);
+    notice(t(message));
     return true;
   } catch (error) {
     notice(error.message, true);
@@ -224,8 +241,8 @@ async function submit(path, body, message) {
   }
 }
 
-const start = (kind, fields = {}) => submit("/api/jobs", { kind, ...fields }, "Запуск принят. Результат появится в журнале.");
-const send = (operation, value) => submit("/api/console", { id: active.id, operation, value }, "Команда отправлена в гостевую систему.");
+const start = (kind, fields = {}) => submit("/api/jobs", { kind, ...fields }, "jobAccepted");
+const send = (operation, value) => submit("/api/console", { id: active.id, operation, value }, "consoleSent");
 
 byId("robot-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -244,7 +261,7 @@ byId("start-import").addEventListener("click", () => {
 byId("new-guest").addEventListener("click", () => start("robot-workspace", { instructions: byId("robot-form").elements.instructions.value }));
 byId("stop-guest").addEventListener("click", () => send("stop"));
 byId("cancel-job").addEventListener("click", () => {
-  submit("/api/jobs/cancel", { id: active.id }, "Отменяем запуск. Журнал и созданные файлы сохраняются.");
+  submit("/api/jobs/cancel", { id: active.id }, "jobCancelRequested");
 });
 byId("resume-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -272,8 +289,8 @@ function renderModelServers(servers) {
   lastModelServers = signature;
   const select = serverFields.resume;
   const previous = select.value;
-  select.replaceChildren(new Option("Новая виртуальная машина", ""), ...servers.map(item =>
-    new Option(`${item.ram} ГиБ · ${item.cpus} vCPU · ${item.id}`, item.id)));
+  select.replaceChildren(new Option(t("newVm"), ""), ...servers.map(item =>
+    new Option(`${t("gib", { value: item.ram })} · ${item.cpus} vCPU · ${item.id}`, item.id)));
   if (servers.some(item => item.id === previous)) select.value = previous;
   byId("model-server-create").disabled = Boolean(select.value);
 }
@@ -320,6 +337,7 @@ const preflightRequest = {
   training: () => ({ kind: "training", ...trainingOptions() }),
   "model-server": () => ({ kind: "model-server", ...modelServerOptions() }),
   simulation: () => ({ kind: "simulation", integrated: simulation.elements.integrated.checked }),
+  skills: () => ({ kind: "simulation", live: true }),
 };
 
 function schedulePreflight(...names) {
@@ -346,27 +364,32 @@ async function refreshPreflight(name, timer) {
   showPreflight();
 }
 
+function preflightMessage(item) {
+  return (studioLanguage === "ru" ? item.message_ru : item.message_en) || item.message;
+}
+
 function showPreflight() {
   const explain = (name) => {
     const report = checks[name];
-    if (!report) return "Проверяем готовность…";
-    return report.ready ? "Готово к запуску." : report.problems.map(item => item.message).join(" ");
+    if (!report) return t("checking");
+    return report.ready ? t("preflightReady") : report.problems.map(preflightMessage).join(" ");
   };
   const updateHint = (id, summary) => {
     if (byId(id).textContent !== summary) text(id, summary);
   };
   const build = explain("build"), iso = explain("iso");
-  updateHint("prereq-robot", build === iso ? build : `Диски: ${build} ISO: ${iso}`);
+  updateHint("prereq-robot", build === iso ? build : t("disksAndIso", { build, iso }));
   for (const name of ["guest", "import", "training", "model-server", "simulation"]) {
     updateHint(`prereq-${name}`, explain(name));
   }
+  updateHint("prereq-skills", explain("skills"));
   updateButtons();
 }
 
 function imageHint() {
   const vmware = training.hypervisor.value === "vmware";
   const path = vmware ? ".images/vmware/noble-server-cloudimg-amd64.img" : ".images/ubuntu-24.04-minimal-cloudimg-amd64.img";
-  text("image-hint", `Стандартный путь ${path}`);
+  text("image-hint", t("defaultImage", { path }));
   byId("ubuntu-url").href = vmware ? "https://cloud-images.ubuntu.com/noble/current/" : "https://cloud-images.ubuntu.com/minimal/releases/noble/release/";
   training.run.disabled = vmware;
   if (vmware) training.run.checked = false;
@@ -404,24 +427,29 @@ simulation.addEventListener("submit", (event) => {
   start("simulation", { model: simulation.elements.model.checked, integrated: simulation.elements.integrated.checked });
 });
 
+function renderHost(host) {
+  text("host-info", t("hostDetail", { host: host.platform, cpu: host.cpus,
+    ram: gib(host.available_bytes), disk: gib(host.free_disk_bytes) }));
+  const tools = byId("host-tools");
+  tools.replaceChildren();
+  for (const [name, found] of Object.entries({
+    "Linux x86-64": host.supported, "KVM": host.kvm, "OVMF": host.firmware, ...host.tools,
+    [t("ubuntuForQemu")]: host.qemu_image, [t("ubuntuForVmware")]: host.vmware_image,
+  })) {
+    const row = listItem(tools, name);
+    row.append(document.createTextNode(t(found ? "available" : "missing")));
+  }
+}
+
 async function diagnose() {
   try {
     const result = await api("/api/setup");
     token = result.token;
-    if (!location.hash && ["workspace", "tools"].includes(result.panel)) {
+    if (!location.hash && panels.includes(result.panel) && result.panel !== "setup") {
       location.replace(`#${result.panel}`);
     }
-    const host = result.diagnostics;
-    text("host-info", `${host.platform} · ${host.cpus} CPU · доступно ${gib(host.available_bytes)} RAM · свободно ${gib(host.free_disk_bytes)} на диске.`);
-    const tools = byId("host-tools");
-    tools.replaceChildren();
-    for (const [name, found] of Object.entries({
-      "Linux x86-64": host.supported, "KVM": host.kvm, "OVMF": host.firmware, ...host.tools,
-      "Образ Ubuntu для QEMU": host.qemu_image, "Образ Ubuntu для VMware": host.vmware_image,
-    })) {
-      const row = listItem(tools, name);
-      row.append(document.createTextNode(found ? "Доступно" : "Отсутствует"));
-    }
+    latestHost = result.diagnostics;
+    renderHost(latestHost);
     schedulePreflight(...Object.keys(preflightRequest));
   } catch (error) {
     notice(error.message, true);
@@ -431,15 +459,42 @@ byId("check-host").addEventListener("click", diagnose);
 diagnose();
 tick();
 
-api("/benchmarks.json").then((data) => {
+function renderBenchmarks(data) {
   const body = byId("bench-body");
+  body.replaceChildren();
   for (const run of data.lora) {
     const row = body.insertRow();
     for (const value of [
-      run.model.split("/").at(-1) + (run.dependency_set ? " · бета" : ""), `${run.ram_gib} ГиБ`, `${number(run.elapsed_ms / 1000, 3)} с`,
+      run.model.split("/").at(-1) + (run.dependency_set ? " · " + t("beta") : ""),
+      t("gib", { value: run.ram_gib }), t("seconds", { value: number(run.elapsed_ms / 1000, 3) }),
       number(run.input_tokens / (run.elapsed_ms / 1000)), gib(run.peak_rss_kib * 1024),
-      `${run.heldout_before.correct} → ${run.heldout_after.correct} из ${run.heldout_after.examples}`,
+      t("heldout", { before: run.heldout_before.correct, after: run.heldout_after.correct,
+        total: run.heldout_after.examples }),
       `${number(run.heldout_before.loss, 4)} → ${number(run.heldout_after.loss, 4)}`,
     ]) row.insertCell().textContent = value;
   }
-}).catch((error) => notice(`Ошибка чтения замеров. ${error.message}`, true));
+}
+api("/benchmarks.json").then((data) => {
+  latestBenchmarks = data;
+  renderBenchmarks(data);
+}).catch((error) => notice(t("benchmarkError", { message: error.message }), true));
+
+document.querySelectorAll("[data-language]").forEach((button) => button.addEventListener("click", () => {
+  applyStudioLanguage(button.dataset.language);
+  try {
+    localStorage.setItem(studioLanguageKey, studioLanguage);
+  } catch {
+    // The current tab still retains its locale without local storage.
+  }
+  lastSessions = lastModelServers = lastSnapshot = "";
+  if (latestStatus) {
+    renderSessions(latestStatus.sessions);
+    renderModelServers(latestStatus.model_servers || []);
+  }
+  renderJob(active);
+  if (latestHost) renderHost(latestHost);
+  if (latestBenchmarks) renderBenchmarks(latestBenchmarks);
+  imageHint();
+  showPreflight();
+  document.dispatchEvent(new Event("studio-language"));
+}));

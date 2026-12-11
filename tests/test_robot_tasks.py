@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import sqlite3
@@ -93,7 +94,9 @@ class DurableTasksTest(TestCase):
                 self.stop_server(original)
             incomplete = "c0f05811-d490-4859-8554-f48f4bec695b"
             with sqlite3.connect(database, autocommit=True) as connection:
-                connection.execute("INSERT INTO tasks VALUES (?, '{}', 'running', 'then','then',NULL)", (incomplete,))
+                command = {key: value for key, value in task.items() if key != "request_id"}
+                connection.execute("INSERT INTO tasks VALUES (?, ?, 'running', 'then','then',NULL)",
+                                   (incomplete, json.dumps(command)))
             restarted, url = self.start_server(database)
             try:
                 self.assertEqual(self.request(url, f"/v1/tasks/{TASK_ID}"), (200, stored))
@@ -102,8 +105,49 @@ class DurableTasksTest(TestCase):
                 route = "/v1/devices/camera/actions/camera.status"
                 self.assertEqual(self.request(url, route, {"arguments": {}, "generation": 1, "snapshot_id": lease}),
                                  (200, {"result": {"mode": "320x240"}}))
+                retry = f"/v1/tasks/{incomplete}/retry"
+                self.assertEqual(self.request(url, retry, authorized=False, method="POST")[0], 401)
+                self.assertEqual(self.request(url, retry, body={}, method="POST")[0], 400)
+                with ThreadPoolExecutor(max_workers=6) as clients:
+                    results = list(clients.map(lambda _: self.request(url, retry, method="POST"), range(6)))
+                self.assertTrue(all(code == 202 for code, _ in results))
+                attempt, = {item["id"] for _, item in results}
+                self.assertNotEqual(attempt, incomplete)
+                for _ in range(50):
+                    _, retried = self.request(url, f"/v1/tasks/{attempt}")
+                    if retried["status"] == "succeeded":
+                        break
+                    time.sleep(.03)
+                self.assertEqual(retried["retry_of"], incomplete)
+                self.assertEqual(retried["response"], stored["response"])
+                _, previous = self.request(url, f"/v1/tasks/{incomplete}")
+                self.assertEqual(previous["status"], "interrupted")
+                self.assertEqual(previous["response"], {"error": "runtime_restarted_before_result"})
+                self.assertEqual(previous["retry"], {"available": False, "attempt_id": attempt})
+                _, listing = self.request(url, "/v1/tasks")
+                self.assertEqual({row["id"] for row in listing["tasks"]}, {TASK_ID, incomplete, attempt})
+                self.assertTrue(all("snapshot_id" not in row["command"] for row in listing["tasks"]))
+                stale_id = str(uuid4())
+                body = {**task, "request_id": stale_id, "generation": 2, "snapshot_id": lease}
+                self.assertEqual(self.request(url, "/v1/tasks", body)[0], 202)
+                for _ in range(50):
+                    _, stale = self.request(url, f"/v1/tasks/{stale_id}")
+                    if stale["status"] == "failed":
+                        break
+                    time.sleep(.03)
+                self.assertEqual(stale["response"]["error"], "stale_generation")
+                self.assertEqual(self.request(url, f"/v1/tasks/{stale_id}/retry", method="POST"),
+                                 (409, {"error": "task_device_changed"}))
             finally:
                 self.stop_server(restarted)
+            recovered, url = self.start_server(database)
+            try:
+                self.assertEqual(self.request(url, retry, method="POST"), (202, retried))
+                lease = self.request(url, "/v1/devices")[1]["snapshot_id"]
+                self.assertEqual(self.request(url, route, {"arguments": {}, "generation": 1, "snapshot_id": lease}),
+                                 (200, {"result": {"mode": "320x240"}}))
+            finally:
+                self.stop_server(recovered)
 
     def test_cancel_running_and_accepted_tasks_and_preserve_ids(self):
         entered, release = Event(), Event()

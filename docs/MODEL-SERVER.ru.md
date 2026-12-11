@@ -125,3 +125,30 @@ opencode -m robot-cpu/connection-check
 5. Закройте SSH-туннель, затем откройте его снова через тот же проверенный ключ. Повторите запрос OpenCode. После штатного выключения и нового запуска машины проверьте содержимое библиотеки и SHA‑256 загруженных файлов.
 
 В отчёт запишите тег и SHA коммита, конфигурацию VM, показания памяти, итог каждого шага и ответы с удалёнными токенами и частными адресами. [Обсуждения проекта](https://github.com/ZoriyAI/Robot-System/discussions) · [Формат результатов локальной проверки](MODEL-IMPORT-RESULTS.json)
+
+### Сбор и сравнение отчётов
+
+Сверьте отпечаток SSH-ключа по консоли провайдера. Команды `ssh-keyscan` и `ssh-keygen -lf` покажут ключ, который видит ваш компьютер. Добавьте его в отдельный файл известных хостов после совпадения отпечатков. При установке, повторном подключении и запуске туннеля используйте `StrictHostKeyChecking=yes`. [Руководство OpenSSH](https://man.openbsd.org/ssh-keyscan)
+
+Из каталога исходников запустите сборщик **внутри** VM Ubuntu после импорта и проверки модели. Для чтения файлов сервиса нужны права внутри этой VM.
+
+~~~bash
+sudo python3 -B collect_report.py --profile model-server --environment rented-ubuntu \
+  --admin-key /var/lib/robot-model-server/admin.key \
+  --model-dir /var/lib/robot-model-server/models --output before.json
+~~~
+
+Загрузите ту же VM и повторите команду, заменив `--output before.json` на `--compare before.json --output after.json`. Сборщик подтвердит смену идентификатора загрузки, сравнит реестр и пересчитает хеши файлов GGUF. Для наблюдений оператора добавьте `--operator-checks checks.json`. Включите только проведённые проверки. Для каждой укажите фактический результат `true` или `false`.
+
+~~~json
+{
+  "ssh_host_key_verified": true,
+  "low_memory_refusal_verified": true,
+  "drain_and_switch_verified": true,
+  "open_code_answer_verified": true,
+  "tunnel_reconnect_verified": true,
+  "cold_boot_library_verified": true
+}
+~~~
+
+Перед публикацией прочитайте оба отчёта. Приложите провайдера и тариф, тег и полный SHA коммита, а также результат проверки OpenCode без личных данных. Если возникла ошибка, укажите точный шаг и симптом. Статус независимой проверки ведётся в [дорожной карте](PUBLIC-ROADMAP.md).

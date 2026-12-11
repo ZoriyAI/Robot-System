@@ -26,6 +26,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .mark { width: 2.1rem; height: 2.1rem; background: var(--accent); border-radius: 50%; border: .45rem double var(--bg); }
 .local { color: var(--muted); font-size: .9rem; }
 .local i { display: inline-block; width: .5rem; height: .5rem; background: var(--accent); border-radius: 50%; margin-right: .25rem; }
+.header-actions, .languages { display: flex; align-items: center; gap: .55rem; }
+.languages button { min-width: 2.75rem; padding-inline: .45rem; background: var(--panel); color: var(--muted); border-color: var(--line); }
+.languages button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 .intro { margin: 2.8rem 0 1.8rem; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { font-size: clamp(2.3rem, 6.5vw, 5rem); letter-spacing: -.055em; line-height: 1; margin-bottom: 1.2rem; font-weight: 760; }
@@ -33,7 +36,7 @@ h2 { font-size: clamp(1.35rem, 3vw, 1.9rem); margin-bottom: .8rem; letter-spacin
 h3 { font-size: 1.15rem; margin-bottom: .45rem; }
 p, small { color: var(--muted); }
 .intro p { max-width: 42rem; font-size: 1.05rem; }
-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
 nav a, .anchor { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .45rem .7rem; }
 nav a { display: grid; gap: .12rem; border: 1px solid var(--line); border-radius: .65rem; padding: .75rem .9rem; color: var(--text); background: var(--panel); text-decoration: none; }
 nav a:hover { border-color: var(--accent); }
@@ -76,6 +79,12 @@ button:disabled { cursor: default; opacity: .55; }
 #notice { margin-top: .8rem; border: 1px solid var(--line); border-left: .25rem solid var(--accent); padding: .55rem .85rem; background: var(--panel); overflow-wrap: anywhere; }
 #notice.error { border-left-color: var(--error); color: var(--error); }
 .bench { margin-top: 1rem; }
+.skill-history { margin-top: 1rem; }
+.skill-tasks { list-style: none; margin: 0; padding: 0; }
+.skill-tasks li { padding: .75rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.skill-tasks p { margin: .3rem 0; font-size: .9rem; }
+#skill-summary, #skill-feedback { margin-block: .5rem; overflow-wrap: anywhere; }
+#skill-draft { font-family: ui-monospace, monospace; }
 .bench p:last-child { margin-bottom: 0; }
 .table-wrap { overflow: auto; }
 table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -90,11 +99,12 @@ pre { max-height: 17rem; overflow: auto; padding: .8rem; border-radius: .4rem; b
 footer { border-top: 1px solid var(--line); padding: 1rem 0 2.2rem; color: var(--muted); }
 @media (max-width: 47rem) {
   .grid { grid-template-columns: 1fr; }
+  nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .section-head { align-items: flex-start; flex-direction: column; gap: .35rem; }
 }
 @media (max-width: 29rem) {
   .masthead, main, footer { width: calc(100% - 1.35rem); }
-  .local { font-size: .78rem; }
+  .local { display: none; }
   .card .inline, nav { grid-template-columns: 1fr; }
   nav a { grid-template-columns: 1fr; gap: 0; padding: .4rem .65rem; }
   footer { display: block; }

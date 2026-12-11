@@ -25,6 +25,7 @@ WRITES = {"task", "done", "note", "save"}
 class Job:
     SHUTDOWN_SIGNALS = ((signal.SIGINT, 0.8), (signal.SIGTERM, 0.8), (signal.SIGKILL, 1.2))
     GUEST_GRACE_SECONDS = 2
+    UBUNTU_GRACE_SECONDS = 20
 
     def __init__(self, workdir, kind, command):
         self.workdir = workdir
@@ -36,6 +37,8 @@ class Job:
         self.image = None
         self.prepared = None
         self.dashboard = None
+        self.interactive_simulation = kind == "simulation" and "--interactive" in command
+        self.simulation_ready = False
         self.ready = False
         self.busy = False
         self.refresh = True
@@ -49,7 +52,8 @@ class Job:
         self.cancellation = None
         self.cancel_worker = None
         self.process = subprocess.Popen(
-            command, cwd=ROOT, stdin=subprocess.PIPE if kind == "robot-workspace" else subprocess.DEVNULL,
+            command, cwd=ROOT,
+            stdin=subprocess.PIPE if kind == "robot-workspace" or self.interactive_simulation else subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True,
             env={**os.environ, "ROBOT_STUDIO_JOB": "1"},
         )
@@ -108,6 +112,8 @@ class Job:
         if (self.kind == "model-server" and prefix == "Model Server address"
                 and re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", path)):
             self.dashboard = path
+        if prefix == "API ready" and self.interactive_simulation and self.artifacts:
+            self.simulation_ready = True
         if line == "ROBOT_CONSOLE_READY":
             self.ready = True
         if line == "ROBOT_USER_EXIT status=0" and self.exit_requested and not self.guest_exited:
@@ -166,13 +172,19 @@ class Job:
         with self.lock:
             if self.finished or self.cancellation is not None:
                 return
-            graceful = self.kind == "robot-workspace" and self.ready and not self.busy and not self.exit_requested
+            console = self.kind == "robot-workspace" and self.ready and not self.busy and not self.exit_requested
+            simulator = self.interactive_simulation and self.simulation_ready
+            graceful = console or simulator
             self.cancellation = {"reason": reason, "guest_exit_requested": graceful,
                                  "signals": [], "complete": False, "group_stopped": False}
             if graceful:
                 self.exit_requested = True
                 try:
-                    self.write("exit")
+                    if simulator:
+                        self.process.stdin.write(b"stop\n")
+                        self.process.stdin.flush()
+                    else:
+                        self.write("exit")
                 except OSError:
                     graceful = False
             self.cancel_worker = threading.Thread(target=self.cancel_group, args=(graceful,), daemon=True)
@@ -180,7 +192,7 @@ class Job:
 
     def cancel_group(self, graceful):
         if graceful:
-            self.wait_group(self.GUEST_GRACE_SECONDS)
+            self.wait_group(self.UBUNTU_GRACE_SECONDS if self.interactive_simulation else self.GUEST_GRACE_SECONDS)
         for sig, seconds in self.SHUTDOWN_SIGNALS:
             if not self.group_alive():
                 break
@@ -250,6 +262,8 @@ class Job:
                 "result": self.result_path() is not None, "progress": self.progress(), "image": self.image,
                 "prepared": self.prepared,
                 "dashboard": self.dashboard if self.status() == "running" else None,
+                "interactive_simulation": self.interactive_simulation,
+                "simulation_ready": self.simulation_ready and self.status() == "running",
                 "cancellation": self.cancellation,
             }
 

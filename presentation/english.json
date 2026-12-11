@@ -237,5 +237,21 @@
   "Прошивка находит образ x86-64 и передаёт управление ядру Robot X.": "The firmware finds the x86-64 image and hands control to the Robot X kernel.",
   "› Запуск сборки 870be548c8836c37": "› Starting build 870be548c8836c37",
   "Model Server запускает модели на CPU виртуальной машины Ubuntu. Библиотека хранится на её диске. OpenCode работает с проектом на вашем компьютере и получает ответы выбранной модели через SSH.": "Model Server runs models on the CPU of an Ubuntu VM. The library stays on its disk. OpenCode runs your project tools on your computer and connects to the selected model over SSH.",
-  "На панели QEMU/KVM с 32 ГиБ видна проверка перед добавлением трёх частей GGUF.": "The 32 GiB QEMU/KVM guest checks resources before adding a model split over three GGUF files."
+  "На панели QEMU/KVM с 32 ГиБ видна проверка перед добавлением трёх частей GGUF.": "The 32 GiB QEMU/KVM guest checks resources before adding a model split over three GGUF files.",
+  "Что изменилось и что исправили": "Changes and fixes",
+  "Эти изменения проверены в текущих исходниках. Для прогона использованы отдельные VM Robot X и Ubuntu в QEMU/KVM.": "Verified on the current source with separate Robot X and Ubuntu guests in QEMU/KVM.",
+  "Новая попытка с отдельным ID": "A new attempt with its own ID",
+  "Навык выбрал режим камеры 640×480. После истечения снимка устройств прежняя ошибка осталась в истории, а пять повторных запросов вернули ID той же новой попытки.": "The skill set the camera to 640×480. After the device snapshot expired, the old failure stayed in the history and five replays returned the same retry ID.",
+  "Язык меняется на месте": "Switch languages in place",
+  "Viewfinder Studio открывается на английском. Переключение сохраняет черновик и текущий сеанс Robot X.": "Viewfinder Studio opens in English. The switch keeps the draft and the open Robot X session.",
+  "Симулятор в глубокой папке": "Simulator launch from nested folders",
+  "Длинный путь к распакованному приложению срывал запуск. Симулятор теперь использует короткий адрес сокета и дожидается штатного выключения Ubuntu.": "A long installation path prevented the simulator from starting. It now uses a short socket address and waits for Ubuntu to shut down cleanly.",
+  "Понятная ошибка замера Model Server": "Actionable Model Server measurement error",
+  "Тест показал 158 токенов запроса при контексте 128. Панель выводит оба числа. После выбора модели с большим контекстом замер завершился.": "The test used 158 prompt tokens and the model had a 128-token context. The panel shows both counts. Selecting a model with a longer context let the test complete.",
+  "Прогон Studio": "Studio run",
+  "Прогон Model Server": "Model Server run",
+  "Журнал ошибок и исправлений": "Change and fix log",
+  "Как собрать независимый отчёт": "Collect an independent report",
+  "Живой экран Studio с прежней ошибкой, отдельным ID повтора и успешным ответом камеры": "A live Studio screen showing a preserved failure, a new retry ID, and a successful camera response",
+  "Очередь симулятора после новой попытки. Откройте полный снимок.": "The simulator queue after retrying a task. Open the full capture."
 }

@@ -25,7 +25,7 @@ def release_history(history=RELEASE_HISTORY, source=PUBLIC_RESULTS):
     output = []
     for entry in history["releases"]:
         tag = entry["tag"]
-        if not re.fullmatch(r"v\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?", tag) or tag in tags:
+        if not re.fullmatch(r"v\d+\.\d+\.\d+(?:-(?:alpha|beta|preview|rc)\.\d+)?", tag) or tag in tags:
             raise ValueError("Invalid or duplicate release tag")
         tags.add(tag)
         observations = []
