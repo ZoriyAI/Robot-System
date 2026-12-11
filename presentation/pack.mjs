@@ -39,12 +39,13 @@ const cpuPresets = JSON.parse(await read("../docs/MODEL-CPU-PRESET-RESULTS.json"
 const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
 const warmPrefix = JSON.parse(await read("../docs/MODEL-WARM-PREFIX-RESULTS.json"));
 const repackLab = JSON.parse(await read("../docs/MODEL-CPU-REPACK-RESULTS.json"));
+const kvLab = JSON.parse(await read("../docs/MODEL-KV-CACHE-RESULTS.json"));
 const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
 })));
-const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages] = await Promise.all(
-  ["model-memory", "model-compare", "studio-training-package", "model-warm-followup"].map(localizedCapture));
+const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
+  ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
@@ -391,6 +392,29 @@ function repackResults(russian) {
     `<p class="caption">${text} <a href="../docs/MODEL-CPU-REPACK-RESULTS.json">${russian ? "Все замеры" : "All measurements"}</a></p></section>`;
 }
 
+function kvPlannerResults(russian) {
+  const language = russian ? "ru" : "en";
+  const formatter = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const cache = kvLab.checks.filter(row => row.model === "qwen3-4b" && row.context === 32768);
+  const unit = russian ? " ГиБ" : " GiB";
+  const rows = cache.map(row => [row.cache === "f16" ? "F16" : "Q8", row.observed_kv_mib,
+    formatter.format(row.observed_kv_mib / 1024) + unit]);
+  const title = russian ? "Оценка RAM перед запуском" : "Estimate RAM before loading";
+  const heading = russian ? "Размер кэша контекста по замеру движка" : "Context cache measured by llama.cpp";
+  const scope = russian ? "Qwen3‑4B · 32 768 токенов · QEMU/KVM" : "Qwen3‑4B · 32,768 tokens · QEMU/KVM";
+  const text = russian
+    ? "Выберите модель из библиотеки, контекст и тип кэша. Панель покажет расчёт памяти и текущий лимит. В шести проверках объём кэша совпал с фактическим выделением памяти llama.cpp."
+    : "Choose an installed model, context and cache type. The dashboard estimates memory and shows the current budget. The planned cache size matched the llama.cpp allocation in six checks.";
+  const doc = russian ? "MODEL-SERVER.ru.md#оцените-ram-перед-запуском" : "MODEL-SERVER.md#estimate-ram-before-loading";
+  const caption = russian ? "Расчёт для Qwen3‑4B на 32 768 токенов с кэшем Q8" : "Qwen3‑4B estimate at 32,768 tokens and Q8 cache";
+  const image = `<figure class="fixes-preview"><img id="model-ram-planner-preview" loading="lazy" width="324" height="343" ` +
+    `src="data:image/png;base64,${ramPlannerImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  const chart = featurePlot(heading, scope, rows, Math.max(...cache.map(row => row.observed_kv_mib)));
+  return `<section class="feature-measurements" id="model-kv-cache-results"><h3>${title}</h3><div class="fixes-update">` +
+    `<div>${chart}<p class="caption">${text} <a href="../docs/${doc}">${russian ? "Как проверить" : "How to check"}</a> · ` +
+    `<a href="../docs/MODEL-KV-CACHE-RESULTS.json">${russian ? "Все замеры" : "All measurements"}</a></p></div>${image}</div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -488,6 +512,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
     .replace('<div data-model-repack></div>', () => repackResults(russian))
+    .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))

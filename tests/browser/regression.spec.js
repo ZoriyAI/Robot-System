@@ -611,6 +611,12 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     const repack = page.locator("#model-repack-results");
     await expect(repack.locator(".bench-row")).toHaveCount(4);
     await expect(repack.locator('a[href$="MODEL-CPU-REPACK-RESULTS.json"]')).toBeVisible();
+    const ramPlanner = page.locator("#model-kv-cache-results");
+    await expect(ramPlanner.locator(".bench-row")).toHaveCount(2);
+    await expect(ramPlanner).toContainText(/2[.,]39/);
+    await expect(ramPlanner.locator('a[href$="MODEL-KV-CACHE-RESULTS.json"]')).toBeVisible();
+    await ramPlanner.locator("img").scrollIntoViewIfNeeded();
+    await expect.poll(() => ramPlanner.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);
