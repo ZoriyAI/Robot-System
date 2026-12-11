@@ -16,13 +16,13 @@ from urllib.parse import unquote, urlsplit
 if __package__:
     from . import bench, hub_import as hub
     from .common import CHUNK, DATA, DIGEST, HERE, Conflict, model_id
-    from .engine import Engine, memory, model_context, run_engine
+    from .engine import Engine, memory, memory_estimate, model_context, run_engine
     from .library import ModelLibrary
 else:
     import bench
     import hub_import as hub
     from common import CHUNK, DATA, DIGEST, HERE, Conflict, model_id
-    from engine import Engine, memory, model_context, run_engine
+    from engine import Engine, memory, memory_estimate, model_context, run_engine
     from library import ModelLibrary
 
 PORT = 8788
@@ -41,13 +41,25 @@ class Controller:
         self.state_lock = threading.Lock()
         self.job = None
         self.switching = False
+        self.engine_revision = 0
 
     def status(self):
         with self.state_lock:
-            job = self.job.copy() if self.job else None
+            revision = self.engine_revision
             switching = self.switching
-        return {"active": None if switching else self.engine.current(), "job": job, "switching": switching,
-                "models": self.models.installed_models(), "catalog": [{key: row[key] for key in ("id", "name", "bytes")}
+        active = None if switching else self.engine.current()
+        usage = self.engine.usage() if active else None
+        models = self.models.installed_models()
+        if usage is not None:
+            model = next((item for item in models if item["id"] == active["id"]), None)
+            usage["estimate_bytes"] = memory_estimate(model["bytes"], active["context"]) if model else None
+        with self.state_lock:
+            switching = switching or self.switching or self.engine_revision != revision
+            if switching:
+                active = usage = None
+            job = self.job.copy() if self.job else None
+        return {"active": active, "engine_memory": usage, "job": job, "switching": switching,
+                "models": models, "catalog": [{key: row[key] for key in ("id", "name", "bytes")}
                                                        for row in self.models.catalog.values()],
                 "memory": memory(), "disk_available": shutil.disk_usage(self.models.lib).free,
                 "threads": len(os.sched_getaffinity(0))}
@@ -63,6 +75,8 @@ class Controller:
             self.job = {"kind": kind, "model": ident, "state": "running", "phase": "queued",
                         "done": 0, "total": total, "message": ""}
             self.switching = kind in ("activate", "stop")
+            if self.switching:
+                self.engine_revision += 1
 
     def finish(self, error=None):
         with self.state_lock:

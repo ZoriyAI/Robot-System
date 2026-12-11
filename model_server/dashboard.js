@@ -346,6 +346,14 @@ function paint() {
   const locked = sending || measuring || job?.state === "running";
   assign("resources", [gib(memory.MemTotal), threads + " vCPU", gib(memory.MemAvailable) + t(" available", " доступно")].join(" · "));
   assign("active", active ? active.name : t("No model running", "Модель остановлена"));
+  const usage = snapshot.engine_memory;
+  const displayMemory = bytes => typeof bytes === "number" ? capacitySize(bytes) : t("Unavailable", "Недоступно");
+  by("engine-memory").hidden = !active;
+  assign("memory-estimate", displayMemory(usage?.estimate_bytes));
+  assign("memory-current", displayMemory(usage?.current_bytes));
+  assign("memory-peak", displayMemory(usage?.peak_bytes));
+  assign("memory-limit", usage?.limit_unbounded ? t("Unlimited", "Без лимита") : displayMemory(usage?.limit_bytes));
+  assign("memory-swap", displayMemory(usage?.swap_bytes));
   assign("operation", jobText(job));
   by("operation").classList.toggle("warn", job?.state === "error");
   const progress = by("progress");

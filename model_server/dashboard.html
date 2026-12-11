@@ -33,6 +33,17 @@
         </div>
         <p id="operation" role="status" class="muted"></p>
         <progress id="progress" hidden aria-label="Model transfer" data-ru-label="Передача модели"></progress>
+        <details class="engine-memory" id="engine-memory" hidden>
+          <summary data-ru="Память активной модели">Memory used by the active model</summary>
+          <p class="muted" data-ru="Память всего процесса обслуживания модели и его файлового кэша. Оценка зависит от весов и выбранного контекста.">Memory charged to the model service, including its file cache. The estimate uses model weights and the selected context.</p>
+          <dl class="memory-readings">
+            <div><dt data-ru="Оценка запуска">Launch estimate</dt><dd id="memory-estimate"></dd></div>
+            <div><dt data-ru="Используется сейчас">Currently used</dt><dd id="memory-current"></dd></div>
+            <div><dt data-ru="Пик службы">Service peak</dt><dd id="memory-peak"></dd></div>
+            <div><dt data-ru="Лимит службы">Service limit</dt><dd id="memory-limit"></dd></div>
+            <div><dt data-ru="Выгружено в swap">Swap in use</dt><dd id="memory-swap"></dd></div>
+          </dl>
+        </details>
       </section>
       <section class="panel import-panel" aria-labelledby="import-heading">
         <h2 id="import-heading" data-ru="Добавить модель">Add a model</h2>
