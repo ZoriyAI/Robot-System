@@ -50,14 +50,17 @@ function listItem(container, label) {
 }
 
 function updateButtons() {
+  const activeJob = ["running", "cancelling"].includes(active?.status);
   document.querySelectorAll("[data-start]").forEach((button) => {
-    button.disabled = !token || submitting || active?.status === "running" ||
+    button.disabled = !token || submitting || activeJob ||
       ((button.form?.id === "resume-form" || "selected" in button.dataset)
         && !byId("resume-form").elements.session.value);
   });
   document.querySelectorAll("[data-guest]").forEach((button) => {
     button.disabled = !active?.guest_ready || submitting;
   });
+  byId("cancel-job").hidden = !activeJob;
+  byId("cancel-job").disabled = !token || submitting || active?.status !== "running";
 }
 
 function renderWorkspace(rows) {
@@ -131,7 +134,8 @@ function renderJob(job) {
     "robot-grow": "Перенос журнала", "robot-checklist": "Новая версия чек-листа",
     training: "Учебная VM", simulation: "Проверка симулятора", ubuntu: "Подготовка Ubuntu" };
   text("run-title", job ? titles[job.kind] : "Последний запуск");
-  text("job-status", job ? { running: "В работе", done: "Готово", error: `Ошибка (${job.exit_code})` }[job.status] : "Ожидание");
+  text("job-status", job ? { running: "В работе", cancelling: "Остановка", cancelled: "Отменено",
+    done: "Готово", error: `Ошибка (${job.exit_code})` }[job.status] : "Ожидание");
   text("artifacts", job ? `Файлы ${job.artifacts} · лог ${job.log}` : "");
   const progress = job?.progress;
   const stage = progress ? `Эпоха ${progress.epoch} · шагов ${progress.steps} · текущий loss ${number(progress.loss, 6)}` : "";
@@ -170,7 +174,7 @@ async function tick() {
   } catch (error) {
     notice(`Связь со Studio прервана. ${error.message}`, true);
   } finally {
-    setTimeout(tick, active?.status === "running" ? 650 : 1700);
+    setTimeout(tick, ["running", "cancelling"].includes(active?.status) ? 650 : 1700);
   }
 }
 
@@ -212,6 +216,9 @@ byId("start-import").addEventListener("click", () => {
 });
 byId("new-guest").addEventListener("click", () => start("robot-workspace", { instructions: byId("robot-form").elements.instructions.value }));
 byId("stop-guest").addEventListener("click", () => send("stop"));
+byId("cancel-job").addEventListener("click", () => {
+  submit("/api/jobs/cancel", { id: active.id }, "Отменяем запуск. Журнал и созданные файлы сохраняются.");
+});
 byId("resume-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("robot-workspace", { session: event.currentTarget.elements.session.value });

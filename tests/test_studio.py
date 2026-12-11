@@ -40,3 +40,95 @@ class StudioTest(TestCase):
         self.assertEqual(job.view()["status"], "error")
         self.assertEqual(job.view()["exit_code"], 7)
         self.assertEqual((self.folder / "job.log").read_text(), "sandbox task\n")
+
+
+class CancellationTest(TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(TemporaryDirectory()))
+    def wait_for(self, condition):
+        from time import monotonic, sleep
+        deadline = monotonic() + 5
+        while monotonic() < deadline:
+            if condition():
+                return
+            sleep(0.025)
+        self.fail("The fake process did not reach the expected state")
+
+    def create_job(self, kind, script):
+        job = studio.Job(self.folder, kind, [sys.executable, "-u", "-c", script])
+        self.addCleanup(self.finalize_job, job)
+        return job
+
+    def finalize_job(self, job):
+        job.cancel()
+        if job.cancel_worker:
+            job.cancel_worker.join(timeout=6)
+        job.reader.join(timeout=2)
+
+    def test_starting_and_stalled_groups_cancel_and_keep_evidence(self):
+        import json
+        import signal
+        from unittest.mock import patch
+        script = """
+import os, signal, subprocess, sys, time
+for sig in (signal.SIGINT, signal.SIGTERM):
+    signal.signal(sig, signal.SIG_IGN)
+child=subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])
+print('worker', child.pid)
+time.sleep(30)
+"""
+        with patch.object(studio.Job, "SHUTDOWN_SIGNALS", ((signal.SIGINT, .1), (signal.SIGTERM, .1), (signal.SIGKILL, 1))):
+            job = self.create_job("simulation", script)
+            self.wait_for(lambda: "worker" in job.view()["output"])
+            self.assertFalse(job.ready)
+            self.assertEqual(job.status(), "running")
+            job.cancel()
+            job.cancel()
+            self.assertEqual(job.status(), "cancelling")
+            self.wait_for(lambda: job.status() == "cancelled")
+        self.assertFalse(job.group_alive())
+        receipt = json.loads((self.folder / "job-cancellation.json").read_text())
+        self.assertEqual(receipt["signals"], ["SIGINT", "SIGTERM", "SIGKILL"])
+        self.assertTrue(receipt["group_stopped"])
+        self.assertIn("worker", (self.folder / "job.log").read_text())
+        job.cancel("studio_shutdown")
+        self.assertEqual(json.loads((self.folder / "job-cancellation.json").read_text()), receipt)
+
+    def test_robot_x_ready_uses_guest_exit(self):
+        script = r"""
+import sys, time
+print("ROBOT_CONSOLE_READY")
+print("robot> ", end="", flush=True)
+command = b""
+while b := sys.stdin.buffer.read(1):
+    if b == b"\r":
+        if command == b"exit":
+            print("\nROBOT_USER_EXIT status=0", flush=True)
+            time.sleep(30)
+        command = b""
+        print("\nrobot> ", end="", flush=True)
+    else:
+        command += b
+"""
+        job = self.create_job("robot-workspace", script)
+        self.wait_for(lambda: job.view()["guest_ready"])
+        job.cancel()
+        self.wait_for(lambda: job.status() == "cancelled")
+        self.assertTrue(job.view()["guest_exited"])
+        self.assertTrue(job.cancellation["guest_exit_requested"])
+
+    def test_busy_robot_x_is_cancellable(self):
+        script = r"""
+import sys, time
+print("ROBOT_CONSOLE_READY")
+print("robot> ", end="", flush=True)
+sys.stdin.buffer.read(7)
+print("\nworking", flush=True)
+time.sleep(30)
+"""
+        job = self.create_job("robot-workspace", script)
+        self.wait_for(lambda: "working" in job.view()["output"])
+        self.assertTrue(job.busy)
+        job.cancel()
+        self.wait_for(lambda: job.status() == "cancelled")
+        self.assertFalse(job.cancellation["guest_exit_requested"])

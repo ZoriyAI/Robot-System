@@ -64,12 +64,24 @@ for (const [title, origin] of [["presentation", site], ["Studio", studio]]) {
   });
 }
 
-test("a starting Robot X guest exposes cancellation", async ({ page }) => {
-  test.fail(true, "P0-02: stop control is disabled until the guest is ready");
-  await page.route("**/api/status", route => route.fulfill({ json: {
-    sessions: [], job: { id: "test", kind: "robot-workspace", status: "running", guest_ready: false, output: "Starting" }
-  }}));
-  await page.goto(studio + "/#workspace");
-  await expect(page.locator("#job-status")).toHaveText("В работе");
-  await expect(page.locator("#stop-guest")).toBeEnabled({ timeout: 500 });
-});
+for (const kind of ["robot-workspace", "ubuntu", "training", "simulation", "robot-iso", "robot-import", "robot-install", "robot-grow", "robot-checklist"]) {
+  test(`Studio cancels a running ${kind} job`, async ({ page }) => {
+    let status = "running";
+    const job = () => ({ id: "test", kind, status, guest_ready: false, output: "Starting" });
+    await page.route("**/api/status", route => route.fulfill({ json: { sessions: [], job: job() } }));
+    await page.route("**/api/jobs/cancel", async route => {
+      expect(route.request().postDataJSON()).toEqual({ id: "test" });
+      expect(route.request().headers()["x-studio-token"]).toBeTruthy();
+      status = "cancelling";
+      await route.fulfill({ json: job() });
+    });
+    await page.goto(studio + "/#workspace");
+    await expect(page.locator("#cancel-job")).toBeEnabled();
+    await page.locator("#cancel-job").click();
+    await expect(page.locator("#job-status")).toHaveText("Остановка");
+    await expect(page.locator("#new-guest")).toBeDisabled();
+    status = "cancelled";
+    await expect(page.locator("#job-status")).toHaveText("Отменено");
+    await expect(page.locator("#new-guest")).toBeEnabled();
+  });
+}

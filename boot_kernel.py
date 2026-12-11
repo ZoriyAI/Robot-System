@@ -288,7 +288,7 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm
         return None
     with (run / "qemu.log").open("w") as log:
         process = subprocess.Popen(command, cwd=run, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                   stderr=log, start_new_session=True)
+                                   stderr=log, start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1")
         received = bytearray()
         try:
             connection = ConsolePipe(process)

@@ -16,6 +16,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from urllib.request import urlopen
 import webbrowser
 
@@ -214,6 +215,9 @@ def fetch_ubuntu(hypervisor, workdir):
 
 
 class Job:
+    SHUTDOWN_SIGNALS = ((signal.SIGINT, 0.8), (signal.SIGTERM, 0.8), (signal.SIGKILL, 1.2))
+    GUEST_GRACE_SECONDS = 2
+
     def __init__(self, workdir, kind, command):
         self.workdir = workdir
         self.kind = kind
@@ -233,9 +237,12 @@ class Job:
         self.guest_exited = False
         self.finished = False
         self.exit_code = None
+        self.cancellation = None
+        self.cancel_worker = None
         self.process = subprocess.Popen(
             command, cwd=ROOT, stdin=subprocess.PIPE if kind == "robot-workspace" else subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True,
+            env={**os.environ, "ROBOT_STUDIO_JOB": "1"},
         )
         self.reader = threading.Thread(target=self.collect, daemon=True)
         self.reader.start()
@@ -260,11 +267,9 @@ class Job:
                             self.inspect_line(line.rstrip("\r"))
                         if pending == "robot> " and self.ready:
                             self.busy = False
-                            if self.refresh:
+                            if self.refresh and self.cancellation is None:
                                 self.refresh = False
                                 self.write("status")
-                        if self.guest_exited:
-                            self.interrupt()
         finally:
             if self.process.stdin:
                 self.process.stdin.close()
@@ -293,8 +298,9 @@ class Job:
                 self.image = str(candidate)
         if line == "ROBOT_CONSOLE_READY":
             self.ready = True
-        if line == "ROBOT_USER_EXIT status=0" and self.exit_requested:
+        if line == "ROBOT_USER_EXIT status=0" and self.exit_requested and not self.guest_exited:
             self.guest_exited = True
+            self.interrupt()
         if line == "ROBOT_WORKSPACE_BEGIN":
             self.collecting = []
         elif line == "ROBOT_WORKSPACE_END" and self.collecting is not None:
@@ -305,15 +311,84 @@ class Job:
               or line in ("already done", "unknown task", "text required")):
             self.feedback = line
 
-    def interrupt(self):
+    def interrupt(self, sig=signal.SIGINT):
         try:
-            os.killpg(self.process.pid, signal.SIGINT)
+            os.killpg(self.process.pid, sig)
         except ProcessLookupError:
             pass
 
+    def status(self):
+        with self.lock:
+            if self.cancellation is not None:
+                if not (self.cancellation["complete"] and self.finished):
+                    return "cancelling"
+                return "cancelled" if self.cancellation["group_stopped"] else "error"
+            if not self.finished:
+                return "running"
+            return "done" if self.exit_code == 0 or self.guest_exited else "error"
+
+    def group_alive(self):
+        if self.process.poll() is None:
+            return True
+        # An orphaned zombie still counts as a process group to killpg(0).
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdecimal():
+                continue
+            try:
+                fields = (entry / "stat").read_text().rsplit(") ", 1)[1].split()
+                if int(fields[2]) == self.process.pid and fields[0] not in ("Z", "X"):
+                    return True
+            except (OSError, ValueError, IndexError):
+                continue
+        return False
+
+    def wait_group(self, seconds):
+        deadline = time.monotonic() + seconds
+        while self.group_alive():
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.04)
+        return True
+
+    def cancel(self, reason="requested_by_user"):
+        with self.lock:
+            if self.finished or self.cancellation is not None:
+                return
+            graceful = self.kind == "robot-workspace" and self.ready and not self.busy and not self.exit_requested
+            self.cancellation = {"reason": reason, "guest_exit_requested": graceful,
+                                 "signals": [], "complete": False, "group_stopped": False}
+            if graceful:
+                self.exit_requested = True
+                try:
+                    self.write("exit")
+                except OSError:
+                    graceful = False
+            self.cancel_worker = threading.Thread(target=self.cancel_group, args=(graceful,), daemon=True)
+            self.cancel_worker.start()
+
+    def cancel_group(self, graceful):
+        if graceful:
+            self.wait_group(self.GUEST_GRACE_SECONDS)
+        for sig, seconds in self.SHUTDOWN_SIGNALS:
+            if not self.group_alive():
+                break
+            with self.lock:
+                self.cancellation["signals"].append(sig.name)
+            self.interrupt(sig)
+            if self.wait_group(seconds):
+                break
+        stopped = not self.group_alive()
+        if stopped:
+            self.reader.join(timeout=1)
+        with self.lock:
+            self.cancellation.update(complete=True, group_stopped=stopped)
+            receipt = {**self.cancellation, "exit_code": self.exit_code, "guest_exited": self.guest_exited}
+            (self.workdir / "job-cancellation.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
     def send(self, operation, value):
         with self.lock:
-            if self.finished or self.kind != "robot-workspace" or not self.ready or self.busy or self.exit_requested:
+            if (self.finished or self.cancellation is not None or self.kind != "robot-workspace"
+                    or not self.ready or self.busy or self.exit_requested):
                 raise ValueError("Wait for the Robot X console to be ready")
             if operation == "stop":
                 command = "exit"
@@ -354,17 +429,15 @@ class Job:
     def view(self):
         with self.lock:
             return {
-                "id": self.workdir.name, "kind": self.kind, "status": (
-                    "running" if not self.finished else
-                    "done" if self.exit_code == 0 or self.guest_exited else "error"
-                ),
-                "guest_ready": self.ready and not self.busy and not self.finished,
+                "id": self.workdir.name, "kind": self.kind, "status": self.status(),
+                "guest_ready": self.ready and not self.busy and not self.finished and self.cancellation is None,
                 "guest_exited": self.guest_exited, "snapshot": self.snapshot, "feedback": self.feedback,
                 "exit_code": self.exit_code, "output": "".join(self.output)[-48000:],
                 "artifacts": str(self.artifacts or self.workdir),
                 "log": str(self.workdir / "job.log"),
                 "result": self.result_path() is not None, "progress": self.progress(), "image": self.image,
                 "prepared": self.prepared,
+                "cancellation": self.cancellation,
             }
 
     def progress(self):
@@ -412,8 +485,8 @@ class Workspace:
 
     def start(self, data):
         with self.lock:
-            if self.job and not self.job.finished:
-                raise ValueError("Wait for the current job or stop Robot X first")
+            if self.job and self.job.status() in ("running", "cancelling"):
+                raise ValueError("Wait for the current job to finish")
             identifier = datetime.now(timezone.utc).strftime("studio-%Y%m%dT%H%M%S%fZ")
             workdir = RUNS / identifier
             workdir.mkdir(parents=True, mode=0o700)
@@ -511,6 +584,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Expected a JSON object")
             if self.path == "/api/jobs":
                 return self.json(201, workspace.start(data))
+            if self.path == "/api/jobs/cancel":
+                with workspace.lock:
+                    job = workspace.job
+                    if not job or data.get("id") != job.workdir.name:
+                        return self.json(404, {"error": "This job is no longer active"})
+                    job.cancel()
+                    return self.json(202, job.view())
             if self.path == "/api/panel":
                 workspace.remember_panel(data.get("panel"))
                 return self.json(200, {"saved": True})
@@ -554,9 +634,10 @@ def main():
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            if workspace.job and not workspace.job.finished:
-                workspace.job.interrupt()
-                workspace.job.reader.join(timeout=8)
+            if workspace.job and workspace.job.status() in ("running", "cancelling"):
+                workspace.job.cancel("studio_shutdown")
+                if workspace.job.cancel_worker:
+                    workspace.job.cancel_worker.join(timeout=8)
 
 
 if __name__ == "__main__":

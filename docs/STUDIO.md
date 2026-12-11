@@ -34,3 +34,9 @@ Studio запускается от обычного пользователя, с
 ## Standalone Linux launch
 
 Extract the release ZIP in a writable folder. Run `./start-studio.sh` to open a local browser. Use **Установка** (Setup) to create Robot X or an Ubuntu training VM, **Рабочее место** (Workspace) to use the guest checklist and notes, and **Утилиты и замеры** (Utilities and benchmarks) for diagnostics and numeric evidence. The first Studio release has a Russian UI. The web UI and QEMU execution target Linux x86‑64. VMware export and native VMware execution have separate verification status.
+
+## Отмена запуска
+
+Кнопка **Отменить запуск** доступна во время сборки, загрузки образа, запуска гостя и обучения. Если Robot X готов принимать команды, Studio сначала запрашивает штатный выход из гостя. При зависании она ограниченное время ждёт завершения, затем останавливает свою группу процессов. Следующий запуск доступен после окончания остановки.
+
+Статус **Отменено** означает, что процессы Studio завершены. Созданные файлы и журнал сохраняются в каталоге запуска вместе с `job-cancellation.json`. Для физического робота нужен отдельный аппаратный аварийный останов.

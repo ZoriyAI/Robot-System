@@ -5,6 +5,7 @@ from base64 import b64encode
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 from secrets import token_hex
@@ -341,7 +342,8 @@ def main():
     prepare_guest(run, image, api_token)
     with (run / "qemu.log").open("w") as log:
         process = subprocess.Popen(
-            guest_command(run, args.api_port), cwd=run, stdout=log, stderr=log, start_new_session=True,
+            guest_command(run, args.api_port), cwd=run, stdout=log, stderr=log,
+            start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1",
         )
         try:
             with connect_guest(run, process) as sock:
