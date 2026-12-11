@@ -19,6 +19,7 @@ flowchart LR
         Bridge --> API["Guest HTTP API"]
         API --> Sim["Virtual camera and drive"]
     end
+    Bridge -->|Studio carries the task ID and result| Console
     subgraph TV["Separate Ubuntu VM · training"]
         Payload["Offline ISO · model and packages"] --> Train["PyTorch / PEFT · CPU"]
         Train --> Adapter["LoRA adapter"]
@@ -41,6 +42,8 @@ To continue a full session, stop the VM and run `python3 -B boot_kernel.py --com
 ## Device Simulation
 
 The registry outputs a list of capabilities and generation for each virtual device. The model receives this list. The server checks arguments, generation, and access rights before addressing the adapter. The profile and OpenAPI schema change upon connecting and disconnecting virtual devices. [Protocol and Verification](ROBOT-SIMULATION.en.md)
+
+Studio's integrated workflow calls a virtual camera skill over MCP, verifies the HTTP readback, and records it through the Robot X console. The two guests run in sequence. A single ID connects the SQLite task, camera result, and cold-boot checkpoint. [Recording and receipt](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 
 ## VM for CPU Training
 

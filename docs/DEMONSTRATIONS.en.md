@@ -4,7 +4,7 @@
 
 [Quick Start](QUICKSTART.en.md) · [Studio](STUDIO.en.md) · [Install ISO](ISO.en.md) · [Raw Values of Two Records](DEMONSTRATION-RESULTS.json)
 
-Both GIFs from December 11, 2026, were edited from the output of real QEMU/KVM guests. Pauses are shortened, and local paths are replaced with examples. Checksums and numbers were derived from the corresponding runs.
+The GIFs from December 11, 2026, were edited from the output of real QEMU/KVM guests. Pauses are shortened and local paths replaced with examples. The checksums and measurements come from the recorded runs.
 
 ## Robot X · Preserve Work and Restore It
 
@@ -42,3 +42,14 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 \
 ~~~
 
 The recording shows four actual epochs and 32 steps. Training time was **45.958 s**, with a speed of **185.4 input tokens/s**. After loading the saved adapter, accuracy reached **24 out of 32** versus **14 out of 32** before training. Parameters and hashes of this demo are published in JSON. The main series of measurements describes its conditions and repeats separately. [Measurements and Methodology](BENCHMARKS.en.md)
+## MCP and Robot X · Recover a task result
+
+[![MCP camera action, virtual emergency stop, and cold recovery of the same Robot X task](assets/mcp-workflow-preview.gif)](WORKFLOW-RESULTS.json)
+
+Open Studio from the current source and select **Утилиты и замеры → Проверка симулятора** (Utilities and Benchmarks → Simulator check). Enable **Вызвать навык по MCP и восстановить итог в Robot X** (Run a skill over MCP and recover its result in Robot X). Select the local Huihui checkbox to use the model. The workflow needs a verified Ubuntu image, QEMU/KVM, and the Python MCP SDK. Studio can use an installed SDK or fetch the dependencies through `uv` for this run.
+
+~~~bash
+python3 -B vm_smoke.py --integrated --ollama
+~~~
+
+Studio called `camera-640x480.r1` over MCP and verified the change from 320×240 to 640×480. The virtual drive generated a plan for 1.2 m. After the operator engaged the stop, the drive stayed at 0 m and rejected a movement request with HTTP 409. Robot X recorded the task ID and result. A cold boot from the same disk recovered the checklist, note, and checkpoint. [Studio receipt](WORKFLOW-RESULTS.json)

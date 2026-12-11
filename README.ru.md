@@ -18,6 +18,8 @@
 
 [Команды и расшифровка](docs/DEMONSTRATIONS.md) · [Таблицы и методика](docs/BENCHMARKS.md) · [Интерактивная презентация](https://zoriyai.github.io/Robot-System/ru/)
 
+[MCP → Robot X в текущих исходниках](docs/DEMONSTRATIONS.md#mcp-и-robot-x--восстановить-итог-задания)
+
 ## Что можно запустить
 
 | Контур | Проверенная среда | Что попробовать |

@@ -45,3 +45,6 @@ uv run --no-project --python 3.12 --with-requirements requirements-mcp.txt   pyt
 Specify the same command in the MCP-client settings. `devices` reads the guest's capabilities, `skills` shows current versions, `submit_skill` queues the selected version, and `task_status` returns the saved response. In the test, the official SDK client called `camera-status.r1` via the MCP process, read the final status, and obtained the camera mode from the Ubuntu VM.
 
 The server uses a token file and the guest address on `127.0.0.1`. For network access, a separately allowed authentication and placement scheme is needed. [SDK Transport Documentation](https://py.sdk.modelcontextprotocol.io/run/)
+### Recover the result in Robot X
+
+Studio's integrated workflow submits one MCP task, reads back the result from Ubuntu, and writes its UUID to the Robot X journal. A cold boot from the same disk verifies the saved result. [Instructions and recording](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)

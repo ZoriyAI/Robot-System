@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Run one simulator skill through MCP in Studio and recover the same task ID and result from the Robot X journal after a cold boot.
+- Reproduce the published simulator response contract in a TCG guest on pull requests.
+- Check the model operation policy against both documentation languages in CI.
+
 ## 0.2.0-beta.2 · 2026-12-11
 
 - Cancel Studio builds, downloads, simulation, training and Robot X without leaving a running guest process. Studio retains logs and partial artifacts.

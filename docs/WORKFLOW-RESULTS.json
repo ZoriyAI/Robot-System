@@ -1,0 +1,71 @@
+{
+  "origin": "Viewfinder Studio",
+  "submitted": {
+    "kind": "simulation",
+    "model": true,
+    "integrated": true
+  },
+  "model": "huihui_ai/qwen3.5-abliterated:9b",
+  "workflow": {
+    "correlation_id": "219e5d97-8a73-4eac-b50c-88a081c432de",
+    "skill": {
+      "name": "camera-640x480",
+      "version": 1
+    },
+    "snapshot_id": "9ce3166b-c6bc-4256-a003-de803309aa11",
+    "generation": 2,
+    "arguments": {
+      "mode": "640x480"
+    },
+    "camera_before": {
+      "mode": "320x240"
+    },
+    "task": {
+      "id": "219e5d97-8a73-4eac-b50c-88a081c432de",
+      "status": "succeeded",
+      "created": "2026-12-11T05:08:26.315782+00:00",
+      "updated": "2026-12-11T05:08:26.349489+00:00",
+      "response": {
+        "result": {
+          "mode": "640x480"
+        }
+      }
+    },
+    "readback": {
+      "camera": {
+        "mode": "640x480"
+      },
+      "position_m": 0,
+      "stop_latched": true,
+      "plan": {
+        "pose": {
+          "x_m": 0,
+          "y_m": 0
+        },
+        "target_x_m": 1.2,
+        "distances_m": [
+          0.5,
+          0.5,
+          0.19999999999999996
+        ]
+      },
+      "move_after_stop_status": 409
+    },
+    "robot_x": {
+      "accelerator": "kvm",
+      "checkpoint": "MCP 219e5d97-8a73-4eac-b50c-88a081c432de camera=640x480 stop=latched x=0m",
+      "checklist_line": "[x] #4 Camera workflow 219e5d97-8a73-4eac-b50c-88a081c432de",
+      "state_sha256": {
+        "before": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+        "saved": "17e29e4c4d3544409427e3a080c39b45e41df3ede1080b946d734e742868c11c",
+        "after_cold_read": "17e29e4c4d3544409427e3a080c39b45e41df3ede1080b946d734e742868c11c"
+      },
+      "recovery": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      }
+    }
+  },
+  "source_commit": "be879e186143c977f0ec1c819f7dbda37fd68441"
+}

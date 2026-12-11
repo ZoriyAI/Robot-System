@@ -20,6 +20,8 @@
 
 [Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
+[MCP → Robot X in the current source](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+
 ## What you can run
 
 | Profile | Verified environment | What you can try |

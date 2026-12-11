@@ -31,5 +31,6 @@
     "receipt_sha256": "4cd533805bb275c59990e8a2e8fe58dab17f7afa1768328975ee1bdbb2bbc406",
     "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
     "adapter_sha256": "38b029f46a9f192083e5a5dc8f6a8e6c07ea34485d0ece20242ad41a42ea7894"
-  }
+  },
+  "integrated_workflow_receipt": "WORKFLOW-RESULTS.json"
 }
