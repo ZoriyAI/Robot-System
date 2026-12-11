@@ -101,7 +101,9 @@ def main():
         return
     boot_case = partial(session, accel=args.accel, transport=args.transport)
     sata = args.transport == "ahci"
-    folder = Path(mkdtemp(prefix="journal-fault-", dir=ROOT / ".runs"))
+    runs = ROOT / ".runs"
+    runs.mkdir(exist_ok=True)
+    folder = Path(mkdtemp(prefix="journal-fault-", dir=runs))
     fixtures = {}
     for name in ("tail", "middle", "legacy", "stalled"):
         path = folder / name / "state.img"
