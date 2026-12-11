@@ -42,3 +42,7 @@ Four vCPU, two epochs, identical dataset. In all three runs, a single SHA‑256 
 ## Generate your own report
 
 Launch `python3 -B training/benchmark_table.py /path/to/result.json > my-run.csv`. Without an argument, the script exports published runs. Parameters and hashes in JSON allow comparing the launch composition, while the CPU methodology explains what is included in each measurement.
+
+## Release history
+
+[Performance by release](https://zoriyai.github.io/Robot-System/#release-performance) · [Release receipt index](RELEASE-PERFORMANCE.json). The published historical points are descriptive observations; later releases with no new run are marked as unmeasured. The updated dependency run is not a controlled version-to-version speedup.

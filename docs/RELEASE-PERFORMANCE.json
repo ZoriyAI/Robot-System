@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "profile": {
+    "model": "Qwen2.5-0.5B",
+    "ram_gib": 20,
+    "vcpus": 4,
+    "steps": 32,
+    "input_tokens": 8520,
+    "batch": 4,
+    "threads": 4,
+    "seed": 142,
+    "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "corpus_sha256": "3172c1badc6c5165ba236e6f93ad692f59654d5bf66811f1c6df1772222f40e6",
+    "hypervisor": "QEMU/KVM",
+    "gpu_passthrough": false
+  },
+  "releases": [
+    {
+      "tag": "v0.1.0-alpha.1",
+      "receipts": [
+        "8e1d7bb1b633e7d80db10076d58db22a6539906767cb962d7d3304857605e0d0"
+      ],
+      "note": "Original CLI observation; one run."
+    },
+    {
+      "tag": "v0.1.0-alpha.2",
+      "receipts": [
+        "35e6aa1e82b83bac374ea4d4a5dad56aad4f74b6203fed57e527d43ed081b77f",
+        "ed3c2cfe9fc3be0712fd125aaf1f3b62b4e7e2e39fdb0b0bbfec55796cd4fde8"
+      ],
+      "note": "Two additional Studio observations; one had background workload."
+    },
+    {
+      "tag": "v0.2.0-beta.1",
+      "receipts": [
+        "9a5fdba494f353d52a4576e215307a0616c4ceebe4f3a8fd4089bcbbcec11604"
+      ],
+      "note": "Updated dependencies; one run."
+    },
+    {
+      "tag": "v0.2.0-beta.2",
+      "receipts": [],
+      "note": "No new matched CPU LoRA observation."
+    },
+    {
+      "tag": "v0.2.0-beta.3",
+      "receipts": [],
+      "note": "No new matched CPU LoRA observation."
+    },
+    {
+      "tag": "v0.2.0-beta.4",
+      "receipts": [],
+      "note": "No new matched CPU LoRA observation; separate Studio improvement below."
+    }
+  ]
+}
