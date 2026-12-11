@@ -1,0 +1,35 @@
+# Robot simulation · Robot simulator and API
+
+[Русский](ROBOT-SIMULATION.md) · [English documentation](README.en.md)
+
+[Documentation](README.en.md) · [Architecture](ARCHITECTURE.en.md) · [Tasks, Skills, and MCP](ROBOT-AGENTS.en.md)
+
+The stand runs in a separate Ubuntu guest. To launch it, you need QEMU/KVM, OVMF, xorriso, and a verified Minimal image described in the [instructions](QUICKSTART.en.md). Launching with --ollama uses a live local Huihui on 127.0.0.1:18088. A standard launch reproduces a protocol test with a fixed command.
+
+~~~bash
+python3 -B vm_smoke.py
+python3 -B vm_smoke.py --ollama
+~~~
+
+The guest API uses a loopback passthrough on the PC. For manual work, leave the stand in --serve mode with a chosen port. The output will display a run catalog with an api-url and api-token. Do not expose the token or the guest disk image.
+
+~~~bash
+python3 -B vm_smoke.py --ollama --serve --api-port 18787
+export RUN_DIR=.runs/ПРОГОН
+printf 'Authorization: Bearer %s\n' "$(cat "$RUN_DIR/api-token")" |
+  curl --fail-with-body --header @- "$(cat "$RUN_DIR/api-url")/openapi.json"
+~~~
+
+| Route | Purpose |
+| --- | --- |
+| GET /v1/devices | Registry of capabilities, states, and device generations |
+| GET /openapi.json | OpenAPI 3.1 contract for the current profile |
+| POST /v1/devices/{id}/actions/{operation} | Execute an action with fields `generation`, `arguments`, and `snapshot_id`. For `drive.emergency_stop`, only `generation` and `arguments` are passed. |
+
+Each inventory request receives distinct `snapshot_id`, `revision`, and `expires_at`. The validity period is 45 seconds. Reading the inventory by another client does not extend it. Reconnecting a device invalidates previous snapshots. Operations on a single device execute sequentially. A virtual emergency stop is available via a direct HTTP call during other operations and without a snapshot. For this, authorization and the current drive generation are still required.
+
+The boundaries of the virtual drive are visible in the `workspace` field of the inventory. The trajectory is limited to 0–8 meters, with one step being 0.5 meters. If a subsequent step goes out of bounds, HTTP 409 returns `outside_workspace` and the actual position. The coordinate is preserved.
+
+A confirmed run changed the virtual camera resolution to 640×480 and read it via the same API. A movement command with an unpermitted argument ended with an error, leaving the drive at point 0 meters. Without a token, a 401 is returned; for a disconnected device, 404; for an outdated generation, 409. [Numeric result](DEVICE-VALIDATION.json)
+
+For a physical robot, a specific board profile and an independent stop check will be required. In the current stand, the camera and drive are virtual.

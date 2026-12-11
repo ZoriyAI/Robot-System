@@ -29,7 +29,7 @@
           <h1 id="title">Видоискатель</h1>
           <p>Инженерная бета для Linux и QEMU. Robot X, симулятор робота и обучение моделей на CPU работают в отдельных средах. Испытания на физическом роботе впереди.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.1" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2" class="cta">Скачать Studio для Linux</a>
             <a href="../README.md" class="hero-secondary">Исходники на GitHub</a>
           </div>
           <div class="hero-links">
@@ -37,6 +37,10 @@
             <a href="../docs/DEMONSTRATIONS.md">Записи прогонов</a>
             <a href="#profiles">Профили установки</a>
             <a href="../LICENSE">Некоммерческая лицензия</a>
+          </div>
+          <div class="hero-links">
+            <a href="../docs/README.md" hreflang="ru">Документация на русском</a>
+            <a href="../docs/README.en.md" lang="en" hreflang="en">English documentation</a>
           </div>
         </div>
         <figure class="optic" aria-label="Рабочий знак: объектив с рамкой фокусировки" role="img">
@@ -74,7 +78,7 @@
           <li><b>UEFI</b><span>Загрузка образа и передача карты памяти.</span></li>
           <li><b>Ядро</b><span>Таблицы страниц, обработчики, APIC-таймер и VirtIO-блок.</span></li>
           <li><b>Ring 3</b><span>Консоль и проверка запрета доступа к памяти ядра.</span></li>
-          <li><b>QEMU/KVM</b><span>Проверка в OVMF с 1 vCPU и 256 МиБ. Сборка <code>bf181a18aac5e053</code>.</span></li>
+          <li><b>QEMU/KVM</b><span>Проверка в OVMF с 1 vCPU и 256 МиБ. Сборка <code>25c92a26311eb78a</code>.</span></li>
         </ul>
         <div class="terminal">
           <header><span>UART · журнал проверки</span><span>QEMU/KVM</span></header>
@@ -121,7 +125,7 @@ robot&gt; memory
             <button class="step" aria-controls="scene-off" type="button">Завершение <span>EXIT</span></button>
           </div>
           <div class="scenes">
-            <article class="scene" id="scene-uefi" tabindex="0"><div><span class="label">Загрузка · UEFI</span><h3>Видоискатель</h3><p>Образ x86-64 найден. Прошивка передаёт управление собственному ядру.</p><div class="scene-status">› Запуск сборки bf181a18aac5e053</div></div></article>
+            <article class="scene" id="scene-uefi" tabindex="0"><div><span class="label">Загрузка · UEFI</span><h3>Видоискатель</h3><p>Образ x86-64 найден. Прошивка передаёт управление собственному ядру.</p><div class="scene-status">› Запуск сборки 25c92a26311eb78a</div></div></article>
             <article class="scene" id="scene-devices" tabindex="0"><div><span class="label">Устройства</span><h3>Диск состояния доступен</h3><p>В проверенном профиле ядро получило ответ от виртуального диска VirtIO. Интерфейс ввода и вывода — UART.</p><div class="scene-status">› VirtIO обнаружен · UART доступен</div></div></article>
             <article class="scene" id="scene-memory" tabindex="0"><div><span class="label">Память</span><h3>Сессия восстановлена</h3><p>Диск открыт, последовательность событий проверена. Консоль вывела последнее описание сессии и сохранила доступ к заметкам.</p><div class="scene-status">› Сессия 11416017</div></div></article>
             <article class="scene" id="scene-check" tabindex="0"><div><span class="label">Стартовые инструкции</span><h3>Чек-лист загружен</h3><p>Список показывает пункты, которые ещё ждут отметки, и выполненные задачи.</p><div class="scene-status">[x] #4 Проверка 11416017</div></div></article>

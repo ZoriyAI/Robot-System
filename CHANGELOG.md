@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-beta.2 · 2026-12-11
 
 - Cancel Studio builds, downloads, simulation, training and Robot X without leaving a running guest process. Studio retains logs and partial artifacts.
 - See requirements beside each operation, with separate checks for build-only activities and KVM-backed launches.
@@ -8,6 +8,10 @@
 - Start with a direct download and two real demonstrations in both READMEs. The clips show cold recovery in Robot X and CPU LoRA progress with held-out results.
 - The public presentation shows Studio, the Robot X ISO, Skills and MCP, and links to the public roadmap.
 - QEMU verification accepts asynchronous QMP events before the monitor greeting.
+- Use the Russian and English guides from the README and the public presentation.
+- Recover an interrupted Robot X append with the mirrored RBTLOG02 journal. Migrate older disks or continue a full session from a compact snapshot while keeping the source disk.
+- Cancel queued and in-flight tasks before the adapter commits changes. The simulator reports a timeout at the next checkpoint and retains existing receipts when the database reaches its task limit.
+- Use an independent snapshot lease for device actions. The virtual drive rejects steps outside its workspace and can latch its emergency stop during another adapter operation.
 
 ## 0.2.0-beta.1 · 2026-12-11
 

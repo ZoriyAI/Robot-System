@@ -2,23 +2,23 @@
 
 **A Linux x86-64/QEMU lab for booting Robot X, testing virtual robot devices, and fine-tuning language models on CPUs.**
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.1) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русский](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.en.md) · [Русский](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
-[Boot the kernel](docs/QUICKSTART.md) · [Call a robot skill over MCP](docs/ROBOT-AGENTS.md) · [Repeat a CPU training run](docs/CPU-TRAINING.md)
+[Boot the kernel](docs/QUICKSTART.en.md) · [Call a robot skill over MCP](docs/ROBOT-AGENTS.en.md) · [Repeat a CPU training run](docs/CPU-TRAINING.en.md)
 
 ## See it run
 
 **Robot X.** Add a checklist item, record a note, and cold boot from the same state disk. The guest recovers the checked item, session and note.
 
-[![Robot X terminal recording shows task-add, remember, and a cold boot recovering the completed item and saved note](docs/assets/robot-x-preview.gif)](docs/DEMONSTRATIONS.md#robot-x--сохранить-работу-и-восстановить-её)
+[![Robot X terminal recording shows task-add, remember, and a cold boot recovering the completed item and saved note](docs/assets/robot-x-preview.gif)](docs/DEMONSTRATIONS.en.md#robot-x--preserve-work-and-restore-it)
 
 **CPU LoRA.** The Ubuntu guest trains Qwen2.5‑0.5B in **45.958 s** at 20 GiB and 4 vCPUs, then reloads the adapter. Held-out accuracy on this task goes from **14 to 24 out of 32**.
 
-[![Qwen2.5 CPU fine-tuning recording shows launch command, four epochs, 45.958 seconds, and 24 of 32 held-out examples correct](docs/assets/cpu-lora-preview.gif)](docs/DEMONSTRATIONS.md#cpu-lora--обучить-и-повторно-загрузить-адаптер)
+[![Qwen2.5 CPU fine-tuning recording shows launch command, four epochs, 45.958 seconds, and 24 of 32 held-out examples correct](docs/assets/cpu-lora-preview.gif)](docs/DEMONSTRATIONS.en.md#cpu-lora--train-and-reload-an-adapter)
 
-[Commands and transcript](docs/DEMONSTRATIONS.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.md) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
+[Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
 ## What you can run
 
@@ -32,7 +32,7 @@ Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and traini
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.1/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.2/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -40,9 +40,9 @@ Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and traini
 
 Open **Рабочее место** (Workspace) and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Установка** (Setup) to install the ISO or prepare an Ubuntu training VM.
 
-[![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.md)
+[![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.1/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.2/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Explore the boot interface
 
@@ -52,7 +52,7 @@ The presentation turns seven UART boot and recovery stages into screens you can 
 
 ## Run Robot X from the terminal
 
-Use a Linux x86‑64 host with GCC, GNU binutils, QEMU/KVM and OVMF. The smoke test needs access to /dev/kvm. [Full prerequisites and expected output](docs/QUICKSTART.md)
+Use a Linux x86‑64 host with GCC, GNU binutils, QEMU/KVM and OVMF. The smoke test needs access to /dev/kvm. [Full prerequisites and expected output](docs/QUICKSTART.en.md)
 
 ~~~bash
 git clone https://github.com/ZoriyAI/Robot-System.git
@@ -60,11 +60,11 @@ cd Robot-System
 python3 -B boot_kernel.py
 ~~~
 
-The smoke test starts two guests and reads the same state disk back after a cold boot. For the interactive console use python3 -B boot_kernel.py --interactive. For Qwen LoRA, see [the guest setup and offline payload guide](docs/CPU-TRAINING.md).
+The smoke test starts two guests and reads the same state disk back after a cold boot. For the interactive console use python3 -B boot_kernel.py --interactive. For Qwen LoRA, see [the guest setup and offline payload guide](docs/CPU-TRAINING.en.md).
 
 ## CPU-only benchmark
 
-Four vCPUs, 32 training steps, 32 held-out intent examples. Timings cover training, while memory shows peak trainer RSS inside the guest. [Full numeric tables](docs/BENCHMARKS.md) · [CSV](docs/CPU-LORA.csv) · [JSON](docs/CPU-TRAINING-RESULTS.json)
+Four vCPUs, 32 training steps, 32 held-out intent examples. Timings cover training, while memory shows peak trainer RSS inside the guest. [Full numeric tables](docs/BENCHMARKS.en.md) · [CSV](docs/CPU-LORA.csv) · [JSON](docs/CPU-TRAINING-RESULTS.json)
 
 | Model | VM RAM | Training time | Peak RSS | Held-out correct |
 | --- | ---: | ---: | ---: | ---: |
@@ -79,10 +79,10 @@ Results are for this held-out task. The five alpha 0.5B runs saved identical ada
 
 ## Explore or contribute
 
-[Changelog](CHANGELOG.md) · [Release process](docs/RELEASING.md) · [External tasks and MCP](docs/ROBOT-AGENTS.md)
+[Changelog](CHANGELOG.md) · [Release process](docs/RELEASING.en.md) · [External tasks and MCP](docs/ROBOT-AGENTS.en.md)
 
-- [Start here](docs/README.md) for installation, architecture, the command reference, and laboratory guides.
-- [Roadmap](docs/ROADMAP.md) for verified capabilities and open research. [Audit and first contributions](docs/PUBLIC-ROADMAP.md) lists prioritized gaps and ways to reproduce a run.
+- [Start here](docs/README.en.md) for installation, architecture, the command reference, and laboratory guides.
+- [Roadmap](docs/ROADMAP.en.md) for verified capabilities and open research. [Audit and first contributions](docs/PUBLIC-ROADMAP.en.md) lists prioritized gaps and ways to reproduce a run.
 - [Issues](https://github.com/ZoriyAI/Robot-System/issues) for reproducible findings and feature proposals. [Contributing](CONTRIBUTING.md) explains how to attach guest evidence.
 - If the experiments are useful to you, star the repository to follow the next release.
 

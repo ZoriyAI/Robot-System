@@ -59,8 +59,14 @@ test("training snippet is focusable and labelled", async ({ page }) => {
 
 test("presentation links beta downloads, Studio, ISO and agent documentation", async ({ page }) => {
   await page.goto(site);
+  for (const [name, file, language] of [["Документация на русском", "README.md", "ru"],
+                                        ["English documentation", "README.en.md", "en"]]) {
+    const link = page.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/blob/main/docs/${file}`);
+    await expect(link).toHaveAttribute("hreflang", language);
+  }
   await expect(page.getByRole("link", { name: "Скачать Studio для Linux" }))
-    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.1");
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2");
   const studioSection = page.locator("#studio");
   for (const [label, file] of [["Studio", "STUDIO"], ["Robot X ISO", "ISO"],
                               ["Skills и MCP", "ROBOT-AGENTS"], ["Дорожная карта", "PUBLIC-ROADMAP"]]) {

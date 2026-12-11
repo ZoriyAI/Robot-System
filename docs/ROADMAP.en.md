@@ -1,0 +1,27 @@
+# Roadmap
+
+[Русский](ROADMAP.md) · [English documentation](README.en.md)
+
+[Documentation](README.en.md) · [Measurement Results](CPU-TRAINING.en.md) · [Release Process](RELEASING.en.md) · [Propose Task](https://github.com/ZoriyAI/Robot-System/issues/new/choose)
+
+| Feature | Current State | Next Proof |
+| --- | --- | --- |
+| UEFI, own kernel, ring 3, UART and VirtIO | Verified in x86‑64 QEMU/KVM | Cold boot and state restore write on a specific board |
+| Studio Readiness | Pre-launch requirement checks and cancellation of all launch types | Confirm first launch by external users on different distros |
+| Change Checks | Build, source verification, real dual-guest load with TCG, and browser regressions in GitHub Actions | Study boot logs, restore, and snapshot tests for every change |
+| Viewfinder Studio and ISO | Graphic prep, ISO install on virtual disks, and launch in Linux/QEMU | Verify first external launch and host compatibility |
+| Checklist, notes, and session text | RBTLOG02 tail recovery, compaction to a new disk, and RBTLOG01 support | Persist a simulator task checkpoint in Robot X and recover it after a cold boot |
+| CPU LoRA Qwen2.5 | 0.5B on 20/30/50 GiB, 1.5B on 50 GiB | Re-runs and independent task sets |
+| VMDK and VMware-profile | Standard Ubuntu boots via AHCI in QEMU | Launch the same VMX in VMware Workstation |
+| Virtual Camera and Actuator | API and live local Huihui verified in Ubuntu | Physical device adapter and safe stop verification |
+| Tasks from external systems | SQLite queue, cancellation, cooperative deadlines, and result retrieval after restart | Test long-running operations on separate hardware |
+| Agent Skills and MCP | JSON-skill versions, stdio MCP, and live call of a simulated device | Skill management from UI, review, and equipment profile testing |
+| Space and media | Virtual position, straight-line planning, 0–8 m workspace, and latched stop | Maps, obstacles, video, STT, and TTS via device profiles |
+
+## Verification on separate test systems
+
+**Physical Robot X.** Requires a suitable x86‑64 UEFI board with accessible UART, a separate test medium, and a compatible state drive. The current kernel driver seeks a legacy VirtIO PCI block. A typical SATA or NVMe drive requires its own driver. For acceptance, record the board model, firmware, controller, UART log, state disk hashes, and re-read the note after a full power-off.
+
+**VMware Workstation.** Needs a test system with Workstation installed. Open the generated `training.vmx` with a standard Ubuntu VMDK, SATA, and `seed.iso`. Verify cold start and NoCloud read. If a CPU LoRA ISO is applied, save the guest result and exact parameters separately. The AHCI test in QEMU confirms the virtual disk layout.
+
+**Application Scenarios.** Direct control of a physical actuator allows a separate stop-check scenario, timeout, and legacy device version proof on the stand. Navigation experiments begin on a virtual actuator.

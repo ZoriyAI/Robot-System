@@ -1,21 +1,17 @@
-# Robot-System handbook · Документация
+# Документация Robot-System
 
-[Project overview](../README.md) · [Описание проекта](../README.ru.md) · [Live demo](https://zoriyai.github.io/Robot-System/) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
+[English documentation](README.en.md) · [Описание проекта](../README.ru.md) · [Витрина](https://zoriyai.github.io/Robot-System/) · [Обсуждения](https://github.com/ZoriyAI/Robot-System/discussions)
 
-| If you want to… | Open |
+| Задача | Руководство |
 | --- | --- |
-| Use the graphical installer, checklist and diagnostics | [Viewfinder Studio](STUDIO.md) |
-| Build or install the Robot X UEFI ISO | [ISO guide](ISO.md) |
-| Watch commands and verify recorded outputs | [Robot X and CPU LoRA recordings](DEMONSTRATIONS.md) |
-| Boot Robot X or prepare a 20–50 GiB training guest | [Quick start · Первый запуск](QUICKSTART.md) |
-| Understand kernel, state disk, training, and simulation boundaries | [Architecture · Архитектура](ARCHITECTURE.md) |
-| Run the local model and verify a simulated device command | [Robot simulation · Симулятор и API](ROBOT-SIMULATION.md) |
-| Reproduce LoRA measurements and compare compute costs | [CPU training · Дообучение и цены](CPU-TRAINING.md) |
-| Inspect or export measured figures | [Benchmark tables](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
-| Check what is verified and what remains to build | [Roadmap · Дорожная карта](ROADMAP.md) |
-| Submit a durable task or use Skills/MCP | [External tasks and MCP](ROBOT-AGENTS.md) |
-| Reproduce a beta release | [Release process](RELEASING.md) |
-| See release gaps or pick a contribution | [Public rollout audit](PUBLIC-ROADMAP.md) |
-| Submit a reproducible finding | [Contributing](../CONTRIBUTING.md) |
-
-Код, инструкции и числовые результаты меняются вместе в одном репозитории. Используйте эту страницу как оглавление рабочих сценариев.
+| Запустить Robot X или подготовить учебную VM | [Быстрый старт](QUICKSTART.md) |
+| Собрать, диагностировать и открыть гостя в браузере | [Viewfinder Studio](STUDIO.md) |
+| Собрать или установить UEFI ISO | [Установка из ISO](ISO.md) |
+| Повторить команды из GIF | [Команды и результаты прогонов](DEMONSTRATIONS.md) |
+| Разобраться в ядре, журнале и границах контуров | [Архитектура](ARCHITECTURE.md) |
+| Вызвать действие виртуального устройства | [Симулятор и HTTP API](ROBOT-SIMULATION.md) |
+| Отправить задание или вызвать навык по MCP | [Задания, навыки и MCP](ROBOT-AGENTS.md) |
+| Дообучить модель на CPU | [Руководство по дообучению](CPU-TRAINING.md) |
+| Сверить измерения | [Таблицы](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
+| Проверить приоритеты и выбрать задачу | [Дорожная карта](ROADMAP.md) · [Публичный план](PUBLIC-ROADMAP.md) |
+| Проверить артефакты и воспроизвести релиз | [Процесс выпуска](RELEASING.md) |

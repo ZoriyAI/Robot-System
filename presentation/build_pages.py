@@ -23,6 +23,8 @@ def build(destination):
         "../docs/ISO.md": "blob/main/docs/ISO.md",
         "../docs/ROBOT-AGENTS.md": "blob/main/docs/ROBOT-AGENTS.md",
         "../docs/PUBLIC-ROADMAP.md": "blob/main/docs/PUBLIC-ROADMAP.md",
+        "../docs/README.md": "blob/main/docs/README.md",
+        "../docs/README.en.md": "blob/main/docs/README.en.md",
         "../README.md": "",
         "../LICENSE": "blob/main/LICENSE",
     }.items():
