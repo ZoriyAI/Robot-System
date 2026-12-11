@@ -70,6 +70,8 @@ Ubuntu 24.04 in QEMU/KVM on a Core i5‑13400F, 64 GiB provisioned RAM, 8 vCPUs 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Qwen3.8-27B Q4_K_M](https://huggingface.co/Qwen/Qwen3.8-27B) | 15.66 | 7.62 | 1.59 | 6.32 | 27.51 |
 | [Qwen3-32B Q4_K_M](https://huggingface.co/Qwen/Qwen3-32B) | 18.81 | 5.61 | 1.54 | 3.05 | 34.82 |
+| [Qwen3-4B Q4_K_M](https://huggingface.co/Qwen/Qwen3-4B) | 2.33 | 81.12 | 14.05 | — | — |
+| [Nemotron 3.5 Bolt 74B-A9B](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF) | 20.51 | 11.65 | 5.51 | 4.09 | 22.14 |
 
 First visible content is the median of short SSH-tunneled requests to the already running server with an 8,192-token context and one slot. RSS shows the process peak after these requests. A dash marks an unavailable measurement.
 
@@ -79,9 +81,48 @@ llama-bench -m "$MODEL_GGUF" -t 8 -p 64 -n 8 -r 3 -ngl 0 -o json
 
 OpenCode 1.19.0 accepted the local provider configuration. The file read-and-edit trial reached its time limit. The engine spent 169.22 seconds processing 1690 input tokens.
 
-Use these figures to compare the measured GGUFs on this machine. Long OpenCode prompts, different memory and rented CPU plans need separate runs.
+The synthetic test compares throughput across GGUFs. Coding quality, long OpenCode prompts and rented VM plans need separate runs.
 
 This build rejected the Ollama GLM‑4.7‑Flash GGUF with architecture `glm4moelite`. A longer synthetic Qwen3‑32B run reached its 390-second time limit. See [JSON](MODEL-SERVER-RESULTS.json) for exact hashes, results, and variation.
+
+### Linux kernel and runtime
+
+The Robot X kernel brings up x86‑64 paging, VirtIO block I/O, timer interrupts, and a freestanding console with eight calls behind interrupt `0x80`. The Model Server guest boots Ubuntu Linux and executes llama.cpp in user space with the CPU features exposed by KVM. Rebuilding Robot X would affect boot and device handling in that profile. Decode performance on Model Server depends on the Linux guest, the llama.cpp backend, and the memory subsystem. [Robot X kernel source](../kernel/kernel.c) · [Robot X ABI](../kernel/user_abi.h) · [Model Server launcher](../model_server_vm.py)
+
+| Qwen3‑4B trial | Baseline | Variant | What was measured |
+| --- | ---: | ---: | --- |
+| N‑gram decoding, 32 GiB and 4 vCPUs | 13.36 tok/s | **21.66 tok/s** | Median of four managed API requests per variant. Same model, settings and 125 generated tokens. All eight repeated JSON responses matched the expected data. Median request time dropped from 9.42 to 5.82 s. |
+| Disable repacking, 64 GiB and 8 vCPUs | 14.05 tok/s | **16.50 tok/s** | Mean of three warm samples per variant, `llama-bench -t 8 -p 64 -n 8 -r 3 -ngl 0`. |
+| Guest `preempt=none`, 32 GiB and 4 vCPUs | 13.61 tok/s | 13.49 tok/s | Median of three requests per condition, with identical stop length. The test prompt failed the exact JSON check in all variants. |
+| Pin own QEMU threads to six physical P-cores | 13.61 tok/s | 13.41 tok/s | Median of three requests with the same guest kernel and fixture as the preemption trial. |
+| Q8 context cache, 32 GiB and 4 vCPUs | 3,688 MiB RSS | 3,151 MiB RSS | At an 8K allocation with Flash Attention on, both variants extracted the exact record in two requests with 1,781 input tokens. Median decode went from 8.87 to 9.40 tok/s. Median whole request time rose from 41.75 to 60.85 s. The Q8 setting is available for memory savings. |
+
+The Ubuntu guest already exposes KVM clock, dynamic preemption, THP and a single NUMA node. In the scheduler trial, the engine held about 2.34 GiB in file-backed resident pages. None of the requests recorded a major fault, cgroup memory-high event, OOM or CPU throttling. Guest kernel CPU time was below 0.1% of engine CPU time in these samples. A separate `THP=always` trial on the 64 GiB VM was slower and noisy, so the installation keeps the stock `madvise` policy. Measured results help decide whether to spend time on a custom Linux build for a different workload or topology. [Linux THP](https://docs.kernel.org/admin-guide/mm/transhuge.html) · [Linux preemption and boot options](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html) · [Memory controller](https://docs.kernel.org/admin-guide/cgroup-v2.html) · [Raw observations](MODEL-SERVER-RESULTS.json)
+
+For the confirmed inference settings, start Model Server, activate the pinned Qwen3‑4B GGUF at 8K context with four generation threads and three prompt threads, set weight repacking to **Off**, and send a request to copy the same JSON array of eight repeated objects. Compare **Standard** and **Repeated code · n-gram** at `temperature: 0`, `seed: 42` and `max_tokens: 160`. Decode the JSON before comparing it. Include fresh, non-repetitive prompts before adopting this setting more broadly. [Engine decoding options](https://github.com/ggml-org/llama.cpp/blob/b13171/docs/speculative.md) · [Trial parameters and samples](MODEL-SERVER-RESULTS.json)
+
+As a bandwidth reference, a full scan of the 2.50 GB Qwen3‑4B weight image per output token at 500 tokens/s implies 1.25 TB/s of reads. This is an illustrative calculation. Architecture, reuse, kernels and speculative acceptance determine how many bytes are actually read per output token. BitNet and T‑MAC use specialized kernels with ternary or very low-bit weights. They are candidates for a separate benchmark with an exact model and the same file-tool tasks. [BitNet runtime](https://github.com/microsoft/BitNet) · [T‑MAC](https://github.com/microsoft/T-MAC)
+
+### Compare CPU backends
+
+In the same 32 GiB, four-vCPU Ubuntu guest, a four-thread copy test with two 512 MiB buffers moved a median of **41.62 GB/s** when counting bytes read and written. Treat it as a reproducible memory-copy reference for this guest. The CPU engine comparison used the same GGUF per model, an eight-thread comparison above uses a separate VM, and the rates below average three warm `pp128` and `tg64` samples with Flash Attention disabled.
+
+| GGUF | CPU engine and setting | Prompt tok/s | Generation tok/s |
+| --- | --- | ---: | ---: |
+| Qwen3‑4B Q4_K_M | llama.cpp b13171, mmap, repacking off | 66.41 | 13.94 |
+| Qwen3‑4B Q4_K_M | ik_llama.cpp, mmap, repacking off | **88.47** | 13.93 |
+| Qwen3‑4B Q4_K_M | llama.cpp b13171, heap, repacking off | 62.02 | 13.53 |
+| Qwen3‑4B Q4_K_M | ik_llama.cpp, mmap, repacking on | 77.92 | 13.90 |
+| Qwen3‑0.6B Q8_0 | llama.cpp b13171, mmap, repacking off | 305.75 | **53.21** |
+| Qwen3‑0.6B Q8_0 | ik_llama.cpp, mmap, repacking on | **644.78** | 52.70 |
+
+The fork improves prompt processing in these synthetic cases. Generation speed is close to the pinned engine and the Model Server keeps b13171 for its verified client workflow. The Qwen3‑0.6B fixture is used for transport and performance checks. [Fork revision](https://github.com/ikawrakow/ik_llama.cpp/tree/40d4ad0bf0febae50bf9893b9ea82cbe8799402d) · [Full parameters and samples](MODEL-SERVER-RESULTS.json)
+
+### Other execution profiles and GPU reference
+
+- **Robot simulator.** The camera prompt now carries device ID, registry generation and the camera operation schema. The live Ollama A/B cut median prompt size from 477 to 136 tokens and median request latency from 2.138 to 2.014 s, with four correct actions in each variant. The simulator still checks the action against the authoritative registry and lease.
+- **CPU LoRA.** The same 20 GiB Qwen2.5‑0.5B payload took 47.16 s with four vCPUs and 56.75 s with eight. Both runs used 8,520 input tokens and 32 steps, got 24/32 held-out examples correct and reloaded the adapter. These are two observations, with no change to the training default.
+- **RTX 5090 reference.** PCIFIC reports 1,082.9 effective tokens/s for one stream and 1,439.1 aggregate at concurrency 16, using Qwen4‑35B‑A3B NVFP4, specialized Blackwell CUDA kernels and DFlash2. These are the external GPU engine's results on its own test setup. [PCIFIC measurements](https://business.pcific.ai/blogs/perence) · [Perence source](https://github.com/PcificLtd/perence)
 
 ### 32 GiB transport fixture
 

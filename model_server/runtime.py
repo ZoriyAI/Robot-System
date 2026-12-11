@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -29,6 +30,7 @@ CHUNK = 1024**2
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,55}")
 DIGEST = re.compile(r"[a-f0-9]{64}")
 KNOWN_INCOMPATIBLE = {"glm4moelite"}
+QWEN3_4B_SHA256 = "85e4a5b7b8ef0e48af0e8658f5aaab9c2324c76c1641493f4d1e25fce54b18b9"
 CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 ASSETS = {"/": ("dashboard.html", "text/html"), "/dashboard.css": ("dashboard.css", "text/css"),
           "/dashboard.js": ("dashboard.js", "text/javascript")}
@@ -74,6 +76,45 @@ def choose_memory(weight_bytes, context, cap, available):
                          f"Current engine budget is {max(0, ceiling) / GIB:.1f} GiB.")
     return base + weight_bytes <= ceiling
 
+
+def select_repack(model, threads, memory_allows_repack, preference, cpu_description):
+    if not memory_allows_repack or preference == "off":
+        return False
+    tested = (threads == 8 and "i5-13400F" in cpu_description and
+              model["files"][0]["sha256"] == QWEN3_4B_SHA256)
+    # This exact CPU, GGUF and thread count had higher decode throughput without repacking.
+    return not tested
+
+
+def timing_fixture(workload):
+    if workload == "repeated-json":
+        record = {"device": "camera", "mode": "stream", "state": "ready"}
+        expected = {"records": [record] * 8}
+        prompt = "Copy the complete JSON object below. Keep every record and field. Return only the JSON.\n"
+        return prompt + json.dumps(expected, separators=(",", ":")), expected
+    if workload == "registry":
+        records = [{"id": f"probe-{n:03d}", "device": f"camera-{n % 4}", "driver": "virtio", "fallback": "uvc",
+                    "width": 640 + n % 3 * 160, "epoch": n, "status": "ready"} for n in range(44)]
+        prompt = "Return only the exact JSON object for probe-031 from this registry. Copy every field and value.\n"
+        return prompt + "\n".join(json.dumps(record, separators=(",", ":")) for record in records), records[31]
+    raise ValueError("Choose a measurement workload.")
+
+
+def timing_result(completion, expected):
+    message = completion["choices"][0]["message"].get("content") or ""
+    message = re.sub(r"^```(?:json)?\s*|\s*```$", "", message.strip(), flags=re.IGNORECASE)
+    try:
+        exact = json.loads(message) == expected
+    except ValueError:
+        exact = False
+    timings = completion.get("timings", {})
+    metrics = {}
+    for key in ("prompt_per_second", "predicted_per_second", "prompt_ms", "predicted_ms"):
+        value = timings.get(key)
+        metrics[key] = value if type(value) in (int, float) and math.isfinite(value) and value >= 0 else None
+    usage = completion.get("usage", {})
+    return {**metrics, "exact": exact, "input_tokens": usage.get("prompt_tokens"),
+            "output_tokens": usage.get("completion_tokens")}
 
 def gguf_architecture(path, allow_metadata_only=False):
     with path.open("rb") as source:
@@ -264,11 +305,14 @@ class Controller:
         files = []
         for entry in item["files"]:
             name = Path(entry["path"]).name
-            url = f"https://huggingface.co/{item['repo']}/resolve/{item['revision']}/{quote(entry['path'])}"
+            if item.get("source") == "ollama":
+                url = f"https://registry.ollama.ai/v2/{item['repo']}/blobs/sha256:{entry['sha256']}"
+            else:
+                url = f"https://huggingface.co/{item['repo']}/resolve/{item['revision']}/{quote(entry['path'])}"
             with urlopen(url, timeout=45) as source:
                 sha = copy_weight(source, stage / name, entry["bytes"], self.progress, entry["sha256"])
                 if source.read(1):
-                    raise ValueError("Hugging Face returned extra data beyond the GGUF manifest.")
+                    raise ValueError("The model registry returned extra data beyond the GGUF manifest.")
             files.append({"name": name, "bytes": entry["bytes"], "sha256": sha})
         self.register(stage, item, files)
 
@@ -315,12 +359,10 @@ class Controller:
         with self.drained():
             self.stop_engine()
 
-    def launch(self, model, context, threads, repack):
-        active = {"id": model["id"], "name": model["name"], "context": context}
+    def launch(self, model, context, performance):
+        active = {"id": model["id"], "name": model["name"], "context": context, **performance}
         first_file = self.lib / model["id"] / model["files"][0]["name"]
-        atomic_json(self.data / "launch.json",
-                    {"file": str(first_file), "id": model["id"], "context": context,
-                     "threads": threads, "repack": repack})
+        atomic_json(self.data / "launch.json", {**active, "file": str(first_file)})
         self.update(phase="load")
         self.systemd("start")
         end = time.monotonic() + 240
@@ -354,7 +396,7 @@ class Controller:
                     seen |= any(bool(choice.get("delta", {}).get("content")) for choice in choices)
         raise RuntimeError("The model loaded but the warm-up did not return visible output.")
 
-    def activate(self, model, context, threads):
+    def activate(self, model, context, performance):
         stats = memory()
         # The unit has an independent cgroup limit. Avoid stopping a running model for an obviously impossible preset.
         limit_text = self.show_unit("EffectiveMemoryMax")
@@ -363,12 +405,36 @@ class Controller:
         with self.drained():
             self.stop_engine()
             self.update(phase="memory")
-            repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"])
+            memory_allows_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"])
+            cpu_description = Path("/proc/cpuinfo").read_text()
+            repack = select_repack(model, performance["threads"], memory_allows_repack,
+                                   performance["repack"], cpu_description)
             try:
-                self.launch(model, context, threads, repack)
+                self.launch(model, context, {**performance, "repack": repack,
+                                             "repack_preference": performance["repack"]})
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError):
                 self.stop_engine()
                 raise
+
+    def measure(self, workload):
+        prompt, expected = timing_fixture(workload)
+        if self.switching or not self.request.acquire(blocking=False):
+            raise Conflict("Model busy. Retry shortly.")
+        try:
+            if self.switching or not (active := self.current()):
+                raise Conflict("Activate a model before measuring it.")
+            if workload == "registry" and active["context"] < 3072:
+                raise ValueError("The registry test needs at least 3072 context tokens.")
+            body = {"model": active["id"], "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0, "seed": 42, "max_tokens": 192, "cache_prompt": False,
+                    "chat_template_kwargs": {"enable_thinking": False}}
+            start = time.monotonic()
+            with self.engine_json("/v1/chat/completions", body, timeout=260) as response:
+                completion = json.load(response)
+            return {**timing_result(completion, expected), "workload": workload, "settings": active,
+                    "wall_ms": round(1000 * (time.monotonic() - start), 1)}
+        finally:
+            self.request.release()
 
 
 class Server(ThreadingHTTPServer):
@@ -532,6 +598,11 @@ class Handler(BaseHTTPRequestHandler):
             body = self.object_body()
             if self.path == "/v1/chat/completions":
                 return self.proxy_chat(body)
+            if self.path == "/manage/measure":
+                try:
+                    return self.json(200, self.control.measure(body.get("workload")))
+                except (OSError, KeyError, IndexError, TypeError):
+                    return self.json(502, {"error": "The engine did not complete the measurement."})
             if self.path == "/manage/download":
                 ident = model_id(body.get("id"))
                 if ident not in self.control.catalog:
@@ -543,12 +614,22 @@ class Handler(BaseHTTPRequestHandler):
                 context = body.get("context", 8192)
                 max_threads = len(os.sched_getaffinity(0))
                 threads = body.get("threads", max_threads)
+                prompt_threads = body.get("prompt_threads", threads)
+                repack_preference = body.get("repack", "auto")
+                decoding = body.get("decoding", "standard")
+                kv_cache = body.get("kv_cache", "f16")
                 if type(context) is not int or not 1024 <= context <= 32768:
                     raise ValueError("Choose a context between 1024 and 32768 tokens.")
-                if type(threads) is not int or not 1 <= threads <= max_threads:
-                    raise ValueError("Choose a thread count within the guest CPU quota.")
+                if any(type(value) is not int or not 1 <= value <= max_threads
+                       for value in (threads, prompt_threads)):
+                    raise ValueError("Choose thread counts within the guest CPU quota.")
+                if (repack_preference not in ("auto", "off") or decoding not in ("standard", "ngram")
+                        or kv_cache not in ("f16", "q8_0")):
+                    raise ValueError("Choose a supported CPU performance profile.")
                 self.control.new_job("activate", item["id"])
-                self.control.background(self.control.activate, item, context, threads)
+                performance = {"threads": threads, "prompt_threads": prompt_threads,
+                               "repack": repack_preference, "decoding": decoding, "kv_cache": kv_cache}
+                self.control.background(self.control.activate, item, context, performance)
             elif self.path == "/manage/stop":
                 self.control.new_job("stop", "")
                 self.control.background(self.control.stop)
@@ -561,16 +642,26 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(400, {"error": str(error)})
 
 
-def run_engine():
-    cfg = read_json(DATA / "launch.json")
-    binary = HERE / "engine" / "llama-server"
+def engine_arguments(binary, cfg):
     args = [str(binary), "-m", cfg["file"], "-c", str(cfg["context"]), "-t", str(cfg["threads"]),
-            "-tb", str(cfg["threads"]), "-np", "1", "-ngl", "0", "--host", "127.0.0.1", "--port", "18081",
+            "-tb", str(cfg.get("prompt_threads", cfg["threads"])), "-np", "1", "-ngl", "0",
+            "--host", "127.0.0.1", "--port", "18081",
             "--alias", model_id(cfg["id"]), "--no-webui", "--api-key-file", str(DATA / "engine.key"),
             "--load-mode", "mmap", "--lazy-mode", "off"]
     if not cfg["repack"]:
         args.append("--no-repack")
-    os.execve(binary, args, {**os.environ, "LD_LIBRARY_PATH": str(binary.parent)})
+    if cfg.get("decoding") == "ngram":
+        args += ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "4",
+                 "--spec-ngram-simple-size-m", "12"]
+    if cfg.get("kv_cache") == "q8_0":
+        args += ["--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+    return args
+
+
+def run_engine():
+    cfg = read_json(DATA / "launch.json")
+    binary = HERE / "engine" / "llama-server"
+    os.execve(binary, engine_arguments(binary, cfg), {**os.environ, "LD_LIBRARY_PATH": str(binary.parent)})
 
 
 def main():

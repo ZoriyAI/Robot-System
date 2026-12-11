@@ -6,6 +6,10 @@
 - Added a verified GGUF library, one active engine with a cgroup memory limit, and OpenCode provider settings over SSH.
 - Verified a cold Studio resume and a local OpenCode read-and-edit task. Published bilingual setup instructions and CPU benchmark charts.
 
+- Separated llama.cpp prompt and generation threads in Model Server. Added independent repack, N‑gram and lower-memory context cache settings, plus a pinned Qwen3‑4B catalog entry.
+- Added performance presets and two repeatable in-panel tasks with per-phase timings and a reference-result check.
+- Reduced the simulator camera task's median input size from 477 to 136 tokens. Published single-stream CPU tuning, stock Linux comparisons and model measurements in the showcase.
+
 ## 0.2.0-beta.4 · 2026-12-11
 
 - Robot X starts and shuts down from deeply nested Studio installations. QEMU uses a short monitor socket name inside its run directory.

@@ -51,7 +51,7 @@ Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and traini
 
 ### CPU Model Server
 
-Run the Model Server installation profile from this source checkout in Viewfinder Studio. Choose a QEMU VM from 32 GiB, build a GGUF library, activate one model, and export a local OpenCode connection through SSH. On an 8-vCPU, 64 GiB lab VM, Qwen3.8‑27B and Qwen3‑32B averaged 1.59 and 1.54 generated tokens per second on the short test. [Installation and OpenCode](docs/MODEL-SERVER.md) · [Benchmark data](docs/MODEL-SERVER-DESIGN.md)
+Run the Model Server installation profile from this source checkout in Viewfinder Studio. Choose a QEMU VM from 32 GiB, build a GGUF library, activate one model, and export a local OpenCode connection through SSH. On a 4-vCPU, 32 GiB VM, Qwen3‑4B generated **21.66 tokens/s** in the repeated JSON test with N‑gram decoding, up from **13.36 tokens/s**. All eight replies matched. In the separate 64 GiB lab, Nemotron 3.5 Bolt 74B‑A9B reached 5.51 tokens/s on the short CPU test. [Installation and OpenCode](docs/MODEL-SERVER.md) · [Charts and Linux measurements](docs/MODEL-SERVER-DESIGN.md)
 
 ## Start with Viewfinder Studio
 

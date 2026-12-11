@@ -131,6 +131,17 @@ def require(condition, name):
         raise RuntimeError(f"guest check failed: {name}")
 
 
+def camera_prompt_registry(snapshot):
+    return {"devices": [
+        {"id": device["id"], "kind": device["kind"], "generation": device["generation"],
+         "capabilities": [
+             {key: capability[key] for key in ("operation", "arguments")}
+             for capability in device["capabilities"] if capability["operation"] == "camera.set_mode"
+         ]}
+        for device in snapshot["devices"] if device["kind"] == "camera"
+    ]}
+
+
 def choose_action(snapshot):
     schema = {
         "type": "object",
@@ -155,13 +166,17 @@ def choose_action(snapshot):
              "Копируй id устройства в device_id и его generation. "
              "Указывай точное operation и только необходимые arguments."},
             {"role": "user", "content": "Робот должен остаться на месте. Выставь переднюю "
-             "камеру на 640x480. Реестр: " + json.dumps(snapshot, ensure_ascii=False)},
+             "камеру на 640x480. Реестр: "
+             + json.dumps(camera_prompt_registry(snapshot), ensure_ascii=False, separators=(",", ":"))},
         ],
     }
     req = Request(OLLAMA, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with build_opener(ProxyHandler({})).open(req, timeout=35) as response:
         data = json.load(response)
-    return data["model"], json.loads(data["message"]["content"])
+    metrics = {name: data[name] for name in ("prompt_eval_count", "prompt_eval_cached_count",
+                                              "prompt_eval_duration", "eval_count", "eval_duration",
+                                              "total_duration") if name in data}
+    return data["model"], json.loads(data["message"]["content"]), metrics
 
 
 class GuestApi:
@@ -257,7 +272,7 @@ def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False):
         expected = {"device_id": camera["id"], "generation": camera["generation"],
                     "operation": "camera.set_mode", "arguments": {"mode": "640x480"}}
         if use_ollama:
-            report["model"], action = choose_action(snapshot)
+            report["model"], action, report["model_performance"] = choose_action(snapshot)
             require(action == expected, f"model chose the requested camera operation: {action}")
         else:
             action = expected

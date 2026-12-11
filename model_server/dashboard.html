@@ -38,13 +38,46 @@
         <section class="panel" aria-labelledby="library-heading">
           <h2 id="library-heading" data-ru="На диске VM">On this VM</h2>
           <ul id="library" class="list"></ul>
+          <h3 data-ru="Настройка скорости">Performance settings</h3>
+          <label class="preset"><span data-ru="Профиль настроек">Settings preset</span>
+            <select id="preset">
+              <option value="custom" data-ru="Вручную">Custom</option>
+              <option value="general" data-ru="Обычные задачи">General use</option>
+              <option value="repeat" data-ru="Повторяющийся JSON и код">Repeated JSON and code</option>
+              <option value="ram" data-ru="Экономия RAM">Lower RAM</option>
+            </select>
+          </label>
           <div class="controls">
             <label><span data-ru="Контекст, токены">Context, tokens</span>
               <input id="context" type="number" min="1024" max="32768" value="8192" step="1024">
             </label>
-            <label><span data-ru="Потоки CPU">CPU threads</span>
+            <label><span data-ru="Потоки генерации">Generation threads</span>
               <input id="threads" type="number" min="1" value="4">
             </label>
+            <label><span data-ru="Потоки обработки промпта">Prompt threads</span>
+              <input id="prompt-threads" type="number" min="1" value="4">
+            </label>
+            <label><span data-ru="Переупаковка весов">Weight repacking</span>
+              <select id="repack">
+                <option value="auto" data-ru="Авто">Auto</option>
+                <option value="off" data-ru="Выключена">Off</option>
+              </select>
+            </label>
+            <label><span data-ru="Генерация">Decoding</span>
+              <select id="decoding">
+                <option value="standard" data-ru="Обычная">Standard</option>
+                <option value="ngram" data-ru="Повторяющийся код · n-gram">Repeated code · n-gram</option>
+              </select>
+            </label>
+            <label><span data-ru="Кэш контекста">Context cache</span>
+              <select id="kv-cache">
+                <option value="f16" data-ru="Стандартный · F16">Standard · F16</option>
+                <option value="q8_0" data-ru="Меньше RAM · Q8">Lower RAM · Q8</option>
+              </select>
+            </label>
+          </div>
+          <div class="actions settings-footer">
+            <button type="button" class="secondary" id="apply-settings" disabled data-ru="Применить к активной модели">Apply to active model</button>
           </div>
           <form id="upload">
             <h3 data-ru="Загрузить файл GGUF">Upload a GGUF file</h3>
@@ -63,10 +96,27 @@
         </section>
         <section class="panel" aria-labelledby="catalog-heading">
           <h2 id="catalog-heading" data-ru="Каталог GGUF">GGUF catalog</h2>
-          <p class="muted" data-ru="VM скачает веса с Hugging Face и проверит ревизию и SHA-256.">The VM downloads and verifies pinned Hugging Face files.</p>
+          <p class="muted" data-ru="VM скачает GGUF из каталога и проверит SHA-256.">The VM downloads GGUF files and verifies their pinned SHA-256.</p>
           <ul id="catalog" class="list"></ul>
         </section>
       </div>
+      <section class="panel" aria-labelledby="measure-heading">
+        <h2 id="measure-heading" data-ru="Замер скорости">Measure speed</h2>
+        <p class="muted" data-ru="Сравнивайте один тест на одной модели. Результаты доступны до перезагрузки страницы.">Compare the same test on the same model. Results stay on this page until you reload it.</p>
+        <div class="actions">
+          <label><span data-ru="Задание">Workload</span>
+            <select id="workload">
+              <option value="repeated-json" data-ru="Повторяющийся JSON">Repeated JSON</option>
+              <option value="registry" data-ru="Поиск записи в реестре">Find a registry record</option>
+            </select>
+          </label>
+          <button type="button" id="measure" disabled data-ru="Измерить активную модель">Measure active model</button>
+        </div>
+        <p id="measure-status" role="status" class="muted"></p>
+        <ul id="measurements" class="list" hidden></ul>
+        <p><a id="tuning-guide" data-ru="Инструкция и проверенные результаты" target="_blank" rel="noreferrer"
+          href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/MODEL-SERVER.md#tune-inference">Tuning guide and measured results</a></p>
+      </section>
       <section class="panel" aria-labelledby="connect-heading">
         <h2 id="connect-heading" data-ru="Подключение OpenCode">OpenCode connection</h2>
         <p class="muted" data-ru="Оставьте SSH‑туннель открытым. Настройки действуют для выбранной модели.">Keep the SSH tunnel open. The configuration targets the active model.</p>

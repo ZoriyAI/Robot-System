@@ -86,7 +86,25 @@ function modelBenchmarks(russian) {
       : `In the OpenCode test, processing ${format.format(trial.server_prompt_tokens)} input tokens took ${format.format(trial.server_prefill_s)} s. The file-editing task reached its ${limit} s limit.`;
     agent = `<p class="model-server-note">${statement}</p>`;
   }
-  return `<div class="model-server-plots">${plots}</div><p class="model-server-note">${context}</p>${timing}${agent}`;
+  const repeated = modelLab.runtime_tuning.repeated_json.summary;
+  const variants = [
+    [russian ? "Обычная генерация" : "Standard decoding", repeated.standard],
+    [russian ? "Генерация N-gram" : "N-gram decoding", repeated.ngram],
+  ];
+  const maxRate = Math.max(...variants.map(([, run]) => run.managed_generation_tps_median));
+  const exactRates = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const speedRows = variants.map(([label, run]) => {
+    const rate = run.managed_generation_tps_median;
+    return `<li><span>${label}</span><b>${exactRates.format(rate)} ${units}</b><i aria-hidden="true" style="--value:${(100 * rate / maxRate).toFixed(2)}%"></i></li>`;
+  }).join("");
+  const caption = russian ? "Qwen3‑4B · ускорение повторяющегося JSON" : "Qwen3‑4B · faster repeated JSON";
+  const machineLabel = russian ? "32 ГиБ · 4 vCPU" : "32 GiB · 4 vCPUs";
+  const sampleCount = variants.reduce((total, [, run]) => total + run.trials, 0);
+  const exactCount = variants.reduce((total, [, run]) => total + run.exact_count, 0);
+  const quality = russian ? `Совпало с эталоном: ${exactCount} из ${sampleCount} ответов.`
+    : `${exactCount} of ${sampleCount} responses matched the expected JSON.`;
+  const speedPlot = `<figure class="bench model-server-speed"><figcaption><strong>${caption}</strong><small>${machineLabel}</small></figcaption><ul>${speedRows}</ul><p class="model-server-note">${quality}</p></figure>`;
+  return `<div class="model-server-plots">${plots}</div><p class="model-server-note">${context}</p>${speedPlot}${timing}${agent}`;
 }
 
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {

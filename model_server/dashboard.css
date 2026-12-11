@@ -121,9 +121,6 @@
   cursor: pointer;
   font-weight: 600;
 }
-.shell button:hover {
-  background: #1f262e;
-}
 .shell .progress-bar {
   width: 100%;
 }
@@ -178,11 +175,20 @@ ul {padding:0;list-style:none}
 label {display:grid;gap:.25rem;min-width:0}
 .controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
 form,.controls {display:grid;gap:.65rem}
+.preset {margin:.65rem 0}
+.settings-footer {margin-top:.65rem}
+.panel + .panel {margin-top:.85rem}
+.grid .panel + .panel {margin-top:0}
+.panel a {color:#9cebdd;text-underline-offset:.2em}
+#measurements li {display:grid;gap:.2rem;padding:.65rem 0;border-top:1px solid #385660;overflow-wrap:anywhere}
+#measurements li span {font-size:.9rem;font-variant-numeric:tabular-nums}
 #upload {margin-top:1rem;padding-top:.9rem;border-top:1px solid #385660}
 input,button,select {min-height:2.75rem;max-width:100%;font:inherit}
 button {width:max-content;cursor:pointer}
 .shell button {color:#031f20;background:#8df3df;border:1px solid transparent;border-radius:.4rem;font-weight:650;padding:.45rem .7rem}
 .shell button.secondary,.shell #language {color:#e5f4f5;background:#1a333e;border-color:#496871}
+.shell button:not(:disabled):hover {background:#b9faed}
+.shell button.secondary:not(:disabled):hover,.shell #language:hover {background:#284754}
 .shell button:disabled {cursor:default;opacity:.56}
 .shell input,.shell select {width:100%;border:1px solid #527076;border-radius:.4rem;padding:.48rem;color:#e5f4f5;background:#0e2027}
 :focus-visible {outline:2px solid #ffd699;outline-offset:3px}

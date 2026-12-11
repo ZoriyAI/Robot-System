@@ -43,10 +43,33 @@ ssh -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -NT \
 
 ## Store and activate a GGUF
 
-- In **GGUF catalog**, use **Download**. The guest fetches the exact revision, checks the size and SHA‑256 of each file, and lists the model after processing every shard. **Qwen3 0.6B · connection check** is a small first download for verifying the setup.
+- In **GGUF catalog**, use **Download**. The guest fetches exact files from the catalog registry, checks their sizes and SHA‑256 digests, and lists the model after processing every shard. **Qwen3 0.6B · connection check** is the smallest verified download. **Qwen3 4B Instruct** is the build used in the local OpenCode tool test.
 - To add a single GGUF from your computer, use **Upload a GGUF file**, provide a stable model ID such as `my-model`, and optionally enter the publisher's SHA‑256. The VM records the observed checksum. Use the pinned catalog to import catalog models with multiple shards.
 - Choose context and CPU threads under **On this VM**. Select **Activate** next to the model. The dashboard shows the current operation and the active model. The controller drains the previous request, stops the engine unit, checks memory and waits for a visible streaming answer. Choose a smaller model or shorter context if admission fails.
 - **Stop model** frees the engine's active working memory. To stop the VM itself, close the Studio job or shut down the rented VM through your provider. Restarting the VM preserves the library. Activate a stored model to resume inference.
+
+## Tune inference
+
+1. Activate a model, choose **Measure speed → Repeated JSON**, then select **Measure active model**. Record the reference result with **General use**. It uses standard decoding, the F16 context cache and automatic weight repacking.
+2. Try **Repeated JSON and code** under **Settings preset**. On four vCPUs this selects four generation threads and three prompt threads. It enables N‑gram decoding and disables weight repacking. Click **Apply to active model**, wait for activation, and measure the same task again. You can also choose the settings manually.
+3. Use **Find a registry record** to measure a longer prompt. Choose a context of at least 3,072 tokens. With a memory-constrained model, compare **Lower RAM** with **General use**. The Q8 cache trades prompt performance for a smaller working set on the measured CPU.
+4. Run each setting at least three times. The most recent six results stay in the tab with the exact settings, prompt and decode rates, whole request time, generated tokens, and the reference check. For an interactive task, prefer the lower whole request time among settings with correct answers. Measure a representative task in OpenCode before using the setting daily.
+
+For a thread sweep, keep the model, context, cache, decoding and repacking fixed. On a four-vCPU guest try two, three and four generation threads, and keep the same prompt thread count. Then fix generation threads and repeat with different prompt thread counts. On an eight-vCPU guest try four, six and eight. The panel's probe runs with prompt caching disabled. Use the shorter context that still fits the instructions, tool results and expected answer. The guest checks RAM again when you apply settings.
+
+- **Generation threads** and **Prompt threads** control separate llama.cpp thread pools. Start with the defaults and compare both the first visible answer and generation speed on a representative prompt.
+- **Weight repacking** defaults to **Auto**. When the engine has enough headroom it normally repacks the weights for CPU use. Auto skips repacking on the measured i5‑13400F, Qwen3‑4B GGUF and eight-thread combination. **Off** is available for comparison.
+- Choose **N‑gram speculative decoding** for repeated outputs such as structured JSON and repeated code. On the measured Qwen3‑4B task, median generation rose from 13.36 to 21.66 tokens/s with identical decoded JSON in all trials. Keep the standard setting for general use until you compare your own workloads. Both settings use one model.
+- **Context cache → Lower RAM · Q8** is available for memory-constrained inference. In a 1,781-token input test, the Qwen3‑4B process used 537 MiB less resident memory and both variants returned the expected data. The whole request took longer with Q8 on this CPU. Use **Standard · F16** for general use.
+
+| What to maximize | A setting to try | Best observed rate in this test |
+| --- | --- | ---: |
+| Correct repeated JSON, Qwen3‑4B | 32 GiB, 4 vCPUs, 4 generation / 3 prompt threads, repacking off, N‑gram | 21.66 decode tok/s, median |
+| Standard decode, Qwen3‑4B | 64 GiB, 8 vCPUs and 8 threads, repacking off | 16.50 decode tok/s, short synthetic test |
+| Short connectivity check | Qwen3‑0.6B Q8_0, 32 GiB and 4 vCPUs | 53.21 decode tok/s, short synthetic test |
+| Larger model in 64 GiB | Nemotron 3.5 Bolt 74B‑A9B, 8 vCPUs and 8 threads | 5.51 decode tok/s, short synthetic test |
+
+[Benchmark and kernel notes](MODEL-SERVER-DESIGN.md#linux-kernel-and-runtime)
 
 ## Connect OpenCode
 

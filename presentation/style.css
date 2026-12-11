@@ -311,14 +311,16 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .model-server-preview {max-width:58rem;margin:1rem 0 1.3rem}
 .model-server-plots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 .model-server-plots .bench {min-width:0}
-.model-server-plots ul {list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
-.model-server-plots li {
+:is(.model-server-plots,.model-server-speed) ul {list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
+:is(.model-server-plots,.model-server-speed) li {
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .6rem;align-items:baseline;
   color:#e5f0ef;font-size:.89rem
 }
-.model-server-plots li b {color:var(--cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
-.model-server-plots i {grid-column:1/-1;height:.5rem;background:#274346;border-radius:2px;overflow:hidden}
-.model-server-plots i::after {content:"";display:block;width:var(--value);height:100%;background:var(--cyan)}
+:is(.model-server-plots,.model-server-speed) li b {color:var(--cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(.model-server-plots,.model-server-speed) i {grid-column:1/-1;height:.5rem;background:#274346;border-radius:2px;overflow:hidden}
+:is(.model-server-plots,.model-server-speed) i::after {content:"";display:block;width:var(--value);height:100%;background:var(--cyan)}
+.model-server-speed {margin:.9rem 0}
+.model-server-speed p {margin-bottom:0}
 .model-server-note {margin-top:.8rem;max-width:80ch}
 .model-server-latency {
   margin:.65rem 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:.45rem 1rem
@@ -334,6 +336,6 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .model-server-flow li {padding:.55rem 0}
 }
 @media(forced-colors:active) {
-  .model-server-plots i {forced-color-adjust:none;border:1px solid CanvasText}
-  .model-server-plots i::after {background:Highlight}
+  :is(.model-server-plots,.model-server-speed) i {forced-color-adjust:none;border:1px solid CanvasText}
+  :is(.model-server-plots,.model-server-speed) i::after {background:Highlight}
 }

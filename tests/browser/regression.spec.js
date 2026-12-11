@@ -49,6 +49,12 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
         ).avg_tok_s));
       }
     }
+    const speed = section.locator(".model-server-speed");
+    await expect(speed).toBeVisible();
+    const speedFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
+    const rates = modelServerLab.runtime_tuning.repeated_json.summary;
+    await expect(speed.getByRole("listitem").nth(0)).toContainText(speedFormat.format(rates.standard.managed_generation_tps_median));
+    await expect(speed.getByRole("listitem").nth(1)).toContainText(speedFormat.format(rates.ngram.managed_generation_tps_median));
     const prototype = section.getByRole("link", { name: lang === "en" ? "Open the installer prototype" : "Открыть макет установки" });
     await prototype.click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);

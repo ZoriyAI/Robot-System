@@ -5,7 +5,8 @@ const source = new Map([...document.querySelectorAll("[data-ru]")].map(node => [
 const labels = new Map([...document.querySelectorAll("[data-ru-label]")].map(node => [node, node.getAttribute("aria-label")]));
 let russian = navigator.language.toLowerCase().startsWith("ru");
 let snapshot = null, cardSignature = "", secret = "", apiKey = "", connectedId = "";
-let sending = false, sequence = 0;
+let sending = false, measuring = false, sequence = 0;
+const measurements = [];
 const t = (en, ru) => russian ? ru : en;
 const show = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const gib = n => Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 1 }).format(n / 2**30)
@@ -33,6 +34,9 @@ function locale() {
   by("language").setAttribute("aria-label", t("Русский", "English"));
   for (const [node, original] of source) show(node, russian ? node.dataset.ru : original);
   for (const [node, original] of labels) node.setAttribute("aria-label", russian ? node.dataset.ruLabel : original);
+  by("tuning-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
+    t("MODEL-SERVER.md#tune-inference", "MODEL-SERVER.ru.md#настройка-скорости");
+  paintMeasurements();
   paint();
 }
 
@@ -42,11 +46,21 @@ async function refresh() {
   try {
     const next = await api("/manage/status");
     if (revision !== sequence) return;
+    if (!snapshot) {
+      by("threads").value = next.active?.threads ?? next.threads;
+      by("prompt-threads").value = next.active?.prompt_threads ?? next.threads;
+      if (next.active) by("context").value = next.active.context;
+      by("decoding").value = next.active?.decoding ?? "standard";
+      by("kv-cache").value = next.active?.kv_cache ?? "f16";
+      by("repack").value = next.active?.repack_preference ?? "auto";
+    }
     snapshot = next;
     by("workspace").hidden = false;
     by("gate").hidden = true;
-    by("threads").max = next.threads;
-    if (+by("threads").value > next.threads) by("threads").value = next.threads;
+    for (const id of ["threads", "prompt-threads"]) {
+      by(id).max = next.threads;
+      if (+by(id).value > next.threads) by(id).value = next.threads;
+    }
     paint();
   } catch (error) {
     if (revision !== sequence) return;
@@ -89,7 +103,7 @@ function cards(status, locked) {
   const library = status.models.map(item => {
     const active = item.id === status.active?.id;
     return entry(item, "activate", active ? t("Active", "Активна") : t("Activate", "Активировать"), locked || active,
-      () => ({ id: item.id, context: +by("context").value, threads: +by("threads").value }));
+      () => activeSettings(item.id));
   });
   if (!library.length) {
     const empty = document.createElement("li");
@@ -103,6 +117,58 @@ function cards(status, locked) {
     return entry(item, "download", installed ? t("On disk", "На диске") : t("Download", "Скачать"),
       installed || locked, () => ({ id: item.id }));
   }));
+}
+
+const settingIds = ["context", "threads", "prompt-threads", "repack", "decoding", "kv-cache"];
+
+function activeSettings(id) {
+  return { id, context: +by("context").value, threads: +by("threads").value,
+    prompt_threads: +by("prompt-threads").value, repack: by("repack").value,
+    decoding: by("decoding").value, kv_cache: by("kv-cache").value };
+}
+
+function applyPreset() {
+  const preset = by("preset").value;
+  if (preset === "custom" || !snapshot) return;
+  const cpus = snapshot.threads;
+  by("context").value = 8192;
+  by("threads").value = cpus;
+  by("prompt-threads").value = preset === "repeat" && cpus === 4 ? 3 : cpus;
+  by("repack").value = preset === "repeat" ? "off" : "auto";
+  by("decoding").value = preset === "repeat" ? "ngram" : "standard";
+  by("kv-cache").value = preset === "ram" ? "q8_0" : "f16";
+}
+
+function paintMeasurements() {
+  const fmt = new Intl.NumberFormat(t("en", "ru"), { maximumFractionDigits: 2 });
+  const number = value => Number.isFinite(value) ? fmt.format(value) : "—";
+  const rows = measurements.map(result => {
+    const li = document.createElement("li");
+    const subject = document.createElement("strong");
+    const method = result.workload === "registry" ? t("Registry lookup", "Поиск по реестру") : t("Repeated JSON", "Повторяющийся JSON");
+    subject.textContent = result.settings.name + " · " + method;
+    const settings = document.createElement("span");
+    const profile = result.settings.decoding === "ngram" ? "N-gram" : t("Standard", "Обычная");
+    const repack = result.settings.repack ? t("repack on", "с переупаковкой") : t("repack off", "без переупаковки");
+    settings.textContent = [profile, result.settings.kv_cache === "q8_0" ? "Q8" : "F16", repack,
+      t("context ", "контекст ") + number(result.settings.context),
+      t("gen ", "генерация ") + result.settings.threads + t(" / prompt ", " / промпт ") +
+      (result.settings.prompt_threads ?? result.settings.threads) + t(" threads", " пот.")].join(" · ");
+    const rates = document.createElement("span");
+    const units = t(" tok/s", " ток./с");
+    rates.textContent = [t("Prompt ", "Промпт ") + number(result.prompt_per_second) + units,
+      t("Decode ", "Генерация ") + number(result.predicted_per_second) + units,
+      number(result.wall_ms / 1000) + t(" s total", " с всего"),
+      number(result.input_tokens) + " → " + number(result.output_tokens) + t(" tokens", " ток.")].join(" · ");
+    const quality = document.createElement("span");
+    quality.className = result.exact ? "teal-accent" : "warm-accent";
+    quality.textContent = result.exact ? t("Matched the expected answer", "Совпало с эталоном")
+      : t("Answer differed from the reference", "Ответ отличается от эталона");
+    li.append(subject, settings, rates, quality);
+    return li;
+  });
+  by("measurements").replaceChildren(...rows);
+  by("measurements").hidden = !rows.length;
 }
 
 function jobText(job) {
@@ -124,7 +190,7 @@ function jobText(job) {
 function paint() {
   if (!snapshot) return;
   const { active, job, memory, threads } = snapshot;
-  const locked = sending || job?.state === "running";
+  const locked = sending || measuring || job?.state === "running";
   assign("resources", [gib(memory.MemTotal), threads + " vCPU", gib(memory.MemAvailable) + t(" available", " доступно")].join(" · "));
   assign("active", active ? active.name : t("No model running", "Модель остановлена"));
   assign("operation", jobText(job));
@@ -135,12 +201,35 @@ function paint() {
   progress.value = job?.done || 0;
   by("stop").disabled = locked || !active;
   by("connect").disabled = locked || !active;
+  by("apply-settings").disabled = locked || !active;
+  by("measure").disabled = locked || !active;
+  by("workload").disabled = locked;
   by("upload").querySelector('button[type="submit"]').disabled = locked;
   if (connectedId !== active?.id) {
     apiKey = "";
     by("connection").hidden = true;
   }
   cards(snapshot, locked);
+}
+
+async function measure() {
+  if (measuring || !snapshot?.active) return;
+  measuring = true;
+  assign("measure-status", t("Running the selected test…", "Выполняем выбранный тест…"));
+  paint();
+  try {
+    const result = await api("/manage/measure", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workload: by("workload").value }) });
+    measurements.unshift(result);
+    if (measurements.length > 6) measurements.pop();
+    paintMeasurements();
+    assign("measure-status", "");
+  } catch (error) {
+    assign("measure-status", error.message);
+  } finally {
+    measuring = false;
+    paint();
+  }
 }
 
 async function submit(action, values) {
@@ -196,6 +285,10 @@ by("gate").addEventListener("submit", async event => {
 });
 by("language").addEventListener("click", () => { russian = !russian; locale(); });
 by("stop").addEventListener("click", () => submit("stop", {}));
+by("preset").addEventListener("change", applyPreset);
+for (const id of settingIds) by(id).addEventListener("input", () => { by("preset").value = "custom"; });
+by("apply-settings").addEventListener("click", () => submit("activate", activeSettings(snapshot.active.id)));
+by("measure").addEventListener("click", measure);
 by("version").addEventListener("change", connection);
 by("connect").addEventListener("click", async () => {
   try {
