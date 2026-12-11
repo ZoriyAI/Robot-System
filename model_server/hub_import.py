@@ -1,5 +1,6 @@
 """Resolve public Hugging Face GGUF links to immutable, verified transfer plans."""
 
+from http.client import HTTPException
 from pathlib import PurePosixPath
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlsplit
@@ -19,6 +20,7 @@ SHA256 = re.compile(r"[a-f0-9]{64}")
 SHARD = re.compile(r"(.+)-(\d{5})-of-(\d{5})\.gguf", re.I)
 MAX_WEIGHT_BYTES = 1024**4
 MAX_METADATA = 2 * 1024**2
+GGUF_PREFIX_BYTES = 64 * 1024
 
 
 class ImportIssue(ValueError):
@@ -117,6 +119,27 @@ def open_weight(repo, revision, path, *, offset=0):
         return build_opener(TrustedRedirect(DELIVERY)).open(request, timeout=45)
     except (URLError, OSError) as exc:
         raise ImportIssue("hub_transfer", "Hugging Face could not deliver the GGUF. Check the guest connection and retry.") from exc
+
+
+def read_weight_prefix(repo, revision, path, size):
+    limit = min(size, GGUF_PREFIX_BYTES)
+    headers = {"Accept-Encoding": "identity", "Range": f"bytes=0-{limit - 1}"}
+    try:
+        request = Request(hub_file(repo, revision, path), headers=headers)
+        with build_opener(TrustedRedirect(DELIVERY)).open(request, timeout=10) as response:
+            length = response.headers.get("Content-Length")
+            encoded = response.headers.get("Content-Encoding", "identity").casefold()
+            expected_range = f"bytes 0-{limit - 1}/{size}"
+            if (response.status != 206 or encoded != "identity"
+                    or response.headers.get("Content-Range") != expected_range
+                    or (length is not None and length != str(limit))):
+                raise ImportIssue("hub_range", "The source did not return the requested GGUF header range.")
+            data = response.read(limit + 1)
+    except (OSError, HTTPException) as exc:
+        raise ImportIssue("hub_transfer", "Hugging Face could not deliver the GGUF header.") from exc
+    if len(data) != limit:
+        raise ImportIssue("hub_range", "The source returned an incomplete GGUF header range.")
+    return data
 
 
 def verify_weight_response(source, size, offset):

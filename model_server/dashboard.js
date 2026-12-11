@@ -278,22 +278,28 @@ function resetInspection() {
   if (snapshot) paint();
 }
 
-async function inspectImport(values) {
+async function inspectImport(values, keepSelection = false) {
   const previous = selectedVariant;
-  resetInspection();
-  const ticket = inspection;
+  if (!keepSelection) resetInspection();
+  else importError = null;
+  const ticket = ++inspection;
   inspecting = true;
   paint();
   try {
     const result = await api("/manage/import/inspect", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: importSource, context: +by("context").value, ...values }) });
+      body: JSON.stringify({ source: importSource, context: +by("context").value,
+        kv_cache: by("kv-cache").value, variant: previous || undefined, ...values }) });
     if (ticket !== inspection) return;
     importOptions = result.variants;
     selectedVariant = importOptions.some(item => item.id === previous) ? previous : importOptions[0].id;
     if (importSource === "hub") inspectedLink = values.url;
     paintVariants();
   } catch (error) {
-    if (ticket === inspection) importError = error;
+    if (ticket === inspection) {
+      importError = error;
+      importOptions = [];
+      paintVariants();
+    }
   } finally {
     if (ticket === inspection) { inspecting = false; paint(); }
   }
@@ -340,6 +346,10 @@ function paintImport(locked) {
   assign("import-add", hasPartial ? t("Continue download", "Продолжить загрузку") : t("Add to library", "Добавить в библиотеку"));
   assign("import-disk-text", capacitySize(disk.required) + t(" needed / ", " нужно / ") + capacitySize(diskAvailable) + t(" free", " свободно"));
   assign("import-ram-text", capacitySize(ram.estimated) + t(" estimated / ", " оценка / ") + capacitySize(ram.budget) + t(" budget now", " лимит сейчас"));
+  const cacheType = ram.cache_type === "q8_0" ? "Q8" : "F16";
+  assign("import-ram-basis", Number.isFinite(ram.kv_bytes)
+    ? t("Estimated context cache ", "Оценка кэша контекста ") + capacitySize(ram.kv_bytes) + " · " + cacheType
+    : t("The estimate includes a general context allowance.", "В расчёте используется общий запас под контекст."));
   for (const [id, required, available, fit] of [["import-disk", disk.required, diskAvailable, diskFits],
     ["import-ram", ram.estimated, ram.budget, ram.fit === "ready"]]) {
     const meter = by(id);
@@ -350,12 +360,17 @@ function paintImport(locked) {
   const context = new Intl.NumberFormat(t("en", "ru")).format(ram.context);
   const fit = {
     ready: t("RAM looks sufficient at ", "Предварительно RAM хватает при контексте ") + context + t(" context tokens. The server checks again on start.", " токенов. Сервер проверит память ещё раз при запуске."),
-    recheck: t("RAM is tight at ", "Сейчас мало RAM при контексте ") + context + t(" context tokens. Stop the active model or lower the context before starting.", " токенов. Остановите активную модель или уменьшите контекст перед запуском."),
+    recheck: t("RAM is tight at ", "Сейчас мало RAM при контексте ") + context +
+      (snapshot.active ? t(" context tokens. Stop the active model or lower the context before starting.",
+        " токенов. Остановите активную модель или уменьшите контекст перед запуском.")
+        : t(" context tokens. Free RAM or lower the context before starting.",
+          " токенов. Освободите RAM или уменьшите контекст перед запуском.")),
     short: t("This needs more RAM at ", "Модель требует больше RAM при контексте ") + context + t(" context tokens. Choose a smaller model or lower the context.", " токенов. Выберите меньшую модель или уменьшите контекст."),
   }[ram.fit];
-  assign("import-fit", stored ? t("Added to the library. Open it to start the model.", "Модель в библиотеке. Откройте её для запуска.")
-    : diskFits ? fit : t("The guest disk needs more free space to add this model.", "Освободите место на диске VM, чтобы добавить эту модель."));
-  by("import-fit").classList.toggle("warn", !stored && (!diskFits || ram.fit !== "ready"));
+  by("import-disk-fit").hidden = stored || diskFits;
+  assign("import-disk-fit", t("Free space on the VM disk or choose a smaller model to add.", "Освободите место на диске VM или выберите модель меньшего размера."));
+  assign("import-fit", stored ? t("Added to the library. Open it to start the model.", "Модель в библиотеке. Откройте её для запуска.") : fit);
+  by("import-fit").classList.toggle("warn", !stored && ram.fit !== "ready");
   by("import-details").hidden = !item.repo;
   assign("import-provenance", item.repo ? item.repo + " · " + item.revision : "");
   by("import-add").hidden = stored;
@@ -759,6 +774,7 @@ for (const id of settingIds) by(id).addEventListener("input", () => {
   by("profile-prepared").hidden = true;
 });
 for (const id of ["context", "kv-cache", "memory-model"]) by(id).addEventListener("input", resetMemoryPlan);
+by("kv-cache").addEventListener("change", refreshInspection);
 by("memory-planner").addEventListener("submit", checkMemoryPlan);
 by("apply-settings").addEventListener("click", () => {
   by("profile-prepared").hidden = true;
@@ -793,7 +809,10 @@ linkForm.addEventListener("submit", event => {
   event.preventDefault();
   inspectImport({ url: linkForm.elements.url.value.trim() });
 });
-by("model-variant").addEventListener("change", event => { selectedVariant = event.target.value; paint(); });
+by("model-variant").addEventListener("change", event => {
+  selectedVariant = event.target.value;
+  inspectImport({ url: inspectedLink }, true);
+});
 upload.elements.file.addEventListener("change", () => {
   const file = upload.elements.file.files[0];
   upload.elements.slug.value = file?.name.replace(/\.gguf$/i, "").toLowerCase()

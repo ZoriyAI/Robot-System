@@ -1,11 +1,12 @@
 from email.message import Message
 import hashlib
+from http.client import IncompleteRead
 import io
 from pathlib import Path
 import struct
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from model_server import hub_import
 from model_server.common import CHUNK, GIB
@@ -58,6 +59,37 @@ class HubImportTest(unittest.TestCase):
         self.assertEqual(variant["bytes"], sum(map(len, self.parts)))
         self.assertTrue(variant["url"].endswith(f"/resolve/{self.commit}/{self.paths[0]}"))
         self.assertEqual(hub_import.select_variants(self.data, directory="small"), [variant])
+
+    def test_hub_reads_only_the_verified_prefix_range(self):
+        size = 50 * GIB
+        limit = hub_import.GGUF_PREFIX_BYTES
+        content = b"g" * limit
+        with io.BytesIO(content) as answer, patch.object(hub_import, "build_opener") as opener:
+            answer.status = 206
+            answer.headers = {"Content-Length": str(limit), "Content-Range": f"bytes 0-{limit - 1}/{size}"}
+            opener.return_value.open.return_value = answer
+            data = hub_import.read_weight_prefix("example/Model", self.commit, "model.gguf", size)
+            request = opener.return_value.open.call_args.args[0]
+            self.assertEqual(request.get_header("Range"), f"bytes=0-{limit - 1}")
+        self.assertEqual(data, content)
+
+    def test_hub_ignoring_range_has_no_body_read(self):
+        answer = Mock(status=200, headers={})
+        with patch.object(hub_import, "build_opener") as opener:
+            opener.return_value.open.return_value.__enter__.return_value = answer
+            with self.assertRaisesRegex(hub_import.ImportIssue, "requested GGUF header range"):
+                hub_import.read_weight_prefix("example/Model", self.commit, "model.gguf", GIB)
+        answer.read.assert_not_called()
+
+    def test_incomplete_http_prefix_is_reported_as_transfer_error(self):
+        limit = hub_import.GGUF_PREFIX_BYTES
+        with patch.object(hub_import, "build_opener") as opener:
+            answer = opener.return_value.open.return_value.__enter__.return_value
+            answer.status = 206
+            answer.headers = {"Content-Range": f"bytes 0-{limit - 1}/{GIB}"}
+            answer.read.side_effect = IncompleteRead(b"")
+            with self.assertRaisesRegex(hub_import.ImportIssue, "could not deliver"):
+                hub_import.read_weight_prefix("example/Model", self.commit, "model.gguf", GIB)
 
     def test_import_rejects_unavailable_complete_set_and_unapproved_urls(self):
         self.data["siblings"].pop()

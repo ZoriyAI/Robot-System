@@ -94,16 +94,19 @@
                 <div class="capacity-line"><strong data-ru="Диск">Disk</strong><span id="import-disk-text"></span></div>
                 <meter id="import-disk" aria-label="Disk space required" data-ru-label="Требуется места на диске" min="0" max="1" value="0"></meter>
               </div>
+              <p id="import-disk-fit" class="warn" hidden></p>
               <div class="capacity-track">
                 <div class="capacity-line"><strong data-ru="Оценка RAM">Estimated RAM</strong><span id="import-ram-text"></span></div>
                 <meter id="import-ram" aria-label="Estimated runtime memory" data-ru-label="Оценка памяти для запуска" min="0" max="1" value="0"></meter>
               </div>
+              <p id="import-ram-basis" class="muted"></p>
+              <p><a href="#settings-heading" data-ru="Настроить контекст и кэш">Change the context and cache</a></p>
               <p id="import-fit" class="muted"></p>
               <details id="import-details" hidden>
                 <summary data-ru="Источник и ревизия">Source and revision</summary>
                 <p id="import-provenance" class="muted"></p>
               </details>
-              <button id="import-add" type="button" disabled data-ru="Добавить в библиотеку">Add to library</button>
+              <button id="import-add" type="button" aria-describedby="import-disk-fit import-fit" disabled data-ru="Добавить в библиотеку">Add to library</button>
               <a id="import-library" href="#library-heading" hidden data-ru="Открыть библиотеку">Open library</a>
             </div>
           </div>
@@ -115,7 +118,7 @@
           <ul id="library" class="list"></ul>
         </section>
         <section class="panel" aria-labelledby="settings-heading">
-          <h2 id="settings-heading" data-ru="Настройка скорости">Performance settings</h2>
+          <h2 id="settings-heading" tabindex="-1" data-ru="Настройка скорости">Performance settings</h2>
           <label class="preset"><span data-ru="Профиль настроек">Settings preset</span>
             <select id="preset">
               <option value="custom" data-ru="Вручную">Custom</option>
