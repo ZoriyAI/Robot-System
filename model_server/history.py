@@ -14,7 +14,7 @@ else:
 
 
 CAPACITY = 24
-WORKLOADS = {"repeated-json", "registry", "camera-tools"}
+WORKLOADS = {"repeated-json", "registry", "camera-tools", "registry-followup"}
 RATES = ("prompt_per_second", "predicted_per_second", "prompt_ms", "predicted_ms", "wall_ms")
 COUNTS = ("input_tokens", "output_tokens")
 
@@ -41,6 +41,14 @@ def public_measurement(result):
         **{name: measurement_number(result.get(name)) for name in RATES},
         **{name: optional_count(result.get(name)) for name in COUNTS},
     }
+    if workload == "registry-followup":
+        row.update({
+            "first_visible_ms": measurement_number(result.get("first_visible_ms")),
+            "cold_first_visible_ms": measurement_number(result.get("cold_first_visible_ms")),
+            "cold_wall_ms": measurement_number(result.get("cold_wall_ms")),
+            "cold_exact": result["cold_exact"] is True,
+            "cached_prompt_tokens": optional_count(result.get("cached_prompt_tokens")),
+        })
     if workload == "camera-tools":
         checks = result["checks"]
         if not isinstance(checks, dict):
