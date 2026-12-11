@@ -18,7 +18,11 @@ def build(destination):
         "../docs/CPU-TRAINING.md": "blob/main/docs/CPU-TRAINING.md",
         "../docs/BENCHMARKS.md": "blob/main/docs/BENCHMARKS.md",
         "../docs/STUDIO.md": "blob/main/docs/STUDIO.md",
+        "../docs/QUICKSTART.md": "blob/main/docs/QUICKSTART.md",
+        "../docs/DEMONSTRATIONS.md": "blob/main/docs/DEMONSTRATIONS.md",
         "../docs/ISO.md": "blob/main/docs/ISO.md",
+        "../docs/ROBOT-AGENTS.md": "blob/main/docs/ROBOT-AGENTS.md",
+        "../docs/PUBLIC-ROADMAP.md": "blob/main/docs/PUBLIC-ROADMAP.md",
         "../README.md": "",
         "../LICENSE": "blob/main/LICENSE",
     }.items():
@@ -28,7 +32,7 @@ def build(destination):
     metadata = {
         "og:type": "website",
         "og:title": "Robot-System · Видоискатель",
-        "og:description": "Учебная лаборатория с ядром Robot X, симулятором и дообучением моделей на CPU.",
+        "og:description": "Viewfinder Studio, установочный ISO Robot X, симулятор с MCP и дообучение моделей на CPU.",
         "og:locale": "ru_RU",
         "og:url": PUBLIC_URL,
         "og:image": PUBLIC_URL + "robot-system.png",

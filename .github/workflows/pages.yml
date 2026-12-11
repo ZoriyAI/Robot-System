@@ -5,6 +5,7 @@ on:
     paths:
       - "presentation/**"
       - "docs/assets/robot-system.png"
+      - "docs/assets/studio-workspace.png"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

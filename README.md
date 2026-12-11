@@ -1,30 +1,46 @@
 # Robot-System · Viewfinder
 
-**A small x86‑64 robot OS and a reproducible lab for fine-tuning language models on CPUs.**
+**A Linux x86-64/QEMU lab for booting Robot X, testing virtual robot devices, and fine-tuning language models on CPUs.**
 
-[Русский](README.ru.md) · [Live demo](https://zoriyai.github.io/Robot-System/) · [Quick start](docs/QUICKSTART.md) · [Handbook](docs/README.md) · [Benchmarks](docs/BENCHMARKS.md) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русский](README.ru.md) · [Noncommercial license](LICENSE)
 
-![Viewfinder boot presentation with its cyan optical mark on a dark interface](docs/assets/robot-system.png)
+[![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
-[![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml) [![License: noncommercial](https://img.shields.io/badge/license-noncommercial-165955)](LICENSE)
+## See it run
+
+**Robot X.** Add a checklist item, record a note, and cold boot from the same state disk. The guest recovers the checked item, session and note.
+
+[![Robot X terminal recording shows task-add, remember, and a cold boot recovering the completed item and saved note](docs/assets/robot-x-preview.gif)](docs/DEMONSTRATIONS.md#robot-x--сохранить-работу-и-восстановить-её)
+
+**CPU LoRA.** The Ubuntu guest trains Qwen2.5‑0.5B in **45.958 s** at 20 GiB and 4 vCPUs, then reloads the adapter. Held-out accuracy on this task goes from **14 to 24 out of 32**.
+
+[![Qwen2.5 CPU fine-tuning recording shows launch command, four epochs, 45.958 seconds, and 24 of 32 held-out examples correct](docs/assets/cpu-lora-preview.gif)](docs/DEMONSTRATIONS.md#cpu-lora--обучить-и-повторно-загрузить-адаптер)
+
+[Commands and transcript](docs/DEMONSTRATIONS.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.md) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
 ## What you can run
 
-| Profile | What it demonstrates |
-| --- | --- |
-| **Robot X** | A UEFI-booted kernel with a ring‑3 console. Add a checklist item or note, shut the VM down, and recover it from the same VirtIO state disk. |
-| **Training VM** | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with a fixed dataset, then reload the adapter and compare held-out accuracy. |
-| **Robot simulation** | A separate Ubuntu guest with a local-model bridge. The model selected a new virtual camera resolution, the API returned the applied value, and an out-of-bounds movement request was rejected. |
+| Profile | Verified environment | What you can try |
+| --- | --- | --- |
+| **Robot X** | QEMU/UEFI over KVM or software TCG | A UEFI-booted kernel with a ring‑3 console. Add a checklist item or note, shut the VM down, and recover it from the same VirtIO state disk. |
+| **Training VM** | Ubuntu guest on QEMU/KVM, CPU-only | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with a fixed dataset, then reload the adapter and compare held-out accuracy. |
+| **Robot simulation** | A separate Ubuntu guest on QEMU/KVM | A separate Ubuntu guest with a local-model bridge. The model selected a new virtual camera resolution, the API returned the applied value, and an out-of-bounds movement request was rejected. |
 
-Robot-System is an **Linux/QEMU beta**. The custom kernel, simulation, and training VM are three separate execution environments. Hardware robot support and a native VMware Workstation run are pending.
+Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and training VM are three separate execution environments. Hardware robot support and a native VMware Workstation run are pending.
 
 ## Start with Viewfinder Studio
 
-[Download the Linux x86-64 release](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.1), extract it and run `./start-studio.sh`. In the local browser, build the [Robot X UEFI ISO](docs/ISO.md), install it into virtual disks, or configure a CPU training VM. In the Robot X workspace, use the checklist, notes, and session recovery from the guest disk.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.2/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+
+~~~bash
+./start-studio.sh
+~~~
+
+Open **Рабочее место** (Workspace) and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Установка** (Setup) to install the ISO or prepare an Ubuntu training VM.
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Studio instructions](docs/STUDIO.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.1/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.2/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Run Robot X from the terminal
 

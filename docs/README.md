@@ -6,6 +6,7 @@
 | --- | --- |
 | Use the graphical installer, checklist and diagnostics | [Viewfinder Studio](STUDIO.md) |
 | Build or install the Robot X UEFI ISO | [ISO guide](ISO.md) |
+| Watch commands and verify recorded outputs | [Robot X and CPU LoRA recordings](DEMONSTRATIONS.md) |
 | Boot Robot X or prepare a 20–50 GiB training guest | [Quick start · Первый запуск](QUICKSTART.md) |
 | Understand kernel, state disk, training, and simulation boundaries | [Architecture · Архитектура](ARCHITECTURE.md) |
 | Run the local model and verify a simulated device command | [Robot simulation · Симулятор и API](ROBOT-SIMULATION.md) |

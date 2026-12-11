@@ -57,6 +57,21 @@ test("training snippet is focusable and labelled", async ({ page }) => {
   await expect(command).toHaveAccessibleName(/Команда/);
 });
 
+test("presentation links beta downloads, Studio, ISO and agent documentation", async ({ page }) => {
+  await page.goto(site);
+  await expect(page.getByRole("link", { name: "Скачать Studio для Linux" }))
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2");
+  const studioSection = page.locator("#studio");
+  for (const [label, file] of [["Studio", "STUDIO"], ["Robot X ISO", "ISO"],
+                              ["Skills и MCP", "ROBOT-AGENTS"], ["Дорожная карта", "PUBLIC-ROADMAP"]]) {
+    await expect(studioSection.getByRole("link", { name: label, exact: true }))
+      .toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/blob/main/docs/${file}.md`);
+  }
+  const screenshot = studioSection.getByRole("img");
+  await screenshot.scrollIntoViewIfNeeded();
+  await expect.poll(() => screenshot.evaluate(image => image.naturalWidth)).toBe(1152);
+});
+
 for (const [title, origin] of [["presentation", site], ["Studio", studio]]) {
   test(`${title} serves its favicon`, async ({ page, request }) => {
     await page.goto(origin);

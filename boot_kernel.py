@@ -151,9 +151,20 @@ def request_qemu_exit(monitor):
         control.settimeout(5)
         control.connect(str(monitor))
         with control.makefile("rb") as stream:
-            greeting = json.loads(stream.readline())
-            if "QMP" not in greeting:
-                raise RuntimeError("Invalid QMP greeting")
+            deadline = time.monotonic() + 5
+            while (remaining := deadline - time.monotonic()) > 0:
+                control.settimeout(remaining)
+                line = stream.readline()
+                if not line:
+                    raise RuntimeError("QMP disconnected before the greeting")
+                greeting = json.loads(line)
+                if isinstance(greeting, dict) and "QMP" in greeting:
+                    break
+                if not isinstance(greeting, dict) or "event" not in greeting:
+                    raise RuntimeError("Unexpected QMP message before the greeting")
+            else:
+                raise TimeoutError("Timed out waiting for the QMP greeting")
+            control.settimeout(5)
             for command in ("qmp_capabilities", "quit"):
                 control.sendall((json.dumps({"execute": command}) + "\n").encode())
                 while (line := stream.readline()):

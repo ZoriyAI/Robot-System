@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Robot-System: ядро Robot X, восстановление состояния и CPU-дообучение моделей в виртуальной машине.">
+  <meta name="description" content="Robot-System для Linux и QEMU: Viewfinder Studio, загрузочный ISO Robot X, симулятор с MCP и CPU-дообучение моделей.">
   <title>Видоискатель — Robot-System</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="favicon.ico">
@@ -15,7 +15,7 @@
     <div class="wrap bar">
       <a href="#top" class="brand"><i class="mark" aria-hidden="true"></i> Robot-System</a>
       <nav aria-label="Разделы">
-        <a href="#kernel">Ядро</a><a href="#boot">Экраны</a><a href="#profiles">Установка</a><a href="#training">Тесты</a><a href="#roadmap">Планы</a>
+        <a href="#studio">Studio</a><a href="#kernel">Ядро</a><a href="#boot">Экраны</a><a href="#profiles">Установка</a><a href="#training">Тесты</a><a href="#roadmap">Планы</a>
       </nav>
       <button type="button" class="motion-toggle" aria-pressed="false" hidden>Без анимации</button>
     </div>
@@ -27,8 +27,17 @@
         <div class="hero-copy">
           <div class="label">Robot-System · x86-64</div>
           <h1 id="title">Видоискатель</h1>
-          <p>Операционная система для робота и отдельный учебный профиль для дообучения моделей на CPU. Робот восстанавливает рабочее состояние после запуска, а учебная VM позволяет выбирать объём памяти под задачу.</p>
-          <a href="#profiles" class="cta">Два профиля установки <span aria-hidden="true">↓</span></a>
+          <p>Инженерная бета для Linux и QEMU. Robot X, симулятор робота и обучение моделей на CPU работают в отдельных средах. Испытания на физическом роботе впереди.</p>
+          <div class="hero-actions">
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2" class="cta">Скачать Studio для Linux</a>
+            <a href="../README.md" class="hero-secondary">Исходники на GitHub</a>
+          </div>
+          <div class="hero-links">
+            <a href="../docs/QUICKSTART.md">Быстрый старт</a>
+            <a href="../docs/DEMONSTRATIONS.md">Записи прогонов</a>
+            <a href="#profiles">Профили установки</a>
+            <a href="../LICENSE">Некоммерческая лицензия</a>
+          </div>
         </div>
         <figure class="optic" aria-label="Рабочий знак: объектив с рамкой фокусировки" role="img">
           <div class="optic-ticks" aria-hidden="true"></div><div class="optic-core" aria-hidden="true"></div><div class="cross" aria-hidden="true"></div>
@@ -40,9 +49,24 @@
       <dl class="wrap">
         <div><dt>Консоль ядра</dt><dd>Ring 3</dd></div>
         <div><dt>Холодные загрузки</dt><dd>2</dd></div>
-        <div><dt>Настройки RAM учебной VM</dt><dd>20–50<span aria-hidden="true"> </span><small>ГиБ</small></dd></div>
+        <div><dt>Проверенные профили RAM</dt><dd>20–50<span aria-hidden="true"> </span><small>ГиБ</small></dd></div>
       </dl>
     </div>
+    <section class="block wrap" id="studio">
+      <div class="section-head"><span class="label">Linux x86-64 · QEMU</span><h2>Viewfinder Studio</h2><p>Соберите образ, откройте консоль Robot X или запустите учебную VM из локального браузера.</p></div>
+      <div class="split">
+        <figure class="studio-preview">
+          <img src="../docs/assets/studio-workspace.png" alt="Viewfinder Studio с панелью состояния, чек-листом и консолью Robot X" width="1152" height="709" loading="lazy">
+          <figcaption>Рабочее место Robot X в Studio</figcaption>
+        </figure>
+        <ul class="flow">
+          <li><b><a href="../docs/STUDIO.md">Studio</a></b><span>Проверка зависимостей перед запуском, остановка задания и сохранённый журнал.</span></li>
+          <li><b><a href="../docs/ISO.md">Robot X ISO</a></b><span>Загрузочный образ UEFI с собственным ядром. Импорт создаёт отдельные виртуальные диски.</span></li>
+          <li><b><a href="../docs/ROBOT-AGENTS.md">Skills и MCP</a></b><span>В Ubuntu-симуляторе агент вызывает версионируемый навык через MCP stdio и читает результат из очереди HTTP.</span></li>
+          <li><b><a href="../docs/PUBLIC-ROADMAP.md">Дорожная карта</a></b><span>Текущие возможности, планы по VMware, проверке на устройстве и повторению замеров.</span></li>
+        </ul>
+      </div>
+    </section>
     <section class="block wrap" id="kernel">
       <div class="section-head"><span class="label">Robot X</span><h2>Собственное ядро</h2><p>UEFI передаёт управление ядру x86‑64. Ядро запускает непривилегированную консоль и даёт ей доступ к UART и отдельному VirtIO-диску через системные вызовы.</p></div>
       <div class="split">
@@ -85,7 +109,7 @@ robot&gt; memory
     </section>
     <section class="block boot" id="boot">
       <div class="wrap">
-        <div class="section-head"><span class="label">Интерактивный макет</span><h2>Семь экранов запуска</h2><p>Выберите этап, чтобы увидеть его сообщения. Макеты используют наблюдаемые статусы. Текущая гостевая консоль показывает их через UART.</p></div>
+        <div class="section-head"><span class="label">Интерактивная презентация</span><h2>Семь экранов запуска</h2><p>Выберите этап запуска. Экраны иллюстрируют сообщения из проверок UART. Команды и вывод реальных гостей собраны в записях прогонов.</p></div>
         <div class="boot-grid">
           <div class="boot-nav" aria-label="Выбрать экран" role="group" hidden>
             <button class="step" aria-controls="scene-uefi" type="button">Загрузка <span>UEFI</span></button>
@@ -153,7 +177,7 @@ robot&gt; memory
       </div>
       <div class="cost-card" id="cloud-cost" data-cpu-rate="0.2646" data-gpu-rate="0.8048">
         <div><h3>Сколько стоит один прогон</h3>
-        <p class="caption">AWS US East, Linux On‑Demand. CPU — 0,2646 USD/ч, GPU — 0,8048 USD/ч. Время указывается для одинаковой задачи и включает запуск VM.</p></div>
+        <p class="caption">Оценка стоимости по прайс-листу AWS US East от 1 декабря 2026 года. Linux On‑Demand, CPU — 0,2646 USD/ч, GPU — 0,8048 USD/ч. Время введите для сопоставимой задачи с учётом запуска VM.</p></div>
         <div class="cost-inputs">
           <label for="cpu-minutes">CPU, минуты <input id="cpu-minutes" type="number" min="1" step="0.1" value="60"></label>
           <label for="gpu-minutes">GPU, минуты <input id="gpu-minutes" type="number" min="1" step="0.1" value="20"></label>

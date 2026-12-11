@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0-beta.2 · 2026-12-11
+
+- Cancel Studio builds, downloads, simulation, training and Robot X without leaving a running guest process. Studio retains logs and partial artifacts.
+- See requirements beside each operation, with separate checks for build-only activities and KVM-backed launches.
+- Verify the public presentation in CI at 320, 390, 768 and 1440 px. Commands can be focused and copied, and the site respects the system motion preference.
+- Start with a direct download and two real demonstrations in both READMEs. The clips show cold recovery in Robot X and CPU LoRA progress with held-out results.
+- The public presentation shows Studio, the Robot X ISO, Skills and MCP, and links to the public roadmap.
+- QEMU verification accepts asynchronous QMP events before the monitor greeting.
+
 ## 0.2.0-beta.1 · 2026-12-11
 
 First beta for Linux x86-64 and QEMU.
