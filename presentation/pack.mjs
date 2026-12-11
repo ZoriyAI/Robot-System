@@ -704,10 +704,13 @@ function pendingChecklistResults(russian) {
   const explanation = russian
     ? `В рабочем месте Studio можно скрыть выполненные пункты. В проверке из ${data.start} задач остались ${data.remaining_after_one} после первой отметки. После перезапуска все отметки сохранились, а новая задача получила номер #${data.first_new_pending}. В консоли та же выборка доступна командой <code>checklist pending</code>.`
     : `Studio can hide completed items. We started with ${data.start} tasks and saw ${data.remaining_after_one} after marking one complete. The marks survived a restart, and the next new task had ID #${data.first_new_pending}. Use <code>checklist pending</code> for the same view in the console.`;
+  const shutdown = russian
+    ? "Исправили завершение Studio по SIGTERM. После сигнала гость закрывается через штатный обработчик, сохранённый журнал остаётся на диске."
+    : "Studio uses its normal shutdown handler on SIGTERM. The guest closes and the saved journal remains on disk.";
   const caption = russian ? "Только незавершённые пункты в Studio после перезапуска" : "Unfinished tasks in Studio during the real guest test";
   const guide = russian ? "STUDIO.md#чек-лист-без-выполненных-пунктов" : "STUDIO.en.md#filter-unfinished-tasks";
   return `<section class="feature-measurements" id="robot-x-pending"><h3>${title}</h3><div class="fixes-update">` +
-    `<div><p>${explanation}</p><p class="caption"><a href="../docs/${guide}">${russian ? "Как открыть фильтр" : "How to use the filter"}</a> · ` +
+    `<div><p>${explanation}</p><p>${shutdown}</p><p class="caption"><a href="../docs/${guide}">${russian ? "Как открыть фильтр" : "How to use the filter"}</a> · ` +
     `<a href="../docs/ROBOT-X-PENDING-RESULTS.json">${russian ? "Данные проверки" : "Verification data"}</a></p></div>` +
     `<figure class="fixes-preview"><img id="robot-x-pending-preview" width="390" height="844" loading="lazy" ` +
     `src="data:image/png;base64,${pendingChecklistImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></div></section>`;

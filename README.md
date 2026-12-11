@@ -16,7 +16,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 ## What’s new in Preview 25
 
 - **Show only unfinished Robot X tasks.** Enter `checklist pending` in the console or use the filter in Studio. A QEMU/KVM test completed three tasks, reopened the same disk and kept the original IDs. [Phone view and example](https://zoriyai.github.io/Robot-System/#robot-x-pending) · [Test results](docs/ROBOT-X-PENDING-RESULTS.json)
-- **Close the guest when Studio receives SIGTERM.** The real test confirmed that the managed guest exited and its saved journal hash stayed the same.
+- **Close the guest when Studio receives SIGTERM.** Studio now runs its cleanup handler, so its guest exits with the saved journal intact. Previously the signal could leave QEMU running. [Verification](docs/ROBOT-X-PENDING-RESULTS.json)
 
 ## What’s new in Preview 24
 

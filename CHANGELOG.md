@@ -5,7 +5,7 @@
 ## 0.2.0-preview.25 · 2026-12-11
 
 - **Find unfinished checklist items.** Robot X lists pending records by their original IDs and Studio can filter completed rows while showing the guest's full progress count. [KVM, TCG and phone validation](docs/ROBOT-X-PENDING-RESULTS.json)
-- **Cleanly stop Studio-owned jobs on SIGTERM.** The shutdown now follows Studio's cancellation path. The check confirmed QEMU exited and the saved state disk matched its pre-shutdown digest.
+- **Cleanly stop Studio-owned jobs on SIGTERM.** SIGTERM previously exited Studio before its KeyboardInterrupt cleanup could cancel the guest. Studio now enters the same cancellation path for both signals. In the KVM check, QEMU exited and the saved disk retained its SHA-256. [Verification](docs/ROBOT-X-PENDING-RESULTS.json)
 
 ## 0.2.0-preview.24 · 2026-12-11
 
