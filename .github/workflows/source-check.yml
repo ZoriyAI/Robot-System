@@ -71,6 +71,8 @@ jobs:
           python3 -B boot_kernel.py --accel tcg --instructions .runs/ci-checklist.md
       - name: Recover from an interrupted journal append
         run: python3 -B tests/journal_smoke.py
+      - name: Verify the same journal recovery through QEMU SATA
+        run: python3 -B tests/journal_smoke.py --transport ahci
       - name: Recover the ring-3 console after a handled exception
         run: python3 -B verify_robot_x_recovery.py --accel tcg
       - name: Verify the dedicated QEMU SATA journal disk
