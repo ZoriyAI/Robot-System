@@ -1,0 +1,12 @@
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Make sure the dashboard image includes the baseboard.", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Find a safe course from the bench to the storage station.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Show me the open items from the old checklist.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Read the current frame size.", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: What is the current position on the floor plan?", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Keep today's observation for the next boot.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Do the video frames look sharp?", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Does the next step stay inside the virtual boundary?", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Retrieve the note I wrote just before shutdown.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Can you verify the preview has the expected crop?", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Plan the shortest clear route between these markers.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Mark the first item on the stored task list complete.", "response": "memory"}

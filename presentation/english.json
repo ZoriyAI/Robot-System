@@ -347,5 +347,18 @@
   "Подготовить ISO и запустить обучение": "Prepare the ISO and start training",
   "Что считать успехом": "How to judge the result",
   "Сравните ответы базовой модели и загруженного адаптера на отдельной выборке. Смотрите время и пиковую память процесса. Для данного примера Qwen2.5‑0.5B результат вырос с 14 до 24 из 32. Большая виртуальная память помогает вместить веса и рабочие данные. Ускорение нужно проверять на одинаковом числе потоков и той же задаче.": "Compare the base model and the restored adapter on a separate test set. Check elapsed time and peak process memory. In this example, Qwen2.5‑0.5B improved from 14 to 24 out of 32. More VM RAM helps fit the weights and working data. Compare speed using the same task and thread count.",
-  "Посмотреть восстановление после остановки": "See training recover after interruption"
+  "Посмотреть восстановление после остановки": "See training recover after interruption",
+  "В Ubuntu VM можно обучить компактный адаптер LoRA к модели Qwen на CPU. Дайте модели файл с примерами желаемых ответов, подготовьте отдельную проверочную выборку и загрузите пакет в Studio.": "Train a small LoRA adapter for Qwen on the CPU in an Ubuntu VM. Provide examples of the responses you want, keep a separate test split, and load the prepared package in Studio.",
+  "В живом примере с пользовательским JSONL модель распознала 10 из 12 отложенных запросов после дообучения. Исходная модель распознала 3 из 12.": "On the JSONL example, the fine-tuned model classified 10 of 12 held-out requests correctly. The original model got 3 of 12.",
+  "Исправления текущего предрелиза": "Fixes in the current prerelease",
+  "Свои примеры для дообучения": "Fine-tune on your own examples",
+  "Studio запускает офлайн-пакет с двумя файлами JSONL. Слишком длинный пример или нехватку памяти гость определяет до чтения весов.": "Studio starts the offline package with two JSONL files. The guest validates example length and memory before loading weights.",
+  "Результат дообучения и команды": "Training results and commands",
+  "Прежняя модель восстанавливается после неудачной смены": "Restore the previous model after a failed switch",
+  "При повторе настроек движок остаётся запущенным. В тесте с отсутствующим файлом новой модели по прежнему подключению снова прошёл потоковый ответ.": "Reapplying the active settings keeps the engine running. When the new model file was missing, the previous connection streamed a response again.",
+  "Сравнение времени и проверка восстановления": "Compare timings and see recovery",
+  "Ubuntu теперь проверяется по подписи": "Ubuntu downloads now use signature verification",
+  "Проверка подтверждает, что список хешей подписал Canonical. Готовый образ из Studio могут использовать три режима Ubuntu.": "Verification checks that Canonical signed the checksum list. The three Ubuntu workflows can reuse the download from Studio.",
+  "Результат проверки подписи и загрузки": "Signature and boot report",
+  "Соберите офлайн ISO с моделью Qwen2.5 и зависимостями. Для своей задачи добавьте обучающий и проверочный файлы JSONL. Возьмите готовые файлы из инструкции, если ещё не знаете формат. В Studio начните с 20 ГиБ и 4 vCPU. Задайте интервал сохранения, если хотите продолжить после остановки.": "Build the offline ISO with the Qwen2.5 model and its dependencies. Provide a training JSONL file and a separate test file for your task. Start with the sample files from the guide to learn the format. In Studio, select 20 GiB and four vCPUs for the example. Set a checkpoint interval to resume after an interruption."
 }

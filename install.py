@@ -13,7 +13,8 @@ import shutil
 import subprocess
 import sys
 
-from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
+from ubuntu_image import available_image, checked_image
+from vm_smoke import FIRMWARE, IMAGE, ROOT
 import model_server_vm
 
 DEFAULT_RAM_GIB = 30
@@ -119,7 +120,8 @@ def prepare_training(args):
         require_training_capacity(args.ram_gib, args.vcpus)
     vmware = args.hypervisor == "vmware"
     images = ROOT / ".images"
-    image = args.ubuntu_image or (images / "vmware" / VMWARE_IMAGE if vmware else images / IMAGE)
+    default = images / "vmware" / VMWARE_IMAGE if vmware else images / IMAGE
+    image = args.ubuntu_image or available_image(default, ROOT / ".runs")
     if not image.is_file():
         raise ValueError(f"Ubuntu cloud image not found: {image}")
     if vmware and image.name == IMAGE:

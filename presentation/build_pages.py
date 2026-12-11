@@ -96,9 +96,9 @@ def build_language(destination, language):
     metadata = {
         "og:type": "website",
         "og:title": "Robot-System",
-        "og:description": ("Виртуальная лаборатория для роботов и локального ИИ. Robot X, Model Server, MCP и дообучение на CPU."
+        "og:description": ("Подключите модель к OpenCode, дообучите её на CPU или проверьте команды робота в виртуальной машине."
                            if russian else
-                           "A virtual lab for robotics and local AI. Robot X, Model Server, MCP, and CPU fine-tuning."),
+                           "Connect a model to OpenCode, fine-tune on CPUs, or test robot commands in a virtual machine."),
         "og:locale": "ru_RU" if russian else "en_US",
         "og:locale:alternate": "en_US" if russian else "ru_RU",
         "og:url": url,

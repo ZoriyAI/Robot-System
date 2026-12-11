@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 import studio
 
@@ -138,7 +139,7 @@ class PreflightTest(TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(TemporaryDirectory()))
         self.host = {
-            "supported": True, "tools": dict.fromkeys((*studio.ROBOT_BUILD, *studio.QEMU_RUN, "xorriso"), True),
+            "supported": True, "tools": dict.fromkeys((*studio.ROBOT_BUILD, *studio.QEMU_RUN, "xorriso", "gpgv"), True),
             "firmware": True, "kvm": True, "free_disk_bytes": 10**10, "available_bytes": 32 * 1024**3, "cpus": 4,
         }
 
@@ -167,9 +168,13 @@ class PreflightTest(TestCase):
         image.write_bytes(b"test image")
         self.assertEqual(self.codes("training", **form), {"image_manifest"})
         sums = image.with_name("SHA256SUMS")
-        sums.write_text(f"{hashlib.sha256(image.read_bytes()).hexdigest()}  {image.name}\n")
-        self.assertEqual(self.codes("training", **form), set())
-        self.host.update(available_bytes=1, cpus=2, free_disk_bytes=0)
-        self.assertEqual(self.codes("training", **form, run=True), {"ram", "cpu", "disk", "payload"})
-        image.write_bytes(b"changed image")
-        self.assertEqual(self.codes("training", **form), {"disk", "image_checksum"})
+        digest = hashlib.sha256(image.read_bytes()).hexdigest()
+        sums.write_text(f"{digest}  {image.name}\n")
+        self.assertEqual(self.codes("training", **form), {"image_manifest"})
+        image.with_name("SHA256SUMS.gpg").write_bytes(b"signature verified in separate test")
+        with patch("ubuntu_image.expected_digest", return_value=digest):
+            self.assertEqual(self.codes("training", **form), set())
+            self.host.update(available_bytes=1, cpus=2, free_disk_bytes=0)
+            self.assertEqual(self.codes("training", **form, run=True), {"ram", "cpu", "disk", "payload"})
+            image.write_bytes(b"changed image")
+            self.assertEqual(self.codes("training", **form), {"disk", "image_checksum"})

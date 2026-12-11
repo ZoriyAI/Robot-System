@@ -318,11 +318,15 @@ function paintMeasurements() {
 
 function jobText(job) {
   if (!job) return "";
+  if (job.code === "activation_restored") return t("Switch failed. The previous model is active again.", "Модель не переключилась. Прежняя снова работает.");
+  if (job.code === "activation_restore_failed") return t("Switch and recovery failed. Open the engine log for details.", "Смена модели и восстановление не удались. Подробности в журнале движка.");
   if (job.state === "error") return importMessage(job);
   if (job.state === "done" && ["import", "download", "upload"].includes(job.kind)) {
     return t("Model added to the library.", "Модель добавлена в библиотеку.");
   }
+  if (job.reused) return t("These settings are already active. The model kept running.", "Эти настройки уже действуют. Модель продолжает работать.");
   if (job.state === "done") return t("Operation completed.", "Операция завершена.");
+  if (job.recovering) return t("Restoring the previously active model…", "Восстанавливаем прежнюю модель…");
   return {
     queued: t("Starting…", "Запускаем…"),
     inspect: t("Checking the pinned model revision…", "Проверяем закреплённую ревизию модели…"),
@@ -353,7 +357,7 @@ function paint() {
   by("apply-settings").disabled = locked || !active;
   by("measure").disabled = locked || !active;
   by("workload").disabled = locked;
-  if (connectedId !== active?.id) {
+  if (!snapshot.switching && connectedId !== active?.id) {
     apiKey = "";
     by("connection").hidden = true;
   }

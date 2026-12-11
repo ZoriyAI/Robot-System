@@ -2,6 +2,7 @@
 
 import argparse
 import fcntl
+from functools import partial
 import gc
 import hashlib
 from importlib.metadata import version
@@ -84,13 +85,17 @@ def evaluate(model, example_batches, choices):
     return {"examples": total, "correct": correct, "loss": round(mean(losses), 6)}
 
 
-def train(model, tokenizer, train_rows, choices, *, checkpoint_directory, fingerprint, every, resume):
+def classification_loss(model, inputs, targets, choices):
+    return torch.nn.functional.cross_entropy(choice_logits(model, inputs, choices), targets)
+
+
+def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_directory, fingerprint, every, resume):
     optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
                                   lr=LEARNING_RATE)
     rng = random.Random(SEED)
     if resume:
         progress, last_checkpoint = load_checkpoint(checkpoint_directory, fingerprint, model, optimizer, rng,
-                                                    length=len(train_rows), batch=BATCH, epochs=EPOCHS)
+                                                    length=len(train_rows), batch=BATCH, epochs=epochs)
         print(f"ROBOT_LORA_RESUME step={progress.steps}", flush=True)
     else:
         progress = Progress(1, 0, 0, 0, 0, list(range(len(train_rows))))
@@ -99,14 +104,14 @@ def train(model, tokenizer, train_rows, choices, *, checkpoint_directory, finger
     carried_ms = progress.elapsed_ms
     model.train()
     start = monotonic()
-    while progress.epoch <= EPOCHS:
+    while progress.epoch <= epochs:
         epoch = progress.epoch
         if progress.cursor == 0:
             rng.shuffle(progress.order)
         remaining = [train_rows[index] for index in progress.order[progress.cursor:]]
-        for inputs, targets in batches(remaining, tokenizer):
+        for inputs, targets in batches_for(remaining):
             optimizer.zero_grad(set_to_none=True)
-            loss = torch.nn.functional.cross_entropy(choice_logits(model, inputs, choices), targets)
+            loss = loss_for(model, inputs, targets)
             loss.backward()
             optimizer.step()
             progress.input_tokens += int(inputs["attention_mask"].sum())
@@ -115,7 +120,7 @@ def train(model, tokenizer, train_rows, choices, *, checkpoint_directory, finger
             if progress.cursor == len(train_rows):
                 progress.epoch += 1
                 progress.cursor = 0
-            if every and (progress.steps % every == 0 or progress.epoch > EPOCHS):
+            if every and (progress.steps % every == 0 or progress.epoch > epochs):
                 progress.elapsed_ms = carried_ms + round((monotonic() - start) * 1000)
                 last_checkpoint = save_checkpoint(checkpoint_directory, fingerprint, progress, model, optimizer, rng)
                 print(f"ROBOT_LORA_CHECKPOINT step={progress.steps}", flush=True)
@@ -135,8 +140,6 @@ def run(args):
         path = args.payload / name
         if sha256(path) != wanted:
             raise ValueError(f"Payload checksum mismatch: {name}")
-    corpus_path = args.payload / "intents.json"
-    train_rows, heldout_rows = load_corpus(corpus_path)
     threads = len(os.sched_getaffinity(0))
     torch.set_num_threads(threads)
     torch.set_num_interop_threads(1)
@@ -145,11 +148,35 @@ def run(args):
     tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True, padding_side="left")
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
-    encoded_classes = [tokenizer.encode(choice, add_special_tokens=False) for choice in CLASSES.values()]
-    if any(len(items) != 1 for items in encoded_classes):
-        raise ValueError("Every output label must be one token")
-    choices = torch.tensor([items[0] for items in encoded_classes])
-    heldout = list(batches(heldout_rows, tokenizer))
+    epochs = EPOCHS
+    corpus_hash = manifest["sha256"]["intents.json"]
+    details = {}
+    if sft_config := manifest.get("objective"):
+        if not isinstance(sft_config, dict) or sft_config.get("mode") != "instruction-sft":
+            raise ValueError("Unknown offline LoRA objective.")
+        if __package__:
+            from .sft_objective import InstructionObjective, check_memory, supervised_loss
+        else:
+            from sft_objective import InstructionObjective, check_memory, supervised_loss
+        objective = InstructionObjective(args.payload, tokenizer, sft_config, BATCH)
+        estimated_mib = check_memory(model_path, objective)
+        hashes = {name: manifest["sha256"][name] for name in ("train.jsonl", "heldout.jsonl")}
+        corpus_hash = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+        details = {"objective": "instruction-sft", "split_sha256": hashes, "settings": sft_config,
+                   "estimated_memory_mib": estimated_mib, "max_input_tokens": objective.max_input,
+                   "max_target_tokens": objective.max_target}
+        train_rows = objective.train_rows
+        epochs, batches_for, loss_for = objective.epochs, objective.batches, supervised_loss
+        assess = objective.evaluate
+    else:
+        train_rows, heldout_rows = load_corpus(args.payload / "intents.json")
+        encoded_classes = [tokenizer.encode(choice, add_special_tokens=False) for choice in CLASSES.values()]
+        if any(len(items) != 1 for items in encoded_classes):
+            raise ValueError("Every output label must be one token")
+        choices = torch.tensor([items[0] for items in encoded_classes])
+        batches_for = partial(batches, tokenizer=tokenizer)
+        loss_for = partial(classification_loss, choices=choices)
+        assess = partial(evaluate, example_batches=list(batches_for(heldout_rows)), choices=choices)
     base = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.float32, local_files_only=True)
     model = get_peft_model(base, LoraConfig(r=8, lora_alpha=16, lora_dropout=0,
                                              target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"))
@@ -157,18 +184,18 @@ def run(args):
     total = sum(p.numel() for p in model.parameters())
     if not 0 < trainable < total:
         raise ValueError("Expected the base model to be frozen and the adapter trainable")
-    before = evaluate(model, heldout, choices)
+    before = assess(model)
     fingerprint = {
         "payload_sha256": sha256(manifest_path), "model_sha256": manifest["sha256"]["model/model.safetensors"],
-        "corpus_sha256": manifest["sha256"]["intents.json"], "python_versions": {
+        "corpus_sha256": corpus_hash, "python_versions": {
             name: version(name) for name in ("torch", "transformers", "peft", "safetensors")
         },
-        "seed": SEED, "batch": BATCH, "epochs": EPOCHS, "learning_rate": LEARNING_RATE,
+        "seed": SEED, "batch": BATCH, "epochs": epochs, "learning_rate": LEARNING_RATE,
         "threads": threads, "dtype": "float32",
     }
-    timings = train(model, tokenizer, train_rows, choices, checkpoint_directory=args.output / "checkpoints",
+    timings = train(model, train_rows, batches_for, loss_for, epochs=epochs, checkpoint_directory=args.output / "checkpoints",
                     fingerprint=fingerprint, every=args.checkpoint_every, resume=args.resume)
-    after = evaluate(model, heldout, choices)
+    after = assess(model)
     adapter = args.output / "adapter"
     staged = Path(tempfile.mkdtemp(prefix=".adapter-", dir=args.output))
     model.save_pretrained(staged)
@@ -182,19 +209,19 @@ def run(args):
     gc.collect()
     fresh_base = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.float32, local_files_only=True)
     restored = PeftModel.from_pretrained(fresh_base, adapter, local_files_only=True)
-    if evaluate(restored, heldout, choices) != after:
+    if assess(restored) != after:
         raise RuntimeError("Reloaded adapter differs on the held-out evaluation")
     model_file = model_path / "model.safetensors"
     if sha256(model_file) != manifest["sha256"]["model/model.safetensors"]:
         raise RuntimeError("Base model was modified")
     result = {
-        **timings, "seed": SEED, "epochs": EPOCHS, "batch": BATCH,
+        **timings, **details, "seed": SEED, "epochs": epochs, "batch": BATCH,
         "threads": threads, "train_examples": len(train_rows),
         "model_revision": manifest["model_revision"], "total_parameters": total,
         "trainable_parameters": trainable, "heldout_before": before, "heldout_after": after,
         "adapter_reloaded": True, "adapter_sha256": sha256(adapter / "adapter_model.safetensors"),
         "model_sha256": manifest["sha256"]["model/model.safetensors"],
-        "corpus_sha256": manifest["sha256"]["intents.json"],
+        "corpus_sha256": corpus_hash,
         "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
     }
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.output,

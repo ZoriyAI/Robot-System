@@ -18,7 +18,8 @@ from model_server_vm import profile_dir, PROFILE as MODEL_SERVER_PROFILE
 from boot_kernel import project_state_path
 from robot_agent import RobotClient, filename, installed_skills, publish_skill, queue_skill, read_skill, validate_skill
 from robot_tasks import identifier
-from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
+from ubuntu_image import MAX_METADATA_BYTES, available_image, checked_image, expected_digest, metadata
+from vm_smoke import FIRMWARE, IMAGE, ROOT
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
@@ -168,25 +169,31 @@ def launch_spec(data, workdir):
 
 def fetch_ubuntu(hypervisor, workdir):
     standard, base = UBUNTU_IMAGES[hypervisor]
-    if standard.is_file() and standard.with_name("SHA256SUMS").is_file():
-        digest = checked_image(standard)
-        target = standard
-    else:
-        folder = workdir / "ubuntu"
-        folder.mkdir(mode=0o700)
-        target = folder / standard.name
-        for name, max_size in (("SHA256SUMS", 256 * 1024), (standard.name, 2 * 1024**3)):
-            print(f"Downloading {name} from Ubuntu", flush=True)
-            with urlopen(base + name, timeout=45) as source, (folder / name).open("xb") as output:
-                length = 0
-                while chunk := source.read(1024 * 1024):
-                    length += len(chunk)
-                    if length > max_size:
-                        raise ValueError(f"Unexpected image size reported for {name}")
-                    output.write(chunk)
+    target = available_image(standard, RUNS)
+    try:
         digest = checked_image(target)
-    print(f"Verified Ubuntu SHA256: {digest}", flush=True)
+    except (ValueError, OSError):
+        target = workdir / "ubuntu" / standard.name
+        target.parent.mkdir(mode=0o700)
+        for path in metadata(target):
+            download_ubuntu_file(base, path, MAX_METADATA_BYTES)
+        expected_digest(target)
+        download_ubuntu_file(base, target, 2 * 1024**3)
+        digest = checked_image(target)
+        target.with_name("verified.sha256").write_text(digest + "\n")
+    print(f"Verified signed Ubuntu SHA256: {digest}", flush=True)
     print(f"Verified Ubuntu image: {target}", flush=True)
+
+
+def download_ubuntu_file(base, path, max_size):
+    print(f"Downloading {path.name} from Ubuntu", flush=True)
+    with urlopen(base + path.name, timeout=45) as source, path.open("xb") as output:
+        length = 0
+        while chunk := source.read(1024 * 1024):
+            length += len(chunk)
+            if length > max_size:
+                raise ValueError(f"Unexpected image size reported for {path.name}")
+            output.write(chunk)
 
 
 class Workspace:

@@ -2,6 +2,22 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.3 · 2026-12-11
+
+- CPU LoRA accepts a local UTF-8 instruction/response JSONL package. It checks data and memory before loading weights, reports held-out loss and greedy answers, and can continue after interruption. [Example and real results](docs/SFT-RESULTS.json)
+- Model Server leaves unchanged settings active and restores the previous model after a failed replacement when memory permits. [Paired trials](docs/MODEL-ACTIVATION-RESULTS.json)
+- Studio authenticates Ubuntu checksums with Canonical's signature and reuses completed downloads across the Ubuntu workflows. [Image validation](docs/UBUNTU-IMAGE-RESULTS.json)
+
+### Errors, fixes, and verification
+
+| Observed issue | Correction and verification |
+| --- | --- |
+| The LoRA profile only accepted the bundled intents. Input validation and memory needs for private instruction/response data were missing. | Separate bounded JSONL splits reject duplicates and invalid lengths. A 2 GiB guest refused the job before weights loaded. The 20 GiB VM matched native CPU output and cold-resumed at step 8. |
+| The frozen Qwen2.5 base model gave zero exact answers on the sample after four or ten epochs, even as its loss fell. | Used the instruction-tuned snapshot with its chat template. The controlled example rose from 3 to 10 out of 12, with the majority answer baseline at 4. Both model variants remain in the evidence. |
+| Full vocabulary projection evaluated the entire padded sequence. An elementwise gradient check flagged very small FP32 differences between matrix shapes. | The trainer projects assistant target positions. On the reference batch, 298 positions became 3 and median forward/backward time went from 11.421 to 8.292 s. The loss difference was 4.77 × 10⁻⁷. Relative gradient L2 was 1.01 × 10⁻⁵. |
+| Submitting unchanged settings restarted llama.cpp. A missing next model left the previous connection offline. | The same healthy engine stays loaded. Median repeated settings activation went from 1,411.4 to 4.8 ms in five alternating pairs. The missing-file check restored the previous model and streamed a reply with the previous client configuration. |
+| Ubuntu checksum validation trusted an unsigned list. Simulator and Model Server could miss a completed Studio download. | First verify the signature with the pinned Canonical key. Reuse the signed download after it completes. The simulator ran on the signed image and both VM installers selected its exact hash. |
+
 ## 0.2.0-preview.2 · 2026-12-11
 
 - The first page leads with the four problems Robot-System addresses. Each workflow has a practical explanation, first-run guide, measured result, and a glossary in both languages.

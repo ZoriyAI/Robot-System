@@ -1,0 +1,24 @@
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Inspect the video stream for motion blur.", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Plot a route through the marked hallway.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Return the last note from the previous run.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Check the framing on the main screen.", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Check the position of the base.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Save the latest inspection result for tomorrow.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Tell me what resolution the front sensor is streaming.", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Can the wheels take the next step inside the work area?", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Tell me which checklist items are done.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Is the lens tilted too far up?", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Plan a straight path to the loading bay.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Store this lab observation in the journal.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Find out whether the snapshot is sharp.", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Report the current travel distance.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Recover the task list from the previous session.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Show the current optical exposure settings.", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Calculate a path around the marked obstacle.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Add an entry recording that the inspection passed.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Does the image include the whole desk?", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Check whether the destination lies inside the permitted area.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Open the saved plan from yesterday.", "response": "memory"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Report the frame dimensions from the front sensor.", "response": "camera"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: Read the base heading before planning the route.", "response": "mobility"}
+{"instruction": "Route the operator request. Reply with one word from camera, mobility, memory. Request: What did I leave unfinished at shutdown?", "response": "memory"}

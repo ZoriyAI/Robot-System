@@ -523,6 +523,22 @@ test("each phone showcase explains all four workflows and links to their practic
   }
 });
 
+test("the instruction and model activation graphs link to their measured public receipts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const url of [defaultSite + "/", site]) {
+    await page.goto(url);
+    const training = page.locator("#own-corpus-results");
+    await expect(training.locator(".bench")).toHaveCount(2);
+    await expect(training).toContainText("3 / 12");
+    await expect(training).toContainText("10 / 12");
+    await expect(training.locator('a[href$="SFT-PROJECTION-RESULTS.json"]')).toBeVisible();
+    const activation = page.locator("#model-activation-results");
+    await expect(activation.locator(".bench-row")).toHaveCount(2);
+    await expect(activation.locator('a[href$="MODEL-ACTIVATION-RESULTS.json"]')).toBeVisible();
+    expect(await pageSize(page)).toEqual([390, 390]);
+  }
+});
+
 test("the real demo plays on demand with native controls and reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const movieRequests = [];

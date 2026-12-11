@@ -11,7 +11,8 @@ import shutil
 from install import VMWARE_IMAGE, checkpoint_payload, saved_training
 from model_server_vm import profile_dir, RUNS, PROFILE as MODEL_SERVER_PROFILE
 import json
-from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
+from ubuntu_image import UbuntuImageError, available_image, checked_image, metadata
+from vm_smoke import FIRMWARE, IMAGE, ROOT
 
 UBUNTU_IMAGES = {
     "qemu": (ROOT / ".images" / IMAGE, "https://cloud-images.ubuntu.com/minimal/releases/noble/release/"),
@@ -28,22 +29,21 @@ def diagnostics():
         match = re.search(r"^MemAvailable:\s+(\d+)", meminfo.read_text(), re.M)
         if match:
             available = int(match[1]) * 1024
-    images = ROOT / ".images"
+    images = {name: available_image(path, RUNS) for name, (path, _) in UBUNTU_IMAGES.items()}
     return {
         "platform": f"{platform.system()} {platform.machine()}",
         "supported": platform.system() == "Linux" and platform.machine() == "x86_64",
         "tools": {name: bool(shutil.which(name)) for name in (
             "gcc", "ld", "objcopy", "qemu-system-x86_64",
-            "qemu-img", "xorriso", "nice", "uv", "ssh", "ssh-keygen", "ssh-keyscan",
+            "qemu-img", "xorriso", "nice", "uv", "ssh", "ssh-keygen", "ssh-keyscan", "gpgv",
         )},
         "firmware": all((FIRMWARE / name).is_file() for name in ("OVMF_CODE_4M.fd", "OVMF_VARS_4M.fd")),
         "kvm": os.access("/dev/kvm", os.R_OK | os.W_OK),
         "available_bytes": available,
         "free_disk_bytes": shutil.disk_usage(ROOT).free,
         "cpus": len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count(),
-        "qemu_image": (images / IMAGE).is_file() and (images / "SHA256SUMS").is_file(),
-        "vmware_image": (images / "vmware" / VMWARE_IMAGE).is_file()
-        and (images / "vmware" / "SHA256SUMS").is_file(),
+        "qemu_image": all(path.is_file() for path in (images["qemu"], *metadata(images["qemu"]))),
+        "vmware_image": all(path.is_file() for path in (images["vmware"], *metadata(images["vmware"]))),
     }
 
 
@@ -70,9 +70,11 @@ def input_file(data, key, suffix):
 def image_integrity(path):
     try:
         checked_image(path)
+    except UbuntuImageError as error:
+        return error.code
     except (OSError, ValueError):
-        return False
-    return True
+        return "image"
+    return None
 
 
 @lru_cache(maxsize=12)
@@ -109,6 +111,8 @@ def preflight(data, host=None, recheck=False):
         required.add("xorriso")
     if kind in ("training", "simulation"):
         required.add("qemu-img")
+    if kind in ("ubuntu", "training", "simulation") or model_server and not resume:
+        required.add("gpgv")
     if model_server:
         required.update(("ssh", "ssh-keygen", "ssh-keyscan"))
         if not resume:
@@ -173,21 +177,24 @@ def preflight(data, host=None, recheck=False):
         else:
             try:
                 override = input_file(data, "image", ".img") if kind in ("training", "model-server") else None
-                image = Path(override) if override else UBUNTU_IMAGES[hypervisor][0]
-                sums = image.with_name("SHA256SUMS")
+                image = Path(override) if override else available_image(UBUNTU_IMAGES[hypervisor][0], RUNS)
+                files = (image, *metadata(image))
                 if not image.is_file():
                     add("image", "Укажите образ Ubuntu или нажмите «Получить и проверить Ubuntu».",
                         "Select an Ubuntu image or choose Download and verify Ubuntu.")
-                elif not sums.is_file():
-                    add("image_manifest", "Положите SHA256SUMS из того же выпуска рядом с образом Ubuntu.",
-                        "Place the SHA256SUMS from the same release next to the Ubuntu image.")
-                else:
-                    signature = tuple((info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
-                                      for info in (image.stat(), sums.stat()))
-                    verified = image_integrity(image) if recheck else cached_image_integrity(image, signature)
-                    if not verified:
-                        add("image_checksum", "SHA-256 образа Ubuntu расходится с SHA256SUMS.",
-                            "The Ubuntu image SHA-256 does not match SHA256SUMS.")
+                elif not all(path.is_file() for path in files):
+                    add("image_manifest", "Положите SHA256SUMS и SHA256SUMS.gpg из того же выпуска рядом с образом Ubuntu.",
+                        "Place SHA256SUMS and SHA256SUMS.gpg from the same release next to the Ubuntu image.")
+                elif "gpgv" not in missing:
+                    stats = tuple((info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
+                                  for info in (path.stat() for path in files))
+                    code = image_integrity(image) if recheck else cached_image_integrity(image, stats)
+                    if code == "image_checksum":
+                        add(code, "SHA-256 образа Ubuntu расходится с подписанным списком.",
+                            "The Ubuntu image SHA-256 does not match the signed checksum list.")
+                    elif code:
+                        add(code, "Не удалось подтвердить подписанный образ Canonical. Получите все три файла из одного выпуска.",
+                            "Canonical's signed image could not be verified. Get all three files from the same release.")
             except (OSError, ValueError):
                 add("image", "Не удалось прочитать указанный файл образа Ubuntu.",
                     "Studio could not read the selected Ubuntu image.")

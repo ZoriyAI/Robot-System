@@ -5,13 +5,13 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
 from model_server.bench import (BenchmarkContextError, QWEN3_4B_SHA256, camera_tool_measurement, matching_call,
                                 read_completion, select_repack, timing_fixture, timing_result)
 from model_server.common import Conflict, GIB
-from model_server.engine import choose_memory, engine_arguments
+from model_server.engine import ActivationFailure, Engine, choose_memory, engine_arguments
 from model_server.library import copy_weight, gguf_architecture
 from model_server.runtime import Controller
 from studio import launch_spec
@@ -26,6 +26,44 @@ def gguf(architecture, tensor_count=1):
 
 
 class ModelServerTests(unittest.TestCase):
+    def test_reapplying_same_performance_keeps_the_engine(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "engine.key").write_text("test")
+            update = Mock()
+            engine = Engine(root, root, update)
+            config = {"threads": 4, "prompt_threads": 3, "repack": "auto", "decoding": "ngram", "kv_cache": "f16"}
+            item = {"id": "old", "name": "Old model", "bytes": 1024, "files": [{"name": "model.gguf"}]}
+            active = {"id": "old", "name": item["name"], "context": 2048, **config, "repack": False,
+                      "repack_preference": "auto"}
+            with patch.object(engine,"current",return_value=active), patch.object(engine, "stop_engine") as stop:
+                engine.activate(item, 2048, config)
+            stop.assert_not_called()
+            update.assert_called_once_with(reused=True)
+
+    def test_model_load_failure_restores_previous_registry_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "engine.key").write_text("test")
+            engine = Engine(root, root, Mock())
+            old = {"id": "old", "name": "Old model", "bytes": 1024, "files": [{"name": "model.gguf"}]}
+            new = {**old, "id": "new", "name": "New model"}
+            (root / "old").mkdir()
+            (root / "old/manifest.json").write_text(json.dumps(old))
+            wanted = {"threads": 4, "prompt_threads": 3, "repack": "auto", "decoding": "ngram", "kv_cache": "f16"}
+            prior_settings = {**wanted, "repack": False, "repack_preference": "auto"}
+            previous = {"id": "old", "name": old["name"], "context": 2048, **prior_settings}
+            with (patch.object(engine, "current", return_value=previous),
+                  patch.object(engine, "engine_cap", return_value=30 * GIB),
+                  patch.object(engine, "stop_engine") as stop,
+                  patch.object(engine, "launch", side_effect=[RuntimeError("load failed"), None]) as launch,
+                  patch("model_server.engine.memory", return_value={"MemTotal": 32 * GIB, "MemAvailable": 28 * GIB})):
+                with self.assertRaises(ActivationFailure) as failure:
+                    engine.activate(new, 4096, wanted)
+            self.assertEqual(failure.exception.code, "activation_restored")
+            self.assertEqual(stop.call_count, 2)
+            self.assertEqual(launch.call_args.args, (old, 2048, prior_settings))
+
     def test_memory_reserve_and_repack(self):
         weights = 17 * GIB
         self.assertTrue(choose_memory(weights, 8192, 54 * GIB, 56 * GIB))

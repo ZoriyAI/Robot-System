@@ -22,7 +22,7 @@ To assemble and launch both profiles, use the package manager. The command can b
 
 ~~~bash
 sudo apt-get update
-sudo apt-get install python3 gcc binutils qemu-system-x86 qemu-utils ovmf xorriso
+sudo apt-get install python3 gcc binutils qemu-system-x86 qemu-utils ovmf xorriso gpgv
 ~~~
 
 Launching QEMU/KVM also requires virtualization to be enabled and the current user to have access to `/dev/kvm`. For assembling Robot X, Python, GCC, binutils, and qemu-img are sufficient. To assemble the ISO, add xorriso. Preparing the Ubuntu VMDK uses qemu-img, xorriso, and a verified Ubuntu image.
@@ -54,7 +54,7 @@ The **Stop simulator** button closes that guest. The live queue is displayed whi
 
 ## Fine-Tuning
 
-Select **Setup → CPU fine-tuning**. Select 20, 30, or 50 GiB, or enter a custom memory size. Set the number of vCPUs and the virtual disk size. **Download and verify Ubuntu** downloads the official image and its SHA256SUMS or checks the existing files. For your own Ubuntu image, specify the path to `.img` and place that release's SHA256SUMS next to it. The installer checks the image before preparing the disk.
+Select **Setup → CPU fine-tuning**. Select 20, 30, or 50 GiB, or enter a custom memory size. Set the number of vCPUs and the virtual disk size. **Download and verify Ubuntu** checks Canonical's signature and the image hash. Studio, the simulator, and Model Server can reuse the completed download. For a manual download, put `.img`, `SHA256SUMS`, and `SHA256SUMS.gpg` from the same release in one folder and enter the image path. A cached image with only a plain `SHA256SUMS` needs its matching signature, or a fresh download.
 
 Select **Prepare training VM**. The run directory contains the VMDK and `seed.iso`. The VMware Workstation profile adds `training.vmx`. To launch LoRA via QEMU, add the prepared ISO and enable **Start training after setup**. After the guest finishes, a link to `result.json` appears under the run status. [Prepare the offline package](CPU-TRAINING.en.md)
 

@@ -20,6 +20,7 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 from robot_api import action_path
+from ubuntu_image import available_image, checked_image
 from vm_transport import connect_local_socket
 
 
@@ -28,16 +29,6 @@ IMAGE = "ubuntu-24.04-minimal-cloudimg-amd64.img"
 FIRMWARE = Path("/usr/share/OVMF")
 MODEL = "huihui_ai/qwen3.5-abliterated:9b"
 OLLAMA = "http://127.0.0.1:18088/api/chat"
-
-
-def checked_image(path):
-    sums = path.with_name("SHA256SUMS").read_text().splitlines()
-    expected, = [line.split()[0] for line in sums if line.split()[-1].lstrip("*") == path.name]
-    with path.open("rb") as image:
-        actual = hashlib.file_digest(image, "sha256").hexdigest()
-    if actual != expected:
-        raise ValueError("Ubuntu image checksum mismatch")
-    return actual
 
 
 def prepare_guest(run, image, api_token):
@@ -478,7 +469,7 @@ def main():
     if revision is not None and (len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision)):
         parser.error("--source-commit must be a full lowercase Git SHA")
     require(platform.machine() == "x86_64", "x86-64 test host")
-    image = ROOT / ".images" / IMAGE
+    image = available_image(ROOT / ".images" / IMAGE, ROOT / ".runs")
     digest = checked_image(image)
     run = ROOT / ".runs" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     run.mkdir(parents=True, mode=0o700)

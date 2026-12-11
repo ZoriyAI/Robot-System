@@ -66,9 +66,9 @@ python3 -B install.py robot-x
 
 ## Training VM
 
-Install Python, QEMU, and xorriso. As a base, use Ubuntu Cloud Image amd64 in qcow2 format. Download the image and SHA256SUMS from one official release. [Ubuntu Minimal for QEMU](https://cloud-images.ubuntu.com/minimal/releases/noble/release/) · [Ubuntu Server for VMware](https://cloud-images.ubuntu.com/noble/current/)
+Install Python, QEMU, xorriso, and `gpgv`. Use the amd64 Ubuntu Cloud Image in qcow2 format. Keep the `.img`, `SHA256SUMS`, and `SHA256SUMS.gpg` from one official release in the same directory. The installer verifies Canonical's signature before comparing the image SHA‑256. [Ubuntu Minimal for QEMU](https://cloud-images.ubuntu.com/minimal/releases/noble/release/) · [Ubuntu Server for VMware](https://cloud-images.ubuntu.com/noble/current/) · [Canonical verification guide](https://ubuntu.com/docs/public-images/public-images-how-to/verify-image-checksum/)
 
-| Target Profile | Standard Image Location and SHA256SUMS | Controller |
+| Target Profile | Default image location, beside its two checksum files | Controller |
 | --- | --- | --- |
 | QEMU | .images/ubuntu-24.04-minimal-cloudimg-amd64.img | VirtIO |
 | VMware | .images/vmware/noble-server-cloudimg-amd64.img | AHCI/SATA |
