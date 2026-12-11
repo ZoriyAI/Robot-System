@@ -8,17 +8,17 @@ Robot X is built into an ISO for x86‑64 UEFI. Inside the ISO lie the bootloade
 
 ## Ready ISO and Build
 
-Download `Robot-X-x86_64.iso` from the [beta release](https://github.com/ZoriyAI/Robot-System/releases) and verify its SHA‑256 using the file from the same release. To build from source, you require GCC, binutils, qemu-img, Python 3.12+, and xorriso.
+Download `Robot-X-x86_64.iso` from the [releases](https://github.com/ZoriyAI/Robot-System/releases) and verify its SHA‑256 using the file from the same release. To build from source, you require GCC, binutils, qemu-img, Python 3.12+, and xorriso.
 
 ~~~bash
 python3 -B build_iso.py
 ~~~
 
-The ready `Robot-X-x86_64.iso` and its SHA256SUMS appear under `.runs/iso-…`. In Studio, the same command launches via **Install → Robot X → Build ISO**. To embed your own checklist, fill the field in the form or pass `--instructions` with a Markdown file.
+The ready `Robot-X-x86_64.iso` and its SHA256SUMS appear under `.runs/iso-…`. In Studio, the same command launches via **Setup → Robot X → Build ISO**. To embed your own checklist, fill the field in the form or pass `--instructions` with a Markdown file.
 
 ## Installation from ISO
 
-In Studio, open **Install → Install Robot X from ISO**, provide the path to the ISO, and click **Install to Virtual Disks**. After verification, click **Launch Installed VM**.
+In Studio, open **Setup → Install Robot X from ISO**, provide the path to the ISO, and click **Install to Virtual Disks**. After verification, click **Launch Installed VM**.
 
 For console installation, execute the following command and copy the launch command from its output.
 

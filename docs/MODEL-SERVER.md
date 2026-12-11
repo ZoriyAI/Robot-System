@@ -8,9 +8,9 @@ The **Model Server** profile uses Ubuntu 24.04 x86‑64 and the bundled installa
 
 ## Try it on your computer
 
-1. Open Viewfinder Studio from the [beta.6 ZIP](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6) or an equivalent source checkout using `./start-studio.sh`.
-2. In **Installation → Model Server**, select a new VM and set the RAM, vCPU count, and virtual disk capacity. A first run can use 32 GiB, 4 vCPUs and a 96 GiB sparse disk. The computer needs the VM RAM plus an 8 GiB reserve. Leave room on the physical disk for the files you will actually store.
-3. Use **Get and verify Ubuntu** under the training VM settings or supply an Ubuntu 24.04 minimal amd64 cloud image with the matching `SHA256SUMS` and `SHA256SUMS.gpg` alongside it.
+1. Open Viewfinder Studio from the [Studio ZIP on Releases](https://github.com/ZoriyAI/Robot-System/releases) or an equivalent source checkout using `./start-studio.sh`.
+2. In **Setup → Model Server**, select a new VM and set the RAM, vCPU count, and virtual disk capacity. A first run can use 32 GiB, 4 vCPUs and a 96 GiB sparse disk. The computer needs the VM RAM plus an 8 GiB reserve. Leave room on the physical disk for the files you will actually store.
+3. Use **Download and verify Ubuntu** under the training VM settings or supply an Ubuntu 24.04 minimal amd64 cloud image with the matching `SHA256SUMS` and `SHA256SUMS.gpg` alongside it.
 4. Select **Start Model Server**. The installer creates a new disk in `.runs/`, installs llama.cpp and its required libraries inside Ubuntu, and checks the guest SSH host key through the VM's boot channel.
 5. Select **Open model library** in the resulting job. This opens the dashboard through the local SSH tunnel. Keep the Studio job running during use. Resume the same saved VM to reuse its library.
 
@@ -52,7 +52,7 @@ Hugging Face links support public repositories and their `tree`, `blob`, and `re
 
 [Live import recording](assets/model-server-import-preview.gif) · [Mobile view](assets/model-server-import-mobile.png) · [32 GiB QEMU/KVM test receipt](MODEL-IMPORT-RESULTS.json)
 
-To update an existing Model Server VM, transfer the beta.6 source into that guest. From the new release directory **inside the VM**, stop the two guest services with `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`, then rerun `sudo python3 -B install.py model-server --guest-install`. Reopen the panel through the same SSH tunnel. The model library and access keys stay under `/var/lib/robot-model-server`.
+To update an existing Model Server VM, transfer the chosen release source into that guest. From the new release directory **inside the VM**, stop the two guest services with `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`, then rerun `sudo python3 -B install.py model-server --guest-install`. Reopen the panel through the same SSH tunnel. The model library and access keys stay under `/var/lib/robot-model-server`.
 
 ### Keep the current model through setting changes
 
