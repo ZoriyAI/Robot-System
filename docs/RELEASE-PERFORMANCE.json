@@ -234,6 +234,12 @@
       "receipts": [],
       "note": "Verified Fedora firmware and compared actual Ubuntu readiness and API stages.",
       "note_ru": "Проверили прошивку Fedora и разделили этапы готовности Ubuntu и проверки API."
+    },
+    {
+      "tag": "v0.2.0-preview.28",
+      "receipts": [],
+      "note": "Build the Studio ZIP and Robot X ISO from the same Git tag and publish the cold-recovery receipt.",
+      "note_ru": "Сборка ZIP со Studio и ISO Robot X из одного Git-тега и отчёт о восстановлении после выключения."
     }
   ]
 }

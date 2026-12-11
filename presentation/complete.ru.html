@@ -472,14 +472,14 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
           <p class="hero-description">Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.27/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
             <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.27">v0.2.0-preview.27</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.28">v0.2.0-preview.28</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -819,7 +819,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.27/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -924,7 +924,7 @@ robot&gt; memory
       </div>
       <p class="caption"><a href="../docs/BENCHMARKS.md">Подробные таблицы и экспорт CSV</a> · <a href="../docs/STUDIO.md">Графический запуск</a> · <a href="../docs/ISO.md">Установочный ISO</a> · <a href="../docs/CPU-TRAINING.md">Методика CPU-обучения</a></p>
     </section>
-    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>Что входит в выпуск</h2><p>В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.27/Robot-System.cdx.json">Скачать перечень SBOM</a> · <a href="../docs/RELEASING.md#проверьте-состав-пакета">Проверить файлы выпуска</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Данные проверки</a></p></div></section>
+    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>Что входит в выпуск</h2><p>Git-тег связывает ZIP со Studio, загрузочный ISO и отчёт с одним коммитом. В отчёте видно, открылась ли Studio из архива и восстановились ли данные Robot X после повторной загрузки с того же диска.</p><p>В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/SHA256SUMS">SHA-256</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/PREVIEW-VERIFICATION.json">Отчёт о сборке и запуске</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Robot-System.cdx.json">Скачать перечень SBOM</a> · <a href="../docs/RELEASING.md#как-собрать-и-проверить-выпуск-по-тегу">Повторить сборку</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Проверка зависимостей</a></p></div></section>
     <section class="block boot" id="roadmap">
       <div class="wrap">
         <div class="section-head"><span class="label">Развитие системы</span><h2>Модель и устройства</h2><p>Studio вызвала навык камеры через MCP. Один ID связывает задачу в Ubuntu и checkpoint Robot X после холодной загрузки.</p></div>
@@ -955,12 +955,12 @@ robot&gt; memory
   </footer>
 <script>
 (() => {
-  // node_modules/motion-utils/dist/es/format-error-message.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-utils/dist/es/format-error-message.mjs
   function formatErrorMessage(message, errorCode) {
     return errorCode ? `${message}. For more information and steps for solving, visit https://motion.dev/troubleshooting/${errorCode}` : message;
   }
 
-  // node_modules/motion-utils/dist/es/errors.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-utils/dist/es/errors.mjs
   var warning = () => {
   };
   var invariant = () => {
@@ -978,10 +978,10 @@ robot&gt; memory
     };
   }
 
-  // node_modules/motion-utils/dist/es/global-config.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-utils/dist/es/global-config.mjs
   var MotionGlobalConfig = {};
 
-  // node_modules/motion-utils/dist/es/memo.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-utils/dist/es/memo.mjs
   // @__NO_SIDE_EFFECTS__
   function memo(callback) {
     let result;
@@ -992,24 +992,24 @@ robot&gt; memory
     };
   }
 
-  // node_modules/motion-utils/dist/es/noop.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-utils/dist/es/noop.mjs
   var noop = /* @__NO_SIDE_EFFECTS__ */ (any) => any;
 
-  // node_modules/motion-utils/dist/es/time-conversion.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-utils/dist/es/time-conversion.mjs
   var secondsToMilliseconds = /* @__NO_SIDE_EFFECTS__ */ (seconds) => seconds * 1e3;
   var millisecondsToSeconds = /* @__NO_SIDE_EFFECTS__ */ (milliseconds) => milliseconds / 1e3;
 
-  // node_modules/motion-utils/dist/es/easing/utils/is-bezier-definition.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-utils/dist/es/easing/utils/is-bezier-definition.mjs
   var isBezierDefinition = /* @__NO_SIDE_EFFECTS__ */ (easing) => Array.isArray(easing) && typeof easing[0] === "number";
 
-  // node_modules/motion-dom/dist/es/frameloop/frame-data.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/frameloop/frame-data.mjs
   var frameData = {
     delta: 0,
     timestamp: 0,
     isProcessing: false
   };
 
-  // node_modules/motion-dom/dist/es/frameloop/sync-time.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/frameloop/sync-time.mjs
   var now;
   function clearTime() {
     now = void 0;
@@ -1027,7 +1027,7 @@ robot&gt; memory
     }
   };
 
-  // node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
   var generateLinearEasing = (easing, duration, resolution = 10) => {
     let points = "";
     const numPoints = Math.max(Math.round(duration / resolution), 2);
@@ -1037,7 +1037,7 @@ robot&gt; memory
     return `linear(${points.substring(0, points.length - 2)})`;
   };
 
-  // node_modules/motion-dom/dist/es/animation/keyframes/get-final.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/keyframes/get-final.mjs
   var isNotNull = (value) => value !== null;
   function getFinalKeyframe(keyframes, { repeat, repeatType = "loop" }, finalKeyframe, speed = 1) {
     const resolvedKeyframes = keyframes.filter(isNotNull);
@@ -1046,7 +1046,7 @@ robot&gt; memory
     return !index || finalKeyframe === void 0 ? resolvedKeyframes[index] : finalKeyframe;
   }
 
-  // node_modules/motion-dom/dist/es/animation/utils/notify-inspector.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/utils/notify-inspector.mjs
   function baseRecord(kind, animation) {
     return {
       kind,
@@ -1069,7 +1069,7 @@ robot&gt; memory
     }
   }
 
-  // node_modules/motion-dom/dist/es/animation/utils/WithPromise.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/utils/WithPromise.mjs
   var WithPromise = class {
     constructor() {
       this.isResolved = false;
@@ -1100,34 +1100,34 @@ robot&gt; memory
     }
   };
 
-  // node_modules/motion-dom/dist/es/animation/keyframes/utils/fill-wildcards.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/keyframes/utils/fill-wildcards.mjs
   function fillWildcards(keyframes) {
     for (let i = 1; i < keyframes.length; i++) {
       keyframes[i] ?? (keyframes[i] = keyframes[i - 1]);
     }
   }
 
-  // node_modules/motion-dom/dist/es/render/dom/is-css-var.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/render/dom/is-css-var.mjs
   var isCSSVar = (name) => name.startsWith("--");
 
-  // node_modules/motion-dom/dist/es/render/dom/style-set.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/render/dom/style-set.mjs
   function setStyle(element, name, value) {
     isCSSVar(name) ? element.style.setProperty(name, value) : element.style[name] = value;
   }
 
-  // node_modules/motion-dom/dist/es/utils/supports/flags.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/utils/supports/flags.mjs
   var supportsFlags = {};
 
-  // node_modules/motion-dom/dist/es/utils/supports/memo.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/utils/supports/memo.mjs
   function memoSupports(callback, supportsFlag) {
     const memoized = memo(callback);
     return () => supportsFlags[supportsFlag] ?? memoized();
   }
 
-  // node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
   var supportsScrollTimeline = /* @__PURE__ */ memoSupports(() => window.ScrollTimeline !== void 0, "scrollTimeline");
 
-  // node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
   var supportsLinearEasing = /* @__PURE__ */ memoSupports(() => {
     try {
       document.createElement("div").animate({ opacity: 0 }, { easing: "linear(0, 1)" });
@@ -1137,10 +1137,10 @@ robot&gt; memory
     return true;
   }, "linearEasing");
 
-  // node_modules/motion-dom/dist/es/animation/waapi/easing/cubic-bezier.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/waapi/easing/cubic-bezier.mjs
   var cubicBezierAsString = ([a, b, c, d]) => `cubic-bezier(${a}, ${b}, ${c}, ${d})`;
 
-  // node_modules/motion-dom/dist/es/animation/waapi/easing/supported.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/waapi/easing/supported.mjs
   var supportedWaapiEasing = {
     linear: "linear",
     ease: "ease",
@@ -1153,7 +1153,7 @@ robot&gt; memory
     backOut: /* @__PURE__ */ cubicBezierAsString([0.33, 1.53, 0.69, 0.99])
   };
 
-  // node_modules/motion-dom/dist/es/animation/waapi/easing/map-easing.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/waapi/easing/map-easing.mjs
   function mapEasingToNativeEasing(easing, duration) {
     if (!easing) {
       return void 0;
@@ -1168,7 +1168,7 @@ robot&gt; memory
     }
   }
 
-  // node_modules/motion-dom/dist/es/animation/waapi/start-waapi-animation.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/waapi/start-waapi-animation.mjs
   function startWaapiAnimation(element, valueName, keyframes, { delay = 0, duration = 300, repeat = 0, repeatType = "loop", ease = "easeOut", times } = {}, pseudoElement = void 0) {
     const keyframeOptions = {
       [valueName]: keyframes
@@ -1191,12 +1191,12 @@ robot&gt; memory
     return element.animate(keyframeOptions, options);
   }
 
-  // node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
   function isGenerator(type) {
     return typeof type === "function" && "applyToOptions" in type;
   }
 
-  // node_modules/motion-dom/dist/es/animation/waapi/utils/apply-generator.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/waapi/utils/apply-generator.mjs
   function applyGeneratorOptions({ type, ...options }) {
     if (isGenerator(type) && supportsLinearEasing()) {
       return type.applyToOptions(options);
@@ -1207,7 +1207,7 @@ robot&gt; memory
     return options;
   }
 
-  // node_modules/motion-dom/dist/es/animation/NativeAnimation.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/NativeAnimation.mjs
   var NativeAnimation = class extends WithPromise {
     constructor(options) {
       super();
@@ -1362,7 +1362,7 @@ robot&gt; memory
     }
   };
 
-  // node_modules/motion-dom/dist/es/animation/GroupAnimation.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/GroupAnimation.mjs
   var GroupAnimation = class {
     constructor(animations) {
       this.stop = () => this.runAll("stop");
@@ -1442,7 +1442,7 @@ robot&gt; memory
     return max;
   }
 
-  // node_modules/motion-dom/dist/es/animation/GroupAnimationWithThen.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/GroupAnimationWithThen.mjs
   var GroupAnimationWithThen = class extends GroupAnimation {
     then(onResolve, _onReject) {
       return this.finished.finally(onResolve).then(() => {
@@ -1450,7 +1450,7 @@ robot&gt; memory
     }
   };
 
-  // node_modules/motion-dom/dist/es/animation/utils/active-animations.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/utils/active-animations.mjs
   var animationMaps = /* @__PURE__ */ new WeakMap();
   var animationMapKey = (name, pseudoElement = "") => `${name}:${pseudoElement}`;
   function getAnimationMap(element) {
@@ -1462,7 +1462,7 @@ robot&gt; memory
     return map;
   }
 
-  // node_modules/motion-dom/dist/es/animation/utils/resolve-transition.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/utils/resolve-transition.mjs
   function resolveTransition(transition, parentTransition) {
     if (transition?.inherit && parentTransition) {
       const { inherit: _, ...rest } = transition;
@@ -1471,7 +1471,7 @@ robot&gt; memory
     return transition;
   }
 
-  // node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
   function getValueTransition(transition, key) {
     const valueTransition = transition?.[key] ?? transition?.["default"] ?? transition;
     if (valueTransition !== transition) {
@@ -1480,7 +1480,7 @@ robot&gt; memory
     return valueTransition;
   }
 
-  // node_modules/motion-dom/dist/es/utils/border-radius.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/utils/border-radius.mjs
   var cornerRadiusProps = [
     "borderTopLeftRadius",
     "borderTopRightRadius",
@@ -1488,7 +1488,7 @@ robot&gt; memory
     "borderBottomLeftRadius"
   ];
 
-  // node_modules/motion-dom/dist/es/animation/waapi/utils/px-values.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/waapi/utils/px-values.mjs
   var pxValues = /* @__PURE__ */ new Set([
     // Border props
     "borderWidth",
@@ -1544,7 +1544,7 @@ robot&gt; memory
     "backgroundPositionY"
   ]);
 
-  // node_modules/motion-dom/dist/es/animation/keyframes/utils/apply-px-defaults.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/animation/keyframes/utils/apply-px-defaults.mjs
   function applyPxDefaults(keyframes, name) {
     for (let i = 0; i < keyframes.length; i++) {
       if (typeof keyframes[i] === "number" && pxValues.has(name)) {
@@ -1553,7 +1553,7 @@ robot&gt; memory
     }
   }
 
-  // node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
   function resolveElements(elementOrSelector, scope, selectorCache) {
     if (elementOrSelector == null) {
       return [];
@@ -1571,13 +1571,13 @@ robot&gt; memory
     return Array.from(elementOrSelector).filter((element) => element != null);
   }
 
-  // node_modules/motion-dom/dist/es/render/dom/style-computed.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/motion-dom/dist/es/render/dom/style-computed.mjs
   function getComputedStyle(element, name) {
     const computedStyle = window.getComputedStyle(element);
     return isCSSVar(name) ? computedStyle.getPropertyValue(name) : computedStyle[name];
   }
 
-  // node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
   function animateElements(elementOrSelector, keyframes, options, scope) {
     if (elementOrSelector == null) {
       return [];
@@ -1643,7 +1643,7 @@ robot&gt; memory
     return animations;
   }
 
-  // node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
+  // ../../robot-fedora-readiness-next-9hisUKIL/presentation/node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
   var createScopedWaapiAnimate = (scope) => {
     function scopedAnimate(elementOrSelector, keyframes, options) {
       return new GroupAnimationWithThen(animateElements(elementOrSelector, keyframes, options, scope));
