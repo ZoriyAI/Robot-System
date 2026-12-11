@@ -12,6 +12,7 @@ import shutil
 import socket
 import subprocess
 import time
+from uuid import uuid4
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
@@ -50,6 +51,7 @@ def prepare_guest(run, image, api_token):
     )
     runtime = b64encode((ROOT / "robot_runtime.py").read_bytes()).decode()
     api = b64encode((ROOT / "robot_api.py").read_bytes()).decode()
+    tasks = b64encode((ROOT / "robot_tasks.py").read_bytes()).decode()
     api_secret = b64encode(api_token.encode()).decode()
     (run / "user-data").write_text(f"""#cloud-config
 package_update: false
@@ -64,13 +66,17 @@ write_files:
     permissions: '0644'
     encoding: b64
     content: {api}
+  - path: /opt/robot/robot_tasks.py
+    permissions: '0644'
+    encoding: b64
+    content: {tasks}
   - path: /run/robot-api-token
     permissions: '0600'
     encoding: b64
     content: {api_secret}
 runcmd:
   - [udevadm, settle, "--timeout=20"]
-  - [python3, /opt/robot/robot_runtime.py, --port, /dev/virtio-ports/org.robot.control, --api-token-file, /run/robot-api-token]
+  - [python3, /opt/robot/robot_runtime.py, --port, /dev/virtio-ports/org.robot.control, --api-token-file, /run/robot-api-token, --task-db, /var/lib/robot-control/tasks.sqlite3]
 power_state:
   delay: now
   mode: poweroff
@@ -255,6 +261,19 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         require(status == 200, "camera status through HTTP")
         report["camera_readback"] = data["result"]
         require(report["camera_readback"] == {"mode": "640x480"}, "camera configuration readback")
+        scheduled = {"request_id": str(uuid4()), **readback}
+        status, accepted = api.request("/v1/tasks", scheduled)
+        require(status == 202 and accepted["id"] == scheduled["request_id"], "durable task ID")
+        for _ in range(40):
+            task = api.get("/v1/tasks/" + accepted["id"])
+            if task["status"] != "accepted" and task["status"] != "running":
+                break
+            time.sleep(0.05)
+        require(task["status"] == "succeeded" and task["response"] == {"result": {"mode": "640x480"}},
+                "durable camera readback")
+        status, same = api.request("/v1/tasks", scheduled)
+        require(status == 202 and same == task, "task submission replay is idempotent")
+        report["task"] = task
         invalid = {"device_id": drive["id"], "generation": drive["generation"],
                    "operation": "drive.move", "arguments": {"distance_m": 1}}
         status, report["invalid_move"] = api.invoke(invalid)
@@ -262,6 +281,17 @@ def exercise_guest(run, sock, use_ollama, api, leave_running):
         stationary = {**invalid, "operation": "drive.status", "arguments": {}}
         report["drive_state"] = expect_ok("invoke", command=stationary)
         require(report["drive_state"] == {"position_m": 0.0}, "drive has not moved")
+        planned = {**stationary, "operation": "drive.plan_to", "arguments": {"x_m": 1.2}}
+        code, plan = api.invoke(planned)
+        require(code == 200 and plan["result"]["pose"]["x_m"] == 0
+                and len(plan["result"]["distances_m"]) == 3
+                and abs(sum(plan["result"]["distances_m"]) - 1.2) < 0.0001, "bounded virtual path")
+        stop = {**stationary, "operation": "drive.emergency_stop"}
+        require(api.invoke(stop) == (200, {"result": {"stopped": True}}), "virtual emergency stop")
+        bounded = {**invalid, "arguments": {"distance_m": 0.25}}
+        require(api.invoke(bounded) == (409, {"error": "emergency_stop_active"}), "latched virtual drive")
+        require(api.invoke(stationary) == (200, {"result": {"position_m": 0.0}}), "no motion after stop")
+        report["navigation"] = {"plan": plan["result"], "stop_latched": True, "position_after_stop_m": 0}
         expect_ok("fixture_detach_camera")
         detached_api = api.get("/openapi.json")
         require(set_mode_path not in detached_api["paths"], "camera operation removed from OpenAPI")

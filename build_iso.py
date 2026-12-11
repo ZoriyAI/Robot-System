@@ -9,7 +9,8 @@ import shutil
 import subprocess
 import sys
 
-from boot_kernel import ROOT, STATE_BYTES, build, seed_state, source_identity
+from boot_kernel import ROOT, build, seed_state, source_identity
+from robot_journal import VALID_STATE_SIZES
 from install import digest
 
 MAX_DISK_BYTES = 600 * 1024 * 1024
@@ -81,7 +82,7 @@ def import_iso(run, iso):
         target.truncate()
     seed = contents / "state.img"
     if (length == 0 or hashed.hexdigest() != expected.get(disk.name)
-            or seed.stat().st_size != STATE_BYTES or digest(seed) != expected.get(seed.name)):
+            or seed.stat().st_size not in VALID_STATE_SIZES or digest(seed) != expected.get(seed.name)):
         raise ValueError("Robot X ISO payload failed SHA-256 or size verification")
     state = run / "state.img"
     shutil.copyfile(seed, state)

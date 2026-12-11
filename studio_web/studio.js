@@ -35,6 +35,7 @@ function section() {
     if (link.hash === target) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  if (token && location.hash) api("/api/panel", { panel: target.slice(1) }).catch(() => {});
 }
 window.addEventListener("hashchange", section);
 section();
@@ -51,7 +52,8 @@ function listItem(container, label) {
 function updateButtons() {
   document.querySelectorAll("[data-start]").forEach((button) => {
     button.disabled = !token || submitting || active?.status === "running" ||
-      (button.form?.id === "resume-form" && !button.form.elements.session.value);
+      ((button.form?.id === "resume-form" || "selected" in button.dataset)
+        && !byId("resume-form").elements.session.value);
   });
   document.querySelectorAll("[data-guest]").forEach((button) => {
     button.disabled = !active?.guest_ready || submitting;
@@ -67,6 +69,7 @@ function renderWorkspace(rows) {
   tasks.replaceChildren();
   notes.replaceChildren();
   text("last-session", "Здесь появится последнее сохранённое состояние.");
+  text("revision", "");
   for (const line of rows) {
     const task = /^\[([x ])\] #(\d+) (.+)$/.exec(line);
     const journal = /^journal (\d+)\/(\d+) (ready|unavailable)$/.exec(line);
@@ -92,6 +95,8 @@ function renderWorkspace(rows) {
       listItem(notes, line.slice(8));
     } else if (line.startsWith("resume: ") && line !== "resume: no saved session") {
       text("last-session", line.slice(8));
+    } else if (line.startsWith("checklist-version: ")) {
+      text("revision", `Версия чек-листа ${line.slice(19, 31)}`);
     } else if (line === "state unavailable") {
       text("state-health", "Диск рабочего состояния недоступен.");
     }
@@ -123,6 +128,7 @@ function renderJob(job) {
   active = job;
   const titles = { "robot-install": "Сборка Robot X", "robot-iso": "Сборка ISO Robot X",
     "robot-import": "Установка из ISO", "robot-workspace": "Сессия Robot X",
+    "robot-grow": "Перенос журнала", "robot-checklist": "Новая версия чек-листа",
     training: "Учебная VM", simulation: "Проверка симулятора", ubuntu: "Подготовка Ubuntu" };
   text("run-title", job ? titles[job.kind] : "Последний запуск");
   text("job-status", job ? { running: "В работе", done: "Готово", error: `Ошибка (${job.exit_code})` }[job.status] : "Ожидание");
@@ -210,6 +216,15 @@ byId("resume-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("robot-workspace", { session: event.currentTarget.elements.session.value });
 });
+byId("resume-form").elements.session.addEventListener("change", updateButtons);
+byId("grow-journal").addEventListener("click", () => {
+  start("robot-grow", { session: byId("resume-form").elements.session.value });
+});
+byId("checklist-version-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  start("robot-checklist", { session: byId("resume-form").elements.session.value,
+    instructions: event.currentTarget.elements.instructions.value });
+});
 document.querySelectorAll("[data-operation]").forEach((form) => form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (await send(form.dataset.operation, form.elements.value.value)) form.reset();
@@ -246,6 +261,9 @@ async function diagnose() {
   try {
     const result = await api("/api/setup");
     token = result.token;
+    if (!location.hash && ["workspace", "tools"].includes(result.panel)) {
+      location.replace(`#${result.panel}`);
+    }
     const host = result.diagnostics;
     text("host-info", `${host.platform} · ${host.cpus} CPU · доступно ${gib(host.available_bytes)} RAM · свободно ${gib(host.free_disk_bytes)} на диске.`);
     const tools = byId("host-tools");

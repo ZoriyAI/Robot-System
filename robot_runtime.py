@@ -1,6 +1,7 @@
 """Device registry and command dispatcher used by the isolated guest."""
 
 import argparse
+from contextlib import nullcontext
 from dataclasses import dataclass
 import json
 import math
@@ -12,6 +13,7 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 from robot_api import serving
+from robot_tasks import TaskQueue
 
 
 class Rejected(ValueError):
@@ -48,10 +50,17 @@ class Drive:
     kind = "drive"
     max_distance_m = 0.5
     position_m: float = 0.0
+    stopped: bool = False
 
     def capabilities(self):
         return [
             {"operation": "drive.status", "arguments": {}},
+            {"operation": "drive.safety_status", "arguments": {}},
+            {"operation": "drive.emergency_stop", "arguments": {}},
+            {"operation": "drive.reset_stop", "arguments": {}},
+            {"operation": "drive.plan_to", "arguments": {
+                "x_m": {"type": "number", "minimum": 0, "maximum": 8},
+            }},
             {"operation": "drive.move", "arguments": {
                 "distance_m": {"type": "number", "minimum": 0, "maximum": self.max_distance_m},
             }},
@@ -60,6 +69,24 @@ class Drive:
     def invoke(self, operation, args):
         if operation == "drive.status" and args == {}:
             return {"position_m": self.position_m}
+        if operation == "drive.safety_status" and args == {}:
+            return {"stopped": self.stopped}
+        if operation == "drive.emergency_stop" and args == {}:
+            self.stopped = True
+            return {"stopped": True}
+        if operation == "drive.reset_stop" and args == {}:
+            self.stopped = False
+            return {"stopped": False}
+        if operation == "drive.plan_to":
+            target = args.get("x_m")
+            if (set(args) != {"x_m"} or type(target) not in (int, float)
+                    or not self.position_m <= target <= 8 or not math.isfinite(target)):
+                raise Rejected("invalid_arguments")
+            distance = target - self.position_m
+            steps = math.ceil(distance / self.max_distance_m)
+            return {"pose": {"x_m": self.position_m, "y_m": 0.0}, "target_x_m": target,
+                    "distances_m": [min(self.max_distance_m, distance - index * self.max_distance_m)
+                                    for index in range(steps)]}
         if operation != "drive.move":
             raise Rejected("unsupported_action")
         distance = args.get("distance_m")
@@ -67,6 +94,8 @@ class Drive:
             raise Rejected("invalid_arguments")
         if not 0.0 <= distance <= self.max_distance_m or not math.isfinite(distance):
             raise Rejected("invalid_arguments")
+        if self.stopped:
+            raise Rejected("emergency_stop_active")
         self.position_m += distance
         return {"position_m": self.position_m}
 
@@ -126,7 +155,8 @@ class Registry:
                 raise Rejected("device_unavailable")
             if current[0] != generation:
                 raise Rejected("stale_generation")
-            if not self.clock() < self.valid_until:
+            emergency = isinstance(current[1], Drive) and operation == "drive.emergency_stop"
+            if not emergency and not self.clock() < self.valid_until:
                 raise Rejected("expired_snapshot")
             return current[1].invoke(operation, args)
 
@@ -188,12 +218,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=Path, required=True)
     parser.add_argument("--api-token-file", type=Path, required=True)
+    parser.add_argument("--task-db", type=Path, help="Persist authenticated task submissions in this guest")
     args = parser.parse_args()
     token = args.api_token_file.read_bytes().strip()
     if len(token) < 32:
         parser.error("API token is missing or too short")
     registry = Registry()
     registry.attach("drive", Drive())
-    with args.port.open("r+b", buffering=0) as port:
-        with serving(registry, token, Rejected, ("0.0.0.0", 8080)):
+    queue = TaskQueue(args.task_db, registry.invoke, Rejected) if args.task_db else nullcontext()
+    with args.port.open("r+b", buffering=0) as port, queue as tasks:
+        with serving(registry, token, Rejected, ("0.0.0.0", 8080), tasks):
             serve(port, registry)

@@ -77,6 +77,7 @@
         <section class="card">
           <h3>Чек-лист запуска</h3>
           <p id="state-health">Состояние читается с диска после запуска гостя.</p>
+          <p id="revision"></p>
           <ul id="checklist" class="records"></ul>
           <form id="task-form" class="inline" data-operation="task">
             <label>Новая задача <input name="value" required autocomplete="off" maxlength="110"></label>
@@ -102,6 +103,16 @@
             <label>Ранее открытая сессия <select name="session" required></select></label>
             <button type="submit" class="secondary" data-start>Открыть снова</button>
           </form>
+          <details id="journal-tools">
+            <summary>Новая версия чек-листа или перенос старого журнала</summary>
+            <form id="checklist-version-form">
+              <label>Добавить задачи в копию выбранного журнала
+                <textarea name="instructions" rows="3" placeholder="Одна задача на строку" required></textarea>
+              </label>
+              <button type="submit" class="secondary" data-start data-selected>Записать новую версию</button>
+            </form>
+            <p><button id="grow-journal" type="button" class="secondary" data-start data-selected>Скопировать старый журнал на диск 1024 записей</button></p>
+          </details>
         </section>
         <section class="card">
           <h3>Диагностика Robot X</h3>

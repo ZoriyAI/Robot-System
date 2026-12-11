@@ -9,17 +9,18 @@ from pathlib import Path
 import re
 import shutil
 import socket
-import struct
 import subprocess
 import time
+
+from robot_journal import (
+    LEGACY_STATE_BYTES, STATE_BYTES, VALID_STATE_SIZES, checklist_records, import_checklist, write_disk,
+)
 
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "kernel"
 FIRMWARE = Path("/usr/share/OVMF")
 GUEST_MEMORY_MIB = 256
-STATE_SECTORS = 128
-STATE_BYTES = STATE_SECTORS * 512
 KERNEL_SOURCES = (
     "arch.c", "arch.h", "block.c", "block.h", "boot.h", "entry.S", "kernel.c", "memory.c", "memory.h",
     "traps.S", "uart.c", "uefi.c", "user_abi.h", "user_blob.S",
@@ -50,33 +51,23 @@ def source_identity():
 
 
 def seed_state(path, instructions):
-    records = []
+    write_disk(path, checklist_records(instructions.read_text(encoding="utf-8"), instructions))
 
-    def add_record(kind, payload):
-        if not 1 <= len(payload) <= 119 or any(byte < 32 or byte == 127 for byte in payload):
-            raise ValueError("Checklist labels must contain 1–119 UTF-8 bytes without control characters")
-        record = bytearray(struct.pack("<8sIIHBB", b"RBTLOG01", len(records) + 1, 0,
-                                       len(payload), kind, 0))
-        record.extend(payload.ljust(492, b"\0"))
-        checksum = 2166136261
-        for byte in record:
-            checksum = ((checksum ^ byte) * 16777619) & 0xffffffff
-        struct.pack_into("<I", record, 12, checksum)
-        records.append(record)
 
-    for number, line in enumerate(instructions.read_text().splitlines(), 1):
-        if not line.strip() or line.startswith("#"):
-            continue
-        match = re.fullmatch(r"- \[([ xX])\] (.+)", line)
-        if not match:
-            raise ValueError(f"{instructions}:{number}: expected '- [ ] Task' or '- [x] Task'")
-        add_record(1, match[2].encode())
-        if match[1] != " ":
-            add_record(2, str(len(records)).encode())
-    if len(records) > STATE_SECTORS:
-        raise ValueError("Too many checklist records for the state disk")
-    with path.open("xb") as stream:
-        stream.write(b"".join(records))
+def project_state_path(path):
+    path = path.resolve()
+    if (not path.is_relative_to(ROOT / ".runs") or path.name != "state.img"
+            or not path.is_file() or path.stat().st_size not in VALID_STATE_SIZES):
+        raise ValueError("Expected a Robot X state.img of a supported size from a project run")
+    return path
+
+
+def grow_state(old_path, new_path):
+    original = project_state_path(old_path).read_bytes()
+    if len(original) != LEGACY_STATE_BYTES:
+        raise ValueError("The selected disk already has the current journal capacity")
+    with new_path.open("xb") as stream:
+        stream.write(original)
         stream.truncate(STATE_BYTES)
 
 
@@ -194,8 +185,8 @@ def verify_console(run, connection, process, received, restored):
     def read():
         return drain_console(connection, received)
 
-    def wait_for(marker, offset=0):
-        deadline = time.monotonic() + 4
+    def wait_for(marker, offset=0, timeout=4):
+        deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             transcript = read()
             if "ROBOT_KERNEL_FAULT " in transcript or process.poll() is not None:
@@ -210,7 +201,7 @@ def verify_console(run, connection, process, received, restored):
         connection.sendall((line + "\r").encode())
         return wait_for(marker, offset)
 
-    ready = wait_for("\nrobot> ")
+    ready = wait_for("\nrobot> ", timeout=20)
     if "ROBOT_USER_SYSCALL cpl=3\n" not in ready or "ROBOT_CONSOLE_READY\n" not in ready:
         raise RuntimeError("The console did not enter through a ring-3 syscall")
     if "ROBOT_STATE_DISK_READY\n" not in ready or "ROBOT_CHECKLIST_READY\n" not in ready:
@@ -325,6 +316,8 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--interactive", action="store_true", help="Open a guest console in this terminal")
     mode.add_argument("--image-only", action="store_true", help="Build the x86-64 UEFI and state images")
+    mode.add_argument("--grow-state", type=Path, help="Copy a legacy journal to a new 1024-record disk")
+    mode.add_argument("--import-checklist", type=Path, help="Copy a saved disk and append a new checklist version")
     parser.add_argument("--accel", choices=("kvm", "tcg"), default="kvm",
                         help="QEMU accelerator; TCG runs without /dev/kvm")
     source = parser.add_mutually_exclusive_group()
@@ -334,9 +327,13 @@ def main():
     args = parser.parse_args()
     if (args.state_disk or args.prepared_vm) and not args.interactive:
         parser.error("Saved state and prepared VM disks require --interactive")
+    if args.grow_state and args.instructions:
+        parser.error("Growing a legacy disk preserves its checklist and notes")
+    if args.import_checklist and not args.instructions:
+        parser.error("Importing a checklist requires a new Markdown file via --instructions")
     if os.uname().machine != "x86_64":
         raise RuntimeError("Building the guest image requires an x86-64 host")
-    if not args.image_only and args.accel == "kvm" and not os.access("/dev/kvm", os.R_OK | os.W_OK):
+    if not (args.image_only or args.grow_state or args.import_checklist) and args.accel == "kvm" and not os.access("/dev/kvm", os.R_OK | os.W_OK):
         raise RuntimeError("Running the smoke check requires accessible /dev/kvm")
     host_boot = Path("/proc/sys/kernel/random/boot_id")
     boot_id = host_boot.read_text()
@@ -344,23 +341,29 @@ def main():
     run = ROOT / ".runs" / datetime.now(timezone.utc).strftime("kernel-%Y%m%dT%H%M%S%fZ")
     run.mkdir(parents=True, mode=0o700)
     print(f"Kernel artifacts: {run}", flush=True)
+    if args.grow_state or args.import_checklist:
+        state_disk = run / "state.img"
+        if args.import_checklist:
+            revision = import_checklist(project_state_path(args.import_checklist), args.instructions, state_disk)
+            print(f"Imported checklist revision: {revision}", flush=True)
+        else:
+            grow_state(args.grow_state, state_disk)
+        print(f"Guest state disk: {state_disk}", flush=True)
+        return
     if args.prepared_vm:
         bundle = args.prepared_vm.resolve()
         disk = bundle / "robot-kernel.img"
         state_disk = bundle / "state.img"
         marker = bundle / "vm-ready"
         if (bundle.parent != ROOT / ".runs" or not all(path.is_file() and not path.is_symlink()
-                for path in (disk, state_disk, marker)) or state_disk.stat().st_size != STATE_BYTES
+                for path in (disk, state_disk, marker)) or state_disk.stat().st_size not in VALID_STATE_SIZES
                 or sha256(disk) != marker.read_text().strip()):
             raise ValueError("Expected intact Robot X disks installed by build_iso.py --import-iso")
         print(f"Guest state disk: {state_disk}", flush=True)
         boot(run, disk, state_disk, build_id, True, accel=args.accel)
         return
     if args.state_disk:
-        state_disk = args.state_disk.resolve()
-        if (not state_disk.is_relative_to(ROOT / ".runs") or state_disk.name != "state.img"
-                or not state_disk.is_file() or state_disk.stat().st_size != STATE_BYTES):
-            raise ValueError("Expected a regular state.img of the correct size from a project run")
+        state_disk = project_state_path(args.state_disk)
     else:
         state_disk = run / "state.img"
         seed_state(state_disk, args.instructions or ROOT / "BOOT_CHECKLIST.md")

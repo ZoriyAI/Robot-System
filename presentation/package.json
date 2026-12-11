@@ -10,6 +10,6 @@
     "motion": "13.3.0"
   },
   "devDependencies": {
-    "esbuild": "0.27.7"
+    "esbuild": "0.28.2"
   }
 }

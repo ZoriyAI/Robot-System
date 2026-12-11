@@ -8,6 +8,7 @@ import re
 from threading import Thread
 from urllib.parse import urlsplit
 
+from robot_tasks import TaskConflict, identifier
 
 ACTION_PATH = re.compile(r"/v1/devices/([a-z0-9-]+)/actions/([a-z0-9._]+)")
 
@@ -16,7 +17,7 @@ def action_path(device, operation):
     return f"/v1/devices/{device}/actions/{operation}"
 
 
-def openapi(snapshot):
+def openapi(snapshot, has_tasks=False):
     paths = {
         "/v1/devices": {
             "get": {"summary": "Current device inventory", "responses": {"200": {"description": "Inventory"}}}
@@ -25,6 +26,26 @@ def openapi(snapshot):
             "get": {"summary": "Current API contract", "responses": {"200": {"description": "OpenAPI document"}}}
         },
     }
+    if has_tasks:
+        paths["/v1/tasks"] = {"post": {
+            "summary": "Submit one current adapter command and get a durable task ID",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {
+                "type": "object", "additionalProperties": False,
+                "required": ["request_id", "device_id", "generation", "operation", "arguments"],
+                "properties": {
+                    "request_id": {"type": "string", "format": "uuid"},
+                    "device_id": {"type": "string"}, "generation": {"type": "integer"},
+                    "operation": {"type": "string"}, "arguments": {"type": "object"},
+                },
+            }}}},
+            "responses": {"202": {"description": "Durable task status"}, "409": {"description": "Submission ID reused"}},
+        }}
+        paths["/v1/tasks/{id}"] = {"get": {
+            "summary": "Read persisted task status and result",
+            "parameters": [{"name": "id", "in": "path", "required": True,
+                            "schema": {"type": "string", "format": "uuid"}}],
+            "responses": {"200": {"description": "Task status"}, "404": {"description": "Unknown task"}},
+        }}
     for device in snapshot["devices"]:
         generation = device["generation"]
         for capability in device["capabilities"]:
@@ -69,7 +90,7 @@ def openapi(snapshot):
 
 
 @contextmanager
-def serving(registry, token, failure_type, bind):
+def serving(registry, token, failure_type, bind, tasks=None):
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup()
@@ -96,19 +117,31 @@ def serving(registry, token, failure_type, bind):
         def do_GET(self):
             if not self.authorized():
                 return
-            match urlsplit(self.path).path:
+            path = urlsplit(self.path).path
+            if tasks and path.startswith("/v1/tasks/"):
+                try:
+                    task_id = identifier(path.removeprefix("/v1/tasks/"))
+                    task = tasks.get(task_id)
+                except ValueError:
+                    task = None
+                if task:
+                    return self.send_json(200, task)
+                return self.send_json(404, {"error": "unknown_task"})
+            match path:
                 case "/v1/devices":
                     self.send_json(200, registry.snapshot())
                 case "/openapi.json":
-                    self.send_json(200, openapi(registry.snapshot()))
+                    self.send_json(200, openapi(registry.snapshot(), tasks is not None))
                 case _:
                     self.send_json(404, {"error": "unknown_path"})
 
         def do_POST(self):
             if not self.authorized():
                 return
-            match = ACTION_PATH.fullmatch(urlsplit(self.path).path)
-            if match is None:
+            path = urlsplit(self.path).path
+            match = ACTION_PATH.fullmatch(path)
+            submit = tasks is not None and path == "/v1/tasks"
+            if match is None and not submit:
                 self.send_json(404, {"error": "unknown_path"})
                 return
             try:
@@ -119,11 +152,19 @@ def serving(registry, token, failure_type, bind):
                 if len(raw) != length:
                     raise ValueError("incomplete request body")
                 body = json.loads(raw)
-                if not isinstance(body, dict) or body.keys() != {"generation", "arguments"}:
+                if not isinstance(body, dict) or (not submit and body.keys() != {"generation", "arguments"}):
                     raise ValueError("unexpected request keys")
             except (ValueError, OSError):
                 self.send_json(400, {"error": "invalid_body"})
                 return
+            if submit:
+                try:
+                    task = tasks.submit(body)
+                except TaskConflict:
+                    return self.send_json(409, {"error": "task_id_conflict"})
+                except ValueError:
+                    return self.send_json(400, {"error": "invalid_task"})
+                return self.send_json(202, task)
             device, operation = match.groups()
             try:
                 result = registry.invoke({"device_id": device, "operation": operation, **body})
@@ -134,6 +175,7 @@ def serving(registry, token, failure_type, bind):
                     "unsupported_action": 404,
                     "stale_generation": 409,
                     "expired_snapshot": 409,
+                    "emergency_stop_active": 409,
                 }.get(error, 400)
                 self.send_json(status, {"error": error})
                 return
@@ -143,7 +185,7 @@ def serving(registry, token, failure_type, bind):
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            yield
+            yield server.server_port
         finally:
             server.shutdown()
             thread.join()

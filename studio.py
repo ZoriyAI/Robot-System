@@ -20,6 +20,7 @@ from urllib.request import urlopen
 import webbrowser
 
 from install import VMWARE_IMAGE
+from boot_kernel import project_state_path
 from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
 
 RUNS = ROOT / ".runs"
@@ -89,10 +90,30 @@ def input_file(data, key, suffix):
     return str(path)
 
 
+def saved_state(session):
+    if not isinstance(session, str) or not JOB_ID.fullmatch(session):
+        raise ValueError("Select a saved Robot X session")
+    saved = RUNS / session / "state-path.txt"
+    if not saved.is_file():
+        raise ValueError("This session has no saved state disk")
+    return project_state_path(Path(saved.read_text().strip()))
+
+
+def write_checklist(instructions, workdir):
+    if not isinstance(instructions, str):
+        raise ValueError("Enter a checklist")
+    tasks = [task.strip() for task in instructions.splitlines() if task.strip()]
+    if not tasks or len(tasks) > 20 or any(not task.isprintable() or len(task.encode()) > 119 for task in tasks):
+        raise ValueError("Use up to 20 plain-text lines of 119 UTF-8 bytes each")
+    path = workdir / "checklist.md"
+    path.write_text("".join(f"- [ ] {task}\n" for task in tasks), encoding="utf-8")
+    return str(path)
+
+
 def launch_spec(data, workdir):
     kind = data.get("kind")
     if kind not in ("robot-install", "robot-iso", "robot-import", "robot-workspace",
-                    "training", "simulation", "ubuntu"):
+                    "robot-grow", "robot-checklist", "training", "simulation", "ubuntu"):
         raise ValueError("Unsupported operation")
     command = [sys.executable, "-u", "-B"]
     if kind in ("robot-install", "robot-iso", "robot-workspace"):
@@ -110,12 +131,7 @@ def launch_spec(data, workdir):
         if session and (not interactive or instructions or not JOB_ID.fullmatch(session)):
             raise ValueError("Select a previous session or enter a new checklist")
         if session:
-            saved = RUNS / session / "state-path.txt"
-            if not saved.is_file():
-                raise ValueError("This session has no saved state disk")
-            disk = Path(saved.read_text()).resolve()
-            if not disk.is_relative_to(RUNS) or disk.name != "state.img" or not disk.is_file():
-                raise ValueError("Saved state disk is unavailable")
+            disk = saved_state(session)
             if (disk.parent / "vm-ready").is_file():
                 prepared = disk.parent.name
             else:
@@ -126,15 +142,15 @@ def launch_spec(data, workdir):
                 raise ValueError("Expected Robot X disks prepared from a verified ISO")
             command += ["--prepared-vm", str(RUNS / prepared)]
         if instructions:
-            tasks = instructions.splitlines()
-            if len(tasks) > 20 or any(len(task.strip().encode()) > 119 for task in tasks):
-                raise ValueError("Use up to 20 checklist lines of 119 UTF-8 bytes each")
-            tasks = [task.strip() for task in tasks if task.strip()]
-            if not tasks or any(not task.isprintable() for task in tasks):
-                raise ValueError("Checklist items must be plain text")
-            path = workdir / "checklist.md"
-            path.write_text("".join(f"- [ ] {task}\n" for task in tasks), encoding="utf-8")
-            command += ["--instructions", str(path)]
+            command += ["--instructions", write_checklist(instructions, workdir)]
+    elif kind in ("robot-grow", "robot-checklist"):
+        disk = saved_state(data.get("session"))
+        command += ["boot_kernel.py"]
+        if kind == "robot-grow":
+            command += ["--grow-state", str(disk)]
+        else:
+            command += ["--import-checklist", str(disk), "--instructions",
+                        write_checklist(data.get("instructions"), workdir)]
     elif kind == "robot-import":
         image = input_file(data, "image", ".iso")
         if not image:
@@ -267,7 +283,7 @@ class Job:
             candidate = Path(path).resolve()
             if candidate == self.artifacts:
                 self.prepared = candidate.name
-        if prefix == "Guest state disk" and self.kind == "robot-workspace":
+        if prefix == "Guest state disk" and self.kind in ("robot-workspace", "robot-grow", "robot-checklist"):
             candidate = Path(path).resolve()
             if candidate.is_relative_to(RUNS) and candidate.name == "state.img":
                 (self.workdir / "state-path.txt").write_text(str(candidate))
@@ -309,7 +325,7 @@ class Job:
                     if not isinstance(value, str) or not value.strip() or not value.isprintable():
                         raise ValueError("Enter a single line of plain text")
                     value = value.strip()
-                    if operation == "done" and not re.fullmatch(r"[1-9][0-9]{0,2}", value):
+                    if operation == "done" and not re.fullmatch(r"[1-9][0-9]{0,3}", value):
                         raise ValueError("Enter the positive number shown next to the task")
                     command = f"{prefix} {value}"
                     if len(command.encode()) > 119:
@@ -377,6 +393,22 @@ class Workspace:
         self.token = secrets.token_urlsafe(32)
         self.job = None
         self.lock = threading.Lock()
+        self.preferences = RUNS / "studio-view.json"
+
+    def panel(self):
+        try:
+            return json.loads(self.preferences.read_text()).get("panel", "setup")
+        except (OSError, ValueError, AttributeError):
+            return "setup"
+
+    def remember_panel(self, panel):
+        if panel not in ("setup", "workspace", "tools"):
+            raise ValueError("Unknown Studio panel")
+        with self.lock:
+            RUNS.mkdir(exist_ok=True, mode=0o700)
+            temporary = RUNS / f".studio-view-{secrets.token_hex(8)}"
+            temporary.write_text(json.dumps({"panel": panel}))
+            temporary.replace(self.preferences)
 
     def start(self, data):
         with self.lock:
@@ -454,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/status":
             return self.json(200, workspace.view())
         if self.path == "/api/setup":
-            return self.json(200, {"token": workspace.token, "diagnostics": diagnostics()})
+            return self.json(200, {"token": workspace.token, "diagnostics": diagnostics(), "panel": workspace.panel()})
         if self.path.startswith("/api/report/"):
             with workspace.lock:
                 job = workspace.job
@@ -479,6 +511,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Expected a JSON object")
             if self.path == "/api/jobs":
                 return self.json(201, workspace.start(data))
+            if self.path == "/api/panel":
+                workspace.remember_panel(data.get("panel"))
+                return self.json(200, {"saved": True})
             if self.path == "/api/console":
                 with workspace.lock:
                     job = workspace.job

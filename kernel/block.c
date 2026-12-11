@@ -184,3 +184,8 @@ uint64_t block_flush(void)
 {
     return transfer(disk_flush, 0) == 0 ? 0 : UINT64_MAX;
 }
+
+uint64_t block_capacity(void)
+{
+    return online ? capacity : 0;
+}

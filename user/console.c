@@ -42,7 +42,7 @@ static int starts_with(const char *text, const char *prefix)
     return 1;
 }
 
-enum { task_added = 1, task_done, memory_note, session_checkpoint, text_limit = 119 };
+enum { task_added = 1, task_done, memory_note, session_checkpoint, checklist_revision, text_limit = 119 };
 struct record {
     unsigned char magic[8];
     uint32_t sequence, checksum;
@@ -53,8 +53,8 @@ struct record {
 _Static_assert(sizeof(struct record) == 512, "record occupies one disk sector");
 
 struct journal {
-    uint32_t count, checkpoint;
-    uint8_t tasks[ROBOT_JOURNAL_SECTORS];
+    uint32_t count, checkpoint, revision, capacity;
+    uint8_t tasks[ROBOT_JOURNAL_MAX_SECTORS];
     int healthy;
 };
 
@@ -93,7 +93,7 @@ static int read_record(uint32_t sector, struct record *record)
         }
     }
     if (record->sequence != sector + 1 || record->reserved != 0
-        || record->kind < task_added || record->kind > session_checkpoint
+        || record->kind < task_added || record->kind > checklist_revision
         || record->length == 0 || record->length > text_limit
         || record->text[record->length] != '\0'
         || record->checksum != checksum(record)) {
@@ -116,7 +116,7 @@ static uint32_t task_id(const char *text)
             return 0;
         }
         id = id * 10 + (uint32_t)(*text - '0');
-        if (id > ROBOT_JOURNAL_SECTORS) {
+        if (id > ROBOT_JOURNAL_MAX_SECTORS) {
             return 0;
         }
     }
@@ -140,6 +140,8 @@ static void apply_record(struct journal *journal, const struct record *record)
         journal->tasks[task_id(record->text) - 1] = 2;
     } else if (record->kind == session_checkpoint) {
         journal->checkpoint = record->sequence;
+    } else if (record->kind == checklist_revision) {
+        journal->revision = record->sequence;
     }
     ++journal->count;
 }
@@ -148,7 +150,11 @@ static void replay(struct journal *journal)
 {
     struct record record;
     int end_of_log = 0;
-    for (uint32_t sector = 0; sector < ROBOT_JOURNAL_SECTORS; ++sector) {
+    if (journal->capacity == 0) {
+        write_text("ROBOT_STATE_UNAVAILABLE\nRecovery: no state disk. Changes disabled.\n");
+        return;
+    }
+    for (uint32_t sector = 0; sector < journal->capacity; ++sector) {
         int status = read_record(sector, &record);
         if (status == 0) {
             end_of_log = 1;
@@ -199,7 +205,7 @@ static void show_records(struct journal *journal, uint8_t kind)
 
 static void save_record(struct journal *journal, uint8_t kind, const char *text)
 {
-    if (!journal->healthy || journal->count >= ROBOT_JOURNAL_SECTORS) {
+    if (!journal->healthy || journal->count >= journal->capacity) {
         write_text(journal->healthy ? "state disk full\n" : "state unavailable\n");
         return;
     }
@@ -252,11 +258,19 @@ static void execute(struct journal *journal, const char *line)
         write_text("journal ");
         write_number(journal->count);
         write_text("/");
-        write_number(ROBOT_JOURNAL_SECTORS);
+        write_number(journal->capacity);
         write_text(journal->healthy ? " ready\n" : " unavailable\n");
         show_records(journal, task_added);
         show_records(journal, memory_note);
         show_records(journal, session_checkpoint);
+        if (journal->healthy && journal->revision != 0) {
+            struct record version;
+            if (read_record(journal->revision - 1, &version) == 1) {
+                write_text("checklist-version: ");
+                write_text(version.text);
+                write_text("\n");
+            }
+        }
         write_text("ROBOT_WORKSPACE_END\n");
     } else if (starts_with(line, "checklist") && line[9] == '\0') {
         show_records(journal, task_added);
@@ -295,8 +309,11 @@ __attribute__((section(".text.start"))) _Noreturn void console_main(void)
 {
     char line[120];
     struct journal journal;
-    journal.count = journal.checkpoint = 0;
+    journal.count = journal.checkpoint = journal.revision = 0;
     journal.healthy = 0;
+    uint64_t capacity = call(USER_SYS_BLOCK_CAPACITY, 0, 0);
+    journal.capacity = (uint32_t)(capacity > ROBOT_JOURNAL_MAX_SECTORS
+                                 ? ROBOT_JOURNAL_MAX_SECTORS : capacity);
     for (size_t i = 0; i < sizeof(journal.tasks); ++i) {
         journal.tasks[i] = 0;
     }

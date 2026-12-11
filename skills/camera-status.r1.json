@@ -1,0 +1,8 @@
+{
+  "name": "camera-status",
+  "version": 1,
+  "description": "Read the active mode of the simulated front camera.",
+  "device_id": "front-camera",
+  "operation": "camera.status",
+  "arguments": {}
+}

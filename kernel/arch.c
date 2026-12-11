@@ -176,6 +176,9 @@ void arch_dispatch(struct trap_frame *frame)
     case USER_SYS_BLOCK_FLUSH:
         frame->rax = block_flush();
         break;
+    case USER_SYS_BLOCK_CAPACITY:
+        frame->rax = block_capacity();
+        break;
     case USER_SYS_EXIT:
         uart_write("ROBOT_USER_EXIT status=");
         uart_write_decimal(frame->rdi);
