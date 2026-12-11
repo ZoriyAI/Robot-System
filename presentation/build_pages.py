@@ -167,6 +167,7 @@ def build_language(destination, language):
              "model-compare-preview": ("src", f"model-compare.{language}.png"),
              "model-warm-followup-preview": ("src", f"model-warm-followup.{language}.png"),
              "model-ram-planner-preview": ("src", f"model-ram-planner.{language}.png"),
+             "hub-capacity-preview": ("src", f"model-hub-capacity.{language}.png"),
              "robot-x-pending-preview": ("src", f"robot-x-pending.{language}.png"),
              "studio-boot-stage-preview": ("src", f"studio-boot-stage.{language}.png"),
              "studio-training-package-preview": ("src", f"studio-training-package.{language}.png")}
@@ -202,7 +203,8 @@ def build(destination):
     image_files.update(f"{stem}.{language}.png"
                        for language in ("en", "ru")
                        for stem in ("model-memory", "model-compare", "model-warm-followup", "model-ram-planner",
-                                    "studio-training-package", "studio-boot-stage", "model-client-wait", "robot-x-pending"))
+                                    "studio-training-package", "studio-boot-stage", "model-client-wait", "robot-x-pending",
+                                    "model-hub-capacity"))
     for filename in sorted(image_files):
         shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")

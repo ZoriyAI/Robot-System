@@ -119,7 +119,8 @@ def assemble(source, commit, tag, kit, lab, accel):
         for sample in sorted(docs.glob(pattern)):
             shutil.copyfile(sample, kit / sample.name)
     for stem in ("studio-first-launch", "studio-training-live", "robot-x-console-recovery", "robot-x-pending",
-                 "agent-journal-replay", "model-server-panel", "model-client-wait"):
+                 "agent-journal-replay", "model-server-panel", "model-client-wait",
+                 "model-hub-capacity", "model-hub-hybrid"):
         for media in sorted((docs / "assets").glob(stem + ".*")):
             if media.suffix in (".png", ".mp4", ".gif"):
                 shutil.copyfile(media, kit / media.name)

@@ -744,6 +744,12 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(startup).toContainText(/123[.,]55/);
     await expect(startup.locator('a[href$="UBUNTU-STARTUP-PHASE-RESULTS.json"]')).toBeVisible();
     await expect(startup.locator('a[href$="FEDORA-FIRMWARE-RESULTS.json"]')).toBeVisible();
+    const hub = page.locator("#model-hub-capacity");
+    await expect(hub.locator(".bench-row")).toHaveCount(2);
+    await expect(hub).toContainText(/22[.,]7/);
+    await expect(hub.locator('a[href$="MODEL-HUB-CAPACITY-RESULTS.json"]')).toBeVisible();
+    await hub.locator("img").scrollIntoViewIfNeeded();
+    await expect.poll(() => hub.locator("img").evaluate(img => img.naturalWidth)).toBe(298);
     const studioStartup = page.locator("#studio-simulator-startup");
     await expect(studioStartup).toContainText(/117[.,]24/);
     await expect(studioStartup.locator('a[href$="HOSTED-SIMULATOR-STARTUP.json"]')).toBeVisible();
