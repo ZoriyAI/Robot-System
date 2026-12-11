@@ -12,4 +12,6 @@ Describe the smallest change that lets a user finish the task.
 - [ ] I checked documentation or benchmarks that rely on the changed behaviour.
 - [ ] I excluded credentials, model weights, guest disks, and raw machine logs.
 
+For GitHub Actions evidence, include the run link, attempt number, and the source commit from the build log.
+
 List remaining limits that affect readers or users.

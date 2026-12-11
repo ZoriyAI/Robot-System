@@ -697,6 +697,7 @@ function releaseInventory(russian) {
     `<a href="${url}/PREVIEW-VERIFICATION.json">${russian ? "Отчёт о сборке и запуске" : "Build and boot report"}</a> · ` +
     `<a href="${url}/Robot-System.cdx.json">${russian ? "Скачать перечень SBOM" : "Download the SBOM"}</a> · ` +
     `<a href="../docs/${guide}">${russian ? "Повторить сборку" : "Rebuild from the Git tag"}</a> · ` +
+    `<a href="${russian ? "../docs/CONTRIBUTING.ru.md#первый-pull-request" : "https://github.com/ZoriyAI/Robot-System/blob/main/CONTRIBUTING.md#first-pull-request"}">${russian ? "Первый pull request" : "First pull request"}</a> · ` +
     `<a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">${russian ? "Проверка зависимостей" : "Dependency verification"}</a></p></div></section>`;
 }
 

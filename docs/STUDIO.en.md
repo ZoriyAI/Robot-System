@@ -82,7 +82,7 @@ The current source opens in English. Use **RU** or **EN** in the header to switc
 3. To edit a skill, choose **Copy into a draft**. Studio suggests the next version. Check the draft with the same validation as `robot_agent.py skill check`, then choose **Publish version**. Local versions live in `.runs/studio-skills/`.
 4. In **Recent simulator tasks**, open the command and result. For an eligible failure, choose **Retry**. The old result stays visible alongside the new attempt's ID.
 
-The **Stop simulator** button closes that guest. The live queue is displayed while its guest is available. [API and allowed skill operations](ROBOT-AGENTS.en.md) · [Chromium and QEMU/KVM receipt](STUDIO-SKILLS-RESULTS.json)
+The **Stop simulator** button closes that guest. The live queue is displayed while its guest is available. [API and allowed skill operations](ROBOT-AGENTS.en.md) · [Chromium and QEMU/KVM receipt](STUDIO-SKILLS-RESULTS.json) · [Matching Studio and MCP task ID](STUDIO-MCP-SHARED-QUEUE-RESULTS.json)
 
 ## Fine-Tuning
 

@@ -3,8 +3,9 @@
 [По-русски](docs/CHANGELOG.ru.md)
 
 ## 0.2.0-preview.31 · 2026-12-12
-
 - **Read user JSONL examples by offset.** Corpus preparation used to retain the text of both splits, and training constructed a full list of rows for each epoch. The loader now retains byte offsets and hashes normalized instructions to catch duplicates. The trainer follows the saved shuffled order and reads just the current batch. Validation still reports the line of a malformed or overlong example. [Five-pair memory test](docs/SFT-CORPUS-MEMORY-RESULTS.json) · [Method](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)
+- **Document the first contribution and a failed check.** Both guides show how to isolate a change, capture the correct Actions attempt and revert a merged change through a new PR. [Contributor guide](CONTRIBUTING.md#first-pull-request)
+- **Verify a published skill through both Studio and MCP.** The same task ID returned the stored camera result over stdio. The shared queue kept its original record count. [Verification](docs/STUDIO-MCP-SHARED-QUEUE-RESULTS.json)
 
 ## 0.2.0-preview.30 · 2026-12-12
 
