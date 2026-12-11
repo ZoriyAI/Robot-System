@@ -93,10 +93,10 @@ jobs:
       - name: Install QEMU and fetch the Ubuntu image
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ovmf qemu-system-x86 qemu-utils xorriso python3-venv
+          sudo apt-get install --no-install-recommends -y ovmf qemu-system-x86 qemu-utils xorriso python3-venv gpgv ubuntu-keyring
           mkdir -p .images .runs
           image_url=https://cloud-images.ubuntu.com/minimal/releases/noble/release
-          for file in SHA256SUMS ubuntu-24.04-minimal-cloudimg-amd64.img; do
+          for file in SHA256SUMS SHA256SUMS.gpg ubuntu-24.04-minimal-cloudimg-amd64.img; do
             curl --fail --silent --show-error --location --retry 3 "$image_url/$file" -o ".images/$file"
           done
       - name: Compare actual HTTP results with the published contract

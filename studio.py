@@ -13,7 +13,7 @@ import webbrowser
 
 from install import VMWARE_IMAGE
 from boot_kernel import project_state_path
-from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
+from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image, verify_cloud_manifest
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
@@ -143,7 +143,8 @@ def fetch_ubuntu(hypervisor, workdir):
         folder = workdir / "ubuntu"
         folder.mkdir(mode=0o700)
         target = folder / standard.name
-        for name, max_size in (("SHA256SUMS", 256 * 1024), (standard.name, 2 * 1024**3)):
+        for name, max_size in (("SHA256SUMS", 256 * 1024), ("SHA256SUMS.gpg", 64 * 1024),
+                               (standard.name, 2 * 1024**3)):
             print(f"Downloading {name} from Ubuntu", flush=True)
             with urlopen(base + name, timeout=45) as source, (folder / name).open("xb") as output:
                 length = 0
@@ -152,6 +153,9 @@ def fetch_ubuntu(hypervisor, workdir):
                     if length > max_size:
                         raise ValueError(f"Unexpected image size reported for {name}")
                     output.write(chunk)
+            if name == "SHA256SUMS.gpg":
+                manifest = folder / "SHA256SUMS"
+                verify_cloud_manifest(manifest, manifest.read_bytes())
         digest = checked_image(target)
     print(f"Verified Ubuntu SHA256: {digest}", flush=True)
     print(f"Verified Ubuntu image: {target}", flush=True)

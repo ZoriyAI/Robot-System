@@ -22,7 +22,7 @@ To assemble and launch both profiles, use the package manager. The command can b
 
 ~~~bash
 sudo apt-get update
-sudo apt-get install python3 gcc binutils qemu-system-x86 qemu-utils ovmf xorriso
+sudo apt-get install python3 gcc binutils qemu-system-x86 qemu-utils ovmf xorriso gpgv ubuntu-keyring
 ~~~
 
 Launching QEMU/KVM also requires virtualization to be enabled and the current user to have access to `/dev/kvm`. For assembling Robot X, Python, GCC, binutils, and qemu-img are sufficient. To assemble the ISO, add xorriso. Preparing the Ubuntu VMDK uses qemu-img, xorriso, and a verified Ubuntu image.
@@ -43,7 +43,7 @@ New Robot X disks hold 1024 entries. An old log can be transferred via **Session
 
 ## Fine-Tuning
 
-Select **Установка → Дообучение на CPU** (Installation → CPU fine-tuning). Select 20, 30, or 50 GiB, or enter a custom memory size. Set the number of vCPUs and virtual disk size. The **Get and Check Ubuntu** button downloads the image and SHA256SUMS from the Ubuntu server or checks an already downloaded standard copy. For your own Ubuntu image, specify the path to `.img`, and save the SHA256SUMS from that release next to it. The installer compares the file before preparing the disk.
+Select **Установка → Дообучение на CPU** (Installation → CPU fine-tuning). Select 20, 30, or 50 GiB, or enter a custom memory size. Set the number of vCPUs and virtual disk size. The **Get and Check Ubuntu** button downloads the image, SHA256SUMS and SHA256SUMS.gpg from Ubuntu or verifies an existing copy. For your own Ubuntu image, save both manifest files next to the original `.img`. The installer verifies the detached signature and image SHA-256 before preparing the disk. Only the two historical receipt hashes are allowed without a signature, with an explicit warning.
 
 Press **Prepare Training VM**. In the run directory, VMDK and seed.iso will appear. For VMware Workstation, training.vmx also appears. To launch LoRA via QEMU, add the previously prepared ISO and enable **Launch Training After Preparation**. The model and CPU dependencies are prepared according to the [guide](CPU-TRAINING.en.md). After the real guest finishes, a link to result.json appears under the run status.
 

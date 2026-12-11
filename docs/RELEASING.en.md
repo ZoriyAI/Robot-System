@@ -26,3 +26,7 @@
 Unpack the old ZIP into a separate catalog. For the older Robot X version, use the source disk of that version. Leave the disk with added entries of the new checklist version in the beta catalog and open it again with the new version. Preserve the release history and source data.
 
 Requests and priorities are tracked in [roadmap](ROADMAP.en.md) and [Issues](https://github.com/ZoriyAI/Robot-System/issues). Installation scenarios, questions, and reproduction reports can be discussed in [Discussions](https://github.com/ZoriyAI/Robot-System/discussions).
+
+## Ubuntu guest image authenticity
+
+New images require `SHA256SUMS.gpg` from the same build as `SHA256SUMS`. The existing verifier uses `gpgv`, the OS-installed `ubuntu-cloudimage-keyring.gpg` and Canonical's full UEC Image Automatic Signing Key fingerprint `D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81`. It then hashes the image using the verified manifest bytes. Install `gpgv ubuntu-keyring` through your trusted distribution package manager. [Canonical instructions](https://ubuntu.com/docs/public-images/public-images-how-to/verify-image-checksum/). Missing/invalid signatures are not automatically bypassed; the only unsigned compatibility path is for the two exact old images pinned from existing published receipts, with a checksum-only warning. These historical pins do not establish upstream signature provenance. The CI download always includes the signature. This addresses the image-manifest portion of #32; dependency wheel hashes, SBOM and release assembly are separate acceptance tasks.

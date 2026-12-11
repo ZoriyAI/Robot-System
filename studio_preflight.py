@@ -9,7 +9,7 @@ import re
 import shutil
 
 from install import VMWARE_IMAGE
-from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
+from vm_smoke import CLOUD_IMAGE_KEYRING, FIRMWARE, IMAGE, ROOT, checked_image
 
 UBUNTU_IMAGES = {
     "qemu": (ROOT / ".images" / IMAGE, "https://cloud-images.ubuntu.com/minimal/releases/noble/release/"),
@@ -139,11 +139,13 @@ def preflight(data, host=None, recheck=False):
                 elif not sums.is_file():
                     add("image_manifest", "Положите SHA256SUMS из того же выпуска рядом с образом Ubuntu.")
                 else:
+                    files = (image, sums, sums.with_name("SHA256SUMS.gpg"), CLOUD_IMAGE_KEYRING)
                     signature = tuple((info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
-                                      for info in (image.stat(), sums.stat()))
+                                      if file.exists() else None
+                                      for file in files for info in (file.stat() if file.exists() else None,))
                     verified = image_integrity(image) if recheck else cached_image_integrity(image, signature)
                     if not verified:
-                        add("image_checksum", "SHA-256 образа Ubuntu расходится с SHA256SUMS.")
+                        add("image_checksum", "Не подтверждена подлинность или SHA-256 образа Ubuntu. Проверьте SHA256SUMS.gpg, ключ Ubuntu и файл образа.")
             except (OSError, ValueError):
                 add("image", "Не удалось прочитать указанный файл образа Ubuntu.")
     if training_run:

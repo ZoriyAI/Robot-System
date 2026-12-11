@@ -112,3 +112,5 @@ Results are for this held-out task. The five alpha 0.5B runs saved identical ada
 - If the experiments are useful to you, star the repository to follow the next release.
 
 Project maintainer [ZoriyAI](https://github.com/ZoriyAI). The source is available under the [Robot-System Noncommercial Source License](LICENSE). Commercial and internal business use requires prior written permission. [Third-party notices](NOTICE.md)
+
+[Ubuntu guest image authenticity and release verification](docs/RELEASING.en.md#ubuntu-guest-image-authenticity).

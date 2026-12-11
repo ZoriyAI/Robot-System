@@ -8,10 +8,13 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 from secrets import token_hex
 import shutil
 import socket
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import time
 from uuid import uuid4
 from urllib.error import HTTPError
@@ -27,13 +30,70 @@ MODEL = "huihui_ai/qwen3.5-abliterated:9b"
 OLLAMA = "http://127.0.0.1:18088/api/chat"
 
 
+# Canonical's cloud-image checksum signer, not its installation ISO signer:
+# https://ubuntu.com/docs/public-images/public-images-how-to/verify-image-checksum/
+CLOUD_IMAGE_SIGNING_FPR = "D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81"
+CLOUD_IMAGE_KEYRING = Path("/usr/share/keyrings/ubuntu-cloudimage-keyring.gpg")
+# Compatibility for exactly the previously published training images. These
+# are historical receipt hashes, not proof of an upstream signature.
+LEGACY_IMAGE_PINS = {
+    IMAGE: "104057a8e744fa36b713544e6b8e73dc7af2ecbfd4fc24914b518b708906041d",
+    "noble-server-cloudimg-amd64.img": "04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94",
+}
+
+
+def verify_cloud_manifest(path, contents):
+    """Verify the exact manifest bytes subsequently used to check the image."""
+    signature = path.with_name("SHA256SUMS.gpg")
+    if not signature.is_file():
+        raise ValueError("Missing Ubuntu SHA256SUMS.gpg")
+    if not CLOUD_IMAGE_KEYRING.is_file():
+        raise ValueError("Install the trusted Ubuntu cloud-image keyring (ubuntu-keyring)")
+    try:
+        with TemporaryDirectory(prefix="robot-gpgv-") as home:
+            result = subprocess.run(
+                ["gpgv", "--homedir", home, "--keyring", str(CLOUD_IMAGE_KEYRING),
+                 "--status-fd", "1", str(signature.resolve()), "-"],
+                input=contents, capture_output=True, timeout=20,
+            )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ValueError("Cannot verify Ubuntu signature with gpgv") from error
+    valid = [line.split() for line in result.stdout.decode("ascii", errors="replace").splitlines()
+             if line.startswith("[GNUPG:] VALIDSIG ")]
+    # Require the documented full fingerprint, not a short key ID or UID.
+    # VALIDSIG includes the signing key first and (when present) primary key last.
+    if result.returncode or not any(len(fields) >= 12 and
+            CLOUD_IMAGE_SIGNING_FPR in (fields[2], fields[-1]) for fields in valid):
+        raise ValueError("Invalid Ubuntu cloud-image signature or unexpected signing key")
+
+
 def checked_image(path):
-    sums = path.with_name("SHA256SUMS").read_text().splitlines()
-    expected, = [line.split()[0] for line in sums if line.split()[-1].lstrip("*") == path.name]
+    manifest = path.with_name("SHA256SUMS")
+    with manifest.open("rb") as stream:
+        contents = stream.read(256 * 1024 + 1)
+    if len(contents) > 256 * 1024:
+        raise ValueError("Ubuntu checksum manifest exceeds size limit")
+    signature = manifest.with_name("SHA256SUMS.gpg")
+    signed = signature.exists() or signature.is_symlink()
+    if signed:
+        verify_cloud_manifest(manifest, contents)
+    matches = []
+    for line in contents.decode("utf-8").splitlines():
+        match = re.fullmatch(r"([0-9a-fA-F]{64})[ \t]+(?:\*)?([^ \t]+)", line)
+        if match and match[2] == path.name:
+            matches.append(match[1].lower())
+    if len(matches) != 1:
+        raise ValueError("Expected exactly one Ubuntu image checksum")
+    expected = matches[0]
+    if not signed and LEGACY_IMAGE_PINS.get(path.name) != expected:
+        raise ValueError("Unsigned Ubuntu checksum manifest; obtain SHA256SUMS.gpg from the same release")
     with path.open("rb") as image:
         actual = hashlib.file_digest(image, "sha256").hexdigest()
     if actual != expected:
         raise ValueError("Ubuntu image checksum mismatch")
+    if not signed:
+        print("Warning: historical pinned Ubuntu SHA-256 only; no upstream signature verified.",
+              file=sys.stderr, flush=True)
     return actual
 
 
