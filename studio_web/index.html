@@ -26,6 +26,7 @@
     <div id="notice" role="status" hidden></div>
     <section id="setup" class="page">
       <h2>Установка виртуальной машины</h2>
+      <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/STUDIO.md#первый-запуск" target="_blank" rel="noopener">Требования и установка зависимостей ↗</a></p>
       <div class="grid">
         <form id="robot-form" class="card">
           <h3>Robot X</h3>
@@ -34,8 +35,8 @@
             <textarea name="instructions" rows="4" placeholder="Одна задача на строку" aria-describedby="robot-help"></textarea>
           </label>
           <small id="robot-help">Оставьте поле пустым, чтобы взять список из BOOT_CHECKLIST.md.</small>
-          <div class="actions"><button type="submit" data-start>Подготовить диски</button><button type="submit" class="secondary" data-start value="iso">Собрать ISO</button></div>
-          <a class="anchor" href="#workspace">Перейти к запуску →</a>
+          <div class="actions"><button type="submit" data-start data-preflight="build" aria-describedby="prereq-robot">Подготовить диски</button><button type="submit" class="secondary" data-start data-preflight="iso" value="iso" aria-describedby="prereq-robot">Собрать ISO</button></div>
+          <small id="prereq-robot" aria-live="polite">Проверяем готовность…</small><a class="anchor" href="#workspace">Перейти к запуску →</a>
         </form>
         <form id="training-form" class="card">
           <h3>Дообучение на CPU</h3>
@@ -58,24 +59,27 @@
           <label>Путь к офлайн-пакету LoRA (необязательно) <input name="payload" placeholder="/путь/к/lora-cpu.iso" spellcheck="false"></label>
           <label class="check"><input name="run" type="checkbox"> Запустить обучение после подготовки</label>
           <small>Автозапуск доступен в QEMU/KVM с LoRA-пакетом. VMware-профиль создаёт VMDK и VMX.</small>
-          <button type="submit" data-start>Подготовить учебную VM</button>
+          <small id="prereq-training" aria-live="polite">Проверяем готовность…</small>
+          <button type="submit" data-start data-preflight="training" aria-describedby="prereq-training">Подготовить учебную VM</button>
         </form>
         <form id="import-iso" class="card">
           <h3>Установить Robot X из ISO</h3>
           <p>Готовит два виртуальных диска в новой папке. После импорта виртуальная машина запускается с диска и сохраняет состояние.</p>
           <label>Путь к Robot X ISO <input name="image" placeholder="/путь/к/Robot-X-x86_64.iso" spellcheck="false" required></label>
-          <button type="submit" data-start>Установить в виртуальные диски</button>
+          <small id="prereq-import" aria-live="polite">Проверяем готовность…</small>
+          <button type="submit" data-start data-preflight="import" aria-describedby="prereq-import">Установить в виртуальные диски</button>
         </form>
       </div>
     </section>
     <section id="workspace" class="page" hidden>
       <div class="section-head"><h2>Рабочее место Robot X</h2><div class="actions">
-        <button id="new-guest" data-start>Запустить новую сессию</button>
+        <button id="new-guest" data-start data-preflight="guest" aria-describedby="prereq-guest">Запустить новую сессию</button>
         <button id="stop-guest" class="secondary" data-guest disabled>Завершить сессию</button>
       </div></div>
       <div class="grid">
         <section class="card">
           <h3>Чек-лист запуска</h3>
+          <p id="prereq-guest" aria-live="polite">Проверяем готовность…</p>
           <p id="state-health">Состояние читается с диска после запуска гостя.</p>
           <p id="revision"></p>
           <ul id="checklist" class="records"></ul>
@@ -101,7 +105,7 @@
           </form>
           <form id="resume-form" class="inline">
             <label>Ранее открытая сессия <select name="session" required></select></label>
-            <button type="submit" class="secondary" data-start>Открыть снова</button>
+            <button type="submit" class="secondary" data-start data-preflight="guest" aria-describedby="prereq-guest">Открыть снова</button>
           </form>
           <details id="journal-tools">
             <summary>Новая версия чек-листа или перенос старого журнала</summary>
@@ -139,7 +143,8 @@
           <p>Запускает отдельную Ubuntu VM, проверяет виртуальную камеру, ограничения привода и ответы API.</p>
           <form id="sim-form">
             <label class="check"><input name="model" type="checkbox"> Использовать уже работающий локальный Huihui</label>
-            <button type="submit" data-start>Запустить проверку</button>
+            <small id="prereq-simulation" aria-live="polite">Проверяем готовность…</small>
+            <button type="submit" data-start data-preflight="simulation" aria-describedby="prereq-simulation">Запустить проверку</button>
           </form>
         </section>
       </div>
@@ -157,7 +162,7 @@
       <button id="cancel-job" type="button" class="secondary" hidden>Отменить запуск</button>
       <p id="artifacts"></p>
       <p id="job-progress" aria-live="polite"></p>
-      <button id="start-import" data-start type="button" hidden>Запустить установленную VM</button>
+      <button id="start-import" data-start data-preflight="prepared" type="button" hidden>Запустить установленную VM</button>
       <p><a id="run-report" href="#" download="result.json" hidden>Скачать результат прогона</a></p>
       <details id="job-details"><summary>Журнал запуска</summary><pre id="job-log" tabindex="0" aria-label="Журнал запуска"></pre></details>
     </section>

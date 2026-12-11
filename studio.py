@@ -3,6 +3,7 @@
 import argparse
 from collections import deque
 from datetime import datetime, timezone
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import codecs
 import json
@@ -43,6 +44,8 @@ FILES = {
     "/benchmarks.json": (ROOT / "docs" / "CPU-TRAINING-RESULTS.json", "application/json"),
     "/benchmarks.csv": (ROOT / "docs" / "CPU-LORA.csv", "text/csv; charset=utf-8"),
 }
+ROBOT_BUILD = ("gcc", "ld", "objcopy", "qemu-img")
+QEMU_RUN = ("qemu-system-x86_64", "nice")
 
 
 def diagnostics():
@@ -89,6 +92,103 @@ def input_file(data, key, suffix):
     if path.suffix.lower() != suffix or not path.is_file():
         raise ValueError(f"{key}: choose an existing {suffix} file")
     return str(path)
+
+
+def image_integrity(path):
+    try:
+        checked_image(path)
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+@lru_cache(maxsize=12)
+def cached_image_integrity(path, signature):
+    return image_integrity(path)
+
+
+def preflight(data, host=None, recheck=False):
+    host = host or diagnostics()
+    problems = []
+
+    def add(code, message):
+        problems.append({"code": code, "message": message})
+
+    kind = data.get("kind")
+    if kind not in ("robot-install", "robot-iso", "robot-import", "robot-workspace",
+                    "robot-grow", "robot-checklist", "training", "simulation", "ubuntu"):
+        raise ValueError("Unknown Studio operation")
+    if not host["supported"]:
+        add("platform", "Эта версия Studio проверена на Linux x86-64.")
+    if host["free_disk_bytes"] <= 0:
+        add("disk", "На диске проекта закончилось свободное место.")
+    training_run = kind == "training" and data.get("run") is True
+    live_vm = kind in ("robot-workspace", "simulation") or training_run
+    required = set(QEMU_RUN if live_vm else ())
+    if kind in ("robot-install", "robot-iso") or (kind == "robot-workspace" and not data.get("prepared")):
+        required.update(ROBOT_BUILD)
+    if kind in ("robot-iso", "robot-import", "training", "simulation"):
+        required.add("xorriso")
+    if kind in ("training", "simulation"):
+        required.add("qemu-img")
+    missing = sorted(name for name in required if not host["tools"].get(name))
+    if missing:
+        add("tools", "Установите необходимые команды: " + ", ".join(missing) + ".")
+    if live_vm:
+        if not host["firmware"]:
+            add("firmware", "Не найдена прошивка OVMF для запуска UEFI-гостя.")
+        if not host["kvm"]:
+            add("kvm", "Нет доступа к /dev/kvm. Проверьте виртуализацию и права пользователя.")
+        ram = 256 * 1024**2 if kind == "robot-workspace" else 1024**3
+        if training_run:
+            try:
+                ram = (int(integer(data, "ram", 2, 1024)) + 2) * 1024**3
+                cpus = int(integer(data, "cpus", 1, 256))
+                if host["cpus"] is not None and cpus > host["cpus"]:
+                    add("cpu", "Запрошено больше vCPU, чем доступно Studio.")
+            except ValueError:
+                add("configuration", "Проверьте значения RAM и vCPU.")
+        if host["available_bytes"] is None or host["available_bytes"] < ram:
+            add("ram", "Не подтверждён объём свободной RAM для выбранного запуска.")
+    if kind in ("training", "simulation"):
+        hypervisor = data.get("hypervisor", "qemu")
+        if not isinstance(hypervisor, str) or hypervisor not in UBUNTU_IMAGES:
+            add("hypervisor", "Выберите QEMU или VMware.")
+        else:
+            try:
+                override = input_file(data, "image", ".img") if kind == "training" else None
+                image = Path(override) if override else UBUNTU_IMAGES[hypervisor][0]
+                sums = image.with_name("SHA256SUMS")
+                if not image.is_file():
+                    add("image", "Укажите образ Ubuntu или нажмите «Получить и проверить Ubuntu».")
+                elif not sums.is_file():
+                    add("image_manifest", "Положите SHA256SUMS из того же выпуска рядом с образом Ubuntu.")
+                else:
+                    signature = tuple((info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
+                                      for info in (image.stat(), sums.stat()))
+                    verified = image_integrity(image) if recheck else cached_image_integrity(image, signature)
+                    if not verified:
+                        add("image_checksum", "SHA-256 образа Ubuntu расходится с SHA256SUMS.")
+            except (OSError, ValueError):
+                add("image", "Не удалось прочитать указанный файл образа Ubuntu.")
+    if training_run:
+        try:
+            if data.get("hypervisor") != "qemu" or not input_file(data, "payload", ".iso"):
+                add("payload", "Для обучения выберите QEMU и подготовленный ISO LoRA.")
+        except ValueError:
+            add("payload", "Не найден указанный ISO LoRA.")
+    if kind == "robot-import":
+        try:
+            if not input_file(data, "image", ".iso"):
+                add("iso", "Укажите путь к ISO Robot X.")
+        except ValueError:
+            add("iso", "Указанный ISO Robot X не найден.")
+    return {"ready": not problems, "problems": problems}
+
+
+class PreflightBlocked(ValueError):
+    def __init__(self, report):
+        self.report = report
 
 
 def saved_state(session):
@@ -487,6 +587,9 @@ class Workspace:
         with self.lock:
             if self.job and self.job.status() in ("running", "cancelling"):
                 raise ValueError("Wait for the current job to finish")
+            report = preflight(data, recheck=True)
+            if not report["ready"]:
+                raise PreflightBlocked(report)
             identifier = datetime.now(timezone.utc).strftime("studio-%Y%m%dT%H%M%S%fZ")
             workdir = RUNS / identifier
             workdir.mkdir(parents=True, mode=0o700)
@@ -584,6 +687,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Expected a JSON object")
             if self.path == "/api/jobs":
                 return self.json(201, workspace.start(data))
+            if self.path == "/api/preflight":
+                return self.json(200, preflight(data))
             if self.path == "/api/jobs/cancel":
                 with workspace.lock:
                     job = workspace.job
@@ -602,6 +707,8 @@ class Handler(BaseHTTPRequestHandler):
                     job.send(data.get("operation"), data.get("value"))
                 return self.json(202, {"accepted": True})
             return self.json(404, {"error": "Unknown route"})
+        except PreflightBlocked as error:
+            return self.json(409, {"error": error.report["problems"][0]["message"], "preflight": error.report})
         except (ValueError, OSError) as error:
             return self.json(400, {"error": str(error)})
 

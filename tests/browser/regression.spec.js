@@ -67,6 +67,7 @@ for (const [title, origin] of [["presentation", site], ["Studio", studio]]) {
 for (const kind of ["robot-workspace", "ubuntu", "training", "simulation", "robot-iso", "robot-import", "robot-install", "robot-grow", "robot-checklist"]) {
   test(`Studio cancels a running ${kind} job`, async ({ page }) => {
     let status = "running";
+    await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
     const job = () => ({ id: "test", kind, status, guest_ready: false, output: "Starting" });
     await page.route("**/api/status", route => route.fulfill({ json: { sessions: [], job: job() } }));
     await page.route("**/api/jobs/cancel", async route => {
@@ -85,3 +86,18 @@ for (const kind of ["robot-workspace", "ubuntu", "training", "simulation", "robo
     await expect(page.locator("#new-guest")).toBeEnabled();
   });
 }
+
+test("Studio explains missing KVM and leaves disk build available", async ({ page }) => {
+  await page.route("**/api/preflight", route => {
+    const kind = route.request().postDataJSON().kind;
+    const report = kind === "robot-workspace"
+      ? { ready: false, problems: [{ code: "kvm", message: "Нет доступа к /dev/kvm." }] }
+      : { ready: true, problems: [] };
+    return route.fulfill({ json: report });
+  });
+  await page.goto(studio + "/#workspace");
+  await expect(page.locator("#prereq-guest")).toContainText("/dev/kvm");
+  await expect(page.locator("#new-guest")).toBeDisabled();
+  await page.locator('nav a[href="#setup"]').click();
+  await expect(page.getByRole("button", { name: "Подготовить диски" })).toBeEnabled();
+});

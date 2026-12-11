@@ -9,6 +9,9 @@ let active;
 let submitting = false;
 let lastSessions = "";
 let lastSnapshot = "";
+let checks = {};
+let preflightSequence = 0;
+let preflightTimer;
 
 function notice(message, error = false) {
   const region = byId("notice");
@@ -53,6 +56,7 @@ function updateButtons() {
   const activeJob = ["running", "cancelling"].includes(active?.status);
   document.querySelectorAll("[data-start]").forEach((button) => {
     button.disabled = !token || submitting || activeJob ||
+      (button.dataset.preflight && !checks[button.dataset.preflight]?.ready) ||
       ((button.form?.id === "resume-form" || "selected" in button.dataset)
         && !byId("resume-form").elements.session.value);
   });
@@ -128,6 +132,7 @@ function renderSessions(sessions) {
 }
 
 function renderJob(job) {
+  const oldPrepared = active?.prepared;
   active = job;
   const titles = { "robot-install": "Сборка Robot X", "robot-iso": "Сборка ISO Robot X",
     "robot-import": "Установка из ISO", "robot-workspace": "Сессия Robot X",
@@ -140,7 +145,11 @@ function renderJob(job) {
   const progress = job?.progress;
   const stage = progress ? `Эпоха ${progress.epoch} · шагов ${progress.steps} · текущий loss ${number(progress.loss, 6)}` : "";
   if (byId("job-progress").textContent !== stage) text("job-progress", stage);
-  if (job?.image && job.status === "done" && !training.image.value) training.image.value = job.image;
+  if (job?.image && job.status === "done" && !training.image.value) {
+    training.image.value = job.image;
+    schedulePreflight();
+  }
+  if (job?.prepared !== oldPrepared) schedulePreflight();
   byId("start-import").hidden = !job?.prepared || job.status !== "done";
   const log = byId("job-log");
   if (job && log.textContent !== job.output) {
@@ -238,6 +247,46 @@ document.querySelectorAll("[data-operation]").forEach((form) => form.addEventLis
 }));
 document.querySelectorAll("[data-command]").forEach((button) => button.addEventListener("click", () => send(button.dataset.command)));
 const training = byId("training-form").elements;
+const trainingOptions = () => ({
+  hypervisor: training.hypervisor.value, ram: training.ram.valueAsNumber, cpus: training.cpus.valueAsNumber,
+  disk: training.disk.valueAsNumber, image: training.image.value, payload: training.payload.value, run: training.run.checked,
+});
+
+function schedulePreflight() {
+  clearTimeout(preflightTimer);
+  const sequence = ++preflightSequence;
+  preflightTimer = setTimeout(() => refreshPreflight(sequence), 180);
+}
+
+async function refreshPreflight(sequence) {
+  if (!token) return;
+  const requests = {
+    build: { kind: "robot-install" }, iso: { kind: "robot-iso" },
+    guest: { kind: "robot-workspace" }, prepared: { kind: "robot-workspace", prepared: active?.prepared },
+    import: { kind: "robot-import", image: byId("import-iso").elements.image.value },
+    training: { kind: "training", ...trainingOptions() }, simulation: { kind: "simulation" },
+  };
+  const results = await Promise.all(Object.entries(requests).map(async ([name, body]) => {
+    try {
+      return [name, await api("/api/preflight", body)];
+    } catch (error) {
+      return [name, { ready: false, problems: [{ message: error.message }] }];
+    }
+  }));
+  if (sequence !== preflightSequence) return;
+  checks = Object.fromEntries(results);
+  const explain = (name) => checks[name].ready ? "Готово к запуску." : checks[name].problems.map(item => item.message).join(" ");
+  const updateHint = (id, summary) => {
+    if (byId(id).textContent !== summary) text(id, summary);
+  };
+  const build = explain("build"), iso = explain("iso");
+  updateHint("prereq-robot", build === iso ? build : `Диски: ${build} ISO: ${iso}`);
+  for (const name of ["guest", "import", "training", "simulation"]) {
+    updateHint(`prereq-${name}`, explain(name));
+  }
+  updateButtons();
+}
+
 function imageHint() {
   const vmware = training.hypervisor.value === "vmware";
   const path = vmware ? ".images/vmware/noble-server-cloudimg-amd64.img" : ".images/ubuntu-24.04-minimal-cloudimg-amd64.img";
@@ -248,16 +297,16 @@ function imageHint() {
 }
 training.hypervisor.addEventListener("change", imageHint);
 imageHint();
+byId("training-form").addEventListener("input", schedulePreflight);
+byId("training-form").addEventListener("change", schedulePreflight);
+byId("import-iso").addEventListener("input", schedulePreflight);
 byId("download-ubuntu").addEventListener("click", async () => {
   training.image.value = "";
   await start("ubuntu", { hypervisor: training.hypervisor.value });
 });
 byId("training-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  start("training", {
-    hypervisor: training.hypervisor.value, ram: training.ram.valueAsNumber, cpus: training.cpus.valueAsNumber,
-    disk: training.disk.valueAsNumber, image: training.image.value, payload: training.payload.value, run: training.run.checked,
-  });
+  start("training", trainingOptions());
 });
 byId("sim-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -282,6 +331,7 @@ async function diagnose() {
       const row = listItem(tools, name);
       row.append(document.createTextNode(found ? "Доступно" : "Отсутствует"));
     }
+    schedulePreflight();
     updateButtons();
   } catch (error) {
     notice(error.message, true);

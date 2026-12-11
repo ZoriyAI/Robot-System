@@ -132,3 +132,44 @@ time.sleep(30)
         job.cancel()
         self.wait_for(lambda: job.status() == "cancelled")
         self.assertFalse(job.cancellation["guest_exit_requested"])
+
+
+class PreflightTest(TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(TemporaryDirectory()))
+        self.host = {
+            "supported": True, "tools": dict.fromkeys((*studio.ROBOT_BUILD, *studio.QEMU_RUN, "xorriso"), True),
+            "firmware": True, "kvm": True, "free_disk_bytes": 10**10, "available_bytes": 32 * 1024**3, "cpus": 4,
+        }
+
+    def codes(self, kind, **fields):
+        return {x["code"] for x in studio.preflight({"kind": kind, **fields}, self.host, recheck=True)["problems"]}
+
+    def test_build_requires_only_build_tools(self):
+        self.host["kvm"] = self.host["firmware"] = False
+        self.host["tools"].update(dict.fromkeys(studio.QEMU_RUN, False))
+        self.assertEqual(self.codes("robot-install"), set())
+        self.assertEqual(self.codes("robot-workspace"), {"kvm", "firmware", "tools"})
+        for dependency in studio.ROBOT_BUILD:
+            with self.subTest(dependency=dependency):
+                self.host["tools"][dependency] = False
+                self.assertEqual(self.codes("robot-install"), {"tools"})
+                self.host["tools"][dependency] = True
+        self.host["tools"]["xorriso"] = False
+        self.assertEqual(self.codes("robot-iso"), {"tools"})
+        self.assertEqual(self.codes("robot-install"), set())
+
+    def test_training_images_resources_and_run_payload(self):
+        import hashlib
+        image = self.folder / "sample.img"
+        form = {"hypervisor": "qemu", "ram": 20, "cpus": 4, "disk": 32, "image": str(image)}
+        self.assertEqual(self.codes("training", **form), {"image"})
+        image.write_bytes(b"test image")
+        self.assertEqual(self.codes("training", **form), {"image_manifest"})
+        sums = image.with_name("SHA256SUMS")
+        sums.write_text(f"{hashlib.sha256(image.read_bytes()).hexdigest()}  {image.name}\n")
+        self.assertEqual(self.codes("training", **form), set())
+        self.host.update(available_bytes=1, cpus=2, free_disk_bytes=0)
+        self.assertEqual(self.codes("training", **form, run=True), {"ram", "cpu", "disk", "payload"})
+        image.write_bytes(b"changed image")
+        self.assertEqual(self.codes("training", **form), {"disk", "image_checksum"})
