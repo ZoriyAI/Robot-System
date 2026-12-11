@@ -4,12 +4,26 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.5) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.8) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 8
+
+- **Настройка CPU под конкретную задачу.** На Qwen3‑4B в VM с 32 ГиБ N‑gram с F16 ускорил генерацию повторяющегося JSON с **13,57 до 25,43 ток./с**. Полная задача заняла **5,84 с** вместо **9,26 с**. Для поиска по длинному реестру и вызовов инструментов быстрее оказался обычный режим с F16. Все 48 ответов совпали с эталоном. [Графики](https://zoriyai.github.io/Robot-System/ru/#cpu-preset-results) · [Условия и исходные замеры](docs/MODEL-CPU-PRESET-RESULTS.json)
+- **Замеры сохраняются после перезапуска.** Панель хранит последние 24 прогона встроенных тестов на диске VM. Сравнивайте одну модель, контекст и задачу. В JSON можно скачать настройки, время и оценку точности. [Как пользоваться панелью](docs/MODEL-SERVER.ru.md#сохранение-и-сравнение-замеров)
+
+## Что нового в Preview 7
+
+- **Память запущенной модели видна в панели.** Model Server показывает расчёт перед запуском, память службы сейчас, пик, лимит и swap. Эти значения помогают выбрать контекст или другую GGUF. В QEMU/KVM с 32 ГиБ показания Qwen3‑0.6B и Qwen3‑4B сверены напрямую с ядром Linux. При повторе тех же настроек движок продолжил работу. При смене модели старые показания исчезли. [Как читать панель](docs/MODEL-SERVER.ru.md#память-активной-модели) · [Замеры](docs/MODEL-MEMORY-RESULTS.json) · [Витрина](https://zoriyai.github.io/Robot-System/ru/#model-memory-results)
+
+## Что нового в Preview 6
+
+- **Видно, на каком этапе ждёт симулятор Ubuntu.** Сохраняются время появления сокета управления QEMU, сообщение гостя о готовности и метки этапов загрузки. В десяти свежих запусках медианы ожидания составили **10,2 с в KVM** и **111,2 с в TCG**. Затем все десять прогонов прошли проверку API симулятора. [График](https://zoriyai.github.io/Robot-System/ru/#ubuntu-startup) · [Что делать при долгой загрузке](docs/ROBOT-SIMULATION.md#если-симулятор-долго-загружается)
+- **Отчёт для разбора запуска.** CI сохраняет `startup.json` после успешных и прерванных запусков QEMU. Такой же файл из локального прогона показывает последний известный этап. [Исходные замеры](docs/UBUNTU-SIMULATOR-STARTUP.json) · [Открытая задача о запуске](https://github.com/ZoriyAI/Robot-System/issues/37)
 
 ## Что нового в Preview 5
 
@@ -106,7 +120,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.8/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -116,7 +130,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.8/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 
