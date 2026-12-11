@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot-System · Viewfinder</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#101a24;color:#f0f7f5;font-family:system-ui,sans-serif}
+  main{position:relative;width:1280px;height:640px;display:grid;grid-template-columns:1.25fr 1fr;
+    align-items:center;padding:70px 74px;overflow:hidden;
+    background:radial-gradient(ellipse at 83% 51%,#1a3c3e 0,transparent 53%),linear-gradient(140deg,#142433,#091118 68%)}
+  main::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,transparent 0 39px,#a7e8d212 39px 40px),
+      repeating-linear-gradient(90deg,transparent 0 39px,#a7e8d212 39px 40px);
+    mask-image:linear-gradient(82deg,transparent 18%,#000 88%)}
+  .copy{position:relative;z-index:1}
+  .mark{width:2rem;height:2rem;display:inline-grid;place-items:center;border:1px solid #8df3df;vertical-align:middle}
+  .mark::after{content:"";width:.45rem;height:.45rem;border:1px solid #8df3df;border-radius:50%}
+  .label{color:#8df3df;font:600 17px ui-monospace,monospace;letter-spacing:.13em}
+  .label span{margin-right:14px}
+  h1{font-size:94px;line-height:1;letter-spacing:-.092em;margin:27px 0 14px;white-space:nowrap;font-weight:770}
+  .names{font-size:29px;letter-spacing:.015em;color:#b5c9d3}
+  .description{font-size:21px;color:#e0ebef;margin-top:36px;max-width:29ch;line-height:1.4}
+  .optics{position:relative;margin:0 auto;width:425px;aspect-ratio:1;display:grid;place-items:center;border:1px solid #88dfc866;border-radius:50%}
+  .optics::before{content:"";position:absolute;inset:15px;border-radius:50%;
+    background:repeating-conic-gradient(#8df3df83 0deg .35deg,transparent .35deg 5deg);
+    mask:radial-gradient(transparent 67.4%,#000 68% 69%,transparent 69.6%)}
+  .housing{width:76%;aspect-ratio:1;border:1px solid #78c1b3;border-radius:50%;
+    background:repeating-conic-gradient(from 10deg,#2e5852 0 15deg,#0a1921 16deg 27deg,#163535 27deg 30deg);
+    position:relative;box-shadow:0 0 44px #71f9d03c}
+  .housing::after{content:"";position:absolute;inset:7.5%;border-radius:50%;border:1px solid #83cebb99;
+    background:radial-gradient(ellipse at 43% 40%,#b1fff3 0 1.1%,#70dfd0 2%,#246366 4%,transparent 10%),
+      radial-gradient(ellipse at 43% 41%,#2a5862,#112733 27%,#060e18 54%,#25403e 60%,#0b1930 70%);
+    box-shadow:0 0 0 .55rem #08151add,inset 0 0 1.25rem #031018}
+  .target{position:absolute;inset:31%;border:1px solid #9bf0cb55}
+  .target::before,.target::after{content:"";position:absolute;inset:50% -115% auto;height:1px;background:#8df3df50}
+  .target::after{rotate:90deg}
+</style>
+</head>
+<body>
+  <main>
+    <div class="copy">
+      <div class="label"><span class="mark" aria-hidden="true"></span>UEFI · X86-64</div>
+      <h1>Robot-System</h1>
+      <div class="names">Viewfinder <span aria-hidden="true">/</span> Видоискатель</div>
+      <p class="description">A robot OS and a CPU-only lab for fine-tuning language models.</p>
+    </div>
+    <figure class="optics" aria-label="Viewfinder optical mark">
+      <div class="housing"></div><div class="target"></div>
+    </figure>
+  </main>
+</body>
+</html>

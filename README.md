@@ -1,112 +1,53 @@
-# Универсальная роботизированная система
+# Robot-System · Viewfinder
 
-Robot-System включает собственное загрузочное ядро x86-64 с пользовательской консолью и отдельный стенд управления устройствами на Ubuntu 24.04 Minimal. Обе части запускаются в QEMU/KVM. На стенде Ubuntu реестр виртуальных устройств обрабатывает команды, которые может формировать хостовый Huihui.
+**A small x86‑64 robot OS and a reproducible lab for fine-tuning language models on CPUs.**
 
-## Презентация и профили установки
+[Русский](README.ru.md) · [Live demo](https://zoriyai.github.io/Robot-System/) · [Quick start](docs/QUICKSTART.md) · [Wiki](https://github.com/ZoriyAI/Robot-System/wiki) · [Benchmarks](docs/CPU-TRAINING.md)
 
-[Открыть автономную HTML-презентацию](presentation/complete.html). Все стили и анимация встроены в файл. Исходники HTML, CSS и Motion находятся в каталоге presentation. При управлении с клавиатуры работают стрелки в списке экранов. Системная настройка уменьшения движения отключает анимацию.
+![Viewfinder boot presentation with its cyan optical mark on a dark interface](docs/assets/robot-system.png)
 
-Один установщик собирает два профиля x86-64.
+[![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml) [![License: noncommercial](https://img.shields.io/badge/license-noncommercial-165955)](LICENSE)
 
-| Профиль | Результат |
-|---|---|
-| Robot X | Загрузочный UEFI-образ собственного ядра и отдельный диск состояния |
-| Учебная VM | VMDK и NoCloud. QEMU использует Ubuntu Minimal и VirtIO. VMware-профиль готовит VMX для стандартного Ubuntu с SATA. RAM, vCPU и ёмкость диска задаются отдельно |
+## What you can run
+
+| Profile | What it demonstrates |
+| --- | --- |
+| **Robot X** | A UEFI-booted kernel with a ring‑3 console. Add a checklist item or note, shut the VM down, and recover it from the same VirtIO state disk. |
+| **Training VM** | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with a fixed dataset, then reload the adapter and compare held-out accuracy. |
+| **Robot simulation** | A separate Ubuntu guest with a local-model bridge. The model selected a new virtual camera resolution, the API returned the applied value, and an out-of-bounds movement request was rejected. |
+
+Robot-System is an **engineering preview**. The custom kernel, simulation, and training VM are three separate execution environments. Hardware robot support and a native VMware Workstation run are pending.
+
+## Run Robot X
+
+Use a Linux x86‑64 host with GCC, GNU binutils, QEMU/KVM and OVMF. The smoke test needs access to /dev/kvm. [Full prerequisites and expected output](docs/QUICKSTART.md)
 
 ~~~bash
-python3 -B install.py robot-x
-python3 -B install.py training-vm --ram-gib 20 --vcpus 4
-python3 -B install.py training-vm --ram-gib 30 --vcpus 4
-python3 -B install.py training-vm --ram-gib 50 --vcpus 4 --disk-gib 80
-python3 -B install.py training-vm --hypervisor vmware --ram-gib 50
+git clone https://github.com/ZoriyAI/Robot-System.git
+cd Robot-System
+python3 -B boot_kernel.py
 ~~~
 
-Для учебной VM нужны QEMU, xorriso и Ubuntu Cloud Image x86-64 в формате qcow2 вместе с SHA256SUMS. Для QEMU по умолчанию нужен Ubuntu Minimal, а для VMware — стандартный Ubuntu Noble с initramfs. Установщик ищет Minimal в .images, а стандартный образ и его SHA256SUMS в .images/vmware. Можно указать свой путь через --ubuntu-image. При подготовке VM для ручной работы передайте свой публичный ключ через --ssh-key. Команды гостевой проверки, веса для воспроизведения, результаты 20, 30 и 50 ГиБ и ограничения приведены в [отчёте по CPU-дообучению](docs/CPU-TRAINING.md). Готовый LoRA-пакет подключается через --lora-payload. Для 0.5B и 1.5B опубликованы время и результаты на отложенных командах.
+The smoke test starts two guests and reads the same state disk back after a cold boot. For the interactive console use python3 -B boot_kernel.py --interactive. For Qwen LoRA, see [the guest setup and offline payload guide](docs/CPU-TRAINING.md).
 
-Установщик сохраняет результаты в .runs. Он собирает образы как файлы проекта и проверяет их в отдельных гостевых процессах. VMX создаётся по выбору профиля VMware Workstation. QEMU/KVM исполняет проверки на VirtIO и на AHCI/SATA. Для запуска в VMware требуется установленный VMware Workstation.
+## CPU-only benchmark
 
-Чтобы пересобрать презентацию из исходников, выполните npm ci --prefix presentation, затем npm run build --prefix presentation.
+Four vCPUs, 32 training steps, 32 held-out intent examples. Timings cover training, while memory shows peak trainer RSS inside the guest. [Protocol and exact receipts](docs/CPU-TRAINING.md) · [JSON](docs/CPU-TRAINING-RESULTS.json)
 
-## Собственное загрузочное ядро
+| Model | VM RAM | Training time | Peak RSS | Held-out correct |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen2.5‑0.5B | 20 GiB | 49.232 s | 3.34 GiB | 14 → 24 / 32 |
+| Qwen2.5‑0.5B | 30 GiB | 57.422 s | 3.28 GiB | 14 → 24 / 32 |
+| Qwen2.5‑0.5B | 50 GiB | 44.722 s | 3.26 GiB | 14 → 24 / 32 |
+| Qwen2.5‑1.5B | 50 GiB | 147.575 s | 9.19 GiB | 10 → 26 / 32 |
 
-В каталоге `kernel/` находится ядро для x86-64. UEFI загружает `EFI/BOOT/BOOTX64.EFI`. Загрузчик получает актуальную карту памяти, завершает Boot Services и передаёт управление нашему коду. Ядро включает собственное четырёхуровневое отображение памяти, GDT, TSS, обработчики прерываний и периодический таймер локального APIC. Оно запускает консольное приложение из `user/` в ring 3. Последовательный порт доступен приложению через системные вызовы ядра. [UEFI Boot Services](https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html) · [Intel SDM](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
+Results are for this held-out task. All three 0.5B runs saved identical adapters. There is one measured run per configuration.
 
-```bash
-python3 -B boot_kernel.py
-```
+## Explore or contribute
 
-Скрипт создаёт образ `robot-kernel.img` и запускает QEMU/KVM с OVMF. Автоматическая проверка проходит через UART гостя. Она проверяет изоляцию консоли и таймер, отправляет команды записи на отдельный VirtIO-диск, закрывает QEMU, затем открывает новую VM с этим диском и сверяет восстановленное состояние. Образы, журналы, команда QEMU, отдельно собранная `console.elf` и контрольные суммы сохраняются в новом каталоге `.runs/kernel-*`. Каждая загрузка использует один виртуальный CPU, 256 МиБ ОЗУ, свежую копию OVMF VARS и загрузочный диск только для чтения.
+- [Start here](docs/README.md) for installation, architecture, the command reference, and laboratory guides.
+- [Roadmap](docs/ROADMAP.md) for verified capabilities and open research.
+- [Issues](https://github.com/ZoriyAI/Robot-System/issues) for reproducible findings and feature proposals. [Contributing](CONTRIBUTING.md) explains how to attach guest evidence.
+- If the experiments are useful to you, star the repository to follow the next release.
 
-Для ручной работы с консолью:
-
-```bash
-python3 -B boot_kernel.py --interactive
-```
-
-Начальный список берётся из [BOOT_CHECKLIST.md](BOOT_CHECKLIST.md) при создании нового диска. Используйте строки `- [ ] Задача` и `- [x] Выполненная задача`. Свою копию списка можно передать через `--instructions PATH`.
-
-| Команда | Действие |
-|---|---|
-| `checklist` | Показать пункты с номерами и отметками |
-| `task-add ТЕКСТ` | Добавить пункт |
-| `done НОМЕР` | Отметить пункт выполненным |
-| `remember ТЕКСТ` / `memory` | Записать или прочитать заметки |
-| `checkpoint ТЕКСТ` / `resume` | Сохранить или прочитать описание текущей сессии |
-| `help`, `echo ТЕКСТ`, `ticks`, `probe`, `exit` | Справка и диагностика консоли |
-
-Консоль подтверждает запись после сброса кэша VirtIO. Ctrl+C закрывает гостевой QEMU. Чтобы продолжить с прежним диском, передайте путь `Guest state disk` из вывода первого запуска.
-
-```bash
-python3 -B boot_kernel.py --interactive --state-disk .runs/ИМЯ_ПРОГОНА/state.img
-```
-
-Прототип хранит до 128 событий на диске. Описание сессии сейчас текстовое. Гостевая файловая система, сеть, API управления и инференс остаются этапами для самостоятельной ОС. Стенд Ubuntu описан ниже.
-
-## Что проверяет стенд
-
-1. Гость подтверждает собственную загрузку и HTTPS-запрос в интернет через NAT QEMU.
-2. В реестр подключается виртуальная камера. Её возможности и номер подключения попадают в контекст модели.
-3. По текстовой команде модель выбирает действие. Гость меняет режим камеры и позволяет отдельно прочитать новое состояние. Привод остаётся на месте, а команда с выходом за допустимый диапазон отклоняется.
-4. После отключения камеры обращение к ней даёт ошибку. После повторного подключения старая команда отклоняется по номеру подключения.
-
-## Повторный запуск
-
-В каталоге проекта выполните:
-
-```bash
-python3 -B vm_smoke.py --ollama
-```
-
-Нужны QEMU/KVM, OVMF, xorriso, проверенный образ Ubuntu в `.images/` и запущенный Huihui на `127.0.0.1:18088`. Запуск без `--ollama` проверяет транспорт и протокол с фиксированной тестовой командой. Каждый прогон использует новый гостевой диск поверх исходного образа и сохраняет журналы в `.runs/`. После проверки гость выключается.
-
-Гостевой NAT создаётся самим QEMU. Канал сценария использует локальный Unix-сокет. HTTP API гостя доступен с ПК через проброс QEMU, привязанный к `127.0.0.1`. Пакеты и службы на хосте для этого прототипа не устанавливаются.
-
-## HTTP API
-
-- `GET /v1/devices` возвращает профиль робота, текущую ревизию реестра и список доступных устройств с их возможностями.
-- `GET /openapi.json` строит OpenAPI 3.1 по текущему списку устройств. Команды появляются при подключении и исчезают при отключении. В описании команды указаны допустимые аргументы и номер подключения устройства.
-- `POST /v1/devices/{id}/actions/{operation}` выполняет операцию через реестр. Тело содержит `generation` и `arguments`. Получите свежий реестр или OpenAPI перед отправкой команды.
-
-Прогон с `--serve` оставляет гостя для обращений к API. Ctrl+C завершает этот гостевой процесс. Пример запуска на фиксированном локальном порту:
-
-```bash
-python3 -B vm_smoke.py --ollama --serve --api-port 18787
-```
-
-Скрипт выведет адрес и путь к файлу `api-token` в закрытом каталоге прогона. Пример чтения контракта:
-
-```bash
-printf 'Authorization: Bearer %s\n' "$(cat "$RUN_DIR/api-token")" |
-  curl --fail-with-body --header @- "$(cat "$RUN_DIR/api-url")/openapi.json"
-```
-
-Запросы без токена получают HTTP 401, к отключённому устройству — HTTP 404, с номером прошлого подключения — HTTP 409. В отчёте теста остаются снимки OpenAPI до подключения, после подключения, после отключения и после повторного подключения камеры.
-
-## Граница прототипа
-
-Камера и привод моделируют возможности и состояние. Проверка включает живой ответ локальной модели на ПК, исполнение через HTTP API внутри гостя и чтение результата. HTTP-сервер рассчитан на локальный стенд. В этой конфигурации реальная плата, STT/TTS и видеопоток остаются этапами разработки.
-
-
-## Лицензия
-
-[Robot-System Noncommercial Source License 1.0](LICENSE) разрешает некоммерческое изучение, запуск и модификацию. Любое коммерческое использование, включая внутреннюю работу в бизнесе, требует предварительного письменного разрешения правообладателя. См. [уведомления о сторонних материалах](NOTICE.md).
+Project maintainer [ZoriyAI](https://github.com/ZoriyAI). The source is available under the [Robot-System Noncommercial Source License](LICENSE). Commercial and internal business use requires prior written permission. [Third-party notices](NOTICE.md)

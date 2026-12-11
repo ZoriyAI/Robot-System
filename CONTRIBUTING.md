@@ -1,6 +1,12 @@
-# Работа с проектом
+# Contributing to Robot-System
 
-- Описывайте поведение, границу проверки и причину изменения в pull request. Для изменений ядра прикладывайте результат реальной проверки QEMU.
-- Сверяйте форму изменений с профилем Robot X или учебной VM. Перед публикацией запускайте сборку презентации и указывайте, какие сценарии проверены.
-- Храните снимки дисков, образы Ubuntu, модели, секреты и необработанные журналы в локальном каталоге запуска.
-- Вклады регулирует [лицензия проекта](LICENSE). При внесении стороннего кода укажите его происхождение и условия распространения.
+Русский текст в задачах и pull request приветствуется. Documentation changes may be proposed in either language.
+
+1. Read the [architecture](docs/ARCHITECTURE.md) and choose the affected environment, Robot X, robot simulation, or training VM.
+2. Open an [issue](https://github.com/ZoriyAI/Robot-System/issues/new/choose) for a substantial change. Explain the scenario and how to verify it.
+3. Work from main and submit a pull request. Include a concise rationale, reproduction commands, and a description of the actual checks you ran.
+4. For changes to the kernel or guest execution, attach redacted evidence from QEMU. For benchmark changes, record the model revision, vCPUs, RAM, elapsed time, peak RSS, and evaluation split.
+
+Keep VM images, model weights, credentials and raw machine logs outside tracked files. Updates to the project are covered by its [noncommercial source license](LICENSE). Give provenance and terms when adding third-party material.
+
+[Code of conduct](CODE_OF_CONDUCT.md) · [Security reporting](SECURITY.md)

@@ -1,0 +1,29 @@
+name: Reproducible bug
+description: Report a problem in Robot X, the training VM, or robot simulation.
+labels: [bug]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      options:
+        - Robot X kernel
+        - CPU training VM
+        - Robot simulation and API
+        - Presentation or documentation
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Reproduction and observed result
+      description: Include the smallest known sequence, expected outcome, and relevant redacted output.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Commit and environment
+      placeholder: "Commit SHA, OS, hypervisor, and allocated RAM where relevant"
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "When referencing Robot-System or its CPU benchmark, cite the software and the exact commit used."
+title: "Robot-System · Viewfinder"
+type: software
+authors:
+  - family-names: "Ponomarenko"
+    given-names: "Alexey"
+repository-code: "https://github.com/ZoriyAI/Robot-System"

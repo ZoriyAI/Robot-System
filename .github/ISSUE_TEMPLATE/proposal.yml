@@ -1,0 +1,18 @@
+name: Feature or experiment proposal
+description: Propose a capability, reproducible benchmark, or documentation improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Who needs this and why?
+      description: Describe the user or operator and the situation.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How should we verify it?
+      description: Describe the scenario and what a passing result would look like.
+    validations:
+      required: true
