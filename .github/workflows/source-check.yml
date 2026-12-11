@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Validate installer and guest scripts
         run: |
-          python3 -B -m compileall -q -b build_release_sbom.py benchmark_robot_x.py benchmark_ubuntu_startup.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py ubuntu_image.py verify_robot_x_recovery.py verify_robot_x_sata.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
+          python3 -B -m compileall -q -b build_release_sbom.py benchmark_robot_x.py benchmark_ubuntu_startup.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py qemu_firmware.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py ubuntu_image.py verify_robot_x_recovery.py verify_robot_x_sata.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
           python3 -B install.py --help
           python3 -B build_iso.py --help
           python3 -B studio.py --doctor
@@ -27,6 +27,7 @@ jobs:
           sh -n training/benchmark.sh
           sh -n training/benchmark_lora.sh
           python3 -B -m json.tool training/intents.json > /dev/null
+          python3 -B training/intent_audit.py --validate
       - name: Rebuild the standalone presentation
         run: |
           npm --prefix presentation ci --ignore-scripts --no-audit --no-fund

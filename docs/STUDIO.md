@@ -29,6 +29,15 @@ sudo apt-get install python3 gcc binutils qemu-system-x86 qemu-utils ovmf xorris
 
 Для QEMU/KVM включите аппаратную виртуализацию и проверьте доступ пользователя к `/dev/kvm`. Для одной сборки Robot X хватит Python, GCC, binutils и `qemu-img`. Сборка ISO дополнительно использует xorriso. Для диска Ubuntu VMDK нужны `qemu-img`, xorriso и проверенный образ Ubuntu.
 
+### Пакеты для Fedora 45 x86‑64
+
+~~~bash
+sudo dnf install python3 gcc binutils qemu-system-x86-core qemu-img edk2-ovmf xorriso gnupg2-verify
+python3 -B studio.py --doctor
+~~~
+
+Запуск использует штатную пару Fedora `OVMF_CODE_4M.qcow2` и `OVMF_VARS_4M.qcow2`. Код прошивки открыт только на чтение. Для каждого запуска VM создаётся своя копия переменных. Подпись пакета и пару Fedora 45 проверили. С этой прошивкой запустили Robot X, симулятор и дообучение на CPU в QEMU на хосте Ubuntu. Независимый первый запуск на Fedora ещё ждёт проверки. [Отчёт о прошивке](FEDORA-FIRMWARE-RESULTS.json) · [Пакет Fedora](https://packages.fedoraproject.org/pkgs/edk2/edk2-ovmf/fedora-45-updates.html) · [Как сообщить о запуске](https://github.com/ZoriyAI/Robot-System/discussions/86)
+
 ## Если недоступен KVM
 
 Для симулятора Ubuntu выберите **TCG · Эмуляция CPU** в разделе «Инструменты и результаты» или «Навыки». [Как выбрать режим и прочитать отчёт о запуске](ROBOT-SIMULATION.md#если-симулятор-долго-загружается).

@@ -22,7 +22,7 @@ from robot_agent import RobotClient, filename, installed_skills, publish_skill, 
 from robot_tasks import identifier
 from training.sft_corpus import MAX_SPLIT_BYTES
 from ubuntu_image import MAX_METADATA_BYTES, available_image, checked_image, expected_digest, metadata
-from vm_smoke import FIRMWARE, IMAGE, ROOT
+from vm_smoke import IMAGE, ROOT
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,

@@ -1,0 +1,106 @@
+{
+  "source": "4600c822bcbb24af1c98af7046320f0716c47b3c",
+  "host_scope": "Ubuntu Linux x86-64 using a Fedora 45 RPM firmware pair",
+  "fedora_rpm_sha256": "fe8ef00bb5782602452e926f83d1febdacd40fffe918fe56c3c5f3b2ac08b1f1",
+  "pair_hashes": {
+    "OVMF_VARS_4M.qcow2": "035317bb2923a13c1dc57373d608521cc3a486f1e3119016727d54baccc6e8bb",
+    "OVMF_CODE_4M.qcow2": "50e7d2a9361297e2ecf327ccd974f073c7acf47d4ae7a2bb973854dd3b0c96d9"
+  },
+  "robot_x": {
+    "kvm": {
+      "boot": true,
+      "cold_boot_recovery": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      },
+      "copied_qcow2_vars": true
+    },
+    "tcg": {
+      "boot": true,
+      "cold_boot_recovery": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      },
+      "copied_qcow2_vars": true
+    }
+  },
+  "simulator": {
+    "kvm": {
+      "schema_version": 1,
+      "accelerator": "kvm",
+      "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+      "stage": "ready",
+      "verification_phase": "check_contract",
+      "outcome": "passed",
+      "readiness_timeout_seconds": 120,
+      "socket_seconds": 0.101,
+      "ready_seconds": 22.561,
+      "failure": null,
+      "run_elapsed_seconds": 32.29,
+      "qemu_exit_code": 0,
+      "serial_tail_markers": [
+        "kernel",
+        "cloud_init_local",
+        "cloud_init_network",
+        "cloud_init_config",
+        "cloud_init_final",
+        "cloud_init_finished"
+      ]
+    },
+    "tcg": {
+      "schema_version": 1,
+      "accelerator": "tcg",
+      "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+      "stage": "ready",
+      "verification_phase": "check_contract",
+      "outcome": "passed",
+      "readiness_timeout_seconds": 240,
+      "socket_seconds": 0.101,
+      "ready_seconds": 194.192,
+      "failure": null,
+      "run_elapsed_seconds": 203.904,
+      "qemu_exit_code": 0,
+      "serial_tail_markers": [
+        "kernel",
+        "cloud_init_local",
+        "cloud_init_network",
+        "cloud_init_config",
+        "cloud_init_final",
+        "cloud_init_finished"
+      ]
+    }
+  },
+  "negative_readiness_then_failed_contract": {
+    "schema_version": 1,
+    "accelerator": "kvm",
+    "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+    "stage": "ready",
+    "verification_phase": "check_contract",
+    "outcome": "failed",
+    "readiness_timeout_seconds": 120,
+    "socket_seconds": 0.101,
+    "ready_seconds": 12.27,
+    "failure": "protocol_or_io_error",
+    "run_elapsed_seconds": 23.069,
+    "qemu_exit_code": 0,
+    "serial_tail_markers": [
+      "kernel",
+      "cloud_init_local",
+      "cloud_init_network",
+      "cloud_init_config",
+      "cloud_init_final",
+      "cloud_init_finished"
+    ]
+  },
+  "cpu_training": {
+    "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "guest_ram_kib": 20475112,
+    "steps": 32,
+    "adapter_reloaded": true,
+    "result": "pass",
+    "copied_qcow2_vars": true
+  },
+  "fedora_firmware_files_unchanged": true
+}

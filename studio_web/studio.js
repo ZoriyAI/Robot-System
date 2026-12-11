@@ -171,8 +171,9 @@ function simulationStartupText(job) {
   if (!startup) return "";
   const engine = startup.accelerator.toUpperCase();
   const params = { engine, seconds: number(startup.ready_seconds, 1) };
-  if (startup.failure === "timeout") return t("simStartupTimeout", params);
   if (startup.failure === "interrupted") return t("jobCancelled");
+  if (startup.failure && startup.stage === "ready") return t("simAfterReadyFailed", params);
+  if (startup.failure === "timeout") return t("simStartupTimeout", params);
   if (startup.failure) return t("simStartupFailed", params);
   if (startup.stage === "ready") {
     return t(job.simulation_ready || job.status !== "running" ? "simBootTiming" : "simGuestReady", params);
@@ -447,6 +448,7 @@ const packageOptions = () => {
     packages: values.packages.value, model_dir: values.model_dir.value, revision: values.revision.value.trim(),
     train_jsonl: values.train_jsonl.value, eval_jsonl: values.eval_jsonl.value,
     max_sequence_length: values.max_sequence_length.valueAsNumber, sft_epochs: values.sft_epochs.valueAsNumber,
+    seed: values.seed.valueAsNumber,
   };
 };
 const resumeTraining = byId("resume-training-form");

@@ -13,8 +13,9 @@ import shutil
 import subprocess
 import sys
 
+from qemu_firmware import require_firmware
 from ubuntu_image import available_image, checked_image
-from vm_smoke import FIRMWARE, IMAGE, ROOT
+from vm_smoke import IMAGE, ROOT
 import model_server_vm
 
 DEFAULT_RAM_GIB = 30
@@ -221,7 +222,7 @@ def run_benchmark(run, info, *, resume=False):
         print(f"Training attempt artifacts: {attempt}", flush=True)
     else:
         attempt = run
-    shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", attempt / "vars.fd")
+    firmware_drives = require_firmware().drives(attempt)
     lora = info.get("workload") == "cpu-lora"
     # The offline payload still uses DHCP so Ubuntu's network-online target is reached.
     network = "user,restrict=on,model=virtio-net-pci" if lora else "user,model=virtio-net-pci"
@@ -232,8 +233,7 @@ def run_benchmark(run, info, *, resume=False):
                "-device", "virtio-serial-pci",
                "-chardev", "file,id=training,path=training-result.log",
                "-device", "virtserialport,chardev=training,name=org.robot.training",
-               "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE / 'OVMF_CODE_4M.fd'}",
-               "-drive", "if=pflash,format=raw,file=vars.fd",
+               *firmware_drives,
                *training_drives(info.get("storage_transport") == "ahci", run if checkpointed else None)]
     if checkpointed:
         command += ["-smbios", f"type=1,serial=robot-training-{'resume' if resume else 'start'}"]
