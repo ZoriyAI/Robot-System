@@ -174,6 +174,42 @@
       "receipts": [],
       "note": "Studio simulator startup was measured through KVM and TCG. CPU LoRA throughput had no new historical benchmark observation.",
       "note_ru": "Запуск симулятора Studio измерен в KVM и TCG. Сопоставимого нового замера скорости LoRA на CPU нет."
+    },
+    {
+      "tag": "v0.2.0-preview.18",
+      "receipts": [],
+      "note": "Timed real OpenCode requests.",
+      "note_ru": "Измерили реальные запросы OpenCode."
+    },
+    {
+      "tag": "v0.2.0-preview.19",
+      "receipts": [],
+      "note": "Resumed a pinned model download.",
+      "note_ru": "Продолжили загрузку закреплённой модели после обрыва."
+    },
+    {
+      "tag": "v0.2.0-preview.20",
+      "receipts": [],
+      "note": "Compared CPU profiles on repeated JSON.",
+      "note_ru": "Сравнили профили CPU на повторяющемся JSON."
+    },
+    {
+      "tag": "v0.2.0-preview.21",
+      "receipts": [],
+      "note": "Recorded a 24-step instruction-LoRA run and checkpoint resume. This workload has its own series.",
+      "note_ru": "Записали 24 шага обучения по инструкциям и продолжение. У этого сценария отдельная серия."
+    },
+    {
+      "tag": "v0.2.0-preview.22",
+      "receipts": [],
+      "note": "Verified the locked Python wheels and published the dependency inventory.",
+      "note_ru": "Проверили хеши колёс Python и опубликовали перечень зависимостей."
+    },
+    {
+      "tag": "v0.2.0-preview.23",
+      "receipts": [],
+      "note": "Measured four-client inference waves and verified the admission queue.",
+      "note_ru": "Измерили одновременные запросы четырёх клиентов и проверили очередь."
     }
   ]
 }

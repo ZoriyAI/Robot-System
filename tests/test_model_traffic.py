@@ -1,6 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor
 import json
+from threading import Event, Lock
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
+from model_server.runtime import Controller
 from model_server.traffic import BUFFER_BYTES, CAPACITY, ResponseMetrics, Traffic
 
 
@@ -69,3 +74,71 @@ class TrafficTest(unittest.TestCase):
         self.assertEqual(len(traffic.recent()), CAPACITY)
         self.assertEqual(traffic.recent()[0]["status"], CAPACITY + 2)
         self.assertEqual(traffic.recent()[-1]["status"], 3)
+
+
+class ObservedRequestLock:
+    def __init__(self):
+        self.lock = Lock()
+        self.waiting = Event()
+
+    def acquire(self, blocking=True, timeout=-1):
+        if blocking and timeout >= 0:
+            self.waiting.set()
+        return self.lock.acquire(blocking, timeout)
+
+    def release(self):
+        self.lock.release()
+
+
+class ChatAdmissionTest(unittest.TestCase):
+    def setUp(self):
+        self.controller = Controller.__new__(Controller)
+        self.controller.engine = SimpleNamespace(request=ObservedRequestLock())
+        self.controller.waiting_chat = Lock()
+        self.controller.switching = False
+
+    def test_one_client_waits_and_extra_requests_get_a_clear_refusal(self):
+        request_lock = self.controller.engine.request
+        self.assertEqual(self.controller.reserve_chat(), (0, None))
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            queued = worker.submit(self.controller.reserve_chat)
+            try:
+                self.assertTrue(request_lock.waiting.wait(2))
+                self.assertEqual(self.controller.reserve_chat(), (0, "queue_full"))
+            finally:
+                request_lock.release()
+            elapsed, refusal = queued.result(timeout=2)
+        self.assertGreater(elapsed, 0)
+        self.assertIsNone(refusal)
+        request_lock.release()
+        self.assertEqual(self.controller.reserve_chat(), (0, None))
+        request_lock.release()
+
+    def test_waiter_never_enters_a_switch_that_started_during_its_wait(self):
+        request_lock = self.controller.engine.request
+        self.assertEqual(self.controller.reserve_chat(), (0, None))
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            queued = worker.submit(self.controller.reserve_chat)
+            try:
+                self.assertTrue(request_lock.waiting.wait(2))
+                self.controller.switching = True
+                self.assertEqual(self.controller.reserve_chat(), (0, "switching"))
+            finally:
+                request_lock.release()
+            _, refusal = queued.result(timeout=2)
+        self.assertEqual(refusal, "switching")
+        self.assertTrue(request_lock.acquire(blocking=False))
+        request_lock.release()
+
+    def test_expired_wait_vacates_the_waiting_place(self):
+        request_lock = self.controller.engine.request
+        request_lock.acquire()
+        self.addCleanup(request_lock.release)
+        with patch("model_server.runtime.CHAT_WAIT_SECONDS", 0):
+            self.assertEqual(self.controller.reserve_chat()[1], "wait_timeout")
+            self.assertEqual(self.controller.reserve_chat()[1], "wait_timeout")
+        metrics = ResponseMetrics(True)
+        rejected = metrics.finish(None, 12004, 429, "wait_timeout", queue_ms=12001)
+        self.assertEqual((rejected["queue_ms"], rejected["wall_ms"]), (12001, 12004))
+        self.assertIsNone(rejected["model"])
+        self.assertIsNone(rejected["first_text_ms"])
