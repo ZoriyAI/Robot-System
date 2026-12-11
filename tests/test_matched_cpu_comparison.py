@@ -42,6 +42,8 @@ class MatchedComparisonTest(unittest.TestCase):
             ("receipt_sha256", f"{1:064x}", "Duplicate"),
             ("environment_sha256", "f"*64, "Unmatched"),
             ("input_tokens", 99, "Measured work"),
+            ("seed", False, "integer seed"),
+            ("dtype", "", "workload metadata"),
             ("microbatch", 1, "Variant settings"),
         ):
             with self.subTest(key=key):

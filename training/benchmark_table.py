@@ -134,7 +134,8 @@ def compare_series(data):
         pair = runs[offset:offset + 2]
         if tuple(r["variant"] for r in pair) != expected:
             raise ValueError("Pairs must alternate AB then BA in actual execution order")
-        if pair[0]["seed"] != pair[1]["seed"] or type(pair[0]["seed"]) is not int or pair[0]["seed"] < 0:
+        if (any(type(run["seed"]) is not int or run["seed"] < 0 for run in pair)
+                or pair[0]["seed"] != pair[1]["seed"]):
             raise ValueError("Each pair must use the same integer seed")
         seeds.add(pair[0]["seed"])
         metrics, status = {}, {}
@@ -147,8 +148,9 @@ def compare_series(data):
                 raise ValueError("Duplicate receipt")
             seen.add(receipt)
             profile = {key: run[key] for key in MATCH_FIELDS}
-            if any(value is None or value == "" for value in profile.values()):
-                raise ValueError("Missing matched workload metadata")
+            if any(not isinstance(run[key], str) or not run[key].strip()
+                   for key in ("model_revision", "hypervisor", "dependency_set", "dtype")):
+                raise ValueError("Missing or invalid matched workload metadata")
             if any(not positive_int(run[key]) for key in
                    ("ram_gib", "vcpus", "threads", "batch", "epochs", "train_examples")):
                 raise ValueError("Invalid workload configuration")
