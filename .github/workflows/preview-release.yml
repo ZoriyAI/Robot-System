@@ -1,0 +1,137 @@
+name: Build and publish a verified preview
+on:
+  push:
+    tags: ["v0.2.0-preview.*"]
+  pull_request:
+    paths:
+      - .github/workflows/preview-release.yml
+      - .github/scripts/build-preview.py
+      - .github/scripts/publish-preview.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ZIP and ISO and cold-reopen Robot X
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.source.outputs.tag }}
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: source
+        name: Confirm the exact source and intended release
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(git rev-parse HEAD)
+          tag=$(jq -er '.releases[-1].tag' docs/RELEASE-PERFORMANCE.json)
+          [[ "$tag" =~ ^v0\.2\.0-preview\.[1-9][0-9]*$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF" == "refs/tags/$tag" && "$(git rev-parse "$GITHUB_REF^{commit}")" == "$commit" ]]
+            git merge-base --is-ancestor "$commit" refs/remotes/origin/main
+          fi
+          printf 'tag=%s\ncommit=%s\n' "$tag" "$commit" >> "$GITHUB_OUTPUT"
+      - name: Install hosted guest build tools
+        run: bash .github/scripts/install-ubuntu-tools.sh gcc binutils ovmf qemu-system-x86 qemu-utils xorriso
+      - name: Build and boot the archived source
+        env:
+          ROBOT_PREVIEW_TAG: ${{ steps.source.outputs.tag }}
+          ROBOT_PREVIEW_COMMIT: ${{ steps.source.outputs.commit }}
+        run: |
+          python3 -B .github/scripts/build-preview.py --tag "$ROBOT_PREVIEW_TAG" --commit "$ROBOT_PREVIEW_COMMIT" \
+            --output "$RUNNER_TEMP/robot-preview-kit" --work "$RUNNER_TEMP/robot-preview-work"
+          (cd "$RUNNER_TEMP/robot-preview-kit" && sha256sum --check --strict SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: preview-kit
+          path: ${{ runner.temp }}/robot-preview-kit
+          if-no-files-found: error
+      - name: Keep boot diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: preview-boot-diagnostics
+          path: |
+            ${{ runner.temp }}/robot-preview-work/first/*.log
+            ${{ runner.temp }}/robot-preview-work/r/*.log
+          if-no-files-found: warn
+
+  publish:
+    name: Publish after checking the exact main CI run
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'ZoriyAI/Robot-System'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ROBOT_PREVIEW_TAG: ${{ needs.build.outputs.tag }}
+      ROBOT_PREVIEW_COMMIT: ${{ needs.build.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - name: Require all four source jobs for this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 20); do
+            run=$(gh run list --repo "$GITHUB_REPOSITORY" --branch main --commit "$ROBOT_PREVIEW_COMMIT" \
+              --workflow source-check.yml --limit 4 --json databaseId,conclusion,headSha \
+              --jq "[.[] | select(.conclusion == \"success\" and .headSha == \"$ROBOT_PREVIEW_COMMIT\")][0].databaseId // empty")
+            if [[ -n "$run" ]]; then
+              jobs=$(gh run view "$run" --repo "$GITHUB_REPOSITORY" --json jobs)
+              jq -e '[.jobs[] | select(.conclusion == "success").name] |
+                contains(["verify", "Run browser regressions", "Boot Robot X and recover the state disk",
+                          "Verify device API in an Ubuntu guest"])' <<< "$jobs" >/dev/null
+              echo "Source checks: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Exact main source checks did not pass within the release wait." >&2
+          exit 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: preview-kit
+          path: ${{ runner.temp }}/robot-preview-kit
+      - name: Upload and verify the GitHub prerelease
+        run: bash .github/scripts/publish-preview.sh "$RUNNER_TEMP/robot-preview-kit"
+
+  showcase:
+    name: Dispatch Pages for this verified release
+    needs: [build, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ROBOT_PREVIEW_TAG: ${{ needs.build.outputs.tag }}
+      ROBOT_PREVIEW_COMMIT: ${{ needs.build.outputs.commit }}
+    steps:
+      - name: Match main before dispatching
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$ROBOT_PREVIEW_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft | jq -e '.isDraft == false' >/dev/null
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$ROBOT_PREVIEW_COMMIT" ]]; then
+            gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          else
+            echo 'Pages dispatch skipped because main moved after this release was built.' >> "$GITHUB_STEP_SUMMARY"
+          fi
