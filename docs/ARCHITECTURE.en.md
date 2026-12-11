@@ -39,6 +39,14 @@ Disks `RBTLOG01` with 128 or 1024 sectors are read using the legacy rules. Comma
 
 To continue a full session, stop the VM and run `python3 -B boot_kernel.py --compact-state .runs/ПРОГОН/state.img`. The command creates a new disk with open tasks, the last checkpoint, a checklist version, and the 64 most recent notes. The number of notes is a parameter `--keep-notes`. In `compaction.json` are listed hashes, the original session, and the mapping of open task numbers. Completed tasks and old notes remain on the source disk. Open the fresh disk with command `boot_kernel.py --interactive --state-disk` using the path from the output.
 
+| State of the two sectors | RBTLOG02 replay |
+| --- | --- |
+| One copy is valid and the other is empty or has an invalid checksum | Recover the record from the valid copy. |
+| An interrupted primary write, an empty mirror, and no later records | Open the verified prefix and allow the next append. |
+| A gap between records, two corrupt nonempty copies, or conflicting valid copies | Block writes and keep the disk available for inspection. |
+
+Unit tests cover every byte boundary for an interrupted write to either or both copies. CI boots intact and damaged disks in QEMU/TCG and checks migration and repeat completion after a compacted disk cold boots. Detecting complete erasure of both final sectors requires an independent copy or a previously saved disk hash.
+
 ## Device Simulation
 
 The registry outputs a list of capabilities and generation for each virtual device. The model receives this list. The server checks arguments, generation, and access rights before addressing the adapter. The profile and OpenAPI schema change upon connecting and disconnecting virtual devices. [Protocol and Verification](ROBOT-SIMULATION.en.md)

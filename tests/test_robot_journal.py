@@ -1,10 +1,11 @@
 from pathlib import Path
 import tempfile
 from unittest import TestCase
+from unittest.mock import Mock
 
 from robot_journal import (
-    CHECKLIST_VERSION, CURRENT_MAGIC, DONE, LEGACY_STATE_BYTES, NOTE, RECORD_BYTES, SESSION, STATE_BYTES, TASK,
-    compact_disk, import_checklist, load_records, record, write_disk,
+    CHECKLIST_VERSION, CURRENT_MAGIC, DONE, FORMAT_SECTOR, LEGACY_STATE_BYTES, NOTE, RECORD_BYTES, SESSION,
+    STATE_BYTES, TASK, compact_disk, import_checklist, load_records, parse_records, record, write_disk,
 )
 
 
@@ -89,3 +90,39 @@ class JournalUpgradeTest(TestCase):
             self.assertEqual([(kind, data) for kind, data, _ in load_records(target)],
                              [items[i] for i in (3, 5, 6, 7)])
             self.assertEqual(disk.read_bytes(), before)
+
+    def test_mirror_faults_at_each_byte_boundary(self):
+        data = bytearray(STATE_BYTES)
+        data[:RECORD_BYTES] = FORMAT_SECTOR
+        complete = record(1, NOTE, b"Committed event", magic=CURRENT_MAGIC)
+        copies = slice(RECORD_BYTES, 3 * RECORD_BYTES)
+        for count in range(RECORD_BYTES):
+            torn_copy = complete[:count] + b"\xff" * (RECORD_BYTES - count)
+            for pair in (complete + torn_copy, torn_copy + complete):
+                with self.subTest(bytes_written=count, primary_intact=pair[:RECORD_BYTES] == complete):
+                    data[copies] = pair
+                    self.assertEqual([payload for _, payload, _ in parse_records(data)], [b"Committed event"])
+            data[copies] = torn_copy + torn_copy
+            with self.subTest(bytes_written=count, both_torn=True):
+                with self.assertRaisesRegex(ValueError, "failed validation"):
+                    parse_records(data)
+
+    def test_two_checksum_valid_but_conflicting_copies_are_rejected(self):
+        original = record(1, NOTE, b"Original", magic=CURRENT_MAGIC)
+        different = record(1, NOTE, b"Different", magic=CURRENT_MAGIC)
+        disk = (FORMAT_SECTOR + original + different).ljust(STATE_BYTES, b"\0")
+        with self.assertRaisesRegex(ValueError, "conflicting copies"):
+            parse_records(disk)
+
+    def test_compaction_aborts_before_writing_if_source_changed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            disk = folder / "state.img"
+            output = folder / "snapshot.img"
+            write_disk(disk, [record(1, NOTE, b"First read")])
+            initial = disk.read_bytes()
+            source = Mock()
+            source.read_bytes.side_effect = [initial, initial[:-1] + b"\xff"]
+            with self.assertRaisesRegex(ValueError, "source changed"):
+                compact_disk(source, output, 1)
+            self.assertFalse(output.exists())

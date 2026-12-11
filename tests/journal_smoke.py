@@ -74,6 +74,7 @@ def main():
         assert "ROBOT_STATE_TAIL_RECOVERED" in startup
         assert "memory: Prior committed note" in send("memory")
         assert "saved #2" in send("remember Recovered append")
+        assert "saved #3" in send("task-add Confirm compact task")
     with session(tail, folder / "cold.log") as (startup, send):
         assert "ROBOT_STATE_TAIL_RECOVERED" not in startup
         assert "memory: Recovered append" in send("memory")
@@ -96,20 +97,38 @@ def main():
         assert "memory: Prior committed note" in send("memory")
     assert sha256(legacy) == old
 
-    before_compaction = sha256(tail)
-    compact = subprocess.run([sys.executable, "-B", "boot_kernel.py", "--compact-state", str(tail),
-                              "--keep-notes", "1"], cwd=ROOT, check=True, capture_output=True, text=True)
-    snapshot = Path(next(line.split(": ", 1)[1] for line in compact.stdout.splitlines()
+    def copy_state(path, *command_options):
+        result = subprocess.run([sys.executable, "-B", "boot_kernel.py", *command_options, str(path)],
+                                cwd=ROOT, check=True, capture_output=True, text=True)
+        return Path(next(line.split(": ", 1)[1] for line in result.stdout.splitlines()
                          if line.startswith("Guest state disk: ")))
+
+    migrated = copy_state(legacy, "--grow-state")
+    with session(migrated, folder / "migrated.log") as (_, send):
+        assert "memory: Prior committed note" in send("memory")
+        assert "saved #2" in send("remember Migrated append")
+    assert sha256(legacy) == old
+
+    before_compaction = sha256(tail)
+    snapshot = copy_state(tail, "--keep-notes", "1", "--compact-state")
+    mapping = json.loads((snapshot.parent / "compaction.json").read_text())["active_task_ids"]
+    task_id = mapping["3"]
     with session(snapshot, folder / "snapshot.log") as (_, send):
         assert "memory: Recovered append" in send("memory")
-        assert "saved #2" in send("remember Snapshot continuation")
+        assert "saved #3" in send(f"done {task_id}")
+        assert "already done" in send(f"done {task_id}")
+        assert "saved #4" in send("remember Snapshot continuation")
+    with session(snapshot, folder / "snapshot-cold.log") as (startup, send):
+        assert f"[x] #{task_id} Confirm compact task" in startup
+        assert "already done" in send(f"done {task_id}")
     assert sha256(tail) == before_compaction
 
-    receipt = {"result": "pass", "accelerator": "tcg", "cold_boots": 5,
+    receipt = {"result": "pass", "accelerator": "tcg", "cold_boots": 7,
                "torn_tail_then_append": True, "cold_append_readback": True,
                "middle_damage_left_intact": True, "legacy_read_left_intact": True,
-               "compact_snapshot_append": True, "compact_source_unchanged": True}
+               "legacy_migration_copy": True,
+               "compact_snapshot_append": True, "compact_source_unchanged": True,
+               "snapshot_done_idempotent_after_reboot": True}
     (folder / "result.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(folder, receipt)
 
