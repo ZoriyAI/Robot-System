@@ -20,6 +20,8 @@ const assets = await Promise.all([
   ["src", "mcp-workflow.mp4", "video/mp4"],
   ["poster", "studio-first-launch.webp", "image/webp"],
   ["src", "studio-first-launch.mp4", "video/mp4"],
+  ["poster", "robot-x-console-recovery.png", "image/png"],
+  ["src", "robot-x-console-recovery.mp4", "video/mp4"],
 ].map(async ([attribute, filename, type]) => {
   const asset = await readFile(new URL(`../docs/assets/${filename}`, import.meta.url));
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];

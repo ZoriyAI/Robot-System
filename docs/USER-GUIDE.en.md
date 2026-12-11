@@ -80,6 +80,8 @@ Use this when you want to boot Robot X itself and test instructions, the console
 
 **What success looks like.** After reopening the same disk, Studio shows the completed item, the note, and the session text. From the CLI, `ROBOT_CONSOLE_READY` marks a successful boot. The automated report checks `startup_checklist`, `session`, and `memory`. [See the recorded Robot X run](DEMONSTRATIONS.en.md#robot-x--preserve-work-and-restore-it)
 
+Robot X can recover its console once per boot after an invalid instruction. The restart restores committed records. If the console stops again, reopen that VM from its saved disk. [Console recovery and test replay](https://zoriyai.github.io/Robot-System/#robot-x-console-recovery)
+
 ## How to report an issue you can reproduce
 
 Record which release, workflow, Linux or guest version, RAM and vCPU settings, and last visible status you saw. Open **Run log** or **Download run results** if available. Attach only the relevant output and leave access keys and private files out of a public report. The logs go in that run's `.runs` subfolder. Reusing the same disk and inputs makes it easier to check a retry. [Collect a report](RELEASING.en.md#external-verification) · [GitHub Issues](https://github.com/ZoriyAI/Robot-System/issues)

@@ -434,5 +434,15 @@
   "Посмотреть сравнение CPU": "Compare CPU presets",
   "Свой учебный ISO из Studio": "Build your training ISO in Studio",
   "Два файла JSONL, локальная модель и CPU-пакеты превращаются в готовый ISO. Один и тот же пакет можно выбрать повторно.": "Turn two JSONL files, a local model and CPU packages into an offline ISO. Pick the same package again after reopening the page.",
-  "Посмотреть сборку и итог обучения": "See the package and training result"
+  "Посмотреть сборку и итог обучения": "See the package and training result",
+  "Robot X возвращает консоль после сбоя": "Robot X recovers its console after a fault",
+  "При первом исключении из-за недопустимой инструкции консоль заново открывает журнал. При повторе она останавливается. Оба случая проверены в KVM и TCG.": "The first invalid instruction causes the console to reopen the journal. It stops on a repeat. Both outcomes passed in KVM and TCG.",
+  "Смотреть проверку восстановления": "Watch the console recovery check",
+  "Robot X возвращает рабочую консоль": "Robot X restores a working console",
+  "После первого исключения консоль снова читает сохранённый диск. Автоматический перезапуск возможен один раз за загрузку.": "After the first exception, the console reopens saved state. One automatic restart is available per boot.",
+  "Запись проверки восстановления консоли Robot X": "Recording of the Robot X console recovery check",
+  "Укороченная запись реального вывода терминала QEMU/KVM.": "Edited replay of actual QEMU/KVM terminal output.",
+  "В тестовой сборке вызвали исключение, прочитали прежнюю заметку и чек-лист, выполнили обычную команду. При повторе исключения консоль остановилась. Такие же проверки прошли и в TCG.": "A test build triggered the exception. The recovered console read the saved note and checklist, ran a command, and stopped after the second exception. The TCG checks gave the same results.",
+  "Результаты обеих проверок": "Results for both accelerators",
+  "Открыть GIF": "Open GIF"
 }
