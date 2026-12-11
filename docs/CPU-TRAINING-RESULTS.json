@@ -262,6 +262,56 @@
       "launch_path": "Viewfinder Studio (browser)",
       "replicate": 3,
       "run_context": "A short Robot X smoke check and resident-model audit occurred during this repeat"
+    },
+    {
+      "architecture": "x86_64",
+      "profile": "training-vm",
+      "ram_gib": 20,
+      "vcpus": 4,
+      "disk_gib": 32,
+      "ubuntu_sha256": "104057a8e744fa36b713544e6b8e73dc7af2ecbfd4fc24914b518b708906041d",
+      "target_hypervisor": "qemu",
+      "gpu_passthrough": false,
+      "workload": "cpu-lora",
+      "payload_sha256": "50807b7ce5d25b3c44ab58d69e53c89419d886bb60285ce8b085cec547ece07a",
+      "hypervisor": "QEMU/KVM",
+      "guest_ram_kib": 20475116,
+      "result": "pass",
+      "elapsed_ms": 47155,
+      "steps": 32,
+      "input_tokens": 8520,
+      "seed": 142,
+      "epochs": 4,
+      "batch": 4,
+      "threads": 4,
+      "train_examples": 32,
+      "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "total_parameters": 494573440,
+      "trainable_parameters": 540672,
+      "heldout_before": {
+        "examples": 32,
+        "correct": 14,
+        "loss": 1.509535
+      },
+      "heldout_after": {
+        "examples": 32,
+        "correct": 24,
+        "loss": 0.93182
+      },
+      "adapter_reloaded": true,
+      "adapter_sha256": "38b029f46a9f192083e5a5dc8f6a8e6c07ea34485d0ece20242ad41a42ea7894",
+      "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+      "corpus_sha256": "3172c1badc6c5165ba236e6f93ad692f59654d5bf66811f1c6df1772222f40e6",
+      "peak_rss_kib": 4163028,
+      "model": "Qwen2.5-0.5B",
+      "receipt_sha256": "9a5fdba494f353d52a4576e215307a0616c4ceebe4f3a8fd4089bcbbcec11604",
+      "dependency_set": "beta.1",
+      "dependency_versions": {
+        "transformers": "5.27.0",
+        "accelerate": "1.16.0",
+        "peft": "0.22.0",
+        "torch": "2.8.0+cpu"
+      }
     }
   ],
   "sata_compatibility": {

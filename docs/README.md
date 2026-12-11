@@ -12,6 +12,8 @@
 | Reproduce LoRA measurements and compare compute costs | [CPU training · Дообучение и цены](CPU-TRAINING.md) |
 | Inspect or export measured figures | [Benchmark tables](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
 | Check what is verified and what remains to build | [Roadmap · Дорожная карта](ROADMAP.md) |
+| Submit a durable task or use Skills/MCP | [External tasks and MCP](ROBOT-AGENTS.md) |
+| Reproduce a beta release | [Release process](RELEASING.md) |
 | See release gaps or pick a contribution | [Public rollout audit](PUBLIC-ROADMAP.md) |
 | Submit a reproducible finding | [Contributing](../CONTRIBUTING.md) |
 

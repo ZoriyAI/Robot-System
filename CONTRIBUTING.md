@@ -9,4 +9,4 @@
 
 Keep VM images, model weights, credentials and raw machine logs outside tracked files. Updates to the project are covered by its [noncommercial source license](LICENSE). Give provenance and terms when adding third-party material.
 
-[Code of conduct](CODE_OF_CONDUCT.md) · [Security reporting](SECURITY.md)
+[Code of conduct](CODE_OF_CONDUCT.md) · [Security reporting](SECURITY.md) · [Release process](docs/RELEASING.md)

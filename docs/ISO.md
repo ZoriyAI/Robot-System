@@ -6,7 +6,7 @@ Robot X собирается в ISO для x86‑64 UEFI. В ISO лежат за
 
 ## Готовый ISO и сборка
 
-Скачайте `Robot-X-x86_64.iso` из [альфа-релиза](https://github.com/ZoriyAI/Robot-System/releases) и проверьте его SHA‑256 по файлу из того же релиза. Для сборки из исходников требуются GCC, binutils, qemu-img, Python 3.12+ и xorriso.
+Скачайте `Robot-X-x86_64.iso` из [бета-релиза](https://github.com/ZoriyAI/Robot-System/releases) и проверьте его SHA‑256 по файлу из того же релиза. Для сборки из исходников требуются GCC, binutils, qemu-img, Python 3.12+ и xorriso.
 
 ~~~bash
 python3 -B build_iso.py

@@ -16,15 +16,15 @@
 | **Training VM** | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with a fixed dataset, then reload the adapter and compare held-out accuracy. |
 | **Robot simulation** | A separate Ubuntu guest with a local-model bridge. The model selected a new virtual camera resolution, the API returned the applied value, and an out-of-bounds movement request was rejected. |
 
-Robot-System is an **engineering preview**. The custom kernel, simulation, and training VM are three separate execution environments. Hardware robot support and a native VMware Workstation run are pending.
+Robot-System is an **Linux/QEMU beta**. The custom kernel, simulation, and training VM are three separate execution environments. Hardware robot support and a native VMware Workstation run are pending.
 
 ## Start with Viewfinder Studio
 
-[Download the Linux x86-64 release](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.1.0-alpha.2), extract it and run `./start-studio.sh`. In the local browser, build the [Robot X UEFI ISO](docs/ISO.md), install it into virtual disks, or configure a CPU training VM. In the Robot X workspace, use the checklist, notes, and session recovery from the guest disk.
+[Download the Linux x86-64 release](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.1), extract it and run `./start-studio.sh`. In the local browser, build the [Robot X UEFI ISO](docs/ISO.md), install it into virtual disks, or configure a CPU training VM. In the Robot X workspace, use the checklist, notes, and session recovery from the guest disk.
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Studio instructions](docs/STUDIO.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.1.0-alpha.2/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.1/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Run Robot X from the terminal
 
@@ -49,10 +49,13 @@ Four vCPUs, 32 training steps, 32 held-out intent examples. Timings cover traini
 | Qwen2.5‑0.5B | 50 GiB | 44.722 s | 3.26 GiB | 14 → 24 / 32 |
 | Qwen2.5‑1.5B | 50 GiB | 147.575 s | 9.19 GiB | 10 → 26 / 32 |
 | Qwen2.5‑0.5B (Studio repeats) | 20 GiB | 49.668–59.860 s | 3.27–3.57 GiB | 14 → 24 / 32 |
+| Qwen2.5‑0.5B (beta dependencies) | 20 GiB | 47.155 s | 3.97 GiB | 14 → 24 / 32 |
 
-Results are for this held-out task. All five 0.5B runs saved identical adapters. The 20 GiB profile was repeated from Studio. Other configurations have one recorded run each.
+Results are for this held-out task. The five alpha 0.5B runs saved identical adapters. The 20 GiB profile was repeated from Studio. Other configurations have one recorded run each.
 
 ## Explore or contribute
+
+[Changelog](CHANGELOG.md) · [Release process](docs/RELEASING.md) · [External tasks and MCP](docs/ROBOT-AGENTS.md)
 
 - [Start here](docs/README.md) for installation, architecture, the command reference, and laboratory guides.
 - [Roadmap](docs/ROADMAP.md) for verified capabilities and open research. [Audit and first contributions](docs/PUBLIC-ROADMAP.md) lists prioritized gaps and ways to reproduce a run.

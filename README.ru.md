@@ -14,15 +14,15 @@
 | **Учебная VM** | Ubuntu с настраиваемой RAM, CPU-only дообучение Qwen2.5 через LoRA, сохранение адаптера и повторная оценка на независимой выборке. |
 | **Симуляция робота** | Гостевой API и локальный Huihui. Модель выбрала разрешение камеры, API подтвердил применённое значение. Недопустимое движение было отклонено. |
 
-Это инженерная предварительная версия. Ядро, симуляция и обучение работают в отдельных контурах. Физический робот и нативный VMware Workstation остаются в списке будущих проверок. [Архитектура](docs/ARCHITECTURE.md) · [Дорожная карта](docs/ROADMAP.md)
+Это бета для Linux x86‑64 и QEMU. Ядро, симуляция и обучение работают в отдельных контурах. Физический робот и нативный VMware Workstation остаются в списке будущих проверок. [Архитектура](docs/ARCHITECTURE.md) · [Дорожная карта](docs/ROADMAP.md)
 
 ## Первый запуск в браузере
 
-[Скачайте выпуск для Linux x86‑64](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.1.0-alpha.2), распакуйте его и запустите `./start-studio.sh`. В Studio можно собрать и импортировать [загрузочный ISO Robot X](docs/ISO.md), подготовить учебную VM, открыть чек-лист, записать заметку и продолжить работу после перезапуска.
+[Скачайте выпуск для Linux x86‑64](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.1), распакуйте его и запустите `./start-studio.sh`. В Studio можно собрать и импортировать [загрузочный ISO Robot X](docs/ISO.md), подготовить учебную VM, открыть чек-лист, записать заметку и продолжить работу после перезапуска.
 
 [![Видоискатель Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.1.0-alpha.2/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.1/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Первый запуск из терминала
 
@@ -45,10 +45,13 @@ python3 -B boot_kernel.py
 | Qwen2.5‑0.5B | 50 ГиБ | 44,722 с | 3,26 ГиБ | 14 → 24 из 32 |
 | Qwen2.5‑1.5B | 50 ГиБ | 147,575 с | 9,19 ГиБ | 10 → 26 из 32 |
 | Qwen2.5‑0.5B (повторы из Studio) | 20 ГиБ | 49,668–59,860 с | 3,27–3,57 ГиБ | 14 → 24 из 32 |
+| Qwen2.5‑0.5B (зависимости беты) | 20 ГиБ | 47,155 с | 3,97 ГиБ | 14 → 24 из 32 |
 
 Все тесты выполнены с 4 vCPU и 32 шагами. Точность измерена на 32 отложенных командах. [Таблицы со скоростью и loss](docs/BENCHMARKS.md) · [CSV для таблиц](docs/CPU-LORA.csv) · [Исходные цифры JSON](docs/CPU-TRAINING-RESULTS.json)
 
 ## Участие и лицензия
+
+[История изменений](CHANGELOG.md) · [Правила выпуска](docs/RELEASING.md) · [Задания, навыки и MCP](docs/ROBOT-AGENTS.md)
 
 [Аудит и задачи для участников](docs/PUBLIC-ROADMAP.md) · [Как участвовать](CONTRIBUTING.md) · [Сообщить о проблеме](https://github.com/ZoriyAI/Robot-System/issues) · [Вопросы безопасности](SECURITY.md)
 

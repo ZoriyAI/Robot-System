@@ -45,6 +45,17 @@ Ctrl+C завершает гостевой QEMU. Возьмите путь Guest
 python3 -B boot_kernel.py --interactive --state-disk .runs/ПРОГОН/state.img
 ~~~
 
+### Перенос памяти и новая версия чек-листа
+
+Остановите сессию. Для переноса создайте новую копию старого диска. Команда печатает путь к получившемуся `state.img`.
+
+~~~bash
+python3 -B boot_kernel.py --grow-state .runs/ПРОГОН/state.img
+python3 -B boot_kernel.py --import-checklist .runs/ПРОГОН/state.img --instructions новый-чеклист.md
+~~~
+
+Импорт сохраняет существующие задачи, заметки и контекст. В одну копию каждый файл чек-листа можно импортировать один раз. Новый диск можно открыть командой `--interactive --state-disk` или из списка сессий Studio, если копия создана в её интерфейсе.
+
 ### Только сборка
 
 ~~~bash

@@ -289,7 +289,7 @@ api("/benchmarks.json").then((data) => {
   for (const run of data.lora) {
     const row = body.insertRow();
     for (const value of [
-      run.model.split("/").at(-1), `${run.ram_gib} ГиБ`, `${number(run.elapsed_ms / 1000, 3)} с`,
+      run.model.split("/").at(-1) + (run.dependency_set ? " · бета" : ""), `${run.ram_gib} ГиБ`, `${number(run.elapsed_ms / 1000, 3)} с`,
       number(run.input_tokens / (run.elapsed_ms / 1000)), gib(run.peak_rss_kib * 1024),
       `${run.heldout_before.correct} → ${run.heldout_after.correct} из ${run.heldout_after.examples}`,
       `${number(run.heldout_before.loss, 4)} → ${number(run.heldout_after.loss, 4)}`,

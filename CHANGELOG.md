@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.0-beta.1 · 2026-12-11
+
+First beta for Linux x86-64 and QEMU.
+
+### Added
+
+- Pull requests boot a real Robot X guest with TCG and publish recovery evidence.
+- New Robot X disks hold up to 1,024 records. Studio can copy a legacy journal and import a versioned checklist while preserving its source disk. Studio restores the most recent panel when reopened.
+- The Ubuntu simulator stores external task IDs, statuses and results in SQLite. A repeated submission returns the same receipt.
+- Versioned skills and the optional MCP stdio adapter run a bounded set of simulated operations.
+- The virtual drive reports its pose, plans a straight-line route and latches emergency stop until explicitly reset.
+
+### Fixed
+
+- Automated guest reads use an uninterrupted console pipe and wait for QMP shutdown acknowledgement.
+- Updated esbuild, Transformers and Accelerate. Revalidated the CPU-only LoRA payload with the updated dependencies.
+
+### Compatibility
+
+Linux x86-64 with QEMU is the supported beta target. Native VMware, physical device adapters and live media pipelines have their own open acceptance tasks. [Release process](docs/RELEASING.md) · [Roadmap](docs/ROADMAP.md)
+
 ## 0.1.0-alpha.2
 
 - Viewfinder Studio provides a local graphical installer, a Robot X workspace and diagnostic utilities.

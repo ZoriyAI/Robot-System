@@ -10,7 +10,7 @@ PUBLIC_RESULTS = Path(__file__).resolve().parent.parent / "docs" / "CPU-TRAINING
 FIELDS = (
     "model", "ram_gib", "guest_ram_kib", "vcpus", "steps", "input_tokens", "training_seconds",
     "input_tokens_per_second", "peak_rss_gib", "correct_before", "correct_after", "examples",
-    "loss_before", "loss_after", "adapter_reloaded", "receipt_sha256",
+    "loss_before", "loss_after", "adapter_reloaded", "dependency_set", "receipt_sha256",
 )
 
 
@@ -23,6 +23,7 @@ def format_run(run):
         run["input_tokens"], f"{seconds:.3f}", f"{run['input_tokens'] / seconds:.1f}",
         f"{run['peak_rss_kib'] / 1024**2:.2f}", before["correct"], after["correct"], after["examples"],
         f"{before['loss']:.6f}", f"{after['loss']:.6f}", str(run["adapter_reloaded"]).lower(),
+        run.get("dependency_set", "alpha"),
         run.get("receipt_sha256", ""),
     )
 
