@@ -95,14 +95,15 @@ class ResponseMetrics:
             self.buffer.clear()
             self.dropping = True
 
-    def finish(self, active, elapsed_ms, status, outcome):
+    def finish(self, active, elapsed_ms, status, outcome, *, queue_ms=0):
         if outcome == "completed":
             if self.stream and not self.complete:
                 outcome = "interrupted"
             if not self.stream and not self.dropping:
                 self.parse_json(self.buffer, elapsed_ms)
         return {"recorded_at": datetime.now(timezone.utc).isoformat(),
-                "model": active["id"], "context": active["context"], "stream": self.stream,
-                "status": status, "outcome": outcome, "wall_ms": round(elapsed_ms, 1),
+                "model": active["id"] if active else None, "context": active["context"] if active else None,
+                "stream": self.stream, "status": status, "outcome": outcome,
+                "wall_ms": round(elapsed_ms, 1), "queue_ms": round(queue_ms, 1),
                 "first_text_ms": self.first_text_ms, "input_tokens": self.input_tokens,
                 "output_tokens": self.output_tokens, "decode_tokens_per_second": self.estimated_decode_rate}

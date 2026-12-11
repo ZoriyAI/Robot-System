@@ -526,14 +526,16 @@ function paintTraffic() {
   const rate = value => Number.isFinite(value) ? fmt.format(value) + t(" tokens/s", " ток./с") : "—";
   const verdict = {
     completed: t("Completed", "Завершён"), interrupted: t("Interrupted", "Прерван"), engine_error: t("Engine error", "Ошибка движка"),
+    switching: t("Switch in progress", "Идёт смена модели"), queue_full: t("Waiting place occupied", "Место в очереди занято"),
+    wait_timeout: t("Wait limit reached", "Истекло время ожидания"),
   };
   by("traffic-rows").replaceChildren(...records.slice(0, 12).map(row => {
     const li = document.createElement("li");
     const title = document.createElement("strong");
     const numbers = document.createElement("span");
     const metrics = document.createElement("span");
-    title.textContent = [row.model, new Date(row.recorded_at).toLocaleTimeString(language), verdict[row.outcome]].join(" · ");
-    numbers.textContent = [t("First text ", "До первого текста ") + seconds(row.first_text_ms),
+    title.textContent = [row.model, new Date(row.recorded_at).toLocaleTimeString(language), verdict[row.outcome]].filter(Boolean).join(" · ");
+    numbers.textContent = [t("Wait ", "Ожидание ") + seconds(row.queue_ms), t("First text ", "До первого текста ") + seconds(row.first_text_ms),
       t("Total ", "Всего ") + seconds(row.wall_ms), t("Generation ", "Генерация ") + rate(row.decode_tokens_per_second)].join(" · ");
     metrics.className = "muted";
     const token = value => Number.isInteger(value) ? fmt.format(value) : "—";

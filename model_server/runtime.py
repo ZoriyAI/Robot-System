@@ -31,6 +31,8 @@ else:
     from traffic import CAPACITY as TRAFFIC_CAPACITY, ResponseMetrics, Traffic
 
 PORT = 8788
+CHAT_WAIT_SECONDS = 12
+CHAT_RETRY_SECONDS = 2
 MEASUREMENT_FIXTURE_VERSION = 1
 CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 ASSETS = {"/": ("dashboard.html", "text/html"), "/dashboard.css": ("dashboard.css", "text/css"),
@@ -46,6 +48,7 @@ class Controller:
         self.history = History(data / "measurements.json")
         self.traffic = Traffic()
         self.operation = threading.Lock()
+        self.waiting_chat = threading.Lock()
         self.state_lock = threading.Lock()
         self.job = None
         self.switching = False
@@ -127,6 +130,27 @@ class Controller:
     def is_switching(self):
         return self.switching
 
+    def reserve_chat(self):
+        if self.switching:
+            return 0, "switching"
+        if not self.waiting_chat.acquire(blocking=False):
+            return 0, "queue_full"
+        try:
+            if self.engine.request.acquire(blocking=False):
+                waited_ms = 0
+            else:
+                start = time.monotonic()
+                acquired = self.engine.request.acquire(timeout=CHAT_WAIT_SECONDS)
+                waited_ms = (time.monotonic() - start) * 1000
+                if not acquired:
+                    return waited_ms, "switching" if self.switching else "wait_timeout"
+            if self.switching:
+                self.engine.request.release()
+                return waited_ms, "switching"
+            return waited_ms, None
+        finally:
+            self.waiting_chat.release()
+
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
@@ -166,20 +190,22 @@ class Handler(BaseHTTPRequestHandler):
         except TypeError:
             return False
 
-    def headers_for(self, status, content_type, length=None):
+    def headers_for(self, status, content_type, length=None, *, retry_after=None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         if length is not None:
             self.send_header("Content-Length", str(length))
+        if retry_after is not None:
+            self.send_header("Retry-After", str(retry_after))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
 
-    def json(self, status, value):
+    def json(self, status, value, *, retry_after=None):
         body = json.dumps(value, ensure_ascii=False).encode()
-        self.headers_for(status, "application/json; charset=utf-8", len(body))
+        self.headers_for(status, "application/json; charset=utf-8", len(body), retry_after=retry_after)
         self.wfile.write(body)
 
     def length(self, max_size):
@@ -263,12 +289,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(400, {"error": str(error)})
 
     def proxy_chat(self, body):
-        if self.control.switching or not self.control.engine.request.acquire(blocking=False):
-            return self.json(429, {"error": {"message": "Model busy. Retry shortly."}})
+        start = time.monotonic()
+        stream = body.get("stream") is True
+        waited_ms, refusal = self.control.reserve_chat()
+        if refusal:
+            message = {
+                "switching": "Model switch in progress. Retry shortly.",
+                "queue_full": "One request is already waiting for the model. Retry shortly.",
+                "wait_timeout": "The model did not become available before the wait limit. Retry shortly.",
+            }[refusal]
+            sample = ResponseMetrics(stream)
+            self.control.traffic.append(sample.finish(None, (time.monotonic() - start) * 1000,
+                                                      429, refusal, queue_ms=waited_ms))
+            return self.json(429, {"error": {"message": message, "code": refusal}}, retry_after=CHAT_RETRY_SECONDS)
         sample = None
         try:
-            if self.control.switching:
-                return self.json(429, {"error": {"message": "Model switch in progress."}})
             active = self.control.engine.current()
             if not active or active["id"] != body.get("model"):
                 return self.json(404, {"error": {"message": "This model ID is not active."}})
@@ -279,8 +314,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(400, {"error": {"message": "Expected a positive output token limit."}})
             body.pop("max_completion_tokens", None)
             body["max_tokens"] = min(tokens or 1024, active["context"] // 2)
-            start = time.monotonic()
-            sample = ResponseMetrics(body.get("stream") is True)
+            sample = ResponseMetrics(stream)
             outcome, status = "engine_error", 502
             try:
                 source = self.control.engine.engine_json("/v1/chat/completions", body, timeout=420)
@@ -307,7 +341,8 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             self.control.engine.request.release()
             if sample:
-                self.control.traffic.append(sample.finish(active, (time.monotonic() - start) * 1000, status, outcome))
+                self.control.traffic.append(sample.finish(active, (time.monotonic() - start) * 1000,
+                                                          status, outcome, queue_ms=waited_ms))
 
     def do_POST(self):
         admin = self.path.startswith("/manage/")

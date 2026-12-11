@@ -205,6 +205,7 @@
         <details class="measurement-history" id="request-traffic">
           <summary><span data-ru="Последние запросы клиентов">Recent client requests</span><span class="memory-glance" id="traffic-count"></span></summary>
           <p class="muted" data-ru="До 64 запросов за сеанс работы сервера. В сводку входят только числа, модель и статус.">Up to 64 requests from this server session. The summary contains measurements, model names and outcomes.</p>
+          <p class="muted" data-ru="Модель отвечает по одному запросу. Ещё один запрос может ждать до 12 секунд. Время ожидания входит в общее время ответа.">The model answers one request at a time. One more request can wait up to 12 seconds. Total time includes the wait.</p>
           <p id="traffic-status" class="muted" role="status"></p>
           <button type="button" class="secondary" id="export-traffic" disabled data-ru="Скачать сводку JSON">Download request summary</button>
           <ul id="traffic-rows" class="list"></ul>
