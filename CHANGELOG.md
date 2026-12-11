@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.20 · 2026-12-11
+
+- **Load settings from matched benchmarks.** With the same model, context, workload, llama.cpp build and vCPU count, the dashboard can highlight the lowest median among two or more profiles with at least three exact runs each. Loading the result fills the settings form, with a separate button to apply it. [Actual guest and browser checks](docs/MODEL-PROFILE-COMPARISON-RESULTS.json)
+
 ## 0.2.0-preview.19 · 2026-12-11
 
 - **Continue interrupted Hugging Face downloads.** The guest retains partial GGUF files for the exact revision. A continued transfer checks its byte range, every complete SHA‑256 and GGUF headers before the library entry appears. If the source sends the full file, the transfer can start over when additional disk space permits. [Live VM proof and phone checks](docs/MODEL-DOWNLOAD-RESUME-RESULTS.json)

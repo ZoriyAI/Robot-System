@@ -138,6 +138,14 @@ Weight repacking changes how the engine arranges the stored weights for CPU comp
 
 In the 32 GiB QEMU/KVM test on an i5‑13400F, repacking raised the median time for repeated JSON from 9.309 to 10.826 s and the registry task from 36.210 to 40.268 s. The repeated JSON generated 13.51 tokens/s with repacking off and 11.95 with it on. Forced F16 flash attention and a 1024-token physical batch showed no consistent advantage in these two tasks. A draft Qwen3‑0.6B produced 81 accepted proposals out of 95 on repeated JSON, yet its full response took 10.036 s. Prepare a matched test for your own tasks before using these results to choose settings. [All 40 scored requests](MODEL-CPU-REPACK-RESULTS.json)
 
+### Use settings measured on this VM
+
+1. Choose a task under **Speed and accuracy**. Measure one settings profile at least three times. Repeat with another profile at the same context length, using the same model.
+2. Open **Measurements on this VM → Compare active model settings**. To show **Fastest among matched runs**, the dashboard needs at least two profiles with three or more exact runs each. It compares runs from the same llama.cpp build, test version and vCPU count.
+3. Select **Load these settings**, review the values in **Performance settings**, then select **Apply to active model**. Auto repacking checks the available memory again at activation.
+
+In a 32 GiB four-vCPU test, Qwen3‑4B at 4096 context answered all six repeated-JSON prompts exactly. Median end-to-end time was 9.61 s in Standard and 5.73 s with N‑gram. Reported generation medians were 13.03 and 25.28 tokens/s. Use the workload closest to your own request and compare its correctness. [Complete measurements](MODEL-PROFILE-COMPARISON-RESULTS.json) · [Build and memory mapping tests](MODEL-SERVER-DESIGN.md#cpu-build-and-weight-mapping)
+
 ### Estimate RAM before loading
 
 1. Add the GGUF to the library. Under **Performance settings**, set the context length and select **F16** or **Q8** for the context cache.

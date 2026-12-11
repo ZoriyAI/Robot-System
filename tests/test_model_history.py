@@ -33,6 +33,25 @@ class ModelHistoryTests(unittest.TestCase):
             for secret in ("owner request", "private response", "/home/owner/model", "credential"):
                 self.assertNotIn(secret, path.read_text())
 
+    def test_saved_profile_basis_preserves_only_comparable_fields(self):
+        with TemporaryDirectory() as folder:
+            history = History(Path(folder) / "measurements.json")
+            old = history.append(measurement())
+            self.assertNotIn("profile_comparison", old)
+            self.assertNotIn("repack_preference", old["settings"])
+            eligible = measurement()
+            eligible["settings"]["repack_preference"] = "off"
+            eligible["profile_comparison"] = {"build": "b13171-9dfd06783e12", "vcpus": 4, "fixture_version": 1,
+                                               "internal_path": "/private/build"}
+            saved = history.append(eligible)
+            self.assertEqual(saved["settings"]["repack_preference"], "off")
+            self.assertEqual(saved["profile_comparison"],
+                             {"build": "b13171-9dfd06783e12", "vcpus": 4, "fixture_version": 1})
+            eligible["profile_comparison"]["build"] = "/private/build"
+            ignored = history.append(eligible)
+            self.assertNotIn("profile_comparison", ignored)
+            self.assertEqual(history.recent(), [ignored, saved, old])
+
     def test_concurrent_updates_keep_the_latest_completed_writes(self):
         with TemporaryDirectory() as folder:
             history = History(Path(folder) / "measurements.json")

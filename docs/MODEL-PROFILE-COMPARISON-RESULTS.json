@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "environment": {
+    "vm": "QEMU/KVM",
+    "ram_gib": 32,
+    "vcpus": 4,
+    "model": "Qwen3\u20114B Q4_K_M",
+    "context": 4096
+  },
+  "workload": "repeated-json",
+  "source_hashes": {
+    "history.py": "44f9cdc036741f95d5dc79062dd4766a601d3e380982be4b50a1dc4b505a56ea",
+    "common.py": "bca550c9ff1c5336bcd6c762d7742e1b997b94c276fc748060de7394d2190862",
+    "runtime.py": "4362c2d1f5d1cf2a2d59f19cfb5f85a34bd6bf396c3c010a85c3a25a9bbffaa1",
+    "dashboard.html": "fd8b2db9e55f6723055dbc6d358c0cc47b7a59d18ebb27666548bc2f13b92975",
+    "dashboard.js": "ad0cb0b9048fb44f68964826238df597ea35c489bf313f687abee35d16064dea",
+    "dashboard.css": "ffa3c37d415ad5b607a5f21647ac52eea13abd9295a03a52dde42012445d58d3"
+  },
+  "measurements": [
+    {
+      "id": "40741def-7798-48a9-9069-1a9f6bfd0908",
+      "recorded_at": "2026-12-11T20:05:43.077997+00:00",
+      "settings": {
+        "id": "qwen3-4b",
+        "context": 4096,
+        "threads": 4,
+        "prompt_threads": 4,
+        "repack": false,
+        "repack_preference": "off",
+        "decoding": "standard",
+        "kv_cache": "f16"
+      },
+      "exact": true,
+      "wall_ms": 9611.0,
+      "predicted_per_second": 13.032477716417976,
+      "profile_comparison": {
+        "build": "b13171-9dfd06783e12",
+        "vcpus": 4,
+        "fixture_version": 1
+      }
+    },
+    {
+      "id": "b6193607-e0ae-4468-87f4-fe68a1f0e760",
+      "recorded_at": "2026-12-11T20:05:50.746778+00:00",
+      "settings": {
+        "id": "qwen3-4b",
+        "context": 4096,
+        "threads": 4,
+        "prompt_threads": 4,
+        "repack": false,
+        "repack_preference": "off",
+        "decoding": "ngram",
+        "kv_cache": "f16"
+      },
+      "exact": true,
+      "wall_ms": 5450.9,
+      "predicted_per_second": 27.06891800662322,
+      "profile_comparison": {
+        "build": "b13171-9dfd06783e12",
+        "vcpus": 4,
+        "fixture_version": 1
+      }
+    },
+    {
+      "id": "d6096250-45f0-4d74-a62f-5cb3330f8176",
+      "recorded_at": "2026-12-11T20:05:57.370768+00:00",
+      "settings": {
+        "id": "qwen3-4b",
+        "context": 4096,
+        "threads": 4,
+        "prompt_threads": 4,
+        "repack": false,
+        "repack_preference": "off",
+        "decoding": "ngram",
+        "kv_cache": "f16"
+      },
+      "exact": true,
+      "wall_ms": 6418.4,
+      "predicted_per_second": 23.657138044605063,
+      "profile_comparison": {
+        "build": "b13171-9dfd06783e12",
+        "vcpus": 4,
+        "fixture_version": 1
+      }
+    },
+    {
+      "id": "7b39b65e-0395-41cd-8493-41aff972d8a5",
+      "recorded_at": "2026-12-11T20:06:09.611828+00:00",
+      "settings": {
+        "id": "qwen3-4b",
+        "context": 4096,
+        "threads": 4,
+        "prompt_threads": 4,
+        "repack": false,
+        "repack_preference": "off",
+        "decoding": "standard",
+        "kv_cache": "f16"
+      },
+      "exact": true,
+      "wall_ms": 10006.7,
+      "predicted_per_second": 12.714466023577453,
+      "profile_comparison": {
+        "build": "b13171-9dfd06783e12",
+        "vcpus": 4,
+        "fixture_version": 1
+      }
+    },
+    {
+      "id": "bfb37bc2-dcc5-47fc-b3d2-38f052244f4b",
+      "recorded_at": "2026-12-11T20:06:19.385754+00:00",
+      "settings": {
+        "id": "qwen3-4b",
+        "context": 4096,
+        "threads": 4,
+        "prompt_threads": 4,
+        "repack": false,
+        "repack_preference": "off",
+        "decoding": "standard",
+        "kv_cache": "f16"
+      },
+      "exact": true,
+      "wall_ms": 9564.5,
+      "predicted_per_second": 13.117214113597697,
+      "profile_comparison": {
+        "build": "b13171-9dfd06783e12",
+        "vcpus": 4,
+        "fixture_version": 1
+      }
+    },
+    {
+      "id": "27173914-bf86-4696-9357-b0d7aa1c95d4",
+      "recorded_at": "2026-12-11T20:06:27.348776+00:00",
+      "settings": {
+        "id": "qwen3-4b",
+        "context": 4096,
+        "threads": 4,
+        "prompt_threads": 4,
+        "repack": false,
+        "repack_preference": "off",
+        "decoding": "ngram",
+        "kv_cache": "f16"
+      },
+      "exact": true,
+      "wall_ms": 5730.0,
+      "predicted_per_second": 25.27619934934007,
+      "profile_comparison": {
+        "build": "b13171-9dfd06783e12",
+        "vcpus": 4,
+        "fixture_version": 1
+      }
+    }
+  ],
+  "median_wall_ms": {
+    "standard": 9611.0,
+    "ngram": 5730.0
+  },
+  "median_decode_tokens_per_second": {
+    "standard": 13.032477716417976,
+    "ngram": 25.27619934934007
+  },
+  "preferred": "ngram",
+  "browsers": [
+    {
+      "language": "ru",
+      "width": 390,
+      "profile_shown": true,
+      "settings_filled": true,
+      "original_active_before_apply": true
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "profile_shown": true,
+      "settings_filled": true,
+      "original_active_before_apply": true,
+      "applied_in_real_vm": true
+    }
+  ],
+  "real_activation_confirmed": true
+}

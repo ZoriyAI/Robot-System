@@ -649,6 +649,12 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(downloadResume.locator('a[href$="MODEL-DOWNLOAD-RESUME-RESULTS.json"]')).toBeVisible();
     await downloadResume.locator("img").scrollIntoViewIfNeeded();
     await expect.poll(() => downloadResume.locator("img").evaluate(img => img.naturalWidth)).toBe(298);
+    const measuredProfile = page.locator("#model-profile-comparison");
+    await expect(measuredProfile.locator(".bench-row")).toHaveCount(4);
+    await expect(measuredProfile).toContainText(/13[.,]32/);
+    await expect(measuredProfile.locator('a[href$="MODEL-CPU-MEMORY-MODES.json"]')).toBeVisible();
+    await measuredProfile.locator("img").scrollIntoViewIfNeeded();
+    await expect.poll(() => measuredProfile.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);
@@ -732,5 +738,63 @@ test("Studio copies a selected training example file through its local route", a
   await expect(page.locator('input[name="train_jsonl"]')).toHaveValue(/training-inputs\/examples-[^/]+\/examples\.jsonl$/);
   await page.locator('[data-language="ru"]').click();
   await expect(page.locator("#train-file-status")).toContainText("Выбран файл");
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
+
+test("Model Server selects a measured profile only from comparable exact runs", async ({ page }) => {
+  const basis = { build: "b13171-9dfd06783e12", vcpus: 4, fixture_version: 1 };
+  const active = { id: "lab", name: "Lab", context: 4096, threads: 4, prompt_threads: 4,
+    repack: false, repack_preference: "off", decoding: "standard", kv_cache: "f16" };
+  const model = { id: "lab", name: "Lab", bytes: 1_048_576 };
+  const trial = (workload, settings, base, { exact = true, scope = basis } = {}) =>
+    [0, 10, 20].map((offset, index) => ({ id: `${workload}-${settings.decoding}-${settings.threads}-${index}`,
+      workload, settings, exact, wall_ms: base + offset, profile_comparison: scope }));
+  const fast = { ...active, decoding: "ngram", prompt_threads: 3 };
+  const samples = [
+    ...trial("repeated-json", active, 5000), ...trial("repeated-json", fast, 3500),
+    ...trial("repeated-json", {...active, threads: 2}, 999, { exact: false }),
+    ...trial("repeated-json", {...active, threads: 3}, 999, { scope: { ...basis, vcpus: 8 } }),
+    ...trial("registry", active, 5000), ...trial("registry", fast, 3500, { scope: null }),
+  ];
+  const writes = [];
+  const base = "http://127.0.0.1:33117";
+  const asset = {
+    "/": ["dashboard.html", "text/html"],
+    "/dashboard.css": ["dashboard.css", "text/css"],
+    "/dashboard.js": ["dashboard.js", "text/javascript"],
+  };
+  await page.route(base + "/**", async route => {
+    const target = new URL(route.request().url()).pathname;
+    if (asset[target]) {
+      const [file, contentType] = asset[target];
+      return route.fulfill({ contentType, body: readFileSync(new URL("../../model_server/" + file, import.meta.url)) });
+    }
+    if (target === "/manage/measurements") return route.fulfill({json: {capacity: 24, records: samples}});
+    if (target === "/manage/status") return route.fulfill({json: {active, job: null, threads: 4,
+      profile_comparison: basis, models: [model], catalog: [], memory: {MemTotal: 32 * 2**30, MemAvailable: 22 * 2**30}}});
+    if (target === "/manage/activate") {
+      writes.push(route.request().postDataJSON());
+      return route.fulfill({json: {accepted: true}});
+    }
+    return route.fulfill({ status: 404, json: {error: "Not needed for this test"} });
+  });
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto(base + "/#access=browser-regression");
+  await page.locator("#measurement-history summary").click();
+  const headline = page.locator("#measured-profile-summary");
+  await expect(headline).toContainText("N-gram");
+  await expect(headline).toContainText("3.51 s");
+  await expect(page.locator("#comparison-rows li")).toHaveCount(4);
+  await page.locator("#workload").selectOption("registry");
+  await expect(page.locator("#measured-profile")).toBeHidden();
+  await page.locator("#workload").selectOption("repeated-json");
+  await page.locator("#load-measured-profile").click();
+  await expect(page.locator("#profile-prepared")).toBeVisible();
+  await expect(page.locator("#decoding")).toHaveValue("ngram");
+  await expect(page.locator("#prompt-threads")).toHaveValue("3");
+  expect(writes).toEqual([]);
+  await page.locator("#apply-settings").click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toMatchObject({id: "lab", decoding: "ngram", prompt_threads: 3, repack: "off"});
   expect(await pageSize(page)).toEqual([390, 390]);
 });

@@ -12,6 +12,7 @@ GIB = 1024**3
 CHUNK = 1024**2
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,55}")
 DIGEST = re.compile(r"[a-f0-9]{64}")
+ENGINE_BUILD = re.compile(r"b[0-9]+-[a-f0-9]{12}")
 
 
 class Conflict(ValueError):

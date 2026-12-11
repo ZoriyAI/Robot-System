@@ -43,6 +43,8 @@ const repackLab = JSON.parse(await read("../docs/MODEL-CPU-REPACK-RESULTS.json")
 const kvLab = JSON.parse(await read("../docs/MODEL-KV-CACHE-RESULTS.json"));
 const trafficLab = JSON.parse(await read("../docs/MODEL-TRAFFIC-RESULTS.json"));
 const resumeLab = JSON.parse(await read("../docs/MODEL-DOWNLOAD-RESUME-RESULTS.json"));
+const measuredProfile = JSON.parse(await read("../docs/MODEL-PROFILE-COMPARISON-RESULTS.json"));
+const memoryModes = JSON.parse(await read("../docs/MODEL-CPU-MEMORY-MODES.json"));
 const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
@@ -55,6 +57,7 @@ const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.js
 const studioBootImages = await localizedCapture("studio-boot-stage");
 const trafficImages = await localizedCapture("model-traffic-phone");
 const resumeImages = await localizedCapture("model-download-resume");
+const measuredProfileImages = await localizedCapture("model-profile-phone");
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
 
@@ -512,6 +515,35 @@ function downloadResumeResults(russian) {
     `<a href="../docs/MODEL-DOWNLOAD-RESUME-RESULTS.json">${russian ? "Данные проверки" : "Verification data"}</a></p></div>${image}</div></section>`;
 }
 
+function measuredProfileResults(russian) {
+  const language = russian ? "ru" : "en";
+  const fmt = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const seconds = value => fmt.format(value / 1000) + (russian ? " с" : " s");
+  const rate = value => fmt.format(value) + (russian ? " ток./с" : " tok/s");
+  const elapsed = measuredProfile.median_wall_ms;
+  const labels = [russian ? "Обычный" : "Standard", "N-gram"];
+  const method = russian ? "Три точных ответа на настройку · Qwen3‑4B" : "Three matched answers per profile · Qwen3‑4B";
+  const main = featurePlot(russian ? "Полный ответ на повторяющийся JSON" : "Complete response to repeated JSON", method,
+    ["standard", "ngram"].map((name, index) => [labels[index], elapsed[name], seconds(elapsed[name])]), Math.max(...Object.values(elapsed)));
+  const build = memoryModes.compiled_engine_comparison.median_tokens_per_second;
+  const rates = [build.shipped["0+64"], build.native["0+64"]];
+  const variants = russian ? ["Штатная", "Пересборка"] : ["Packaged", "Rebuilt"];
+  const compileChart = featurePlot(russian ? "Генерация в двух сборках llama.cpp" : "Generation across two llama.cpp builds",
+    russian ? "64 токена · шесть чередующихся пар · CPU" : "64 tokens · six alternating pairs · CPU",
+    rates.map((value, index) => [variants[index], value, rate(value)]), Math.max(...rates));
+  const heading = russian ? "Выберите настройку по замерам своей VM" : "Choose a profile using your VM’s measurements";
+  const guide = russian ? "MODEL-SERVER.ru.md#используйте-настройки-по-своим-замерам" : "MODEL-SERVER.md#use-settings-measured-on-this-vm";
+  const caption = russian ? "Панель подставляет проверенные значения в настройки" : "Load the measured values into the settings form";
+  const text = russian
+    ? "Панель сравнивает точные ответы на одно задание и подставляет настройки по запросу. Пересборку llama.cpp проверили отдельно. Генерация осталась на уровне штатного пакета, как и в опыте с большими страницами."
+    : "The dashboard compares matched answers on the same workload and fills the measured settings when requested. The rebuilt llama.cpp generated at a rate close to the packaged engine. The private huge-page test also showed similar generation rates.";
+  const image = `<figure class="fixes-preview"><img loading="lazy" width="324" height="${russian ? 231 : 183}" ` +
+    `src="data:image/png;base64,${measuredProfileImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="model-profile-comparison"><h3>${heading}</h3><div class="preset-charts">` +
+    `${main}${compileChart}</div><div class="fixes-update"><p class="caption">${text} <a href="../docs/${guide}">${russian ? "Настроить панель" : "Tune in the dashboard"}</a> · ` +
+    `<a href="../docs/MODEL-CPU-MEMORY-MODES.json">${russian ? "Замеры сборки и памяти" : "Build and memory data"}</a></p>${image}</div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -612,6 +644,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian))
     .replace('<div data-model-client-traffic></div>', () => clientTrafficResults(russian))
     .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
+    .replace('<div data-measured-model-profile></div>', () => measuredProfileResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
