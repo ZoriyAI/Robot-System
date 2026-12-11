@@ -1,0 +1,280 @@
+"use strict";
+
+const byId = (id) => document.getElementById(id);
+const text = (id, value) => { byId(id).textContent = value; };
+const number = (value, digits = 1) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits }).format(value);
+const gib = (bytes) => bytes === null ? "неизвестно" : `${number(bytes / (1024 ** 3))} ГиБ`;
+let token;
+let active;
+let submitting = false;
+let lastSessions = "";
+let lastSnapshot = "";
+
+function notice(message, error = false) {
+  const region = byId("notice");
+  region.textContent = message;
+  region.hidden = !message;
+  region.classList.toggle("error", error);
+}
+
+async function api(path, value) {
+  const response = await fetch(path, value === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Studio-Token": token },
+    body: JSON.stringify(value),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Ошибка запроса");
+  return data;
+}
+
+function section() {
+  const target = ["#setup", "#workspace", "#tools"].includes(location.hash) ? location.hash : "#setup";
+  document.querySelectorAll(".page").forEach((page) => { page.hidden = `#${page.id}` !== target; });
+  document.querySelectorAll("nav a").forEach((link) => {
+    if (link.hash === target) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+window.addEventListener("hashchange", section);
+section();
+
+function listItem(container, label) {
+  const element = document.createElement("li");
+  const title = document.createElement("span");
+  title.textContent = label;
+  element.append(title);
+  container.append(element);
+  return element;
+}
+
+function updateButtons() {
+  document.querySelectorAll("[data-start]").forEach((button) => {
+    button.disabled = !token || submitting || active?.status === "running" ||
+      (button.form?.id === "resume-form" && !button.form.elements.session.value);
+  });
+  document.querySelectorAll("[data-guest]").forEach((button) => {
+    button.disabled = !active?.guest_ready || submitting;
+  });
+}
+
+function renderWorkspace(rows) {
+  const key = JSON.stringify(rows);
+  if (key === lastSnapshot) return;
+  lastSnapshot = key;
+  const tasks = byId("checklist");
+  const notes = byId("notes");
+  tasks.replaceChildren();
+  notes.replaceChildren();
+  text("last-session", "Здесь появится последнее сохранённое состояние.");
+  for (const line of rows) {
+    const task = /^\[([x ])\] #(\d+) (.+)$/.exec(line);
+    const journal = /^journal (\d+)\/(\d+) (ready|unavailable)$/.exec(line);
+    if (task) {
+      const row = listItem(tasks, `#${task[2]} ${task[3]}`);
+      if (task[1] === "x") {
+        row.classList.add("muted");
+        row.append(document.createTextNode("Выполнено"));
+      } else {
+        const done = document.createElement("button");
+        done.type = "button";
+        done.className = "secondary";
+        done.dataset.guest = "";
+        done.textContent = "Готово";
+        done.setAttribute("aria-label", `Отметить выполненной задачу ${task[3]}`);
+        done.addEventListener("click", () => send("done", task[2]));
+        row.append(done);
+      }
+    } else if (journal) {
+      text("state-health", journal[3] === "ready" ?
+        `Записей на диске ${journal[1]} из ${journal[2]}` : "Диск рабочего состояния недоступен.");
+    } else if (line.startsWith("memory: ")) {
+      listItem(notes, line.slice(8));
+    } else if (line.startsWith("resume: ") && line !== "resume: no saved session") {
+      text("last-session", line.slice(8));
+    } else if (line === "state unavailable") {
+      text("state-health", "Диск рабочего состояния недоступен.");
+    }
+  }
+  if (rows.length === 0) text("state-health", "Состояние читается с диска после запуска гостя.");
+  else if (!tasks.childElementCount) listItem(tasks, "В журнале пока нет задач.");
+  if (rows.length && !notes.childElementCount) listItem(notes, "Пока нет заметок.");
+}
+
+function renderSessions(sessions) {
+  const key = JSON.stringify(sessions);
+  if (key === lastSessions) return;
+  lastSessions = key;
+  const select = byId("resume-form").elements.session;
+  const selected = select.value;
+  select.replaceChildren();
+  if (!sessions.length) {
+    select.add(new Option("Сохранённых сессий пока нет", ""));
+  } else {
+    for (const entry of sessions) {
+      const label = entry.state.split("/").at(-2) || entry.id;
+      select.add(new Option(label, entry.id));
+    }
+    if (sessions.some((entry) => entry.id === selected)) select.value = selected;
+  }
+}
+
+function renderJob(job) {
+  active = job;
+  const titles = { "robot-install": "Сборка Robot X", "robot-iso": "Сборка ISO Robot X",
+    "robot-import": "Установка из ISO", "robot-workspace": "Сессия Robot X",
+    training: "Учебная VM", simulation: "Проверка симулятора", ubuntu: "Подготовка Ubuntu" };
+  text("run-title", job ? titles[job.kind] : "Последний запуск");
+  text("job-status", job ? { running: "В работе", done: "Готово", error: `Ошибка (${job.exit_code})` }[job.status] : "Ожидание");
+  text("artifacts", job ? `Файлы ${job.artifacts} · лог ${job.log}` : "");
+  const progress = job?.progress;
+  const stage = progress ? `Эпоха ${progress.epoch} · шагов ${progress.steps} · текущий loss ${number(progress.loss, 6)}` : "";
+  if (byId("job-progress").textContent !== stage) text("job-progress", stage);
+  if (job?.image && job.status === "done" && !training.image.value) training.image.value = job.image;
+  byId("start-import").hidden = !job?.prepared || job.status !== "done";
+  const log = byId("job-log");
+  if (job && log.textContent !== job.output) {
+    const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 45;
+    log.textContent = job.output;
+    if (follow) log.scrollTop = log.scrollHeight;
+  }
+  const report = byId("run-report");
+  report.hidden = !job?.result;
+  if (job?.result) report.href = `/api/report/${job.id}`;
+  const feedback = job?.feedback || "";
+  const guestMessage = {
+    "probe: denied": "Изоляция подтверждена. Гостевой пользовательский процесс не прочитал память ядра.",
+    "probe: failed": "Проверка изоляции завершилась ошибкой.",
+    "state disk full": "Журнал заполнен. Текущий диск сохранён. Для новых записей откройте новую сессию.",
+    "state unavailable": "Гость не смог прочитать или записать журнал.",
+    "already done": "Эта задача уже выполнена.",
+    "unknown task": "Гость не нашёл задачу.",
+  };
+  text("guest-feedback", guestMessage[feedback] ||
+    feedback.replace(/^saved #/, "Записано в диск #").replace(/^ticks: /, "Тиков гостя: "));
+  renderWorkspace(job?.snapshot || []);
+  updateButtons();
+}
+
+async function tick() {
+  try {
+    const value = await api("/api/status");
+    renderSessions(value.sessions);
+    renderJob(value.job);
+  } catch (error) {
+    notice(`Связь со Studio прервана. ${error.message}`, true);
+  } finally {
+    setTimeout(tick, active?.status === "running" ? 650 : 1700);
+  }
+}
+
+async function submit(path, body, message) {
+  submitting = true;
+  updateButtons();
+  notice("");
+  try {
+    const result = await api(path, body);
+    if (result.kind) renderJob(result);
+    else if (active) active.guest_ready = false;
+    notice(message);
+    return true;
+  } catch (error) {
+    notice(error.message, true);
+    return false;
+  } finally {
+    submitting = false;
+    updateButtons();
+  }
+}
+
+const start = (kind, fields = {}) => submit("/api/jobs", { kind, ...fields }, "Запуск принят. Результат появится в журнале.");
+const send = (operation, value) => submit("/api/console", { id: active.id, operation, value }, "Команда отправлена в гостевую систему.");
+
+byId("robot-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  start(event.submitter?.value === "iso" ? "robot-iso" : "robot-install", {
+    instructions: event.currentTarget.elements.instructions.value,
+  });
+});
+byId("import-iso").addEventListener("submit", (event) => {
+  event.preventDefault();
+  start("robot-import", { image: event.currentTarget.elements.image.value });
+});
+byId("start-import").addEventListener("click", () => {
+  location.hash = "workspace";
+  start("robot-workspace", { prepared: active.prepared });
+});
+byId("new-guest").addEventListener("click", () => start("robot-workspace", { instructions: byId("robot-form").elements.instructions.value }));
+byId("stop-guest").addEventListener("click", () => send("stop"));
+byId("resume-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  start("robot-workspace", { session: event.currentTarget.elements.session.value });
+});
+document.querySelectorAll("[data-operation]").forEach((form) => form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (await send(form.dataset.operation, form.elements.value.value)) form.reset();
+}));
+document.querySelectorAll("[data-command]").forEach((button) => button.addEventListener("click", () => send(button.dataset.command)));
+const training = byId("training-form").elements;
+function imageHint() {
+  const vmware = training.hypervisor.value === "vmware";
+  const path = vmware ? ".images/vmware/noble-server-cloudimg-amd64.img" : ".images/ubuntu-24.04-minimal-cloudimg-amd64.img";
+  text("image-hint", `Стандартный путь ${path}`);
+  byId("ubuntu-url").href = vmware ? "https://cloud-images.ubuntu.com/noble/current/" : "https://cloud-images.ubuntu.com/minimal/releases/noble/release/";
+  training.run.disabled = vmware;
+  if (vmware) training.run.checked = false;
+}
+training.hypervisor.addEventListener("change", imageHint);
+imageHint();
+byId("download-ubuntu").addEventListener("click", async () => {
+  training.image.value = "";
+  await start("ubuntu", { hypervisor: training.hypervisor.value });
+});
+byId("training-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  start("training", {
+    hypervisor: training.hypervisor.value, ram: training.ram.valueAsNumber, cpus: training.cpus.valueAsNumber,
+    disk: training.disk.valueAsNumber, image: training.image.value, payload: training.payload.value, run: training.run.checked,
+  });
+});
+byId("sim-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  start("simulation", { model: event.currentTarget.elements.model.checked });
+});
+
+async function diagnose() {
+  try {
+    const result = await api("/api/setup");
+    token = result.token;
+    const host = result.diagnostics;
+    text("host-info", `${host.platform} · ${host.cpus} CPU · доступно ${gib(host.available_bytes)} RAM · свободно ${gib(host.free_disk_bytes)} на диске.`);
+    const tools = byId("host-tools");
+    tools.replaceChildren();
+    for (const [name, found] of Object.entries({
+      "Linux x86-64": host.supported, "KVM": host.kvm, "OVMF": host.firmware, ...host.tools,
+      "Образ Ubuntu для QEMU": host.qemu_image, "Образ Ubuntu для VMware": host.vmware_image,
+    })) {
+      const row = listItem(tools, name);
+      row.append(document.createTextNode(found ? "Доступно" : "Отсутствует"));
+    }
+    updateButtons();
+  } catch (error) {
+    notice(error.message, true);
+  }
+}
+byId("check-host").addEventListener("click", diagnose);
+diagnose();
+tick();
+
+api("/benchmarks.json").then((data) => {
+  const body = byId("bench-body");
+  for (const run of data.lora) {
+    const row = body.insertRow();
+    for (const value of [
+      run.model.split("/").at(-1), `${run.ram_gib} ГиБ`, `${number(run.elapsed_ms / 1000, 3)} с`,
+      number(run.input_tokens / (run.elapsed_ms / 1000)), gib(run.peak_rss_kib * 1024),
+      `${run.heldout_before.correct} → ${run.heldout_after.correct} из ${run.heldout_after.examples}`,
+      `${number(run.heldout_before.loss, 4)} → ${number(run.heldout_after.loss, 4)}`,
+    ]) row.insertCell().textContent = value;
+  }
+}).catch((error) => notice(`Ошибка чтения замеров. ${error.message}`, true));

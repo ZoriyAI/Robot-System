@@ -8,6 +8,7 @@ body:
       label: Affected component
       options:
         - Robot X kernel
+        - Viewfinder Studio or ISO installer
         - CPU training VM
         - Robot simulation and API
         - Presentation or documentation

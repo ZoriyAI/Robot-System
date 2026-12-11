@@ -15,6 +15,9 @@ def build(destination):
     source = (ROOT / "presentation/complete.html").read_text(encoding="utf-8")
     for local, github in {
         "../docs/CPU-TRAINING.md": "blob/main/docs/CPU-TRAINING.md",
+        "../docs/BENCHMARKS.md": "blob/main/docs/BENCHMARKS.md",
+        "../docs/STUDIO.md": "blob/main/docs/STUDIO.md",
+        "../docs/ISO.md": "blob/main/docs/ISO.md",
         "../README.md": "",
         "../LICENSE": "blob/main/LICENSE",
     }.items():

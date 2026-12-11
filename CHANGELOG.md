@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.2
+
+- Viewfinder Studio provides a local graphical installer, a Robot X workspace and diagnostic utilities.
+- Robot X builds a compact UEFI ISO. Studio or the CLI installs it into VM disks.
+- Measured CPU training results include a repeat launched from Studio and reproducible CSV exports.
+- GitHub Discussions and a public contributor audit give newcomers a place to share feedback and reproducible runs.
+
 ## 0.1.0-alpha.1
 
 First public engineering preview.

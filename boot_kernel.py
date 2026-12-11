@@ -43,6 +43,12 @@ def sha256(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+def source_identity():
+    paths = [f"kernel/{name}" for name in KERNEL_SOURCES] + list(USER_SOURCES)
+    digests = {name: sha256(ROOT / name) for name in paths}
+    return hashlib.sha256(json.dumps(digests, sort_keys=True).encode()).hexdigest()[:16], digests
+
+
 def seed_state(path, instructions):
     records = []
 
@@ -320,21 +326,32 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--instructions", type=Path, help="Seed a fresh disk with this Markdown checklist")
     source.add_argument("--state-disk", type=Path, help="Reopen an existing project run's state.img in the guest")
+    source.add_argument("--prepared-vm", type=Path, help="Run virtual disks installed from a Robot X ISO")
     args = parser.parse_args()
-    if args.state_disk and not args.interactive:
-        parser.error("--state-disk requires --interactive; verification always uses a fresh disk")
+    if (args.state_disk or args.prepared_vm) and not args.interactive:
+        parser.error("Saved state and prepared VM disks require --interactive")
     if os.uname().machine != "x86_64":
         raise RuntimeError("Building the guest image requires an x86-64 host")
     if not args.image_only and not os.access("/dev/kvm", os.R_OK | os.W_OK):
         raise RuntimeError("Running the smoke check requires accessible /dev/kvm")
     host_boot = Path("/proc/sys/kernel/random/boot_id")
     boot_id = host_boot.read_text()
-    paths = [f"kernel/{name}" for name in KERNEL_SOURCES] + list(USER_SOURCES)
-    digests = {name: sha256(ROOT / name) for name in paths}
-    build_id = hashlib.sha256(json.dumps(digests, sort_keys=True).encode()).hexdigest()[:16]
+    build_id, digests = source_identity()
     run = ROOT / ".runs" / datetime.now(timezone.utc).strftime("kernel-%Y%m%dT%H%M%S%fZ")
     run.mkdir(parents=True, mode=0o700)
     print(f"Kernel artifacts: {run}", flush=True)
+    if args.prepared_vm:
+        bundle = args.prepared_vm.resolve()
+        disk = bundle / "robot-kernel.img"
+        state_disk = bundle / "state.img"
+        marker = bundle / "vm-ready"
+        if (bundle.parent != ROOT / ".runs" or not all(path.is_file() and not path.is_symlink()
+                for path in (disk, state_disk, marker)) or state_disk.stat().st_size != STATE_BYTES
+                or sha256(disk) != marker.read_text().strip()):
+            raise ValueError("Expected intact Robot X disks installed by build_iso.py --import-iso")
+        print(f"Guest state disk: {state_disk}", flush=True)
+        boot(run, disk, state_disk, build_id, True)
+        return
     if args.state_disk:
         state_disk = args.state_disk.resolve()
         if (not state_disk.is_relative_to(ROOT / ".runs") or state_disk.name != "state.img"

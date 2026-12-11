@@ -2,7 +2,7 @@
 
 **A small x86‑64 robot OS and a reproducible lab for fine-tuning language models on CPUs.**
 
-[Русский](README.ru.md) · [Live demo](https://zoriyai.github.io/Robot-System/) · [Quick start](docs/QUICKSTART.md) · [Wiki](https://github.com/ZoriyAI/Robot-System/wiki) · [Benchmarks](docs/CPU-TRAINING.md)
+[Русский](README.ru.md) · [Live demo](https://zoriyai.github.io/Robot-System/) · [Quick start](docs/QUICKSTART.md) · [Handbook](docs/README.md) · [Benchmarks](docs/BENCHMARKS.md) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ![Viewfinder boot presentation with its cyan optical mark on a dark interface](docs/assets/robot-system.png)
 
@@ -18,7 +18,15 @@
 
 Robot-System is an **engineering preview**. The custom kernel, simulation, and training VM are three separate execution environments. Hardware robot support and a native VMware Workstation run are pending.
 
-## Run Robot X
+## Start with Viewfinder Studio
+
+[Download the Linux x86-64 release](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.1.0-alpha.2), extract it and run `./start-studio.sh`. In the local browser, build the [Robot X UEFI ISO](docs/ISO.md), install it into virtual disks, or configure a CPU training VM. In the Robot X workspace, use the checklist, notes, and session recovery from the guest disk.
+
+[![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.md)
+
+[Studio instructions](docs/STUDIO.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.1.0-alpha.2/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+
+## Run Robot X from the terminal
 
 Use a Linux x86‑64 host with GCC, GNU binutils, QEMU/KVM and OVMF. The smoke test needs access to /dev/kvm. [Full prerequisites and expected output](docs/QUICKSTART.md)
 
@@ -32,7 +40,7 @@ The smoke test starts two guests and reads the same state disk back after a cold
 
 ## CPU-only benchmark
 
-Four vCPUs, 32 training steps, 32 held-out intent examples. Timings cover training, while memory shows peak trainer RSS inside the guest. [Protocol and exact receipts](docs/CPU-TRAINING.md) · [JSON](docs/CPU-TRAINING-RESULTS.json)
+Four vCPUs, 32 training steps, 32 held-out intent examples. Timings cover training, while memory shows peak trainer RSS inside the guest. [Full numeric tables](docs/BENCHMARKS.md) · [CSV](docs/CPU-LORA.csv) · [JSON](docs/CPU-TRAINING-RESULTS.json)
 
 | Model | VM RAM | Training time | Peak RSS | Held-out correct |
 | --- | ---: | ---: | ---: | ---: |
@@ -40,13 +48,14 @@ Four vCPUs, 32 training steps, 32 held-out intent examples. Timings cover traini
 | Qwen2.5‑0.5B | 30 GiB | 57.422 s | 3.28 GiB | 14 → 24 / 32 |
 | Qwen2.5‑0.5B | 50 GiB | 44.722 s | 3.26 GiB | 14 → 24 / 32 |
 | Qwen2.5‑1.5B | 50 GiB | 147.575 s | 9.19 GiB | 10 → 26 / 32 |
+| Qwen2.5‑0.5B (Studio repeats) | 20 GiB | 49.668–59.860 s | 3.27–3.57 GiB | 14 → 24 / 32 |
 
-Results are for this held-out task. All three 0.5B runs saved identical adapters. There is one measured run per configuration.
+Results are for this held-out task. All five 0.5B runs saved identical adapters. The 20 GiB profile was repeated from Studio. Other configurations have one recorded run each.
 
 ## Explore or contribute
 
 - [Start here](docs/README.md) for installation, architecture, the command reference, and laboratory guides.
-- [Roadmap](docs/ROADMAP.md) for verified capabilities and open research.
+- [Roadmap](docs/ROADMAP.md) for verified capabilities and open research. [Audit and first contributions](docs/PUBLIC-ROADMAP.md) lists prioritized gaps and ways to reproduce a run.
 - [Issues](https://github.com/ZoriyAI/Robot-System/issues) for reproducible findings and feature proposals. [Contributing](CONTRIBUTING.md) explains how to attach guest evidence.
 - If the experiments are useful to you, star the repository to follow the next release.
 

@@ -246,6 +246,18 @@ static void execute(struct journal *journal, const char *line)
     if (starts_with(line, "help") && line[4] == '\0') {
         write_text("commands: help, echo TEXT, ticks, probe, exit\n");
         write_text("checklist, task-add TEXT, done ID, remember TEXT, memory, checkpoint TEXT, resume\n");
+        write_text("status: show the saved workspace and journal capacity\n");
+    } else if (starts_with(line, "status") && line[6] == '\0') {
+        write_text("ROBOT_WORKSPACE_BEGIN\n");
+        write_text("journal ");
+        write_number(journal->count);
+        write_text("/");
+        write_number(ROBOT_JOURNAL_SECTORS);
+        write_text(journal->healthy ? " ready\n" : " unavailable\n");
+        show_records(journal, task_added);
+        show_records(journal, memory_note);
+        show_records(journal, session_checkpoint);
+        write_text("ROBOT_WORKSPACE_END\n");
     } else if (starts_with(line, "checklist") && line[9] == '\0') {
         show_records(journal, task_added);
     } else if (starts_with(line, "task-add ")) {

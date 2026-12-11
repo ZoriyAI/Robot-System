@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Ask or share your first run
+    url: https://github.com/ZoriyAI/Robot-System/discussions
+    about: Share setup questions, benchmark results, and what you built.
   - name: Private security report
     url: https://github.com/ZoriyAI/Robot-System/security/advisories/new
     about: Use GitHub’s private form for vulnerability reports.

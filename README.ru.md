@@ -2,7 +2,7 @@
 
 **Загрузочная ОС x86‑64 для экспериментов с роботами и лаборатория CPU-дообучения языковых моделей.**
 
-[English](README.md) · [Интерактивное демо](https://zoriyai.github.io/Robot-System/) · [Первый запуск](docs/QUICKSTART.md) · [Wiki](https://github.com/ZoriyAI/Robot-System/wiki) · [Измерения](docs/CPU-TRAINING.md)
+[English](README.md) · [Интерактивное демо](https://zoriyai.github.io/Robot-System/) · [Первый запуск](docs/QUICKSTART.md) · [Документация](docs/README.md) · [Измерения](docs/BENCHMARKS.md) · [Обсуждения](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ![Экран презентации «Видоискатель» с оптическим знаком на тёмном фоне](docs/assets/robot-system.png)
 
@@ -16,7 +16,15 @@
 
 Это инженерная предварительная версия. Ядро, симуляция и обучение работают в отдельных контурах. Физический робот и нативный VMware Workstation остаются в списке будущих проверок. [Архитектура](docs/ARCHITECTURE.md) · [Дорожная карта](docs/ROADMAP.md)
 
-## Первый запуск
+## Первый запуск в браузере
+
+[Скачайте выпуск для Linux x86‑64](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.1.0-alpha.2), распакуйте его и запустите `./start-studio.sh`. В Studio можно собрать и импортировать [загрузочный ISO Robot X](docs/ISO.md), подготовить учебную VM, открыть чек-лист, записать заметку и продолжить работу после перезапуска.
+
+[![Видоискатель Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
+
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.1.0-alpha.2/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+
+## Первый запуск из терминала
 
 Нужны Linux x86‑64, GCC, GNU binutils, QEMU/KVM, OVMF и доступ к /dev/kvm. [Требования и ожидаемые маркеры](docs/QUICKSTART.md)
 
@@ -36,11 +44,12 @@ python3 -B boot_kernel.py
 | Qwen2.5‑0.5B | 30 ГиБ | 57,422 с | 3,28 ГиБ | 14 → 24 из 32 |
 | Qwen2.5‑0.5B | 50 ГиБ | 44,722 с | 3,26 ГиБ | 14 → 24 из 32 |
 | Qwen2.5‑1.5B | 50 ГиБ | 147,575 с | 9,19 ГиБ | 10 → 26 из 32 |
+| Qwen2.5‑0.5B (повторы из Studio) | 20 ГиБ | 49,668–59,860 с | 3,27–3,57 ГиБ | 14 → 24 из 32 |
 
-Все тесты выполнены с 4 vCPU и 32 шагами. Это качество на одной отложенной выборке команд, по одному прогону на конфигурацию. [Полный отчёт и тарифы облака](docs/CPU-TRAINING.md) · [Машиночитаемые измерения](docs/CPU-TRAINING-RESULTS.json)
+Все тесты выполнены с 4 vCPU и 32 шагами. Точность измерена на 32 отложенных командах. [Таблицы со скоростью и loss](docs/BENCHMARKS.md) · [CSV для таблиц](docs/CPU-LORA.csv) · [Исходные цифры JSON](docs/CPU-TRAINING-RESULTS.json)
 
 ## Участие и лицензия
 
-[Документация](docs/README.md) · [Как участвовать](CONTRIBUTING.md) · [Сообщить о проблеме](https://github.com/ZoriyAI/Robot-System/issues) · [Вопросы безопасности](SECURITY.md)
+[Аудит и задачи для участников](docs/PUBLIC-ROADMAP.md) · [Как участвовать](CONTRIBUTING.md) · [Сообщить о проблеме](https://github.com/ZoriyAI/Robot-System/issues) · [Вопросы безопасности](SECURITY.md)
 
 Сопровождение проекта ведёт [ZoriyAI](https://github.com/ZoriyAI). Если вам интересны эксперименты с загрузкой ОС и обучением на CPU, поставьте звезду, чтобы сохранить проект. [Лицензия](LICENSE) требует предварительного письменного разрешения правообладателя на коммерческое использование, включая внутреннюю работу в бизнесе. [Сторонние компоненты](NOTICE.md)
