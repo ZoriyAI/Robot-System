@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import os
 import select
+import shutil
 import subprocess
 import sys
 from tempfile import mkdtemp
@@ -16,13 +17,31 @@ from boot_kernel import request_qemu_exit, sha256
 from robot_journal import CURRENT_MAGIC, LEGACY_STATE_BYTES, NOTE, RECORD_BYTES, record, write_disk
 
 
+def limited_write_environment(folder, bytes_per_second):
+    qemu = shutil.which("qemu-system-x86_64")
+    if not qemu:
+        raise RuntimeError("QEMU is required for the journal boot checks")
+    folder.mkdir()
+    launcher = folder / "qemu-system-x86_64"
+    launcher.write_text(f'''#!{sys.executable}
+import os
+import sys
+
+arguments = [value + ",throttling.bps-write={bytes_per_second}"
+             if "id=state_disk,format=raw," in value else value for value in sys.argv[1:]]
+os.execv({qemu!r}, [{qemu!r}, *arguments])
+''')
+    launcher.chmod(0o700)
+    return {**os.environ, "PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
+
+
 @contextmanager
-def session(disk, transcript):
+def session(disk, transcript, env=None):
     command = [sys.executable, "-B", "boot_kernel.py", "--interactive", "--accel", "tcg",
                "--state-disk", str(disk)]
     data = bytearray()
     with subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, start_new_session=True) as guest:
+                          stderr=subprocess.STDOUT, start_new_session=True, env=env) as guest:
         def receive(marker, offset=0):
             deadline = time.monotonic() + 35
             while marker not in data[offset:]:
@@ -60,7 +79,7 @@ def session(disk, transcript):
 def main():
     folder = Path(mkdtemp(prefix="journal-fault-", dir=ROOT / ".runs"))
     fixtures = {}
-    for name in ("tail", "middle", "legacy"):
+    for name in ("tail", "middle", "legacy", "stalled"):
         path = folder / name / "state.img"
         path.parent.mkdir()
         fixtures[name] = path
@@ -70,7 +89,9 @@ def main():
     with tail.open("r+b") as stream:
         stream.seek(3 * RECORD_BYTES)
         stream.write(record(2, NOTE, b"Interrupted write", magic=CURRENT_MAGIC)[:25])
-    with session(tail, folder / "tail.log") as (startup, send):
+    write_budget = 256
+    slow = limited_write_environment(folder / "slow-qemu", write_budget)
+    with session(tail, folder / "tail.log", env=slow) as (startup, send):
         assert "ROBOT_STATE_TAIL_RECOVERED" in startup
         assert "memory: Prior committed note" in send("memory")
         assert "saved #2" in send("remember Recovered append")
@@ -123,12 +144,30 @@ def main():
         assert "already done" in send(f"done {task_id}")
     assert sha256(tail) == before_compaction
 
-    receipt = {"result": "pass", "accelerator": "tcg", "cold_boots": 7,
+    stalled = fixtures["stalled"]
+    write_disk(stalled, [initial])
+    stall_budget = 32
+    blocked = limited_write_environment(folder / "stalled-qemu", stall_budget)
+    with session(stalled, folder / "stalled.log", env=blocked) as (_, send):
+        reply = send("remember Do not acknowledge an uncertain save")
+        assert "ROBOT_BLOCK_TIMEOUT" in reply and "save uncertain" in reply, reply
+        assert "saved #" not in reply, reply
+        assert "state unavailable" in send("remember Must stay fail closed")
+    with session(stalled, folder / "stalled-cold.log") as (_, send):
+        memory = send("memory")
+        assert "memory: Prior committed note" in memory
+        assert "Must stay fail closed" not in memory
+
+    receipt = {"result": "pass", "accelerator": "tcg", "cold_boots": 9,
                "torn_tail_then_append": True, "cold_append_readback": True,
                "middle_damage_left_intact": True, "legacy_read_left_intact": True,
                "legacy_migration_copy": True,
                "compact_snapshot_append": True, "compact_source_unchanged": True,
-               "snapshot_done_idempotent_after_reboot": True}
+               "snapshot_done_idempotent_after_reboot": True,
+               "slow_storage_write_bps": write_budget,
+               "stalled_storage_write_bps": stall_budget,
+               "stalled_storage_no_ack_and_no_followup_write": True,
+               "stalled_storage_cold_prior_note": True}
     (folder / "result.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(folder, receipt)
 

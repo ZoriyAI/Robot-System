@@ -59,10 +59,9 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Install guest build and emulation tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y gcc binutils ovmf qemu-system-x86 qemu-utils
+        run: bash .github/scripts/install-ubuntu-tools.sh gcc binutils ovmf qemu-system-x86 qemu-utils
       - name: Boot two guests and verify cold recovery
+        id: robot-boot
         run: |
           mkdir -p .runs
           for item in $(seq 140); do
@@ -72,7 +71,7 @@ jobs:
       - name: Recover from an interrupted journal append
         run: python3 -B tests/journal_smoke.py
       - name: Upload guest evidence
-        if: always()
+        if: always() && steps.robot-boot.outcome != 'skipped' && steps.robot-boot.outcome != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: robot-x-tcg-evidence
@@ -95,8 +94,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Install QEMU and fetch the Ubuntu image
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ovmf qemu-system-x86 qemu-utils xorriso python3-venv gpgv
+          bash .github/scripts/install-ubuntu-tools.sh ovmf qemu-system-x86 qemu-utils xorriso python3-venv gpgv
           mkdir -p .images .runs
           image_url=https://cloud-images.ubuntu.com/minimal/releases/noble/release
           for file in SHA256SUMS SHA256SUMS.gpg ubuntu-24.04-minimal-cloudimg-amd64.img; do

@@ -1,3 +1,4 @@
+#include "arch.h"
 #include "block.h"
 #include "memory.h"
 
@@ -130,6 +131,27 @@ void block_init(void)
     uart_write("ROBOT_STATE_DISK_UNAVAILABLE\n");
 }
 
+static int wait_for_used_entry(void)
+{
+    // Keep the common case fast. The slower path runs with the APIC timer enabled.
+    for (unsigned i = 0; i < 1024; ++i) {
+        if (*used_index == submitted) {
+            return 0;
+        }
+        __asm__ volatile("pause");
+    }
+
+    // A spin-count timeout changes with the CPU and can expire during normal
+    // host writeback. Use a bounded number of delivered guest timer ticks.
+    const uint64_t start = arch_timer_ticks();
+    __asm__ volatile("sti" ::: "memory");
+    while (*used_index != submitted && arch_timer_ticks() - start < 128) {
+        __asm__ volatile("pause");
+    }
+    __asm__ volatile("cli" ::: "memory");
+    return *used_index == submitted ? 0 : -1;
+}
+
 static int transfer(unsigned operation, uint64_t sector, uint32_t bytes)
 {
     if (!online || sector >= capacity || bytes / sector_size > capacity - sector) {
@@ -151,16 +173,18 @@ static int transfer(unsigned operation, uint64_t sector, uint32_t bytes)
     available[1] = submitted;
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     out16(base + 16, 0);
-    for (unsigned attempt = 0; attempt < 5000000; ++attempt) {
-        if (*used_index == submitted) {
-            __atomic_thread_fence(__ATOMIC_SEQ_CST);
-            (void)in8(base + 19);
-            uint32_t expected_bytes = operation == disk_read ? bytes + 1 : 1;
-            return used[previous % queue_size].id == 0
-                && used[previous % queue_size].length == expected_bytes && response == 0 ? 0 : -1;
-        }
-        __asm__ volatile("pause");
+    if (wait_for_used_entry() == 0) {
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);
+        (void)in8(base + 19);
+        uint32_t expected_bytes = operation == disk_read ? bytes + 1 : 1;
+        return used[previous % queue_size].id == 0
+            && used[previous % queue_size].length == expected_bytes && response == 0 ? 0 : -1;
     }
+    uart_write("ROBOT_BLOCK_TIMEOUT operation=");
+    uart_write_decimal(operation);
+    uart_write(" sector=");
+    uart_write_decimal(sector);
+    uart_write("\n");
     online = 0;
     out8(base + 18, status_failed);
     return -1;
