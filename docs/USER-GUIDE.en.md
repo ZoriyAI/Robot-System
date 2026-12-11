@@ -56,7 +56,7 @@ Use this when you have examples of what you want a model to answer. The VM train
 
 **If a run stops.** A line-too-long message identifies the split and line. Shorten the example or choose a suitable sequence length in the packager and build the ISO again. If guest memory is too small, Studio preserves the report. Choose more guest RAM or a smaller compatible model. A training benchmark uses specific inputs and a fixed configuration, so use your own held-out examples before relying on an adapter.
 
-For your own examples, **Setup → Build a LoRA package from your JSONL** prepares the offline ISO. Use separate learning and verification files. Select the package from **CPU fine-tuning** when the build completes. [Build and reopen a package](CPU-TRAINING.en.md#build-the-training-iso-in-studio)
+For your own examples, **Setup → Build a LoRA package from your JSONL** prepares the offline ISO. Choose separate learning and verification JSONL files in the browser. Select the package from **CPU fine-tuning** when the build completes. [Build and reopen a package](CPU-TRAINING.en.md#build-the-training-iso-in-studio)
 
 ## Simulator and skills
 

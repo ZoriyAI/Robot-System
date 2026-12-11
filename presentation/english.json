@@ -444,5 +444,8 @@
   "Укороченная запись реального вывода терминала QEMU/KVM.": "Edited replay of actual QEMU/KVM terminal output.",
   "В тестовой сборке вызвали исключение, прочитали прежнюю заметку и чек-лист, выполнили обычную команду. При повторе исключения консоль остановилась. Такие же проверки прошли и в TCG.": "A test build triggered the exception. The recovered console read the saved note and checklist, ran a command, and stopped after the second exception. The TCG checks gave the same results.",
   "Результаты обеих проверок": "Results for both accelerators",
-  "Открыть GIF": "Open GIF"
+  "Открыть GIF": "Open GIF",
+  "Примеры обучения выбираются как обычные файлы": "Choose your examples with a file picker",
+  "Studio принимает оба набора JSONL, показывает, когда они скопировались, и использует их при сборке ISO.": "Studio accepts both JSONL datasets, shows when they are ready, and uses the local copies to build the ISO.",
+  "Открыть экран выбора": "See the file picker"
 }

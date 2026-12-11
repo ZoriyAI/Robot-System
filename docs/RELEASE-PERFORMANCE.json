@@ -132,6 +132,12 @@
       "receipts": [],
       "note": "Robot X console restart verified in KVM and TCG. No new matched CPU LoRA observation.",
       "note_ru": "Восстановление консоли Robot X проверено в KVM и TCG. Нового сопоставимого прогона LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-preview.11",
+      "receipts": [],
+      "note": "Local file picker and tested ISO packaging. No fresh matched CPU LoRA run.",
+      "note_ru": "Выбор файлов и проверенная сборка ISO. Нового сопоставимого замера обучения нет."
     }
   ]
 }

@@ -15,6 +15,7 @@ on:
       - "docs/MODEL-BENCHMARK-HISTORY-RESULTS.json"
       - "docs/assets/model-compare.*.png"
       - "docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"
+      - "docs/STUDIO-TRAINING-FILE-RESULTS.json"
       - "docs/assets/studio-training-package.*.png"
       - "docs/ROBOT-X-CONSOLE-RECOVERY-RESULTS.json"
       - "docs/assets/robot-x-console-recovery.*"

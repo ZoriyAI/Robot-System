@@ -190,12 +190,14 @@ function studioTrainingPackage(russian) {
   const how = russian ? "Собрать свой пакет" : "Build your own package";
   const dest = russian ? "CPU-TRAINING.md#сборка-учебного-iso-в-studio" : "CPU-TRAINING.en.md#build-the-training-iso-in-studio";
   const actual = russian ? "Результат VM" : "VM result";
+  const verified = russian ? "Проверка выбора файлов" : "File picker verification";
   const language = russian ? "ru" : "en";
-  const image = `<figure class="fixes-preview"><img id="studio-training-package-preview" loading="lazy" width="370" height="${russian ? 1108 : 1042}" ` +
+  const image = `<figure class="fixes-preview"><img id="studio-training-package-preview" loading="lazy" width="370" height="${russian ? 1200 : 1175}" ` +
     `src="data:image/png;base64,${studioTrainingImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
   return `<section class="feature-measurements" id="studio-training-package"><h3>${title}</h3><div class="fixes-update"><div>${plot}` +
     `<p class="caption">${summary} <a href="../docs/${dest}">${how}</a> · ` +
-    `<a href="../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json">${actual}</a></p></div>${image}</div></section>`;
+    `<a href="../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json">${actual}</a> · ` +
+    `<a href="../docs/STUDIO-TRAINING-FILE-RESULTS.json">${verified}</a></p></div>${image}</div></section>`;
 }
 
 function loraMeasurements(russian) {
