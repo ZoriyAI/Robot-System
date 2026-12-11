@@ -45,6 +45,8 @@ New Robot X disks hold 1024 entries. An old log can be transferred via **Session
 
 ## When KVM is unavailable
 
+For the Ubuntu simulator, select **TCG · CPU emulation** in Tools and results or Skills. [Choose a simulator mode and read its startup report](ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting).
+
 Open **Tools and measurements → Host prerequisites**, select **Check again**, and read the KVM line. Choose **Save host report** to capture the reason, available memory and installed tools. The same fields are available from `python3 -B studio.py --doctor`.
 
 | You see | Next step |

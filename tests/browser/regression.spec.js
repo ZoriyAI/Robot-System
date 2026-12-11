@@ -648,6 +648,9 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(startup.locator(".bench-row")).toHaveCount(2);
     await expect(startup).toContainText(/111[.,]2/);
     await expect(startup.locator('a[href$="UBUNTU-SIMULATOR-STARTUP.json"]')).toBeVisible();
+    const studioStartup = page.locator("#studio-simulator-startup");
+    await expect(studioStartup).toContainText(/117[.,]24/);
+    await expect(studioStartup.locator('a[href$="HOSTED-SIMULATOR-STARTUP.json"]')).toBeVisible();
     expect(await pageSize(page)).toEqual([390, 390]);
   }
 });

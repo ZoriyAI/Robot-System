@@ -1,0 +1,203 @@
+{
+  "phone_width": 390,
+  "checks": [
+    {
+      "accelerator": "kvm",
+      "operation": "live skill simulator",
+      "receipt": {
+        "schema_version": 1,
+        "accelerator": "kvm",
+        "stage": "ready",
+        "serial_tail_markers": [
+          "kernel",
+          "cloud_init_local",
+          "cloud_init_network",
+          "cloud_init_config",
+          "cloud_init_final"
+        ],
+        "failure": null,
+        "readiness_timeout_seconds": 120,
+        "socket_seconds": 0.1,
+        "ready_seconds": 11.877,
+        "run_elapsed_seconds": 11.877,
+        "qemu_exit_code": null,
+        "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60"
+      },
+      "phases": [
+        {
+          "state": "guest_ready_pending",
+          "stage": "guest_ready_pending",
+          "markers": []
+        },
+        {
+          "state": "guest_ready_pending,kernel",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel"
+          ]
+        },
+        {
+          "state": "guest_ready_pending,kernel,cloud_init_local",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel",
+            "cloud_init_local"
+          ]
+        },
+        {
+          "state": "guest_ready_pending,kernel,cloud_init_local,cloud_init_network",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network"
+          ]
+        },
+        {
+          "state": "guest_ready_pending,kernel,cloud_init_local,cloud_init_network,cloud_init_config",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config"
+          ]
+        },
+        {
+          "state": "ready,kernel,cloud_init_local,cloud_init_network,cloud_init_config,cloud_init_final",
+          "stage": "ready",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final"
+          ]
+        },
+        {
+          "state": "ready,kernel,cloud_init_local,cloud_init_network,cloud_init_config,cloud_init_final,cloud_init_finished",
+          "stage": "ready",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ],
+      "authenticated_api_ready": true
+    },
+    {
+      "accelerator": "tcg",
+      "operation": "full simulator API check",
+      "receipt": {
+        "schema_version": 1,
+        "accelerator": "tcg",
+        "stage": "ready",
+        "serial_tail_markers": [
+          "kernel",
+          "cloud_init_local",
+          "cloud_init_network",
+          "cloud_init_config",
+          "cloud_init_final",
+          "cloud_init_finished"
+        ],
+        "failure": null,
+        "readiness_timeout_seconds": 240,
+        "socket_seconds": 0.1,
+        "ready_seconds": 117.237,
+        "run_elapsed_seconds": 127.392,
+        "qemu_exit_code": 0,
+        "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60"
+      },
+      "observed_checks": [
+        "unauthorized_status",
+        "revisions",
+        "camera_operation",
+        "camera_removed_status",
+        "stale_generation_status",
+        "invalid_move_status",
+        "virtual_stop_status",
+        "stopped_move_status"
+      ],
+      "phases": [
+        {
+          "state": "guest_ready_pending",
+          "stage": "guest_ready_pending",
+          "markers": []
+        },
+        {
+          "state": "guest_ready_pending,kernel",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel"
+          ]
+        },
+        {
+          "state": "guest_ready_pending,kernel,cloud_init_local",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel",
+            "cloud_init_local"
+          ]
+        },
+        {
+          "state": "guest_ready_pending,kernel,cloud_init_local,cloud_init_network",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network"
+          ]
+        },
+        {
+          "state": "guest_ready_pending,kernel,cloud_init_local,cloud_init_network,cloud_init_config",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config"
+          ]
+        },
+        {
+          "state": "guest_ready_pending,kernel,cloud_init_local,cloud_init_network,cloud_init_config,cloud_init_final",
+          "stage": "guest_ready_pending",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final"
+          ]
+        },
+        {
+          "state": "ready,kernel,cloud_init_local,cloud_init_network,cloud_init_config,cloud_init_final",
+          "stage": "ready",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final"
+          ]
+        },
+        {
+          "state": "ready,kernel,cloud_init_local,cloud_init_network,cloud_init_config,cloud_init_final,cloud_init_finished",
+          "stage": "ready",
+          "markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ],
+      "report_ready": true
+    }
+  ]
+}

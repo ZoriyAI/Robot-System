@@ -48,6 +48,9 @@ const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en
 const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
+const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
+const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
+const studioBootImages = await localizedCapture("studio-boot-stage");
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
 
@@ -183,6 +186,30 @@ function ubuntuStartupResults(russian) {
   return `<section class="feature-measurements" id="ubuntu-startup"><h3>${heading}</h3>${plot}` +
     `<p class="caption">${report} <a href="../docs/UBUNTU-SIMULATOR-STARTUP.json">${evidence}</a> · ` +
     `<a href="../docs/${helpPath}">${help}</a></p></section>`;
+}
+
+function studioStartupResults(russian) {
+  const locale = russian ? "ru" : "en";
+  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const heading = russian ? "Запуск симулятора из Studio" : "Starting the simulator from Studio";
+  const summary = russian
+    ? "В разделе «Инструменты» или «Навыки» выберите аппаратное ускорение KVM или эмуляцию TCG. Studio показывает последний наблюдаемый этап загрузки и позволяет скачать отчёт."
+    : "In Tools or Skills, choose KVM hardware acceleration or TCG CPU emulation. Studio shows the latest observed boot stage and provides a downloadable report.";
+  const rows = studioStartup.checks.map(row =>
+    `<li><b>${row.accelerator.toUpperCase()}</b><span>${format.format(row.receipt.ready_seconds)}${russian ? " с" : " s"}</span></li>`).join("");
+  const label = russian ? "Время до готовности Ubuntu в двух запусках через Studio" : "Time to Ubuntu readiness in two Studio launches";
+  const caption = russian ? "Строка статуса из запущенной Studio" : "Status from the running Studio";
+  const guide = russian ? "ROBOT-SIMULATION.md#если-симулятор-долго-загружается" : "ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting";
+  const details = russian ? "Результаты запуска Studio" : "Studio startup receipts";
+  const hosted = russian
+    ? `Выборка GitHub Actions включает успешные проверки (${hostedStartup.observations.length}) и запуски Ubuntu в TCG (${hostedStartup.successful_startups}). Медиана до готовности ${format.format(hostedStartup.median_ready_seconds)} с.`
+    : `${hostedStartup.observations.length} selected successful GitHub Actions runs recorded ${hostedStartup.successful_startups} TCG guest starts. Median readiness was ${format.format(hostedStartup.median_ready_seconds)} s.`;
+  const screenshot = `<figure class="fixes-preview"><img id="studio-boot-stage-preview" loading="lazy" width="336" height="${russian ? 26 : 25}" ` +
+    `src="data:image/png;base64,${studioBootImages[locale]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section id="studio-simulator-startup" class="feature-measurements"><h3>${heading}</h3><div class="fixes-update">` +
+    `<div><p>${summary}</p><ul class="lora-results" aria-label="${label}">${rows}</ul><p class="caption">` +
+    `<a href="../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json">${details}</a> · <a href="../docs/${guide}">${russian ? "Как запустить" : "How to launch"}</a></p></div>` +
+    `${screenshot}</div><p class="caption">${hosted} <a href="../docs/HOSTED-SIMULATOR-STARTUP.json">${russian ? "Сверка CI" : "CI receipts"}</a></p></section>`;
 }
 
 function ownCorpusResults(russian) {
@@ -540,6 +567,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
     .replace('<div data-robot-sata></div>', () => sataLabResults(russian))
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
+    .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))

@@ -1,0 +1,938 @@
+{
+  "schema_version": 1,
+  "source": "GitHub Actions Ubuntu-hosted Source checks, QEMU TCG device and integrated workflow starts",
+  "observations": [
+    {
+      "run_id": 48832654095,
+      "sha": "85dd4687ed23ace716446e6e80ff26f191e7eb64",
+      "reference": "preview.6",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48832654095",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 143.193,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 142.772,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48832643277,
+      "sha": "85dd4687ed23ace716446e6e80ff26f191e7eb64",
+      "reference": "preview.6",
+      "source": "branch_push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48832643277",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 109.41,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 110.745,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48833963902,
+      "sha": "504691921b9e14ce3aa357063dbd8da9cd256005",
+      "reference": "preview.6",
+      "source": "main",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48833963902",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 142.901,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 139.038,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48836953447,
+      "sha": "0f730e66223fa81786f1f685dbb5dbe27d610c90",
+      "reference": "preview.7",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48836953447",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 153.111,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 154.376,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48836939051,
+      "sha": "0f730e66223fa81786f1f685dbb5dbe27d610c90",
+      "reference": "preview.7",
+      "source": "branch_push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48836939051",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 116.559,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 108.487,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48838705675,
+      "sha": "7d4bcb6a80473056e8a7d835bff5ccc5b04e73f4",
+      "reference": "preview.7",
+      "source": "main",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48838705675",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 132.058,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 140.908,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48839514967,
+      "sha": "42b214629a6c98366ae696c65741fa4de76549cf",
+      "reference": "preview.8",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48839514967",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 110.97,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 113.661,
+          "socket_seconds": 0.101,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48839503253,
+      "sha": "42b214629a6c98366ae696c65741fa4de76549cf",
+      "reference": "preview.8",
+      "source": "branch_push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48839503253",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 135.772,
+          "socket_seconds": 0.101,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 139.056,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48841387651,
+      "sha": "7ac9688dbfe56c770bebe682f2bcb358b72cab7d",
+      "reference": "preview.8",
+      "source": "main",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48841387651",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 118.065,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 122.353,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48842300568,
+      "sha": "95dd856d49bf590275d36c5d0dbbc95f13fa52e1",
+      "reference": "preview.9",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48842300568",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 111.921,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 114.929,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48842289662,
+      "sha": "95dd856d49bf590275d36c5d0dbbc95f13fa52e1",
+      "reference": "preview.9",
+      "source": "branch_push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48842289662",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 146.62,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 158.858,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48843960142,
+      "sha": "6f1a02ea92aaa392d1575a87fd5938a3dfb06914",
+      "reference": "preview.9",
+      "source": "push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48843960142",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 106.627,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 108.645,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48846503829,
+      "sha": "5d799f825687b19fe7c3b50d9d49c6c1569df503",
+      "reference": "preview.10",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48846503829",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 143.355,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 142.807,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48847707026,
+      "sha": "e2e4a85e2080e77e1c384bfca18a87c668464db6",
+      "reference": "preview.10",
+      "source": "push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48847707026",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 114.255,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 123.321,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48847968528,
+      "sha": "d3235c2a63fe969313000a8298a4c9a36c202a41",
+      "reference": "preview.11",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48847968528",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 111.786,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 114.283,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48849571597,
+      "sha": "f120ba4974dc53317dfb7e216732e01b9fbfb10b",
+      "reference": "preview.11",
+      "source": "push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48849571597",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 91.366,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 96.426,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48849949157,
+      "sha": "08788ad66ace899cf860025955059d8e39ecb069",
+      "reference": "preview.12",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48849949157",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 103.568,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 109.088,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48851146471,
+      "sha": "43bef3ac888f076e6200f3d51cccf5bd08d7bb6e",
+      "reference": "preview.12",
+      "source": "push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48851146471",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 147.764,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 144.443,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48851681532,
+      "sha": "a81587a0e07f1dd1162206007148fdcccfe4bb03",
+      "reference": "preview.13",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48851681532",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 108.191,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 108.956,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48852878082,
+      "sha": "11fd28331323db2a7f26738c935caa3b031427c9",
+      "reference": "preview.13",
+      "source": "push",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48852878082",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 110.479,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 112.672,
+          "socket_seconds": 0.101,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 48853761845,
+      "sha": "94147d8cbfeb30cbaa5399a44aee1381c2d385ea",
+      "reference": "preview.14",
+      "source": "pull_request",
+      "conclusion": "success",
+      "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/48853761845",
+      "startup": [
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 108.637,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        },
+        {
+          "accelerator": "tcg",
+          "stage": "ready",
+          "ready_seconds": 114.641,
+          "socket_seconds": 0.1,
+          "failure": null,
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "readiness_timeout_seconds": 240,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      ]
+    }
+  ],
+  "successful_startups": 42,
+  "distinct_image_digests": [
+    "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60"
+  ],
+  "median_ready_seconds": 114.785,
+  "min_ready_seconds": 91.366,
+  "max_ready_seconds": 158.858,
+  "sampling_note": "Selected successful pull request and branch builds with complete receipts. Earlier CI failures need a separate reproduced failure with startup stages."
+}

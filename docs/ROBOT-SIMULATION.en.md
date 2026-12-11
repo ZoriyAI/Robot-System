@@ -38,6 +38,12 @@ For a physical robot, a specific board profile and an independent stop check wil
 
 ## When the simulator is still starting
 
+In Studio, open **Tools and results → Simulator check** for a full camera and drive check, or **Skills** to keep an interactive guest running. Use **Virtualization → KVM** when hardware acceleration is available. Use **TCG** for CPU emulation on a Linux x86‑64 system without KVM.
+
+Watch **Latest run** for the current phase. The panel can show a connecting QEMU control socket, the guest kernel starting, Ubuntu configuring the VM, or the ready stage before the API checks finish. Once the report link appears, **Download startup report** saves the latest observed phase, timings and Ubuntu image checksum. On a stalled run, share the report and describe which operation you started. It contains no guest serial text or access keys.
+
+The actual Studio checks reached guest readiness in 11.877 s for KVM and 117.237 s for TCG. The KVM guest served Skills and stopped cleanly. The TCG run passed the full fixed API checks. A separate collection contains 42 TCG starts from 21 selected successful GitHub Actions runs, with the same signed Ubuntu image. Median readiness was 114.785 s, with a range from 91.366 to 158.858 s. A failing run with stage data is still needed for [issue #37](https://github.com/ZoriyAI/Robot-System/issues/37). [Real Studio sessions](STUDIO-SIMULATOR-STARTUP-RESULTS.json) · [Hosted receipts](HOSTED-SIMULATOR-STARTUP.json)
+
 Start with KVM if the host or virtual machine gives you access to hardware virtualization. Studio's **Host checks** reports whether it can use KVM. From a checkout, use `python3 -B vm_smoke.py --accel tcg` for the simulator API test on a Linux host without KVM. TCG emulates the CPU, so allow several minutes for boot and diagnostics.
 
 The local QEMU control socket can open while Ubuntu is still starting. Wait for the guest's ready message and the subsequent API check. The QEMU control socket has its own deadline of around ten seconds. After connecting, the test waits up to 120 seconds in KVM or 240 seconds in TCG for the guest to report ready. After a timeout, inspect `.runs/<run>/startup.json`. The `stage` field tells you whether QEMU accepted the control connection. The fixed console markers show which parts of Ubuntu startup appeared in the last 256 KiB of console output. They give a starting point for investigation. An empty marker list means the scan found none in that tail.
