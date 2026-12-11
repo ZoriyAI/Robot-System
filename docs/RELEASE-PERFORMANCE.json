@@ -102,6 +102,18 @@
       "receipts": [],
       "note": "First-run guidance and diagnostics. No new matched CPU LoRA observation.",
       "note_ru": "Инструкции и диагностика первого запуска. Сопоставимого нового прогона LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-preview.6",
+      "receipts": [],
+      "note": "Ubuntu simulator startup measurements. No new matched CPU LoRA observation.",
+      "note_ru": "Замеры запуска симулятора Ubuntu. Нового сопоставимого прогона LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-preview.7",
+      "receipts": [],
+      "note": "Model Server live memory and launch estimates. No new matched CPU LoRA observation.",
+      "note_ru": "Показания памяти Model Server и расчёт запуска. Нового сопоставимого прогона LoRA нет."
     }
   ]
 }

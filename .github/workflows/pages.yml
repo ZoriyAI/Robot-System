@@ -10,6 +10,8 @@ on:
       - "docs/SFT-RESULTS.json"
       - "docs/SFT-PROJECTION-RESULTS.json"
       - "docs/MODEL-ACTIVATION-RESULTS.json"
+      - "docs/MODEL-MEMORY-RESULTS.json"
+      - "docs/assets/model-memory.*.png"
       - "docs/CPU-TRAINING-RESULTS.json"
       - "training/benchmark_table.py"
       - "docs/model-server-preview.html"

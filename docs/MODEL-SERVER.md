@@ -64,6 +64,12 @@ If a different model fails to load, Model Server tries the previous library entr
 
 In five alternating QEMU/KVM trials on a 32 GiB, 4-vCPU VM, the median time to apply unchanged settings went from **1,411.4 ms to 4.8 ms**. The candidate kept the same engine process in every separate process-ID check. With a missing file in the next library entry, it restored the old model and the same client credentials streamed a response. [Measurements and recovery evidence](MODEL-ACTIVATION-RESULTS.json)
 
+### Read live memory
+
+Start a model and open **Memory used by the active model**. The **Launch estimate** adds a reserve for runtime buffers and the chosen context to the GGUF size. During generation, **Currently used** and **Service peak** are Linux cgroup v2 counters for the current llama.cpp service. **Service limit** is its ceiling inside the VM. Check **Swap in use** to see whether Linux has moved part of that service's memory to swap. Readings may change after the first request. During a switch the panel waits for the next model.
+
+Some model pages may already be cached by another guest process. Linux can charge those pages elsewhere. Check the VM's available memory at the top of the dashboard as well. A low service number alone cannot predict whether another model or a larger context will fit. If counters are unavailable, the launch estimate remains useful. [Linux cgroup memory ownership](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-ownership) · [QEMU measurement](MODEL-MEMORY-RESULTS.json)
+
 ## Tune inference
 
 Start with the standard preset and a representative request. Keep the model, prompt, number of requested output tokens, and acceptance check fixed when adjusting one setting. Compare a short reply and a task like the one you actually use, because OpenCode may send a long instruction, file excerpt, or result from a tool before the model speaks.

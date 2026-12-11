@@ -36,6 +36,26 @@ A confirmed run changed the virtual camera resolution to 640×480 and read it vi
 
 For a physical robot, a specific board profile and an independent stop check will be required. In the current stand, the camera and drive are virtual.
 
+## When the simulator is still starting
+
+Start with KVM if the host or virtual machine gives you access to hardware virtualization. Studio's **Host checks** reports whether it can use KVM. From a checkout, use `python3 -B vm_smoke.py --accel tcg` for the simulator API test on a Linux host without KVM. TCG emulates the CPU, so allow several minutes for boot and diagnostics.
+
+The local QEMU control socket can open while Ubuntu is still starting. Wait for the guest's ready message and the subsequent API check. The QEMU control socket has its own deadline of around ten seconds. After connecting, the test waits up to 120 seconds in KVM or 240 seconds in TCG for the guest to report ready. After a timeout, inspect `.runs/<run>/startup.json`. The `stage` field tells you whether QEMU accepted the control connection. The fixed console markers show which parts of Ubuntu startup appeared in the last 256 KiB of console output. They give a starting point for investigation. An empty marker list means the scan found none in that tail.
+
+| Accelerator | Boots and API checks | Guest ready, median | Range |
+| --- | ---: | ---: | ---: |
+| KVM | 5 / 5 | 10.201 s | 9.436–10.536 s |
+| TCG | 5 / 5 | 111.152 s | 104.734–112.695 s |
+
+Measured on a single Linux i5-13400F host with alternating fresh Ubuntu 24.04 guests, one vCPU, 1 GiB RAM, and the same Canonical-signed image. These timings end at the guest's ready message; device checks run afterwards. [All runs](UBUNTU-SIMULATOR-STARTUP.json) · [Intermittent Ubuntu startup investigation](https://github.com/ZoriyAI/Robot-System/issues/37)
+
+To repeat, first verify the Ubuntu image and create `.runs`. Choose a new output filename on each run.
+
+~~~bash
+mkdir -p .runs
+python3 -B benchmark_ubuntu_startup.py --repetitions 5 --output .runs/ubuntu-startup-series.json
+~~~
+
 ## Reproduce API validation
 
 Use the verified Ubuntu image from the [quick start guide](QUICKSTART.en.md). The default scenario uses a fixed action selection. The guest executes it through the standard HTTP API.

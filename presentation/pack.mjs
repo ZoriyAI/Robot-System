@@ -32,6 +32,12 @@ const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
+const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
+const modelMemoryImages = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const blob = await readFile(new URL(`../docs/assets/model-memory.${language}.png`, import.meta.url));
+  return [language, blob.toString("base64")];
+})));
+const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
 const comparison = modelLab.comparison;
 
 
@@ -113,6 +119,28 @@ function featurePlot(title, subtitle, rows, maximum) {
   return `<figure class="bench"><figcaption><strong>${title}</strong><small>${subtitle}</small></figcaption>${bars}</figure>`;
 }
 
+function ubuntuStartupResults(russian) {
+  const { kvm, tcg } = ubuntuStartup.summary;
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+  const seconds = value => format.format(value) + (russian ? " с" : " s");
+  const heading = russian ? "Запуск симулятора Ubuntu" : "Starting the Ubuntu simulator";
+  const timing = russian ? "До готовности гостя" : "Time to guest readiness";
+  const scope = russian ? "Ubuntu 24.04 · 1 vCPU · 1 ГиБ · по 5 запусков" : "Ubuntu 24.04 · 1 vCPU · 1 GiB · 5 boots each";
+  const plot = featurePlot(timing, scope, [["KVM", kvm.ready_seconds.median, seconds(kvm.ready_seconds.median)],
+    ["TCG", tcg.ready_seconds.median, seconds(tcg.ready_seconds.median)]],
+    Math.max(kvm.ready_seconds.median, tcg.ready_seconds.median));
+  const total = kvm.api_checks_passed + tcg.api_checks_passed;
+  const report = russian
+    ? `Медианы на одном компьютере. Сокет управления QEMU появился через ${seconds(kvm.socket_seconds.median)} в обоих режимах. Затем ${total} прогонов прошли проверку API.`
+    : `Medians on one host. The QEMU control socket opened in ${seconds(kvm.socket_seconds.median)} with both accelerators. All ${total} boots then passed the API checks.`;
+  const help = russian ? "Что делать при задержке" : "Troubleshoot a slow start";
+  const helpPath = russian ? "ROBOT-SIMULATION.md#если-симулятор-долго-загружается" : "ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting";
+  const evidence = russian ? "Все замеры и диапазоны" : "All timings and ranges";
+  return `<section class="feature-measurements" id="ubuntu-startup"><h3>${heading}</h3>${plot}` +
+    `<p class="caption">${report} <a href="../docs/UBUNTU-SIMULATOR-STARTUP.json">${evidence}</a> · ` +
+    `<a href="../docs/${helpPath}">${help}</a></p></section>`;
+}
+
 function ownCorpusResults(russian) {
   const { heldout_before: before, heldout_after: after } = sft.qemu;
   const times = sftProjection.summary;
@@ -163,6 +191,32 @@ function loraMeasurements(russian) {
     : "These individual observations help you choose a starting model size and RAM allocation. Compare speed with repeated runs under matching settings.";
   return `<section class="cost-card" id="lora-results"><div class="section-head"><h3>${heading}</h3><p class="caption">${summary}</p></div>` +
     `<ul class="lora-results">${samples}</ul><p class="caption">${explanation} · <a href="../docs/CPU-TRAINING-RESULTS.json">${evidence}</a></p></section>`;
+}
+
+function modelMemoryResults(russian) {
+  const heading = russian ? "Память во время работы модели" : "Memory while the model runs";
+  const title = russian ? "Расчёт памяти перед запуском" : "Memory estimate before launch";
+  const scope = russian ? "Ubuntu 24.04 · 32 ГиБ · 4 vCPU · контекст 4096" : "Ubuntu 24.04 · 32 GiB · 4 vCPU · 4096 context";
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const gib = bytes => format.format(bytes / 2**30) + (russian ? " ГиБ" : " GiB");
+  const mib = bytes => format.format(Math.round(bytes / 2**20)) + (russian ? " МиБ" : " MiB");
+  const [small, large] = modelMemory.models;
+  const plot = featurePlot(title, scope, [["Qwen3‑0.6B", small.accounted.estimate_bytes, gib(small.accounted.estimate_bytes)],
+    ["Qwen3‑4B", large.accounted.estimate_bytes, gib(large.accounted.estimate_bytes)]],
+    Math.max(small.accounted.estimate_bytes, large.accounted.estimate_bytes));
+  const { current_bytes: idle, limit_bytes: limit } = large.accounted;
+  const explanation = russian
+    ? `После запуска Qwen3‑4B ядро учло ${mib(idle)} за этой службой. Лимит службы был ${gib(limit)}. Часть кэша модели уже могла учитываться у других процессов. Перед увеличением контекста смотрите и общую доступную память гостя.`
+    : `After Qwen3‑4B started, Linux charged ${mib(idle)} to its service. The service limit was ${gib(limit)}. Other guest processes may own some of the model's cached pages. Check available guest memory before increasing context.`;
+  const guides = russian ? ["MODEL-SERVER.ru.md#память-активной-модели", "Как читать расчёт, пик и swap", "Замеры и сверка с ядром"]
+    : ["MODEL-SERVER.md#read-live-memory", "Read the estimate, peak and swap", "Measurements and kernel readback"];
+  const language = russian ? "ru" : "en";
+  const caption = russian ? "Панель запущенной Qwen3‑4B в Ubuntu VM" : "Qwen3‑4B running in the Ubuntu VM";
+  const panel = `<figure class="fixes-preview"><img id="model-memory-preview" loading="lazy" width="358" height="${russian ? 657 : 609}" ` +
+    `src="data:image/png;base64,${modelMemoryImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="model-memory-results"><h3>${heading}</h3><div class="fixes-update"><div>${plot}` +
+    `<p class="caption">${explanation} <a href="../docs/${guides[0]}">${guides[1]}</a> · ` +
+    `<a href="../docs/MODEL-MEMORY-RESULTS.json">${guides[2]}</a></p></div>${panel}</div></section>`;
 }
 
 function modelActivationResults(russian) {
@@ -278,8 +332,10 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
+    .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
+    .replace('<div data-model-memory></div>', () => modelMemoryResults(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")

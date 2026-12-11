@@ -39,6 +39,8 @@ Use this when you already have a language model or want to try a model from the 
 
 **For larger models or a rented VM.** The 32 GiB starting point is for the tested profile. A larger GGUF and a longer context use more memory. With rented Ubuntu, install the guest recipe inside that VM and connect from your own computer over SSH. The guides identify the verified local results and the open provider acceptance. Compare time to first response, generation speed, and correctness on the task you use. [Rented Ubuntu instructions](MODEL-SERVER.md#set-up-a-rented-ubuntu-vm) · [Model measurements and conditions](MODEL-SERVER-DESIGN.md)
 
+Once a model is running, the memory disclosure shows the launch estimate and the Linux counters. Use both those readings and the guest's available memory when choosing your next model or context. [How to read memory](MODEL-SERVER.md#read-live-memory)
+
 ## Training VM
 
 Use this when you have examples of what you want a model to answer. The VM trains a LoRA adapter on the CPU. An adapter contains learned changes and loads alongside the original model. The bundled benchmark teaches four categories of robot commands. The JSONL route lets you supply your own instructions and expected answers. [CPU fine-tuning and example data](CPU-TRAINING.en.md)
@@ -61,6 +63,8 @@ Use this when you need to verify commands before operating a real device. The si
 3. To demonstrate the longer workflow, stop the simulator and open **Tools and measurements → Simulator check**. Enable **Call a skill through MCP and recover the result in Robot X**, then **Run the check**. Start with the built-in action. The optional Huihui checkbox uses the already running local Huihui endpoint. The MCP check needs the SDK provided by the repository requirements. [Commands and recorded workflow](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 
 **What success looks like.** The camera returns 640×480 for the set-mode skill. In the extended workflow, the result retains the same ID when read from Robot X after a cold boot. A stale device snapshot can be rejected. The original failure stays visible in the queue. For an eligible task, **Retry** creates one linked attempt. A virtual stop and the virtual work-zone limit can be checked separately. Physical-device validation needs its own hardware and adapter.
+
+If this is your first launch, check KVM before restarting the simulator. The KVM and TCG test both passed, with medians of about 10 seconds and 1 minute 51 seconds to the guest's ready message on the measured host. [See what to do while Ubuntu loads](ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting)
 
 ## Robot X and saved work
 
