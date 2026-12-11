@@ -2,19 +2,20 @@
 
 [Русский](ROADMAP.md) · [English documentation](README.md)
 
-[Documentation](README.md) · [Measurement Results](CPU-TRAINING.en.md) · [Release Process](RELEASING.en.md) · [Propose Task](https://github.com/ZoriyAI/Robot-System/issues/new/choose)
+[CPU measurements](CPU-TRAINING.en.md) · [Release process](RELEASING.en.md) · [Propose a task](https://github.com/ZoriyAI/Robot-System/issues/new/choose)
 
-| Feature | Current State | Next Proof |
+| Feature | Verified so far | Next check |
 | --- | --- | --- |
 | UEFI, own kernel, ring 3, UART and VirtIO | Verified in x86‑64 QEMU/KVM | Cold boot and state restore write on a specific board |
 | Studio Readiness | Pre-launch requirement checks and cancellation of all launch types | Confirm first launch by external users on different distros |
 | Change Checks | Build, source verification, real dual-guest load with TCG, and browser regressions in GitHub Actions | Study boot logs, restore, and snapshot tests for every change |
 | Viewfinder Studio and ISO | Graphic prep, ISO install on virtual disks, and launch in Linux/QEMU | Verify first external launch and host compatibility |
-| Checklist, notes, and session text | RBTLOG02 tail recovery, compaction to a new disk, and RBTLOG01 support | Persist a simulator task checkpoint in Robot X and recover it after a cold boot |
+| Checklist, notes, and session text | RBTLOG02 recovery, compaction to a new disk, RBTLOG01 support, and recovery of an MCP task after boot | Repeat with a model from the Model Server |
 | CPU LoRA Qwen2.5 | 0.5B on 20/30/50 GiB, 1.5B on 50 GiB | Re-runs and independent task sets |
+| CPU Model Server | GGUF library, public Hub and local imports, one active model, OpenCode over SSH | Repeat installation and connection on a rented Ubuntu VM, then verify an MCP skill call. [External verification checklist](MODEL-SERVER.md#verify-on-a-rented-vm) |
 | VMDK and VMware-profile | Standard Ubuntu boots via AHCI in QEMU | Launch the same VMX in VMware Workstation |
 | Virtual Camera and Actuator | API and live local Huihui verified in Ubuntu | Physical device adapter and safe stop verification |
-| Tasks from external systems | SQLite queue, cancellation, cooperative deadlines, and result retrieval after restart | Test long-running operations on separate hardware |
+| Tasks from external systems | SQLite queue, cancellation, cooperative deadlines, and result retrieval after restart | Retry an interrupted task from Studio and test long-running operations |
 | Agent Skills and MCP | JSON-skill versions, stdio MCP, and live call of a simulated device | Skill management from UI, review, and equipment profile testing |
 | Space and media | Virtual position, straight-line planning, 0–8 m workspace, and latched stop | Maps, obstacles, video, STT, and TTS via device profiles |
 

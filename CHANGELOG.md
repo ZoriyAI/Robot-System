@@ -1,5 +1,7 @@
 # Changelog
 
+[По-русски](docs/CHANGELOG.ru.md)
+
 ## 0.2.0-beta.6 · 2026-12-11
 
 - Added a bilingual Model Server import panel for the catalog, public Hugging Face GGUF links, and local GGUF files. It shows disk capacity and estimated runtime memory before adding a model.

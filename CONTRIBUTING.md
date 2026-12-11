@@ -1,6 +1,8 @@
 # Contributing to Robot-System
 
-Русский текст в задачах и pull request приветствуется. Documentation changes may be proposed in either language.
+[По-русски](docs/CONTRIBUTING.ru.md)
+
+Issues, pull requests, and documentation changes are welcome in either English or Russian.
 
 1. Read the [architecture](docs/ARCHITECTURE.md) and choose the affected environment, Robot X, robot simulation, or training VM.
 2. Open an [issue](https://github.com/ZoriyAI/Robot-System/issues/new/choose) for a substantial change. Explain the scenario and how to verify it.

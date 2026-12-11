@@ -2,9 +2,9 @@
 
 [Русский](ARCHITECTURE.md) · [English documentation](README.md)
 
-[Documentation](README.md) · [First Run](QUICKSTART.en.md) · [Roadmap](ROADMAP.en.md)
+[First run](QUICKSTART.en.md) · [Roadmap](ROADMAP.en.md)
 
-Robot-System unites three experiments. Each has its own inputs, persistence, and verification criteria.
+Studio starts four independent profiles. Robot X boots a custom kernel. Simulation, fine-tuning, and the Model Server use separate Ubuntu VMs with their own disks and checks.
 
 ~~~mermaid
 flowchart LR
@@ -23,15 +23,19 @@ flowchart LR
     subgraph TV["Separate Ubuntu VM · training"]
         Payload["Offline ISO · model and packages"] --> Train["PyTorch / PEFT · CPU"]
         Train --> Adapter["LoRA adapter"]
-        Train --> Result["VirtIO serial · result receipt"]
+        Train --> Result["VirtIO serial · results"]
+    end
+    subgraph MS["Ubuntu VM · Model Server"]
+        Library["GGUF library"] --> Engine["llama.cpp · CPU"]
+        Client["OpenCode on your computer"] -->|SSH tunnel| Engine
     end
 ~~~
 
 ## Robot X
 
-UEFI loads BOOTX64.EFI. The kernel sets up its own page tables, GDT/TSS, interrupt handlers, and a local APIC timer. The console runs in ring 3 and accesses UART and the block disk via system calls. The build script launches the real kernel in OVMF/QEMU/KVM.
+UEFI loads `BOOTX64.EFI`. The kernel sets up page tables, GDT/TSS, interrupt handlers, and the local APIC timer. The ring 3 console accesses UART and the block disk through system calls. The boot test runs the compiled kernel in QEMU with OVMF firmware.
 
-The VirtIO journal confirms persistence after a cache flush. On the second cold boot, marks, notes, and session text are restored. The checklist version is stored in a separate entry. [Implementation](../kernel) · [User Console](../user)
+Robot X acknowledges a write after flushing the VirtIO disk cache. It recovers checklist marks, notes, and the session description on the next boot from the same disk. The journal records the checklist version separately. [Kernel](../kernel) · [Console](../user)
 
 New disks `RBTLOG02` hold 1024 events. The zero sector contains a format marker. Following it, each event has two 512-byte sectors with identical sequence numbers and checksums. The guest writes and flushes the cache for each copy in turn. Upon boot, a single valid copy is sufficient. If the first copy of the last event is damaged, the second is empty, and there are no further entries, the guest loads the verified prefix and permits the next write. If a gap occurs in the middle, copies conflict, or a read error happens, the guest blocks the write and leaves the disk unchanged.
 
@@ -55,7 +59,11 @@ Studio's integrated workflow calls a virtual camera skill over MCP, verifies the
 
 ## VM for CPU Training
 
-The installer prepares a VMDK, NoCloud, and, if necessary, a VMX. Data, weights, and Python packages are delivered to the guest via a read-only ISO. The trainer saves the adapter to the guest disk. The observed result contains hashes, time, RSS, and evaluation results before and after adapter reload.
+The installer prepares a VMDK disk, NoCloud settings, and a VMX profile when needed. A read-only ISO delivers the dataset, weights, and Python packages. The trainer writes the adapter to the Ubuntu disk. The report records hashes, elapsed time, peak RSS, and evaluation scores before training and after reloading the adapter.
+
+## Model Server
+
+The Ubuntu VM stores GGUF files on its disk. The dashboard checks space and estimates memory for the selected context before transfer. For public Hugging Face links, the server pins the revision and verifies each part before adding it to the library. A cgroup-limited llama.cpp service runs one model at a time. OpenCode connects through SSH and runs its project tools on your computer. [Installation and OpenCode](MODEL-SERVER.md)
 
 ~~~text
 kernel/            UEFI, x86-64, memory management, VirtIO
@@ -65,5 +73,6 @@ install.py         profile setup and CPU training verification
 robot_api.py       guest HTTP API
 robot_runtime.py   virtual devices and capability registry
 training/          dataset, training scripts and payload builder
+model_server/      GGUF library, dashboard, and llama.cpp control
 presentation/      standalone interactive presentation
 ~~~

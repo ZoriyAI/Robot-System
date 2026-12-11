@@ -14,11 +14,12 @@ The audit accounts for an independent review by local Huihui and a check of the 
 | Ready for Beta | Capabilities visible on the first screen | The site leads to Studio, ISO, Skills/MCP, and the release map. In both README versions, grounded examples with commands and real output are available. |
 | Verified in the source build | Studio first launch and checklist visibility | Present workspace, setup, and tools as separate entry points; show guest checklist progress across a cold boot; check only the edited form. |
 | Verified in beta.6 | Model library import and capacity | Import a split public GGUF and a local file in a 32 GiB QEMU guest, then check all four file hashes after a cold boot. [Receipt](MODEL-IMPORT-RESULTS.json) |
+| P1 | Model Server on a rented Ubuntu VM | Publish an external report covering SSH, available memory, model switching, OpenCode, and library recovery. [Verification checklist](MODEL-SERVER.md#verify-on-a-rented-vm) |
+| P1 | Model Server through MCP | Call a simulator skill with a model served by Model Server, save the result in Robot X, and recover it after boot. |
 | P1 | Interrupted-task recovery | Show the previous result, explain that the user is starting a fresh attempt, then carry forward the original inputs with a new request ID. A repeated click must not enqueue twice. |
 | P1 | Studio languages and skills | Switch English and Russian without losing a filled form or the current guest view. Then add skill version browsing and validation with a live call via the existing queue. |
 | P1 | Profile guest responsiveness | Measure boot-to-console and journal status with the same disk contents and fixed RAM, QEMU accelerator, and CPU allocation. Keep CPU training separate and publish the raw repetitions. |
 | In beta | Journal recovery and task cancellation | Checks for interrupted writes, middle damage, and legacy disks. Task cancellation, independent snapshots, and virtual drive limits. |
-| P1 | One scenario through MCP and Robot X | One ID from the skill call to checkpoint recovery after a cold boot. |
 | P1 | Independent tutorial launch | Studio checks official Ubuntu. The next goal is a simplified offline package preparation on another machine. |
 | P1 | Limited hypervisor and device compatibility | Native VMware Workstation launch, launch on a chosen motherboard, and confirmed work of specific sensors with a stop check. |
 | P1 | No verified Studio installation on Windows/macOS | A separate artifact and a check on each host, or an explicit instruction to launch a Linux guest with a supported hypervisor. |

@@ -1,19 +1,28 @@
 # Документация Robot-System
 
-[English documentation](README.md) · [Описание проекта](../README.ru.md) · [Витрина](https://zoriyai.github.io/Robot-System/ru/) · [Видео сценария](https://zoriyai.github.io/Robot-System/ru/#workflow) · [Обсуждения](https://github.com/ZoriyAI/Robot-System/discussions)
+[English documentation](README.md) · [О проекте](../README.ru.md) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Обсуждения](https://github.com/ZoriyAI/Robot-System/discussions)
+
+Начните со [Studio](STUDIO.md), если удобнее работать в браузере, или с [команд терминала](QUICKSTART.md), если хотите проверить загрузку Robot X из исходников.
 
 | Задача | Руководство |
 | --- | --- |
-| Запустить Robot X или подготовить учебную VM | [Быстрый старт](QUICKSTART.md) |
-| Собрать, диагностировать и открыть гостя в браузере | [Viewfinder Studio](STUDIO.md) |
-| Собрать или установить UEFI ISO | [Установка из ISO](ISO.md) |
-| Посмотреть демо и повторить команды | [Команды и результаты прогонов](DEMONSTRATIONS.md) |
-| Разобраться в ядре, журнале и границах контуров | [Архитектура](ARCHITECTURE.md) |
-| Вызвать действие виртуального устройства | [Симулятор и HTTP API](ROBOT-SIMULATION.md) |
+| Запустить Robot X или подготовить Ubuntu для дообучения | [Быстрый старт](QUICKSTART.md) |
+| Открыть виртуальную машину и проверить её состояние | [Viewfinder Studio](STUDIO.md) |
+| Собрать загрузочный образ или установить Robot X из ISO | [Установка из ISO](ISO.md) |
+| Посмотреть записи и повторить проверки | [Демонстрации](DEMONSTRATIONS.md) |
+| Разобраться в ядре, журнале и назначении виртуальных машин | [Архитектура](ARCHITECTURE.md) |
+| Управлять виртуальным устройством через HTTP | [Симулятор и HTTP API](ROBOT-SIMULATION.md) |
 | Отправить задание или вызвать навык по MCP | [Задания, навыки и MCP](ROBOT-AGENTS.md) |
 | Дообучить модель на CPU | [Руководство по дообучению](CPU-TRAINING.md) |
-| Запустить модель для OpenCode на CPU‑виртуалке | [Руководство](MODEL-SERVER.ru.md) · [Замеры](MODEL-SERVER-DESIGN.ru.md) |
-| Добавить модель из каталога, по ссылке Hugging Face или из GGUF | [Импорт и проверка ресурсов](MODEL-SERVER.ru.md#загрузка-и-запуск-моделей) · [Запись импорта в GIF](assets/model-server-import-preview.gif) |
-| Сверить измерения | [Таблицы](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
-| Проверить приоритеты и выбрать задачу | [Дорожная карта](ROADMAP.md) · [Публичный план](PUBLIC-ROADMAP.md) |
-| Проверить артефакты и воспроизвести релиз | [Процесс выпуска](RELEASING.md) |
+| Запустить модель на CPU и подключить OpenCode | [Сервер моделей](MODEL-SERVER.ru.md) · [Замеры скорости](MODEL-SERVER-DESIGN.ru.md) |
+| Добавить модель из каталога, по ссылке Hugging Face или из файла GGUF | [Загрузка моделей](MODEL-SERVER.ru.md#загрузка-и-запуск-моделей) · [Сценарий на витрине](https://zoriyai.github.io/Robot-System/ru/#model-server) |
+| Сверить измерения | [Методика и таблицы](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
+| Посмотреть планы и выбрать задачу | [Дорожная карта](ROADMAP.md) · [Задачи для участников](PUBLIC-ROADMAP.md) |
+| Проверить файлы выпуска и повторить сборку | [Процесс выпуска](RELEASING.md) |
+
+## Названия в руководствах
+
+- **Robot-System** — проект и репозиторий со всеми четырьмя режимами работы.
+- **Viewfinder Studio** — графическое рабочее место и установщик. В инструкциях для краткости используется Studio.
+- **Robot X** — отдельная система с собственным ядром и консолью. Её диск состояния `state.img` хранит чек-лист, заметки и описание сеанса.
+- **Model Server** — сервер моделей на Ubuntu с llama.cpp. GGUF хранятся на диске виртуальной машины, а запросы обслуживает одна активная модель.

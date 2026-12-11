@@ -113,3 +113,16 @@ A 32 GiB, four-vCPU QEMU guest downloaded Qwen3 0.6B from the catalog and accept
 | Long agent requests are slow | Compare with the [local benchmarks](MODEL-SERVER-DESIGN.md#64-gib-lab), then measure a representative OpenCode task on the planned CPU. |
 
 The integrated local path uses QEMU/KVM. The Ubuntu VM install command is also available for rented guests that expose systemd and cgroup v2. Provider-specific availability and speed depend on the selected VM.
+[Model Server measurements](MODEL-SERVER-DESIGN.md)
+
+## Verify on a rented VM
+
+The published verification used QEMU/KVM. Confirm the rented Ubuntu profile with a separate report from the provider VM.
+
+1. Record the provider, region, plan, architecture, vCPUs, and disk size. Inside Ubuntu, record `MemTotal` and `MemAvailable` from `/proc/meminfo`. Use the OS figures when choosing a plan. A plan advertised at 32 GB may provide approximately 29.8 GiB.
+2. Get the SSH host fingerprint from the provider's console before the first connection. Verify it, install Model Server, and open the tunnel from the [rented VM instructions](#set-up-a-rented-ubuntu-vm).
+3. Add a GGUF, record its revision and SHA‑256, activate it, and obtain a short reply in OpenCode. Also test rejection of a model that exceeds the memory budget. Record the message and the active model ID before and after the attempt.
+4. Switch models while a request is running. Record the request outcome, the replacement model, and the unit state with `systemctl show robot-model-engine.service -p ActiveState -p ControlGroup -p EffectiveMemoryMax`. The API should expose one active ID after switching.
+5. Close the SSH tunnel, reopen it with the same verified host key, and repeat the OpenCode request. After a clean shutdown and boot, check the model library and the SHA‑256 hashes of the imported files.
+
+Include the tag and commit, VM resources, memory observations, the result of each step, and redacted API replies. [Project discussions](https://github.com/ZoriyAI/Robot-System/discussions) · [Local baseline report](MODEL-IMPORT-RESULTS.json)

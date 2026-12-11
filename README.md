@@ -1,6 +1,8 @@
 # Robot-System · Viewfinder
 
-**A Linux x86-64/QEMU lab for booting Robot X, testing virtual robot devices, and fine-tuning language models on CPUs.**
+**A virtual lab for robotics and local AI.**
+
+Boot Robot X in QEMU, test virtual robot devices, and run or fine-tune language models on CPUs. Robot-System contains the source, guides, and test results for Linux x86-64.
 
 [Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
@@ -11,7 +13,7 @@
 ## What's new in beta.6
 
 - **Add a GGUF model from the dashboard.** Pick a catalog entry, paste a public Hugging Face link, or upload a GGUF. The panel checks disk space and estimates the RAM needed for the selected context before import. [Import walkthrough](docs/MODEL-SERVER.md#store-and-activate-a-gguf)
-- **Build a library while your current model runs.** The server pins the selected revision and verifies every GGUF part before adding it. Activate a model when you are ready, then export its OpenCode connection. [Watch the live import](docs/assets/model-server-import-preview.gif)
+- **Build a library while your current model runs.** The server pins the selected revision and verifies every GGUF part before adding it. Activate a model when you are ready, then export its OpenCode connection. [Mobile presentation](https://zoriyai.github.io/Robot-System/#model-server) · [Watch the live import](docs/assets/model-server-import-preview.gif)
 
 ### Earlier beta.5 changes
 
@@ -42,9 +44,9 @@ The project CI also checks the entire MCP workflow in TCG with a fixed action se
 
 [![Robot X terminal recording shows task-add, remember, and a cold boot recovering the completed item and saved note](docs/assets/robot-x-preview.gif)](docs/DEMONSTRATIONS.en.md#robot-x--preserve-work-and-restore-it)
 
-**CPU LoRA.** The Ubuntu guest trains Qwen2.5‑0.5B in **45.958 s** at 20 GiB and 4 vCPUs, then reloads the adapter. Held-out accuracy on this task goes from **14 to 24 out of 32**.
+**CPU LoRA.** The Ubuntu guest fine-tunes Qwen2.5‑0.5B in **47.156 s** with 20 GiB and 4 vCPUs, then reloads the adapter. The score on the held-out test rises from **14 to 24 out of 32**.
 
-[![Qwen2.5 CPU fine-tuning recording shows launch command, four epochs, 45.958 seconds, and 24 of 32 held-out examples correct](docs/assets/cpu-lora-preview.gif)](docs/DEMONSTRATIONS.en.md#cpu-lora--train-and-reload-an-adapter)
+[![Qwen2.5 CPU fine-tuning recording shows the launch command, four epochs, 47.156 seconds, and 24 correct answers out of 32](docs/assets/cpu-lora-preview.gif)](docs/DEMONSTRATIONS.en.md#cpu-lora--train-and-reload-an-adapter)
 
 [Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Performance by release](https://zoriyai.github.io/Robot-System/#release-performance) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
@@ -57,8 +59,9 @@ The [showcase](https://zoriyai.github.io/Robot-System/) opens with the actual St
 | **Robot X** | QEMU/UEFI over KVM or software TCG | A UEFI-booted kernel with a ring‑3 console. Add a checklist item or note, shut the VM down, and recover it from the same VirtIO state disk. |
 | **Training VM** | Ubuntu guest on QEMU/KVM, CPU-only | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with a fixed dataset, then reload the adapter and compare held-out accuracy. |
 | **Robot simulation** | A separate Ubuntu guest on QEMU/KVM | A separate Ubuntu guest with a local-model bridge. The model selected a new virtual camera resolution, the API returned the applied value, and an out-of-bounds movement request was rejected. |
+| **Model Server** | Ubuntu 24.04 on QEMU/KVM, 32 GiB and up | Build a GGUF library, run one model on the CPU, and connect OpenCode over SSH. [Model Server guide](docs/MODEL-SERVER.md) |
 
-Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and training VM are three separate execution environments. Hardware robot support and a native VMware Workstation run are pending.
+Robot-System is a **Linux/QEMU beta**. Each of the four profiles runs in a separate VM. Physical robot and VMware Workstation verification are open items. [Architecture](docs/ARCHITECTURE.en.md)
 
 ### CPU Model Server
 

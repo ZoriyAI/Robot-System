@@ -12,11 +12,11 @@ Model Server is an x86‑64 installation profile for running a GGUF on an Ubuntu
 | --- | --- | --- |
 | **Profile** | Choose Model Server alongside Robot X and CPU fine-tuning. | What runs on the VM and what runs on your computer. |
 | **Virtual machine** | Connect to a rented Ubuntu 24.04 x86‑64 VM or use the local QEMU lab. Choose 32, 64, 96, 128 GiB, or enter a custom size. | The verified SSH host key, CPU instructions, CPU quota, RAM and available disk. A rental plan labeled 32 GB may offer less than 32 GiB. |
-| **Model library** | Add a GGUF from Hugging Face or upload files. Select the entry and click **Activate**. | File size, format, download status, verified revision and hashes, recommended context, and the active model. Stored and running are distinct statuses. |
-| **Startup** | Watch provisioning, file verification, memory checks, weight loading and warm-up. | An elapsed timer for boot, byte progress for downloads with a known total, and actionable messages for SSH, disk, memory and engine errors. |
+| **Model library** | Choose the catalog, paste a public Hugging Face link, or upload a GGUF. Activate the model from the library. | Download size, disk capacity, estimated RAM, verified revision, and the active model. |
+| **Startup** | Wait for file verification, weight loading, and a first reply. | Transfer progress, memory checks, and startup errors. |
 | **OpenCode** | Copy the connection details for the selected model and send a test message. | Whether the tunnel is open, which model the VM serves, and whether the tested response reached OpenCode. |
 
-Viewfinder Studio is the local control panel. A rented VM uses the provider's Ubuntu image and SSH. The QEMU lab uses an isolated overlay and cloud-init. Before the first successful SSH connection, Studio shows that it is waiting and offers the provider console. After connecting it can show reported boot and initialization stages. [cloud-init NoCloud](https://docs.cloud-init.io/en/latest/reference/datasources/nocloud.html)
+Viewfinder Studio prepares the local QEMU VM with a separate disk and cloud-init. For a rented VM, install Model Server from the provider console or an SSH session with a verified host key. [cloud-init NoCloud](https://docs.cloud-init.io/en/latest/reference/datasources/nocloud.html) · [External verification](MODEL-SERVER.md#verify-on-a-rented-vm)
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
 
 ## One active model
 
-1. Downloads use disk storage on the VM. Hugging Face imports pin the revision and check every required GGUF shard before marking it stored. Local uploads complete into a staging file before validation. Preflight checks the declared architecture against the selected engine and probes the chat template. [Hugging Face file download](https://huggingface.co/docs/huggingface_hub/package_reference/file_download)
+1. Hugging Face imports pin the revision and verify the size and SHA‑256 of every shard. Files stay in staging until the GGUF header check passes and the server adds the complete model to the library. [Hugging Face file download](https://huggingface.co/docs/huggingface_hub/package_reference/file_download)
 2. The server serializes all model mutations. It rejects simultaneous activation and stop requests with an operation conflict.
 3. Close admission, drain the current request with a deadline, stop the only inference unit and check its service cgroup is empty. Recheck available memory and context cost after this stop. Launch the selected model only after the check succeeds.
 4. Publish the model as active after health, identity and a short streaming generation all pass. Configuration export uses that exact model ID. The API gateway checks the requested ID against the active ID before forwarding. A stale OpenCode configuration receives a clear error.
