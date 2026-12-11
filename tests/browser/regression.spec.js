@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+import { site, studio } from "./playwright.config.js";
+
+function pageSize(page) {
+  return page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollWidth]);
+}
+
+for (const width of [320, 390, 768, 1440]) {
+  test(`presentation fits a ${width}px viewport`, async ({ page }) => {
+    test.fail(width === 320, "P0-04: narrow scene navigation can overflow");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(site);
+    await expect(page.locator(".boot-nav")).toBeVisible();
+    expect(await pageSize(page)).toEqual([width, width]);
+  });
+}
+
+test("all scenes, keyboard, RAM presets, cost and reduced motion", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(site);
+  const steps = page.locator(".step");
+  await expect(steps).toHaveCount(7);
+  for (const step of await steps.all()) {
+    await step.click();
+    await expect(page.locator("#" + await step.getAttribute("aria-controls"))).toBeVisible();
+    await expect(page.locator(".scene:visible")).toHaveCount(1);
+  }
+  await steps.last().press("ArrowRight");
+  await expect(steps.first()).toBeFocused();
+  await expect(page.locator("#scene-uefi")).toBeVisible();
+  for (const ram of [20, 30, 50]) {
+    await page.locator(`[data-ram="${ram}"]`).click();
+    await expect(page.locator("#training-command")).toContainText(`--ram-gib ${ram}`);
+  }
+  await page.locator("#gpu-minutes").fill("10");
+  await expect(page.locator("#gpu-cost")).toHaveText("$0.1341");
+  await page.locator("#cpu-minutes").fill("");
+  await expect(page.locator("#cpu-cost")).toHaveText("—");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".motion-toggle")).toBeDisabled();
+  await steps.nth(1).click();
+  expect(await page.locator("#scene-devices").evaluate(panel => panel.getAnimations({ subtree: true }).length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("training snippet is focusable and labelled", async ({ page }) => {
+  test.fail(true, "P0-04: scrollable command lacks keyboard entry");
+  await page.goto(site);
+  const command = page.locator("#training-command");
+  await expect(command).toHaveAttribute("tabindex", "0", { timeout: 500 });
+  await command.focus();
+  await expect(command).toBeFocused();
+  await expect(command).toHaveAccessibleName(/Команда/);
+});
+
+for (const [title, origin] of [["presentation", site], ["Studio", studio]]) {
+  test(`${title} serves its favicon`, async ({ page, request }) => {
+    test.fail(true, "P0-04: missing favicon");
+    await page.goto(origin);
+    const icon = await page.locator('link[rel="icon"]').first().getAttribute("href", { timeout: 300 });
+    expect((await request.get(new URL(icon, origin).href)).ok()).toBe(true);
+  });
+}
+
+test("a starting Robot X guest exposes cancellation", async ({ page }) => {
+  test.fail(true, "P0-02: stop control is disabled until the guest is ready");
+  await page.route("**/api/status", route => route.fulfill({ json: {
+    sessions: [], job: { id: "test", kind: "robot-workspace", status: "running", guest_ready: false, output: "Starting" }
+  }}));
+  await page.goto(studio + "/#workspace");
+  await expect(page.locator("#job-status")).toHaveText("В работе");
+  await expect(page.locator("#stop-guest")).toBeEnabled({ timeout: 500 });
+});

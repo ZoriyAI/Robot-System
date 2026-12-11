@@ -29,6 +29,26 @@ jobs:
           npm --prefix presentation ci --ignore-scripts --no-audit --no-fund
           npm --prefix presentation run build
           git diff --exit-code -- presentation/motion-app.js presentation/complete.html
+  browser:
+    name: Run browser regressions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install pinned browser runner
+        run: |
+          npm --prefix tests/browser ci --ignore-scripts --no-audit --no-fund
+          npm --prefix tests/browser exec -- playwright install --with-deps chromium
+      - name: Verify presentation and Studio in Chromium
+        run: npm --prefix tests/browser test
+      - name: Upload browser verdicts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-regressions
+          include-hidden-files: true
+          if-no-files-found: warn
+          path: .runs/p0-browser/report.json
   robot-x:
     name: Boot Robot X and recover the state disk
     runs-on: ubuntu-24.04
