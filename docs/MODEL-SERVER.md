@@ -97,9 +97,13 @@ A 32 GiB, four-vCPU QEMU guest downloaded Qwen3 0.6B from the catalog and accept
 | Symptom | Check |
 | --- | --- |
 | Waiting for Ubuntu | Open the Studio job journal and the `boot-*.log` in its artifact directory. Check image integrity, RAM, and guest internet access. |
-| GGUF download or upload fails | Check VM disk space. Use a llama.cpp GGUF export and compare its checksum with the exact revision. |
+| GGUF download or upload fails | Check VM disk space and the exact GGUF checksum. Retry after the error; see [transfer recovery](#transfer-recovery). |
 | Model cannot start | Look at `sudo journalctl -u robot-model-engine.service -n 60` in the guest. Check RAM, context and GGUF compatibility. The service has a cgroup memory ceiling and a single inference slot. |
 | OpenCode cannot find the model | Check the SSH tunnel, copied API key, and active model ID. Get updated settings after switching models. |
 | Long agent requests are slow | Compare with the [local benchmarks](MODEL-SERVER-DESIGN.md#64-gib-lab), then measure a representative OpenCode task on the planned CPU. |
 
 The integrated local path uses QEMU/KVM. The Ubuntu VM install command is also available for rented guests that expose systemd and cgroup v2. Provider-specific availability and speed depend on the selected VM.
+
+## Transfer recovery
+
+In the unreleased source, a failed transfer (including a short stream, wrong digest, extra catalog data or invalid GGUF header) discards only its own temporary files. A catalog failure discards all staged shards. Registered models stay intact. Retry the same model ID after correcting the cause. The job still reports the failure, and retries transfer the data again; this is not a resumable download. An abrupt process kill or guest power loss may leave older hidden staging directories; this change does not automatically sweep them. Do not delete files from an active transfer or a registered model.
