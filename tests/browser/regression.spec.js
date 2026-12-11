@@ -723,6 +723,11 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(inventory.locator('a[href$="Robot-System.cdx.json"]')).toHaveAttribute("href",
       `https://github.com/ZoriyAI/Robot-System/releases/download/${releaseHistory.releases.at(-1).tag}/Robot-System.cdx.json`);
     await expect(inventory.locator('a[href$="DEPENDENCY-INTEGRITY-RESULTS.json"]')).toBeVisible();
+    const release = releaseHistory.releases.at(-1).tag;
+    for (const name of ["SHA256SUMS", "PREVIEW-VERIFICATION.json"]) {
+      await expect(inventory.locator(`a[href$="/${name}"]`)).toHaveAttribute("href",
+        `https://github.com/ZoriyAI/Robot-System/releases/download/${release}/${name}`);
+    }
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);

@@ -472,14 +472,14 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
           <p class="hero-description">Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.27/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
             <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.27">v0.2.0-preview.27</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.28">v0.2.0-preview.28</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -819,7 +819,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.27/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -924,7 +924,7 @@ robot&gt; memory
       </div>
       <p class="caption"><a href="../docs/BENCHMARKS.md">Подробные таблицы и экспорт CSV</a> · <a href="../docs/STUDIO.md">Графический запуск</a> · <a href="../docs/ISO.md">Установочный ISO</a> · <a href="../docs/CPU-TRAINING.md">Методика CPU-обучения</a></p>
     </section>
-    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>Что входит в выпуск</h2><p>В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.27/Robot-System.cdx.json">Скачать перечень SBOM</a> · <a href="../docs/RELEASING.md#проверьте-состав-пакета">Проверить файлы выпуска</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Данные проверки</a></p></div></section>
+    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>Что входит в выпуск</h2><p>Git-тег связывает ZIP со Studio, загрузочный ISO и отчёт с одним коммитом. В отчёте видно, открылась ли Studio из архива и восстановились ли данные Robot X после повторной загрузки с того же диска.</p><p>В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/SHA256SUMS">SHA-256</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/PREVIEW-VERIFICATION.json">Отчёт о сборке и запуске</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.28/Robot-System.cdx.json">Скачать перечень SBOM</a> · <a href="../docs/RELEASING.md#как-собрать-и-проверить-выпуск-по-тегу">Повторить сборку</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Проверка зависимостей</a></p></div></section>
     <section class="block boot" id="roadmap">
       <div class="wrap">
         <div class="section-head"><span class="label">Развитие системы</span><h2>Модель и устройства</h2><p>Studio вызвала навык камеры через MCP. Один ID связывает задачу в Ubuntu и checkpoint Robot X после холодной загрузки.</p></div>

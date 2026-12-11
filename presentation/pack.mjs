@@ -612,12 +612,17 @@ function releaseInventory(russian) {
   const explanation = russian
     ? "В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена."
     : "The CycloneDX inventory lists published versions and hashes for MCP, CPU LoRA, the showcase build, browser tests, and llama.cpp. We verified 28 MCP wheels and 47 training wheels. The offline installation ran an MCP skill and rejected a test copy with changed bytes.";
-  const guide = russian ? "RELEASING.md#проверьте-состав-пакета" : "RELEASING.en.md#review-the-software-inventory";
-  const url = `https://github.com/ZoriyAI/Robot-System/releases/download/${release}/Robot-System.cdx.json`;
+  const guide = russian ? "RELEASING.md#как-собрать-и-проверить-выпуск-по-тегу" : "RELEASING.en.md#rebuild-and-verify-a-tagged-release";
+  const written = russian
+    ? "Git-тег связывает ZIP со Studio, загрузочный ISO и отчёт с одним коммитом. В отчёте видно, открылась ли Studio из архива и восстановились ли данные Robot X после повторной загрузки с того же диска."
+    : "The Git tag ties the Studio ZIP, bootable ISO and verification report to one commit. The report shows whether Studio opened from the archive and Robot X recovered its saved state on the same disk.";
+  const url = `https://github.com/ZoriyAI/Robot-System/releases/download/${release}`;
   return `<section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>${title}</h2>` +
-    `<p>${explanation}</p></div><p class="caption"><a href="${url}">${russian ? "Скачать перечень SBOM" : "Download the SBOM"}</a> · ` +
-    `<a href="../docs/${guide}">${russian ? "Проверить файлы выпуска" : "Verify release files"}</a> · ` +
-    `<a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">${russian ? "Данные проверки" : "Verification data"}</a></p></div></section>`;
+    `<p>${written}</p><p>${explanation}</p></div><p class="caption"><a href="${url}/SHA256SUMS">SHA-256</a> · ` +
+    `<a href="${url}/PREVIEW-VERIFICATION.json">${russian ? "Отчёт о сборке и запуске" : "Build and boot report"}</a> · ` +
+    `<a href="${url}/Robot-System.cdx.json">${russian ? "Скачать перечень SBOM" : "Download the SBOM"}</a> · ` +
+    `<a href="../docs/${guide}">${russian ? "Повторить сборку" : "Rebuild from the Git tag"}</a> · ` +
+    `<a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">${russian ? "Проверка зависимостей" : "Dependency verification"}</a></p></div></section>`;
 }
 
 function clientQueueResults(russian) {

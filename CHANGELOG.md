@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.28 · 2026-12-12
+
+- **Build the release from its tag.** The old procedure depended on a separately assembled local kit. The same tagged source now drives the ZIP, ISO, CycloneDX inventory, checksums and notes. Hosted validation opens the archived Studio, boots Robot X twice on the same disk and compares the release asset digests before publication. [Workflow](.github/workflows/preview-release.yml) · [Reproduce the build](docs/RELEASING.en.md#rebuild-and-verify-a-tagged-release)
+- **Check the registry copy automatically.** A release job tests an anonymous pull from GHCR and compares the four portable files with the GitHub release. Use the release ZIP or ISO for installation. [Download and verify](docs/RELEASING.en.md#extract-the-release-from-ghcr)
+
 ## 0.2.0-preview.27 · 2026-12-12
 
 - **Find the firmware installed on Fedora.** QEMU launch and preflight previously looked only for Ubuntu-style raw firmware paths. They now select the matching Fedora QCOW2 files and copy variables into each guest run. The signed Fedora pair passed Robot X cold recovery, simulator API, and CPU training checks on the Ubuntu host. [Verification](docs/FEDORA-FIRMWARE-RESULTS.json)
