@@ -136,6 +136,20 @@ We also compared three ways to load warm weights in the guest. All 24 answers we
 
 The measured ready interval starts after the file is already warm or copied into tmpfs. Linux PSS in the JSON describes the test process and divides shared pages between processes. The warm mmap setup already shared its weight pages with the guest's idle service. The tmpfs and kernel settings were confined to the experiment in the guest. [Raw paired series](MODEL-CPU-MEMORY-MODES.json) · [Linux THP documentation](https://docs.kernel.org/admin-guide/mm/transhuge.html) · [Linux tmpfs documentation](https://docs.kernel.org/filesystems/tmpfs.html)
 
+## Recent agent retest
+
+The task reconstructs the state of simulated cameras from a journal. Both agents had to validate events, keep the first usable event for each sequence, replay in order, and preserve the input. They received identical starting files and instructions. The grader checked ten independent cases against the file saved by each session.
+
+| Session | End-to-end time | Checks | File on disk |
+| --- | ---: | ---: | --- |
+| Codex Luna | 55.60 s | 10/10 | Edited |
+| OpenCode with local Huihui Qwen3.5 9B | 510 s limit | 2/10 | Starter |
+| Separate OpenCode follow-up with a shorter instruction | 235 s limit | 2/10 | Starter |
+
+We also called the same resident model directly. A test harness applied the returned Python to an isolated directory and ran the same scorer. With feedback from visible tests, its score rose from 5/10 to 7/10. The independent cases stayed hidden from the agents.
+
+[Showcase recording](https://zoriyai.github.io/Robot-System/#agent-comparison) · [GIF](assets/agent-journal-replay.en.gif) · [All attempt data](AGENT-JOURNAL-REPLAY-RESULTS.json)
+
 ### The same task in Codex Luna and OpenCode
 
 [![Recorded Codex Luna and OpenCode comparison](assets/model-agent-comparison.png)](assets/model-agent-comparison.gif)

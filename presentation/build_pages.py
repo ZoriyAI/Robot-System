@@ -17,7 +17,6 @@ MEDIA = {
     "hero-model-preview": ("src", "model-server-import.png"),
     "studio-workspace-preview": ("src", "studio-workspace.png"),
     "model-server-dashboard": ("src", "model-server-import.png"),
-    "model-agent-comparison": ("src", "model-agent-comparison.png"),
     "mcp-demo": ("poster", "mcp-workflow-still.png"),
     "mcp-demo-source": ("src", "mcp-workflow.mp4"),
     "studio-first-demo": ("poster", "studio-first-launch.webp"),
@@ -151,7 +150,11 @@ def build_language(destination, language):
                             f'href="{relative}robot-x-console-recovery.gif"')
     training_live = f"studio-training-live.{language}"
     source = source.replace(f'href="../docs/assets/{training_live}.gif"', f'href="{relative}{training_live}.gif"')
+    agent_replay = f"agent-journal-replay.{language}"
+    source = source.replace(f'href="../docs/assets/{agent_replay}.gif"', f'href="{relative}{agent_replay}.gif"')
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
+             "agent-journal-replay": ("poster", agent_replay + ".png"),
+             "agent-journal-replay-source": ("src", agent_replay + ".mp4"),
              "studio-training-live-replay": ("poster", training_live + ".png"),
              "studio-training-live-replay-source": ("src", training_live + ".mp4"),
              "skills-run-preview": ("src", skills), "training-resume-preview": ("src", recovery),
@@ -181,7 +184,9 @@ def build(destination):
     prototype = destination / "model-server"
     prototype.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "docs/model-server-preview.html", prototype / "index.html")
-    image_files = {filename for _, filename in MEDIA.values()}
+    image_files = {filename for _, filename in MEDIA.values()} | {"model-agent-comparison.png"}
+    image_files.update(f"agent-journal-replay.{language}.{extension}"
+                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
     image_files.update(f"model-server-import-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-skills.{language}.webp" for language in ("en", "ru"))
     image_files.update(f"training-resume-phone.{language}.png" for language in ("en", "ru"))

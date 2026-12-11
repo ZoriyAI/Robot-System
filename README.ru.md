@@ -4,12 +4,17 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.23) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.24) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 24
+
+- **Проверили, доводят ли агенты задачу до правки файла.** Luna прошла 10/10 проверок за 55,60 с. Локальный OpenCode дошёл до лимита времени без правки. В записи видны выполненные действия, в отчёте есть время и результаты отдельных попыток. [Смотреть на телефоне](https://zoriyai.github.io/Robot-System/ru/#agent-comparison) · [Результаты](docs/AGENT-JOURNAL-REPLAY-RESULTS.json)
+- **Измерили память при дообучении.** В трёх сериях группировка примеров по длине снизила медиану пикового RSS с 6,00 до 5,09 ГиБ. Время и точность зависели от прогона, поэтому сохранили обычное перемешивание. [Все шесть прогонов](docs/CPU-LENGTH-GROUPING-RESULTS.json)
 
 ## Что нового в Preview 23
 
@@ -177,11 +182,11 @@ Robot X запускается и закрывается из Studio, даже �
 
 Выберите профиль сервера моделей в Viewfinder Studio и QEMU‑виртуалку от 32 ГиБ. В замерах beta.5 на 32 ГиБ и 4 vCPU Qwen3‑4B ускорилась с **13,66 до 22,28 токена/с** на повторяющемся JSON с N‑gram. Все двенадцать ответов совпали с эталоном. В отдельной лабораторной VM с 64 ГиБ Nemotron 3.5 Bolt 74B‑A9B выдала 5,51 токена/с на коротком CPU‑тесте. [Установка и OpenCode](docs/MODEL-SERVER.ru.md) · [Графики и замеры Linux](docs/MODEL-SERVER-DESIGN.ru.md)
 
-Codex Luna и OpenCode с локальной GPU‑моделью получили одинаковую задачу по восстановлению журнала камеры. В записи видны чтение файлов, правка и проверки. Luna прошла **10/10** независимых проверок, локальный OpenCode — **9/10**. [Параллельный прогон в GIF](docs/assets/model-agent-comparison.gif) · [Условия и результат CPU‑прогона](docs/MODEL-SERVER-DESIGN.ru.md#одна-задача-в-codex-luna-и-opencode)
+В более раннем прогоне Codex Luna и OpenCode с локальной GPU‑моделью получили одинаковую задачу по восстановлению журнала камеры. В записи видны чтение файлов, правка и проверки. Luna прошла **10/10** независимых проверок, локальный OpenCode — **9/10**. [Параллельный прогон в GIF](docs/assets/model-agent-comparison.gif) · [Условия и результат CPU‑прогона](docs/MODEL-SERVER-DESIGN.ru.md#одна-задача-в-codex-luna-и-opencode)
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.23/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.24/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -191,7 +196,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.23/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.24/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 
