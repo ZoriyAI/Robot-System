@@ -148,13 +148,19 @@ def startup_serial_markers(path):
             tail = stream.read(STARTUP_TAIL_BYTES)
     except OSError:
         return None
-    return [label for label, marker in STARTUP_MARKERS if marker in tail]
+    # Do not mistake arbitrary "finished at" messages for cloud-init.
+    lines = tail.splitlines()
+    return [
+        label for label, marker in STARTUP_MARKERS
+        if any(marker in line and (label == "kernel" or b"Cloud-init v." in line)
+               for line in lines)
+    ]
 
 
 def write_startup_receipt(run, startup, process, started):
     receipt = {
         **startup,
-        "elapsed_seconds": round(time.monotonic() - started, 3),
+        "run_elapsed_seconds": round(time.monotonic() - started, 3),
         "qemu_exit_code": process.poll(),
         "serial_tail_markers": startup_serial_markers(run / "guest-console.log"),
     }
@@ -485,6 +491,7 @@ def main():
         startup = {
             "schema_version": 1,
             "accelerator": args.accel,
+            "ubuntu_image_sha256": digest,
             "stage": "control_socket_pending",
             "readiness_timeout_seconds": ready_timeout,
             "socket_seconds": None,

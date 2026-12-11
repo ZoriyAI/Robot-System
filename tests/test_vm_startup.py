@@ -24,11 +24,12 @@ class StartupDiagnosticsTests(unittest.TestCase):
             (run / "guest-console.log").write_bytes(
                 b"Linux version 6.8\n" + b"x" * STARTUP_TAIL_BYTES
                 + b"\nCloud-init v. 24.4 running 'modules:final'\n"
+                + b"unrelated job finished at 12:00\n"
                 + b"token=SECRET-DO-NOT-PUBLISH /home/private/guest\n"
             )
             process = Mock()
             process.poll.return_value = None
-            startup = {"schema_version": 1, "accelerator": "tcg",
+            startup = {"schema_version": 1, "accelerator": "tcg", "ubuntu_image_sha256": "a" * 64,
                        "stage": "guest_ready_pending", "socket_seconds": 1.25,
                        "ready_seconds": None, "failure": "timeout",
                        "readiness_timeout_seconds": 240}
@@ -37,7 +38,7 @@ class StartupDiagnosticsTests(unittest.TestCase):
             raw = (run / "startup.json").read_text()
             receipt = json.loads(raw)
             self.assertEqual(receipt["serial_tail_markers"], ["cloud_init_final"])
-            self.assertEqual(receipt["elapsed_seconds"], 241.5)
+            self.assertEqual(receipt["run_elapsed_seconds"], 241.5)
             self.assertIsNone(receipt["qemu_exit_code"])
             self.assertIsNone(receipt["ready_seconds"])
             self.assertNotIn("SECRET", raw)
