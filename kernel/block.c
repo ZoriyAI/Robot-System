@@ -205,7 +205,11 @@ static int transfer(unsigned operation, uint64_t sector, uint32_t bytes)
 
 uint64_t block_user_transfer(uint64_t sector, uint64_t buffer, int write)
 {
-    if (write && memory_copy_stack(buffer, bounce, sector_size, 0) != 0) {
+    if (write) {
+        if (memory_copy_stack(buffer, bounce, sector_size, 0) != 0) {
+            return UINT64_MAX;
+        }
+    } else if (!memory_user_stack_contains(buffer, sector_size)) {
         return UINT64_MAX;
     }
     if (transfer(write ? disk_write : disk_read, sector, sector_size) != 0) {
@@ -219,7 +223,8 @@ uint64_t block_user_transfer(uint64_t sector, uint64_t buffer, int write)
 
 uint64_t block_user_read_pair(uint64_t sector, uint64_t buffer)
 {
-    if (transfer(disk_read, sector, sizeof(bounce)) != 0
+    if (!memory_user_stack_contains(buffer, sizeof(bounce))
+        || transfer(disk_read, sector, sizeof(bounce)) != 0
         || memory_copy_stack(buffer, bounce, sizeof(bounce), 1) != 0) {
         return UINT64_MAX;
     }

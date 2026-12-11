@@ -240,6 +240,12 @@
       "receipts": [],
       "note": "Build the Studio ZIP and Robot X ISO from the same Git tag and publish the cold-recovery receipt.",
       "note_ru": "Сборка ZIP со Studio и ISO Robot X из одного Git-тега и отчёт о восстановлении после выключения."
+    },
+    {
+      "tag": "v0.2.0-preview.29",
+      "receipts": [],
+      "note": "Ran journal fault and recovery cases across 36 boots in QEMU.",
+      "note_ru": "Проверили сбои и восстановление журнала за 36 загрузок QEMU."
     }
   ]
 }

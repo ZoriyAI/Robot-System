@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.29 · 2026-12-12
+
+- **Reject an invalid journal read destination before doing disk I/O.** The block read previously queried the backend before validating the user buffer. The kernel now validates size and range first for both single-sector and mirrored reads. A host test exercises the same range predicate compiled into Robot X. [Console error policy](docs/ARCHITECTURE.en.md#console-error-policy-and-journal-recovery)
+- **Run journal failure checks on both virtual controllers.** The former smoke suite used VirtIO only. The same cases now run on emulated AHCI, including old-disk migration in a copy and write stalls. Four KVM/TCG combinations completed 36 boots and preserved the original images. [All results](docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json)
+
 ## 0.2.0-preview.28 · 2026-12-12
 
 - **Build the release from its tag.** The old procedure depended on a separately assembled local kit. The same tagged source now drives the ZIP, ISO, CycloneDX inventory, checksums and notes. Hosted validation opens the archived Studio, boots Robot X twice on the same disk and compares the release asset digests before publication. [Workflow](.github/workflows/preview-release.yml) · [Reproduce the build](docs/RELEASING.en.md#rebuild-and-verify-a-tagged-release)

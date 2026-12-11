@@ -58,6 +58,7 @@ const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en
 const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-STARTUP-PHASE-RESULTS.json"));
+const journalBackends = JSON.parse(await read("../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"));
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
 const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
 const studioBootImages = await localizedCapture("studio-boot-stage");
@@ -193,6 +194,30 @@ function sataLabResults(russian) {
     "<th scope=\"col\">KVM</th><th scope=\"col\">TCG</th></tr></thead>" +
     `<tbody>${table}</tbody></table><p class="caption">${boundary} ` +
     `<a href="../docs/ROBOT-X-SATA-RESULTS.json">${raw}</a> · <a href="../docs/${guide}">${design}</a></p></section>`;
+}
+
+function journalBackendResults(russian) {
+  const title = russian ? "Что сохраняется после ошибки диска" : "What survives a disk error";
+  const intro = russian
+    ? `В QEMU провели ${journalBackends.boot_commands_observed} загрузок. После неполной последней записи смогли добавить новую. При повреждении в середине сохранили исходный образ. Когда запись зависла, Robot X не подтвердил её, а предыдущая заметка открылась после перезапуска.`
+    : `The QEMU tests ran ${journalBackends.boot_commands_observed} boots. Robot X could append after an interrupted final record and kept the original image intact when damage was in the middle. When a write stalled, Robot X withheld confirmation and recovered the earlier note after reboot.`;
+  const cells = journalBackends.attempts.map(row => {
+    const legacy = row.legacy_support === "direct_read"
+      ? (russian ? "Читается напрямую" : "Read directly")
+      : (russian ? "Нужна копия нового формата" : "Use a migrated copy");
+    const controller = row.transport === "virtio" ? "VirtIO" : "AHCI";
+    return `<tr><th scope="row">${controller} · ${row.accelerator.toUpperCase()}</th><td>${row.cold_boots}</td><td>${legacy}</td></tr>`;
+  }).join("");
+  const limits = russian
+    ? "Это проверка виртуальных контроллеров QEMU. Физические контроллеры и VMware предстоит проверить отдельно."
+    : "These runs cover virtual controllers in QEMU. Physical controllers and VMware need separate checks.";
+  const guide = russian ? "ARCHITECTURE.md#ошибки-консоли-и-восстановление-журнала" : "ARCHITECTURE.en.md#console-error-policy-and-journal-recovery";
+  return `<section class="feature-measurements" id="robot-x-journal-backends" aria-labelledby="journal-backends-title">` +
+    `<h3 id="journal-backends-title">${title}</h3><p>${intro}</p><table class="sata-results"><thead><tr>` +
+    `<th scope="col">${russian ? "Контроллер" : "Controller"}</th><th scope="col">${russian ? "Загрузок" : "Boots"}</th>` +
+    `<th scope="col">${russian ? "Старый журнал" : "Legacy journal"}</th></tr></thead><tbody>${cells}</tbody></table>` +
+    `<p class="caption">${limits} <a href="../docs/${guide}">${russian ? "Как повторить" : "Repeat the test"}</a> · ` +
+    `<a href="../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json">${russian ? "Прогоны и проверенные условия" : "Runs and checked conditions"}</a></p></section>`;
 }
 
 function featurePlot(title, subtitle, rows, maximum) {
@@ -856,6 +881,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
     .replace('<div data-robot-sata></div>', () => sataLabResults(russian))
+    .replace('<div data-robot-journal-backends></div>', () => journalBackendResults(russian))
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))

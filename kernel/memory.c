@@ -189,9 +189,14 @@ uint64_t memory_console_write(uint64_t address, uint64_t count)
     return count;
 }
 
+int memory_user_stack_contains(uint64_t address, size_t count)
+{
+    return address >= STACK_BASE && address <= USER_STACK_TOP && count <= USER_STACK_TOP - address;
+}
+
 int memory_copy_stack(uint64_t address, void *buffer, size_t count, int to_user)
 {
-    if (address < STACK_BASE || address > USER_STACK_TOP || count > USER_STACK_TOP - address) {
+    if (!memory_user_stack_contains(address, count)) {
         return -1;
     }
     size_t offset = address - STACK_BASE;

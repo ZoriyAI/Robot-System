@@ -732,6 +732,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);
     await expect(sata.locator('a[href$="ROBOT-X-SATA-RESULTS.json"]')).toBeVisible();
+    const journal = page.locator("#robot-x-journal-backends");
+    await expect(journal.getByRole("row")).toHaveCount(5);
+    await expect(journal.getByRole("cell", { name: "9", exact: true })).toHaveCount(4);
+    await expect(journal.locator('a[href$="ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"]')).toBeVisible();
     await expect(recovery).toHaveAttribute("preload", "none");
     await expect(recovery).toHaveAttribute("controls", "");
     await expect(page.locator("#robot-x-recovery-replay-source")).toHaveAttribute("src", /robot-x-console-recovery\.mp4$/);
