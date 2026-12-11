@@ -68,6 +68,10 @@ async function refresh() {
     }
     const activeChanged = snapshot?.active?.id !== next.active?.id ||
       snapshot?.active?.context !== next.active?.context;
+    const previousJob = snapshot?.job;
+    const stoppedTransfer = next.job?.state === "error" && next.job.model === selectedVariant &&
+      ["download", "import"].includes(next.job.kind) &&
+      (previousJob?.state !== "error" || previousJob.model !== next.job.model || previousJob.done !== next.job.done);
     snapshot = next;
     if (opening) void loadMeasurements();
     else if (activeChanged) paintMeasurements();
@@ -78,6 +82,7 @@ async function refresh() {
       if (+by(id).value > next.threads) by(id).value = next.threads;
     }
     paint();
+    if (stoppedTransfer) refreshInspection();
   } catch (error) {
     if (revision !== sequence) return;
     if (!snapshot) {
@@ -243,6 +248,10 @@ function importMessage(error) {
     gguf_parts: "Заголовки частей GGUF не совпали. Выберите полный комплект файлов.",
     gguf_digest: "Контрольная сумма не совпала. Проверьте исходный файл и повторите загрузку.",
     gguf_incomplete: "Передача прервалась. Повторите загрузку.",
+    gguf_changed: "Сохранённая загрузка изменилась. Проверьте модель перед повтором.",
+    gguf_length: "Сервер прислал больше данных, чем указано для этого GGUF.",
+    hub_range: "Сервер вернул неожиданный диапазон или размер файла. Проверьте ссылку и повторите.",
+    hub_resume_space: "Источник требует загрузить GGUF с начала. Для этого на диске VM нужно больше места.",
     file_size: "Выберите файл GGUF размером до 1 ТиБ.",
     already_stored: "Модель уже есть в библиотеке.",
     disk_space: "Места на диске VM мало. Освободите место или выберите меньшую модель.",
@@ -325,6 +334,10 @@ function paintImport(locked) {
   assign("import-name", name);
   assign("import-file-size", capacitySize(item.bytes) + " · " + item.parts +
     t(item.parts === 1 ? " GGUF file" : " GGUF files", " · GGUF"));
+  const hasPartial = Boolean(item.resume_bytes) && !stored;
+  by("import-resume-size").hidden = !hasPartial;
+  if (hasPartial) assign("import-resume-size", t("Already on disk: ", "Уже на диске: ") + capacitySize(item.resume_bytes));
+  assign("import-add", hasPartial ? t("Continue download", "Продолжить загрузку") : t("Add to library", "Добавить в библиотеку"));
   assign("import-disk-text", capacitySize(disk.required) + t(" needed / ", " нужно / ") + capacitySize(diskAvailable) + t(" free", " свободно"));
   assign("import-ram-text", capacitySize(ram.estimated) + t(" estimated / ", " оценка / ") + capacitySize(ram.budget) + t(" budget now", " лимит сейчас"));
   for (const [id, required, available, fit] of [["import-disk", disk.required, diskAvailable, diskFits],

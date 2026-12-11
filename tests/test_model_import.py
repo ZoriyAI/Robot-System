@@ -1,3 +1,4 @@
+from email.message import Message
 import hashlib
 import io
 from pathlib import Path
@@ -26,6 +27,16 @@ def model_bytes(index=0, count=1):
 def sibling(path, contents):
     return {"rfilename": path, "size": len(contents),
             "lfs": {"sha256": hashlib.sha256(contents).hexdigest(), "size": len(contents)}}
+
+
+def weight_response(content, size, offset=0, *, advertised_range=None):
+    response = io.BytesIO(content)
+    response.status = 206 if offset else 200
+    response.headers = Message()
+    response.headers["Content-Length"] = str(size - offset)
+    if offset:
+        response.headers["Content-Range"] = advertised_range or f"bytes {offset}-{size - 1}/{size}"
+    return response
 
 
 class HubImportTest(unittest.TestCase):
@@ -62,28 +73,120 @@ class HubImportTest(unittest.TestCase):
             with self.assertRaisesRegex(hub_import.ImportIssue, "requested revision"):
                 hub_import.inspect_link(f"https://huggingface.co/example/Models/tree/{self.commit}")
 
-    def test_split_publication_is_all_or_nothing(self):
+    def test_split_download_resumes_in_a_fresh_controller_and_publishes_atomically(self):
         item, = hub_import.select_variants(self.data)
+        saved_part = 37
+        first, second = self.parts
         with tempfile.TemporaryDirectory() as temp:
-            controller = self.controller(temp)
-            controller.new_job("import", item["id"], item["bytes"])
-            with patch.object(hub_import, "open_weight", side_effect=[io.BytesIO(self.parts[0]), io.BytesIO(b"")]):
+            current = self.controller(temp)
+            current.new_job("import", item["id"], item["bytes"])
+            with patch.object(hub_import, "open_weight", side_effect=[
+                weight_response(first, len(first)), weight_response(second[:saved_part], len(second)),
+            ]):
                 with self.assertRaisesRegex(ValueError, "before the declared file size"):
-                    controller.models.download_item(item)
-            self.assertEqual(list(controller.models.lib.iterdir()), [])
-            self.assertEqual(controller.models.installed_models(), [])
-            controller.finish("interrupted")
+                    current.models.download_item(item)
+            self.assertEqual(current.models.installed_models(), [])
+            self.assertEqual(current.job["done"], len(first) + saved_part)
+            pending = current.models.download_cache(item)
+            self.assertEqual((pending / Path(self.paths[1]).name).read_bytes(), second[:saved_part])
+            self.assertNotEqual(pending, current.models.download_cache({**item, "revision": "2" * 40}))
+            current.finish("interrupted")
 
-            controller.new_job("import", item["id"], item["bytes"])
-            with patch.object(hub_import, "open_weight", side_effect=map(io.BytesIO, self.parts)):
-                controller.models.download_item(item)
-            controller.finish()
-            stored, = controller.models.installed_models()
+            restarted = Controller(Path(temp))
+            free = DISK_RESERVE + len(second) - saved_part
+            with patch.object(hub_import, "read_metadata", return_value=self.data), \
+                    patch("model_server.library.shutil.disk_usage") as usage:
+                usage.return_value.free = free
+                preview, = restarted.models.preview({"source": "hub", "url": item["url"]}, lambda stats: stats["MemTotal"])["variants"]
+                self.assertEqual(preview["resume_bytes"], len(first) + saved_part)
+                self.assertEqual(preview["disk"]["required"], free)
+                self.assertTrue(preview["disk"]["fits"])
+                restarted.new_job("import", item["id"], item["bytes"])
+                with patch.object(hub_import, "open_weight", return_value=weight_response(second[saved_part:], len(second), saved_part)) as opener:
+                    restarted.models.download_item(item)
+                opener.assert_called_once_with(item["repo"], self.commit, self.paths[1], offset=saved_part)
+            restarted.finish()
+            self.assertEqual(restarted.job["done"], item["bytes"])
+            stored, = restarted.models.installed_models()
             self.assertEqual(stored["revision"], self.commit)
             self.assertEqual(stored["architecture"], "llama")
             self.assertEqual([part["sha256"] for part in stored["files"]],
                              [hashlib.sha256(payload).hexdigest() for payload in self.parts])
-            self.assertEqual([path.name for path in controller.models.lib.iterdir()], [item["id"]])
+            self.assertEqual([path.name for path in restarted.models.lib.iterdir()], [item["id"]])
+
+    def test_wrong_range_keeps_the_prefix_and_full_response_can_restart_safely(self):
+        item = self.one_model()
+        entry, = item["files"]
+        content = model_bytes()
+        offset = 32
+        with tempfile.TemporaryDirectory() as temp:
+            controller = self.controller(temp)
+            pending = self.partial_weight(controller, item, content[:offset])
+            bad_range = weight_response(content[offset:], len(content), offset,
+                                        advertised_range=f"bytes {offset - 1}-{len(content) - 1}/{len(content)}")
+            controller.new_job("import", item["id"], item["bytes"])
+            with patch.object(hub_import, "open_weight", return_value=bad_range):
+                with self.assertRaisesRegex(hub_import.ImportIssue, "unexpected range"):
+                    controller.models.download_item(item)
+            controller.finish("unexpected range")
+            self.assertEqual(pending.read_bytes(), content[:offset])
+            self.assertEqual(controller.models.installed_models(), [])
+
+            controller.new_job("import", item["id"], item["bytes"])
+            with patch("model_server.library.shutil.disk_usage") as usage:
+                usage.return_value.free = DISK_RESERVE + len(content) - offset
+                with patch.object(hub_import, "open_weight", return_value=weight_response(content, len(content))):
+                    with self.assertRaisesRegex(hub_import.ImportIssue, "more disk space"):
+                        controller.models.download_item(item)
+            controller.finish("insufficient disk")
+            self.assertEqual(pending.read_bytes(), content[:offset])
+
+            controller.new_job("import", item["id"], item["bytes"])
+            with patch.object(hub_import, "open_weight", return_value=weight_response(content, len(content))) as opener:
+                controller.models.download_item(item)
+            controller.finish()
+            opener.assert_called_once_with(item["repo"], self.commit, entry["path"], offset=offset)
+            old, = controller.models.lib.glob(".rejected-download-*")
+            self.assertEqual(old.read_bytes(), content[:offset])
+            self.assertEqual(controller.job["done"], len(content))
+            manifest, = controller.models.installed_models()
+            self.assertEqual(manifest["id"], item["id"])
+
+    def test_resumed_digest_failure_keeps_corrupt_bytes_out_of_the_library(self):
+        item = self.one_model()
+        content = model_bytes()
+        offset = 32
+        with tempfile.TemporaryDirectory() as temp:
+            controller = self.controller(temp)
+            pending = self.partial_weight(controller, item, b"!" * offset)
+            controller.new_job("import", item["id"], item["bytes"])
+            with patch.object(hub_import, "open_weight", return_value=weight_response(content[offset:], len(content), offset)):
+                with self.assertRaisesRegex(hub_import.ImportIssue, "SHA-256"):
+                    controller.models.download_item(item)
+            controller.finish("digest")
+            rejected, = controller.models.lib.glob(".rejected-download-*")
+            self.assertFalse(pending.exists())
+            self.assertEqual(rejected.read_bytes(), b"!" * offset + content[offset:])
+            self.assertEqual(controller.models.installed_models(), [])
+
+            controller.new_job("import", item["id"], item["bytes"])
+            with patch.object(hub_import, "open_weight", return_value=weight_response(content, len(content))) as opener:
+                controller.models.download_item(item)
+            controller.finish()
+            self.assertEqual(opener.call_args.kwargs["offset"], 0)
+            self.assertEqual(len(controller.models.installed_models()), 1)
+
+    def one_model(self):
+        model, = hub_import.select_variants({**self.data, "siblings": [sibling("Q4_K_M.gguf", model_bytes())]})
+        return model
+
+    @staticmethod
+    def partial_weight(controller, item, content):
+        stage = controller.models.download_cache(item)
+        stage.mkdir()
+        weight = stage / Path(item["files"][0]["path"]).name
+        weight.write_bytes(content)
+        return weight
 
     def test_upload_checks_split_header_and_separates_disk_from_runtime_fit(self):
         with tempfile.TemporaryDirectory() as temp:

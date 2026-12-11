@@ -3,7 +3,7 @@
 from pathlib import PurePosixPath
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlsplit
-from urllib.request import HTTPRedirectHandler, build_opener
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 import hashlib
 import json
 import re
@@ -108,11 +108,25 @@ def hub_file(repo, revision, path):
     return f"https://{HUB}/{repo}/resolve/{revision}/{quote(path)}"
 
 
-def open_weight(repo, revision, path):
+def open_weight(repo, revision, path, *, offset=0):
+    headers = {"Accept-Encoding": "identity"}
+    if offset:
+        headers["Range"] = f"bytes={offset}-"
     try:
-        return build_opener(TrustedRedirect(DELIVERY)).open(hub_file(repo, revision, path), timeout=45)
+        request = Request(hub_file(repo, revision, path), headers=headers)
+        return build_opener(TrustedRedirect(DELIVERY)).open(request, timeout=45)
     except (URLError, OSError) as exc:
         raise ImportIssue("hub_transfer", "Hugging Face could not deliver the GGUF. Check the guest connection and retry.") from exc
+
+
+def verify_weight_response(source, size, offset):
+    length = source.headers.get("Content-Length")
+    encoding = source.headers.get("Content-Encoding", "identity").casefold()
+    expected_range = f"bytes {offset}-{size - 1}/{size}" if offset else ""
+    actual_range = source.headers.get("Content-Range", "").casefold()
+    if (source.status != (206 if offset else 200) or actual_range != expected_range
+            or encoding != "identity" or (length is not None and length != str(size - offset))):
+        raise ImportIssue("hub_range", "The download server returned an unexpected range or file size. Check the link and retry.")
 
 
 def read_metadata(repo, revision):

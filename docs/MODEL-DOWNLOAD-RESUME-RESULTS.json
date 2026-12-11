@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "environment": {
+    "vm": "isolated QEMU/KVM",
+    "ram_gib": 32,
+    "vcpus": 4
+  },
+  "configured_source_hashes": {
+    "library.py": "58173f02a09a2e721c07433b720a60fdaed3c446758f1dd03b3bd675ca408f51",
+    "hub_import.py": "4a509b4b9c69aed2d1b079e8681fca15360b5a3fb19bf3bb66e7ae4e6f2de1c9",
+    "runtime.py": "81591e0b7035fffbdee4bd4d2364e22bb94d01fcc484f0cfc161128c1314e832",
+    "dashboard.html": "f82e6da8c1f16a86c841aa891a8348c8005613d9663435183bc32808defce933",
+    "dashboard.css": "5b82ffe5532ceed87b0a37e4ecbc0caa5e52f28d12b05396829cc24c7f2ac248",
+    "dashboard.js": "b551fe28b3ad6e0d377e8eeace3c746e0fa563340482d16809b7bc7d769aa3a9",
+    "catalog.json": "18b76e9c265f49c009e49f340dc68915cfcc89f7f604c0cca97d52a182afd9be",
+    "common.py": "0117b708dff8fdec717f3832a8d59d86fab94cf9b39911c5149ac704559c68d4",
+    "engine.py": "d408342a98518936b3c9abdf306f19b4486c3fed2b2325b13fbb267c2c59e551",
+    "capacity.py": "8fcabadc5ed898dc803fc433471afb94d55ee42bce2837423e9605f6701424f0",
+    "bench.py": "7a2c130abec612fdcd52d22d1ba149b9c7ed7490df9967953d53061361379582",
+    "history.py": "7571ab90165313d7eac9b34f220fdd2ab19d1635e4bbbfeecaafb45ceff339b0",
+    "traffic.py": "08063ca365e5d772def8eda0572596dbcbd48fbe8511e9149b7313dd8e11da72"
+  },
+  "source": "Qwen/Qwen3-0.6B-GGUF",
+  "revision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+  "weights": {
+    "total_bytes": 639446688,
+    "saved_bytes": 100663296,
+    "second_request_bytes": 538783392,
+    "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+    "range_http_status": 206,
+    "content_range": "bytes 100663296-639446687/639446688"
+  },
+  "interruption": {
+    "injected_after_bytes_from_hub": 100663296,
+    "manifest_absent": true
+  },
+  "restart": {
+    "new_dashboard_pid": true,
+    "preflight_reduced_by_bytes": 100663296
+  },
+  "browser": [
+    {
+      "language": "en",
+      "width": 390,
+      "saved_bytes_visible": true,
+      "action_accessible": true,
+      "library_visible": true
+    },
+    {
+      "language": "ru",
+      "width": 390,
+      "saved_bytes_visible": true,
+      "action_accessible": true,
+      "library_visible": true
+    }
+  ],
+  "saved_model_verified": true,
+  "recovery_session_seconds": 62.62
+}

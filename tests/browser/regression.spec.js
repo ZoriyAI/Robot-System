@@ -643,6 +643,12 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(traffic.locator('a[href$="MODEL-TRAFFIC-RESULTS.json"]')).toBeVisible();
     await traffic.locator("img").scrollIntoViewIfNeeded();
     await expect.poll(() => traffic.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
+    const downloadResume = page.locator("#model-download-resume");
+    await expect(downloadResume.locator(".bench-row")).toHaveCount(2);
+    await expect(downloadResume).toContainText(/513[.,]8/);
+    await expect(downloadResume.locator('a[href$="MODEL-DOWNLOAD-RESUME-RESULTS.json"]')).toBeVisible();
+    await downloadResume.locator("img").scrollIntoViewIfNeeded();
+    await expect.poll(() => downloadResume.locator("img").evaluate(img => img.naturalWidth)).toBe(298);
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);

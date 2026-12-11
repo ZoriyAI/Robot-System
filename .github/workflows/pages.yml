@@ -18,6 +18,8 @@ on:
       - "docs/MODEL-CPU-REPACK-RESULTS.json"
       - "docs/MODEL-KV-CACHE-RESULTS.json"
       - "docs/MODEL-TRAFFIC-RESULTS.json"
+      - "docs/MODEL-DOWNLOAD-RESUME-RESULTS.json"
+      - "docs/assets/model-download-resume.*.png"
       - "docs/assets/model-traffic-phone.*.png"
       - "docs/assets/model-ram-planner.*.png"
       - "docs/assets/model-warm-followup.*.png"
