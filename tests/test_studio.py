@@ -7,6 +7,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import studio
+from install import checkpoint_payload
 from studio_preflight import inspect_kvm
 from studio_jobs import read_training_progress
 
@@ -65,6 +66,18 @@ class StudioTest(TestCase):
             log.write(b"700\nROBOT_LORA_STAGE evaluation\n")
         self.assertEqual(read_training_progress(serial)["optimizer_elapsed_ms"], 4700)
         self.assertEqual(read_training_progress(serial)["phase"], "evaluation")
+
+    def test_checkpoint_probe_accepts_the_path_given_by_studio(self):
+        iso = self.folder / "offline.iso"
+        iso.touch()
+        with patch("install.subprocess.run") as probe:
+            probe.return_value.returncode = 0
+            probe.return_value.stdout = "'/lora_checkpoint.py'\n"
+            self.assertTrue(checkpoint_payload(str(iso)))
+            self.assertTrue(checkpoint_payload(iso))
+            self.assertIn(f"stdio:{iso}", probe.call_args.args[0])
+            self.assertFalse(checkpoint_payload(None))
+            self.assertEqual(probe.call_count, 2)
 
     def test_build_only_and_bounded_training_arguments(self):
         kind, command = studio.launch_spec({"kind": "robot-install"}, self.folder)

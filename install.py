@@ -76,7 +76,7 @@ def saved_training(identifier):
 
 def checkpoint_payload(path):
     """Identify an offline ISO that contains the checkpoint-aware trainer."""
-    if not path.is_file():
+    if not path or not Path(path).is_file():
         return False
     try:
         result = subprocess.run(["xorriso", "-report_about", "FAILURE", "-indev", f"stdio:{path}",
