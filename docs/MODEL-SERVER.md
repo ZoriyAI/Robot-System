@@ -177,6 +177,26 @@ Use your real active ID in the last command. If the tunnel moves to another loca
 
 In the 32 GiB QEMU/KVM check, OpenCode 1.19.0 used its local read tool and returned the expected value. That command took 76.36 seconds end to end and generated three API calls. Four separate compatibility checks returned the expected output. Each language showed all seven observations on a 390-pixel viewport, and the client key alone could not open the report. [Timings and environment](MODEL-TRAFFIC-RESULTS.json) · [Phone view](assets/model-traffic-phone.en.png)
 
+## When a client waits for its turn
+
+The gateway runs one inference request at a time. One more authenticated request can wait up to 12 seconds. A client receives HTTP `429` and `Retry-After: 2` if the waiting place is taken, the wait expires, or a model switch is in progress. Those requests have yet to enter the inference engine. Allow the first command to finish if the same client is repeatedly busy.
+
+Open **Recent client requests**. **Wait** measures the time spent waiting for the engine. **First text** and **Total** include that wait. Generation rate covers the engine's output phase. A busy response has no generation or token count.
+
+The 32 GiB QEMU/KVM test ran two exact requests with Qwen3‑4B at 8,192 context tokens. The second waited 10.94 seconds. A third received 429 immediately. A longer test reached the 12-second limit and a fresh request succeeded afterward. The dashboard and JSON download were checked in both languages at 390 pixels. [Test data](MODEL-CLIENT-QUEUE-RESULTS.json) · [Phone view](assets/model-client-wait.en.png)
+
+### Several clients and overall throughput
+
+A separate llama.cpp test used four clients per wave, the same Qwen3‑4B with four vCPUs, and 4,096 context tokens per slot. Each row is the median of three waves. All 36 responses matched.
+
+| Engine slots | Median full wave | Aggregate output |
+| --- | ---: | ---: |
+| 1 | 91.39 s | 3.10 tokens/s |
+| 2 | 86.07 s | 3.29 tokens/s |
+| 4 | 85.94 s | 3.29 tokens/s |
+
+The aggregate includes prompt processing and all waiting through the last response. Model Server keeps one inference slot so the configured context and memory budget apply to the active model. [Raw requests, ranges, and model hash](MODEL-CLIENT-QUEUE-RESULTS.json)
+
 ## Verified local workflow
 
 A 32 GiB, four-vCPU QEMU guest downloaded Qwen3 0.6B from the catalog and accepted a second GGUF upload. It switched active IDs, rejected a concurrent control action, and kept both models after a guest upgrade and a cold resume through Studio. OpenCode 1.19.0 completed an isolated read-and-edit task with the Qwen3 4B model. File readback and the final confirmation both matched. [Machine-readable evidence](MODEL-SERVER-RESULTS.json)

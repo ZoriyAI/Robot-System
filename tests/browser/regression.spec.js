@@ -231,8 +231,11 @@ test("presentation links release downloads, Studio, ISO and agent documentation"
     await expect(link).toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/blob/main/docs/${file}`);
     await expect(link).toHaveAttribute("hreflang", language);
   }
+  const releaseAssets = `https://github.com/ZoriyAI/Robot-System/releases/download/${releaseHistory.releases.at(-1).tag}/`;
   await expect(page.getByRole("link", { name: "Скачать Studio для Linux" }))
-    .toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/releases/download/${releaseHistory.releases.at(-1).tag}/Viewfinder-Studio-linux-x86_64.zip`);
+    .toHaveAttribute("href", releaseAssets + "Viewfinder-Studio-linux-x86_64.zip");
+  await expect(page.locator('a[href$="/Robot-X-x86_64.iso"]'))
+    .toHaveAttribute("href", releaseAssets + "Robot-X-x86_64.iso");
   const studioSection = page.locator("#studio");
   for (const [label, file] of [["Studio", "STUDIO"], ["Robot X ISO", "ISO"],
                               ["Skills и MCP", "ROBOT-AGENTS"], ["Дорожная карта", "PUBLIC-ROADMAP"]]) {
@@ -643,6 +646,13 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(traffic.locator('a[href$="MODEL-TRAFFIC-RESULTS.json"]')).toBeVisible();
     await traffic.locator("img").scrollIntoViewIfNeeded();
     await expect.poll(() => traffic.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
+    const queue = page.locator("#model-client-queue");
+    await expect(queue.locator(".bench-row")).toHaveCount(3);
+    await expect(queue).toContainText(/91[.,]4/);
+    await expect(queue).toContainText(/10[.,]9/);
+    await expect(queue.locator('a[href$="MODEL-CLIENT-QUEUE-RESULTS.json"]')).toBeVisible();
+    await queue.locator("img").scrollIntoViewIfNeeded();
+    await expect.poll(() => queue.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
     const downloadResume = page.locator("#model-download-resume");
     await expect(downloadResume.locator(".bench-row")).toHaveCount(2);
     await expect(downloadResume).toContainText(/513[.,]8/);
@@ -663,7 +673,8 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(trainingLive.locator('a[href$=".gif"]')).toBeVisible();
     const inventory = page.locator("#release-inventory");
     await expect(inventory).toContainText("CycloneDX");
-    await expect(inventory.locator('a[href$="Robot-System.cdx.json"]')).toBeVisible();
+    await expect(inventory.locator('a[href$="Robot-System.cdx.json"]')).toHaveAttribute("href",
+      `https://github.com/ZoriyAI/Robot-System/releases/download/${releaseHistory.releases.at(-1).tag}/Robot-System.cdx.json`);
     await expect(inventory.locator('a[href$="DEPENDENCY-INTEGRITY-RESULTS.json"]')).toBeVisible();
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);

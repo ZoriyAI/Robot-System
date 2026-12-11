@@ -156,6 +156,7 @@ def build_language(destination, language):
              "studio-training-live-replay-source": ("src", training_live + ".mp4"),
              "skills-run-preview": ("src", skills), "training-resume-preview": ("src", recovery),
              "model-memory-preview": ("src", f"model-memory.{language}.png"),
+             "model-client-wait-preview": ("src", f"model-client-wait.{language}.png"),
              "model-compare-preview": ("src", f"model-compare.{language}.png"),
              "model-warm-followup-preview": ("src", f"model-warm-followup.{language}.png"),
              "model-ram-planner-preview": ("src", f"model-ram-planner.{language}.png"),
@@ -189,7 +190,7 @@ def build(destination):
     image_files.update(f"{stem}.{language}.png"
                        for language in ("en", "ru")
                        for stem in ("model-memory", "model-compare", "model-warm-followup", "model-ram-planner",
-                                    "studio-training-package", "studio-boot-stage"))
+                                    "studio-training-package", "studio-boot-stage", "model-client-wait"))
     for filename in sorted(image_files):
         shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")

@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.23 · 2026-12-11
+
+- **Let one Model Server request wait.** A second authenticated client can wait up to 12 seconds. Further requests receive HTTP 429 and a retry interval. The admin summary shows queue time, time to first visible text, full response time, and reported generation rate. [Guest and phone checks](docs/MODEL-CLIENT-QUEUE-RESULTS.json)
+- **Keep download links on the current prerelease.** GitHub Pages builds the Studio ZIP, ISO and SBOM links from the same tag that gates publication. Previously the main links remained on Preview 17 after newer releases.
+
 ## 0.2.0-preview.22 · 2026-12-11
 
 - **Verify dependency artifacts and include a release inventory.** The MCP Actions job uses the Linux x86-64 CPython 3.12 hash lock, training wheel archives carry SHA‑256, and the kit contains the CycloneDX SBOM under its checksum manifest. [Downloads, negative check, and actual MCP run](docs/DEPENDENCY-INTEGRITY-RESULTS.json)

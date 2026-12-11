@@ -1,7 +1,13 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 const read = (file) => readFile(new URL(file, import.meta.url), "utf8");
-const [template, css, script] = await Promise.all(["index.html", "style.css", "motion-app.js"].map(read));
+const history = JSON.parse(await read("../docs/RELEASE-PERFORMANCE.json"));
+const release = history.releases.at(-1)?.tag;
+if (!/^v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:preview|rc)\.[0-9]+)?$/.test(release)) {
+  throw new Error("Expected the current published-release tag in the release index");
+}
+const [source, css, script] = await Promise.all(["index.html", "style.css", "motion-app.js"].map(read));
+const template = source.replaceAll("__CURRENT_RELEASE__", release);
 const notices = await Promise.all(["../LICENSE", "../licenses/Motion-MIT.md",
   "../licenses/Framer-Motion-MIT.md"].map(read));
 const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString("base64");
@@ -57,6 +63,8 @@ const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RE
 const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
 const studioBootImages = await localizedCapture("studio-boot-stage");
 const trafficImages = await localizedCapture("model-traffic-phone");
+const queueLab = JSON.parse(await read("../docs/MODEL-CLIENT-QUEUE-RESULTS.json"));
+const queueImages = await localizedCapture("model-client-wait");
 const resumeImages = await localizedCapture("model-download-resume");
 const measuredProfileImages = await localizedCapture("model-profile-phone");
 const trainingLiveImages = await localizedCapture("studio-training-live");
@@ -582,11 +590,37 @@ function releaseInventory(russian) {
     ? "В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена."
     : "The CycloneDX inventory lists published versions and hashes for MCP, CPU LoRA, the showcase build, browser tests, and llama.cpp. We verified 28 MCP wheels and 47 training wheels. The offline installation ran an MCP skill and rejected a test copy with changed bytes.";
   const guide = russian ? "RELEASING.md#проверьте-состав-пакета" : "RELEASING.en.md#review-the-software-inventory";
-  const url = "https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.22/Robot-System.cdx.json";
+  const url = `https://github.com/ZoriyAI/Robot-System/releases/download/${release}/Robot-System.cdx.json`;
   return `<section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>${title}</h2>` +
     `<p>${explanation}</p></div><p class="caption"><a href="${url}">${russian ? "Скачать перечень SBOM" : "Download the SBOM"}</a> · ` +
     `<a href="../docs/${guide}">${russian ? "Проверить файлы выпуска" : "Verify release files"}</a> · ` +
     `<a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">${russian ? "Данные проверки" : "Verification data"}</a></p></div></section>`;
+}
+
+function clientQueueResults(russian) {
+  const language = russian ? "ru" : "en";
+  const fmt = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  const unit = russian ? " с" : " s";
+  const batch = queueLab.llama_cpp_multi_client;
+  const exact = batch.observations.reduce((total, wave) => total + wave.exact, 0);
+  const data = Object.entries(batch.whole_wave_summary).map(([slot, row]) => [
+    russian ? `Слотов движка: ${slot}` : `Engine slots: ${slot}`, row.batch_ms, fmt.format(row.batch_ms / 1000) + unit,
+  ]);
+  const chart = featurePlot(russian ? "Сколько заняли все четыре запроса" : "Time to finish all four requests",
+    russian ? "Qwen3‑4B · 32 ГиБ · 4 vCPU · медианы трёх серий" : "Qwen3‑4B · 32 GiB · 4 vCPUs · medians of three waves",
+    data, Math.max(...data.map(([, value]) => value)));
+  const wait = queueLab.gateway.result.rows.find(row => row.outcome === "completed" && row.queue_ms > 0);
+  const heading = russian ? "Когда два клиента используют одну модель" : "When two clients use one model";
+  const explanation = russian
+    ? `В отдельном замере совпали все ${exact} ответов. Четыре слота сократили время всей группы примерно на пять секунд. В Model Server один запрос выполняется, ещё один может ждать до 12 секунд. На тестовой VM второй запрос дождался своей очереди за ${fmt.format(wait.queue_ms / 1000)} с и вернул точный JSON. Если место занято, клиент получает 429 с указанием паузы перед повтором.`
+    : `All ${exact} answers in the separate slot experiment were exact. Four slots saved around five seconds for the entire group. Model Server runs one request and lets one more wait up to 12 seconds. On the test VM, the second request waited ${fmt.format(wait.queue_ms / 1000)} s and returned the exact JSON. Further requests receive 429 with a retry interval.`;
+  const guide = russian ? "MODEL-SERVER.ru.md#если-клиент-ждёт-своей-очереди" : "MODEL-SERVER.md#when-a-client-waits-for-its-turn";
+  const caption = russian ? "Сводка запросов с телефона" : "Request history on a phone";
+  const image = `<figure class="fixes-preview"><img id="model-client-wait-preview" loading="lazy" width="324" height="500" ` +
+    `src="data:image/png;base64,${queueImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="model-client-queue"><h3>${heading}</h3><div class="fixes-update">` +
+    `<div>${chart}<p class="caption">${explanation} <a href="../docs/${guide}">${russian ? "Как читать замеры" : "How to read the timings"}</a> · ` +
+    `<a href="../docs/MODEL-CLIENT-QUEUE-RESULTS.json">${russian ? "Данные проверок" : "Test data"}</a></p></div>${image}</div></section>`;
 }
 
 function modelBenchmarks(russian) {
@@ -688,6 +722,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-repack></div>', () => repackResults(russian))
     .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian))
     .replace('<div data-model-client-traffic></div>', () => clientTrafficResults(russian))
+    .replace('<div data-model-client-wait></div>', () => clientQueueResults(russian))
     .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
     .replace('<div data-measured-model-profile></div>', () => measuredProfileResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
