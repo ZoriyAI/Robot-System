@@ -68,6 +68,11 @@
       "tag": "v0.2.0-preview.1",
       "receipts": [],
       "note": "This prerelease adds measured Robot X responsiveness. See ROBOT-X-RESPONSE.json. No new matched CPU LoRA observation."
+    },
+    {
+      "tag": "v0.2.0-preview.2",
+      "receipts": [],
+      "note": "Checkpoint durability and paired Robot X latency were measured separately from the CPU LoRA throughput series."
     }
   ]
 }

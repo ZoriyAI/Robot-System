@@ -8,7 +8,7 @@ import platform
 import re
 import shutil
 
-from install import VMWARE_IMAGE
+from install import VMWARE_IMAGE, checkpoint_payload, saved_training
 from model_server_vm import profile_dir, RUNS, PROFILE as MODEL_SERVER_PROFILE
 import json
 from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
@@ -89,7 +89,7 @@ def preflight(data, host=None, recheck=False):
 
     kind = data.get("kind")
     if kind not in ("robot-install", "robot-iso", "robot-import", "robot-workspace",
-                    "robot-grow", "robot-checklist", "training", "model-server", "simulation", "ubuntu"):
+                    "robot-grow", "robot-checklist", "training", "training-resume", "model-server", "simulation", "ubuntu"):
         raise ValueError("Unknown Studio operation")
     if not host["supported"]:
         add("platform", "Эта версия Studio проверена на Linux x86-64.",
@@ -97,7 +97,8 @@ def preflight(data, host=None, recheck=False):
     if host["free_disk_bytes"] <= 0:
         add("disk", "На диске проекта закончилось свободное место.",
             "The project disk is out of free space.")
-    training_run = kind == "training" and data.get("run") is True
+    resume_training = kind == "training-resume"
+    training_run = resume_training or kind == "training" and data.get("run") is True
     model_server = kind == "model-server"
     resume = data.get("resume", "") if model_server else ""
     live_vm = kind in ("robot-workspace", "simulation") or training_run or model_server
@@ -148,12 +149,17 @@ def preflight(data, host=None, recheck=False):
                     "Check RAM, vCPUs, disk size, or the saved Model Server profile.")
         if training_run:
             try:
-                ram = (int(integer(data, "ram", 2, 1024)) + 2) * 1024**3
-                cpus = int(integer(data, "cpus", 1, 256))
+                if resume_training:
+                    _, saved = saved_training(data.get("resume"))
+                    ram_gib, cpus = saved["ram_gib"], saved["vcpus"]
+                else:
+                    ram_gib = int(integer(data, "ram", 2, 1024))
+                    cpus = int(integer(data, "cpus", 1, 256))
+                ram = (ram_gib + 2) * 1024**3
                 if host["cpus"] is not None and cpus > host["cpus"]:
                     add("cpu", "Запрошено больше vCPU, чем доступно Studio.",
                         "The requested vCPU count exceeds what Studio can use.")
-            except ValueError:
+            except (ValueError, OSError, TypeError, KeyError):
                 add("configuration", "Проверьте значения RAM и vCPU.",
                     "Check RAM and vCPU values.")
         if host["available_bytes"] is None or host["available_bytes"] < ram:
@@ -185,11 +191,15 @@ def preflight(data, host=None, recheck=False):
             except (OSError, ValueError):
                 add("image", "Не удалось прочитать указанный файл образа Ubuntu.",
                     "Studio could not read the selected Ubuntu image.")
-    if training_run:
+    if training_run and not resume_training:
         try:
-            if data.get("hypervisor") != "qemu" or not input_file(data, "payload", ".iso"):
+            payload = input_file(data, "payload", ".iso")
+            if data.get("hypervisor") != "qemu" or not payload:
                 add("payload", "Для обучения выберите QEMU и подготовленный ISO LoRA.",
                     "Select QEMU and a prepared LoRA ISO for training.")
+            elif data.get("checkpoint_every") and not checkpoint_payload(payload):
+                add("checkpoint_payload", "Соберите ISO LoRA заново с помощью training/prepare_lora.py из этой версии.",
+                    "Rebuild the LoRA ISO with training/prepare_lora.py from this release to use checkpoints.")
         except ValueError:
             add("payload", "Не найден указанный ISO LoRA.",
                 "The selected LoRA ISO was not found.")

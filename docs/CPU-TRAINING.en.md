@@ -86,6 +86,23 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 --run \
 
 Alpha runs used the previous set of libraries. Current `training/lora-requirements.txt` is fixed for beta. To reproduce historical strings, take the source and dependencies from the alpha.2 tag.
 
+## Resume interrupted CPU LoRA training
+
+Build the offline ISO with `training/prepare_lora.py` from this release. In Viewfinder Studio, go to **Setup → CPU fine-tuning**, choose QEMU/KVM, enter the ISO path, and turn on **Start training after setup**. Under **Training recovery**, enter an optimizer-step interval such as `4`. Use **Cancel job** to interrupt the run. The job log shows the last committed step. When **Continue CPU training** appears, select that run and start it again. Studio opens its original VM disk.
+
+From the terminal, save the `VM artifacts` directory printed by the first command and pass it to `--resume` after the job stops.
+
+~~~bash
+python3 -B install.py training-vm --ram-gib 20 --vcpus 4 --run \
+  --lora-payload /path/to/new-payload/lora-cpu.iso --checkpoint-every 4
+
+python3 -B install.py training-vm --resume .runs/training-REPLACE-WITH-YOUR-RUN-ID
+~~~
+
+Keep `training.vmdk`, `cpu.iso`, `seed.iso`, and `profile.json` together. A checkpoint stores the trainable adapter, AdamW state, random number generators, and shuffled sample order. It is published after a completed optimizer step, so interruptions can cost up to the work since the last completed save. Each saved step uses disk space. A new run with interval `0` follows the original benchmark path. The guest does not fine-tune on an ordinary boot. Resume uses the exact saved payload and refuses incompatible settings, a completed run, or damaged checkpoint tensors.
+
+Qwen2.5‑0.5B was interrupted after step 8 and resumed to step 32 in an Ubuntu guest with 20 GiB and 4 vCPUs. The final adapter and optimizer/RNG tensors matched an uninterrupted run byte for byte. Both held-out evaluations reached 24/32. [Cold restart results](LORA-RECOVERY-RESULTS.json)
+
 ## Results of 20, 30, and 50 GiB Checks
 
 ### LoRA Results

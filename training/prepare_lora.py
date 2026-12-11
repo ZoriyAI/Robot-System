@@ -40,7 +40,7 @@ def main():
     (staging / "model").mkdir(parents=True)
     for name in MODEL_FILES:
         shutil.copyfile(args.model_dir / name, staging / "model" / name)
-    for name in ("benchmark_lora.sh", "lora_benchmark.py", "intents.json"):
+    for name in ("benchmark_lora.sh", "lora_benchmark.py", "lora_checkpoint.py", "intents.json"):
         shutil.copyfile(TRAINING / name, staging / name)
     with tarfile.open(staging / "python.tar.gz", "w:gz", compresslevel=3) as archive:
         archive.add(args.packages.resolve(), arcname=".")

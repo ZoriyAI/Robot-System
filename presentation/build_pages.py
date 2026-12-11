@@ -119,9 +119,11 @@ def build_language(destination, language):
     source = re.sub(r'href="data:image/x-icon;base64,[^"]+"', f'href="{icon}"', source, count=1)
     phone = f"model-server-import-phone.{language}.png"
     skills = f"studio-skills.{language}.webp"
+    recovery = f"training-resume-phone.{language}.png"
     source = source.replace(f'href="../docs/assets/{skills}"', f'href="{relative}{skills}"')
+    source = source.replace(f'href="../docs/assets/{recovery}"', f'href="{relative}{recovery}"')
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
-             "skills-run-preview": ("src", skills)}
+             "skills-run-preview": ("src", skills), "training-resume-preview": ("src", recovery)}
     for element, (attribute, filename) in media.items():
         pattern = rf'(<[^>]+\bid="{element}"[^>]*?\s{attribute}=")data:[^"]+'
         source, found = re.subn(pattern, lambda match: match[1] + relative + filename, source, count=1)
@@ -143,6 +145,7 @@ def build(destination):
     image_files = {filename for _, filename in MEDIA.values()}
     image_files.update(f"model-server-import-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-skills.{language}.webp" for language in ("en", "ru"))
+    image_files.update(f"training-resume-phone.{language}.png" for language in ("en", "ru"))
     for filename in sorted(image_files):
         shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")

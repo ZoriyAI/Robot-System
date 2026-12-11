@@ -1,12 +1,18 @@
 # Robot-System
 
-**Виртуальная лаборатория для роботов и локального ИИ.**
+**Модели без видеокарты. Проверка роботов до подключения железа.**
 
-Запускайте Robot X в QEMU, проверяйте действия виртуального робота и работайте с языковыми моделями на CPU. В репозитории Robot-System собраны исходники, инструкции и результаты проверок для Linux x86‑64.
+**Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.1) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.2) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
-[Загрузить ядро](docs/QUICKSTART.md) · [Вызвать навык через MCP](docs/ROBOT-AGENTS.md) · [Повторить обучение на CPU](docs/CPU-TRAINING.md)
+[Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
+
+## Что нового в preview.2
+
+- **Продолжение прерванного дообучения LoRA.** Studio и CLI открывают тот же диск VM и продолжают с сохранённого шага. После выключения на шаге 8 Ubuntu дошла до шага 32. Хеши адаптера и тензоров оптимизатора и генераторов совпали с непрерывным прогоном. [Как продолжить](docs/CPU-TRAINING.md#как-продолжить-прерванное-дообучение-на-cpu) · [Результаты](docs/LORA-RECOVERY-RESULTS.json)
+- **Быстрее чтение заполненного журнала.** С 96 задачами медианное время до консоли Robot X сократилось с 984,7 до 914,5 мс. На стандартном чек-листе результат зависел от операции. [Сравнение и методика](docs/BENCHMARKS.md#зеркальный-журнал-до-и-после) · [Все повторы](docs/ROBOT-X-PAIRED-RESPONSE.json)
+- **Понятный вход в каждый режим.** Витрина объясняет, какую задачу решает режим, что нужно для запуска и как проверить результат. Есть словарь, живой снимок восстановления обучения и графики на русском и английском. [Выбрать сценарий с телефона](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Изменения и исправления](https://zoriyai.github.io/Robot-System/ru/#latest-update)
 
 ## Что нового в preview.1
 
@@ -79,7 +85,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -89,7 +95,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 

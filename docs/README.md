@@ -2,6 +2,8 @@
 
 [Документация на русском](README.ru.md) · [Project overview](../README.md) · [Showcase](https://zoriyai.github.io/Robot-System/) · [Workflow video](https://zoriyai.github.io/Robot-System/#workflow) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
 
+Start with the problem you want to solve. The [four workflow walkthroughs](https://zoriyai.github.io/Robot-System/#use-cases) show what each mode needs and what result you can verify. They include a plain-language glossary and links to the detailed guides below.
+
 | Task | Guide |
 | --- | --- |
 | Boot Robot X or create a training VM | [Quick start](QUICKSTART.en.md) |
@@ -12,6 +14,7 @@
 | Call an action on a virtual device | [Simulator and HTTP API](ROBOT-SIMULATION.en.md) |
 | Submit a task or call a skill over MCP | [Tasks, Skills, and MCP](ROBOT-AGENTS.en.md) |
 | Fine-tune a model on a CPU | [CPU training guide](CPU-TRAINING.en.md) |
+| Continue an interrupted CPU training run | [Studio and CLI recovery](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) · [Verification](LORA-RECOVERY-RESULTS.json) |
 | Run a CPU model for OpenCode on a separate VM | [Model Server guide](MODEL-SERVER.md) · [Measurements](MODEL-SERVER-DESIGN.md) |
 | Add models by catalog, Hugging Face link, or GGUF file | [Import and capacity checks](MODEL-SERVER.md#store-and-activate-a-gguf) · [Real import GIF](assets/model-server-import-preview.gif) |
 | Inspect and reproduce measurements | [Tables](BENCHMARKS.en.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |

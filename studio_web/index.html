@@ -68,9 +68,22 @@
           <label><span data-copy="ubuntuImage">Ubuntu image path</span> <input name="image" placeholder="For example, /home/…/ubuntu.img" data-copy-placeholder="ubuntuImageExample" spellcheck="false"></label>
           <label><span data-copy="loraPath">Offline LoRA package path (optional)</span> <input name="payload" placeholder="/path/to/lora-cpu.iso" data-copy-placeholder="loraExample" spellcheck="false"></label>
           <label class="check"><input name="run" type="checkbox"> <span data-copy="autoTrain">Start training after setup</span></label>
+          <fieldset id="training-checkpoints" hidden>
+            <legend data-copy="trainingCheckpoints">Training recovery</legend>
+            <label><span data-copy="checkpointEvery">Save every N optimizer steps</span>
+              <input name="checkpoint_every" type="number" min="0" max="10000" value="0" aria-describedby="checkpoint-help">
+            </label>
+            <small id="checkpoint-help" data-copy="checkpointHelp">Enter 0 to keep checkpoints off. Use 4 for a short first run.</small>
+          </fieldset>
           <small><span data-copy="autoTrainHelp">Automatic startup requires QEMU/KVM and a LoRA package. The VMware profile creates VMDK and VMX files.</span></small>
           <small id="prereq-training" aria-live="polite"><span data-copy="checking">Checking requirements…</span></small>
           <button type="submit" data-start data-preflight="training" aria-describedby="prereq-training"><span data-copy="prepareTraining">Prepare training VM</span></button>
+        </form>
+        <form id="resume-training-form" class="card" hidden>
+          <h3 data-copy="resumeTraining">Continue CPU training</h3>
+          <label><span data-copy="savedTraining">Interrupted Training VM</span><select name="resume" required></select></label>
+          <small id="prereq-training-resume" aria-live="polite" data-copy="checking">Checking requirements…</small>
+          <button type="submit" data-start data-preflight="training-resume" data-copy="resumeTraining">Continue CPU training</button>
         </form>
         <form id="model-server-form" class="card">
           <h3><span data-copy="modelServerName">Model Server</span></h3>

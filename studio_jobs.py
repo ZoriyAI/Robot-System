@@ -22,6 +22,23 @@ COMMANDS = {
 WRITES = {"task", "done", "note", "save"}
 
 
+def read_training_progress(serial):
+    if not serial.is_file():
+        return None
+    with serial.open("rb") as stream:
+        stream.seek(max(0, serial.stat().st_size - 16384))
+        rows = stream.read().replace(b"\r", b"")
+    result = {}
+    samples = re.findall(rb"^ROBOT_LORA_EPOCH epoch=(\d+) steps=(\d+) last_loss=([.\d]+)$", rows, re.M)
+    if samples:
+        epoch, steps, loss = samples[-1]
+        result.update(epoch=int(epoch), steps=int(steps), loss=float(loss))
+    checkpoints = re.findall(rb"^ROBOT_LORA_(?:CHECKPOINT|RESUME) step=(\d+)$", rows, re.M)
+    if checkpoints:
+        result["checkpoint_step"] = int(checkpoints[-1])
+    return result or None
+
+
 class Job:
     SHUTDOWN_SIGNALS = ((signal.SIGINT, 0.8), (signal.SIGTERM, 0.8), (signal.SIGKILL, 1.2))
     GUEST_GRACE_SECONDS = 2
@@ -93,7 +110,8 @@ class Job:
 
     def inspect_line(self, line):
         prefix, _, path = line.partition(": ")
-        if prefix in ("Kernel artifacts", "VM artifacts", "Run artifacts", "ISO artifacts") and path:
+        if prefix in ("Kernel artifacts", "VM artifacts", "Run artifacts", "ISO artifacts",
+                      "Training attempt artifacts") and path:
             candidate = Path(path).resolve()
             if candidate.is_relative_to(RUNS) and candidate.is_dir():
                 self.artifacts = candidate
@@ -269,15 +287,7 @@ class Job:
 
     def progress(self):
         if self.kind == "training" and self.artifacts:
-            serial = self.artifacts / "training-result.log"
-            if serial.is_file():
-                with serial.open("rb") as stream:
-                    stream.seek(max(0, serial.stat().st_size - 16384))
-                    matches = re.findall(rb"^ROBOT_LORA_EPOCH epoch=(\d+) steps=(\d+) last_loss=([.\d]+)$",
-                                         stream.read().replace(b"\r", b""), re.M)
-                if matches:
-                    epoch, step, loss = matches[-1]
-                    return {"epoch": int(epoch), "steps": int(step), "loss": float(loss)}
+            return read_training_progress(self.artifacts / "training-result.log")
         return None
 
     def result_path(self):

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Robot-System для Linux и QEMU: Viewfinder Studio, загрузочный ISO Robot X, симулятор с MCP и CPU-дообучение моделей.">
+  <meta name="description" content="Robot-System запускает языковые модели на CPU и помогает проверять программы робота в виртуальной машине. Четыре сценария с инструкциями и живыми демо.">
   <title>Robot-System</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="favicon.ico">
@@ -15,8 +15,8 @@
     <div class="wrap bar">
       <a href="#top" class="brand"><i class="mark" aria-hidden="true"></i> Robot-System</a>
       <nav aria-label="Разделы">
+        <a href="#use-cases">Сценарии</a>
         <a href="#workflow">Демо</a>
-        <a href="#studio">Studio</a>
         <a href="#profiles">Установка</a>
         <a href="#documentation">Документы</a>
       </nav>
@@ -30,17 +30,17 @@
         <div class="hero-copy">
           <p class="label">Linux x86-64 · QEMU</p>
           <h1 id="title">Robot-System</h1>
-          <p class="hero-lead">Виртуальная лаборатория для роботов и локального ИИ</p>
-          <p class="hero-description">Запустите Robot X в QEMU. Подключите OpenCode к модели на CPU.</p>
+          <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
+          <p class="hero-description">Запустите модель для OpenCode, попробуйте дообучение на CPU или проверьте программу робота в виртуальной машине. Для каждого сценария есть инструкции и запись реального запуска.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
-            <a href="#model-server">Открыть Model Server</a>
+            <a href="#use-cases">Выбрать сценарий</a>
             <a href="../docs/QUICKSTART.md">Быстрый старт</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.1">v0.2.0-preview.1</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.2">v0.2.0-preview.2</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -54,7 +54,7 @@
             </div>
             <div class="capture-stage" id="capture-stage">
               <a class="capture-panel" id="preview-robot-x" data-caption="Robot X восстановил чек-лист и заметки после запуска с того же диска." href="#studio-update" aria-label="Посмотреть изменения Studio">
-                <img id="hero-studio-preview" src="../docs/assets/studio-showcase.webp" alt="Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач" width="1152" height="940" fetchpriority="high" decoding="async">
+                <img id="hero-studio-preview" src="../docs/assets/studio-showcase.webp" alt="Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач" width="1152" height="940" fetchpriority="high" decoding="sync">
               </a>
               <a class="capture-panel" id="preview-models" data-caption="Model Server проверяет диск и память перед загрузкой трёх частей GGUF." href="#model-server" aria-label="Смотреть загрузку модели" hidden>
                 <picture>
@@ -68,11 +68,72 @@
         </figure>
       </div>
     </section>
+    <section class="block wrap use-cases" id="use-cases" aria-labelledby="use-cases-title">
+      <div class="section-head">
+        <h2 id="use-cases-title">Какую задачу вы хотите решить?</h2>
+        <p>Viewfinder Studio — панель, которая открывается в браузере и помогает запустить нужный режим. Каждый режим работает в отдельной виртуальной машине.</p>
+      </div>
+      <div class="use-case-grid">
+        <article class="use-case">
+          <span class="profile-name">Model Server</span>
+          <h3>Подключить свою модель к OpenCode</h3>
+          <p>Если на компьютере мало видеопамяти, модель можно запустить на CPU отдельной Ubuntu VM и подключить к OpenCode по SSH. В панели можно загрузить файл модели в формате GGUF, проверить свободную память и переключаться между сохранёнными моделями.</p>
+          <p class="case-proof">Первый запуск проверен в локальной VM с 32 ГиБ RAM. На странице режима есть замеры скорости и требования к моделям.</p>
+          <a href="#model-server">Загрузить модель и настроить OpenCode <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="use-case">
+          <span class="profile-name">Ubuntu · MCP</span>
+          <h3>Проверить программу робота до работы с устройством</h3>
+          <p>Виртуальная камера и привод нужны для проверки команд. Агент вызывает навык через MCP — интерфейс подключения инструментов. В живом прогоне камера перешла на 640×480, и тот же результат сохранился после перезапуска Robot X.</p>
+          <a href="#workflow">Посмотреть вызов навыка и сохранение результата <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="use-case">
+          <span class="profile-name">Training VM</span>
+          <h3>Дообучить модель под конкретную задачу</h3>
+          <p>В Ubuntu VM можно обучить компактный адаптер LoRA к модели Qwen на CPU. Начните с готового примера, в котором модель распознаёт тип команды для робота. Панель позволяет выбрать ресурсы, сохранять контрольные точки и продолжать после остановки.</p>
+          <p class="case-proof">Показательный прогон с 20 ГиБ RAM улучшил результат классификации с 14 до 24 из 32 примеров на отложенной выборке.</p>
+          <a href="#training">Повторить дообучение и сравнить результат <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="use-case">
+          <span class="profile-name">Robot X</span>
+          <h3>Сохранить состояние робота между запусками</h3>
+          <p>Robot X загружается как отдельная x86‑64 система. Чек-лист, отметки и заметки хранятся на виртуальном диске. После выключения и новой загрузки с того же диска видно, на чём остановилась работа.</p>
+          <a href="#kernel">Как работает Robot X и что хранится на диске <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+      <div class="use-case-start">
+        <div>
+          <h3>Начните с одного режима</h3>
+          <p>Виртуальная машина — отдельный компьютер внутри вашего. Вы выделяете ему память, процессоры и диск, а Studio показывает запуск и результат в браузере. Для запуска на своём ПК нужен Linux x86‑64 и QEMU. Модели и симулятор используют ускорение KVM. Для знакомства сначала посмотрите короткое демо или откройте руководство Studio.</p>
+          <a href="../docs/STUDIO.md">Открыть инструкцию для первого запуска <span aria-hidden="true">↗</span></a>
+        </div>
+        <div>
+          <h3>Где это проверено</h3>
+          <p>На этом этапе проверены виртуальные устройства и локальная Ubuntu VM. Нативный VMware, конкретные физические роботы и независимый запуск у провайдера остаются в дорожной карте. По каждому тесту можно открыть численные результаты и условия.</p>
+          <a href="../docs/PUBLIC-ROADMAP.md">Открыть дорожную карту <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="use-case-connection">
+        <h3>Зачем режимы собраны в одном проекте</h3>
+        <p>Они закрывают разные этапы одной работы. Готовая модель может отвечать на вопросы по коду. Дообучение меняет её поведение на примере. Виртуальные устройства позволяют проверить, что программа посылает правильные команды. Robot X показывает, как отдельная система сохраняет задания и заметки после выключения. Viewfinder Studio даёт этим экспериментам общий вход и собирает результаты запусков.</p>
+      </div>
+      <details class="use-case-glossary">
+        <summary>Короткий словарь</summary>
+        <dl>
+          <div><dt>CPU, GPU и RAM</dt><dd>CPU — обычный процессор, GPU — видеокарта, RAM — оперативная память. Весам модели и рабочим данным нужна память, скорость ответа зависит от вычислений и от того, как быстро процессор читает данные.</dd></div>
+          <div><dt>Инференс и дообучение</dt><dd>При инференсе готовая модель отвечает на запрос. При дообучении она меняет поведение на примерах. LoRA сохраняет небольшие изменения в отдельном адаптере.</dd></div>
+          <div><dt>GGUF</dt><dd>Формат файла модели, который открывает движок llama.cpp. Квантование сжимает веса, чтобы модель занимала меньше памяти. Размер файла помогает оценить потребность в RAM.</dd></div>
+          <div><dt>OpenCode и SSH</dt><dd>OpenCode — помощник для работы с кодом. SSH — защищённый способ подключить его к вашему серверу модели.</dd></div>
+          <div><dt>MCP и навык</dt><dd>MCP даёт агенту доступ к инструментам. Навык описывает конкретное действие, например запросить или изменить режим виртуальной камеры.</dd></div>
+          <div><dt>ISO и загрузка</dt><dd>ISO — установочный образ. Его можно подключить к виртуальной машине как диск и загрузить Robot X.</dd></div>
+        </dl>
+      </details>
+    </section>
     <section class="block light demo" id="workflow" aria-labelledby="demo-title">
       <div class="wrap">
         <div class="section-head">
-          <h2 id="demo-title">Один ID от MCP до Robot X</h2>
-          <p>Studio вызывает навык виртуальной камеры. После холодной загрузки Robot X читает результат с тем же ID.</p>
+          <h2 id="demo-title">Как робот помнит результат после перезапуска</h2>
+          <p>Studio вызывает навык виртуальной камеры через MCP. Robot X сохраняет результат на диске. После выключения и новой загрузки тот же результат возвращается с исходным номером задания.</p>
         </div>
         <div class="demo-grid">
           <figure class="demo-player">
@@ -93,13 +154,11 @@
             </div>
           </div>
         </div>
-      </div>
-    </section>
-    <section class="pathways" aria-label="Что можно проверить">
-      <div class="wrap">
-        <a href="#kernel"><span>Robot X</span><strong>Загрузить своё ядро</strong><small>UEFI, консоль ring 3 и память на диске</small></a>
-        <a href="../docs/ROBOT-AGENTS.md"><span>Ubuntu · MCP</span><strong>Вызвать навык робота</strong><small>Камера, очередь заданий и результат API</small></a>
-        <a href="#training"><span>Учебная VM</span><strong>Дообучить модель на CPU</strong><small>Сценарий LoRA и измерения на 20–50 ГиБ</small></a>
+        <div class="mode-explainer" aria-label="Как устроен симулятор">
+          <article><h3>Проверьте команды заранее</h3><p>Когда устройства ещё нет под рукой, можно проверить, что ваш агент или внешняя автоматизация отправляет правильную команду, получает ответ и понимает ошибку. Откройте «Навыки» в Studio, запустите симулятор и выберите готовый навык камеры. Для первого прогона языковая модель не требуется.</p></article>
+          <article><h3>Что происходит с заданием</h3><p>В гостевой Ubuntu агент читает доступные действия камеры и привода. Снимок состояния имеет срок действия. Если устройство изменилось, устаревшая команда отклоняется. Очередь хранит ID, статус и ответ. Повтор ошибки создаёт связанную попытку, исходный ответ остаётся доступен.</p></article>
+          <article><h3>Как проверить интеграцию</h3><p>Убедитесь, что разрешение изменилось до 640×480 и результат связан с тем же ID. Отдельный тест проверяет, что виртуальный привод отклоняет выход за пределы рабочей зоны и удерживает останов до явного сброса. Для конкретного физического робота потребуется свой адаптер и проверка его устройств.</p><a href="../docs/ROBOT-SIMULATION.md">Запустить симулятор и посмотреть API</a></article>
+        </div>
       </div>
     </section>
     <section class="block wrap" id="studio">
@@ -135,6 +194,19 @@
         <h2 id="latest-update-title">Что изменилось и что исправили</h2>
         <p>Эти изменения проверены в текущих исходниках. Для прогона использованы отдельные VM Robot X и Ubuntu в QEMU/KVM.</p>
       </div>
+      <div class="split release-training" id="training-recovery">
+        <div>
+          <h3>Дообучение продолжается с сохранённого шага</h3>
+          <p>В Studio задайте интервал сохранения и выберите прерванную VM. В живом прогоне обучение продолжилось с шага 8, дошло до 32 и дало тот же адаптер, что и непрерывный запуск.</p>
+          <p>После правки интервала кнопка запуска срабатывает с первого нажатия. Для старого ISO Studio предлагает пересобрать пакет до запуска VM.</p>
+          <p class="test"><a href="../docs/CPU-TRAINING.md">Как продолжить обучение</a> · <a href="../docs/LORA-RECOVERY-RESULTS.json">Проверка контрольных точек</a></p>
+        </div>
+        <figure class="fixes-preview">
+          <a href="../docs/assets/training-resume-phone.ru.png"><img id="training-resume-preview" src="../docs/assets/training-resume-phone.ru.png" width="370" height="244" loading="lazy" alt="Viewfinder Studio предлагает продолжить прерванное обучение с шага 8"></a>
+          <figcaption>Viewfinder Studio после остановки обучения в Ubuntu VM.</figcaption>
+        </figure>
+      </div>
+      <div data-robot-paired></div>
       <div class="fixes-update">
         <div>
           <ul class="flow">
@@ -155,6 +227,11 @@
     </section>
     <section class="block wrap" id="kernel">
       <div class="section-head"><span class="label">Robot X</span><h2>Собственное ядро</h2><p>UEFI передаёт управление ядру x86‑64. Ядро запускает непривилегированную консоль и даёт ей доступ к UART и отдельному VirtIO-диску через системные вызовы.</p></div>
+      <div class="mode-explainer" aria-label="Для чего нужен Robot X">
+        <article><h3>Система должна знать, где остановилась</h3><p>Если работа продолжается после перезагрузки, пригодится повторяемый старт с сохранённым состоянием. Robot X читает Markdown-чек-лист, запоминает выполненные задачи и заметки на диске. В браузере Studio открывает ту же консоль и показывает сохранённый прогресс.</p></article>
+        <article><h3>Что восстанавливается</h3><p>Диск хранит события журнала. Он возвращает отметки, описание сеанса и заметки. Robot X сверяет две копии записи и восстанавливает допустимый обрыв в конце. При повреждении середины журнал блокирует запись, сохраняя данные для разбора.</p></article>
+        <article><h3>С чего начать</h3><p>Запустите новый сеанс в Studio или установите ISO в QEMU. Отметьте задачу, запишите заметку и выключите гостя. При повторном открытии того же диска обе записи должны вернуться. Ядро, консоль и восстановление проверены в QEMU с 1 vCPU и 256 МиБ.</p><a href="#profiles">Скачать ISO и открыть команды</a> · <a href="#memory">Посмотреть вывод после перезапуска</a></article>
+      </div>
       <div class="split">
         <ul class="flow">
           <li><b>UEFI</b><span>Загрузка образа и передача карты памяти.</span></li>
@@ -221,12 +298,12 @@ robot&gt; memory
     </section>
     <section class="block light" id="profiles">
       <div class="wrap">
-        <div class="section-head"><span class="label">Установщик x86-64</span><h2>Три профиля установки</h2><p>Выберите Robot X, учебную VM для CPU-дообучения или сервер моделей для OpenCode.</p></div>
+        <div class="section-head"><span class="label">Linux x86-64</span><h2>Как запустить каждый режим</h2><p>Robot X, Training VM и Model Server доступны через установщик. Симулятор запускается из раздела «Навыки» в Viewfinder Studio.</p></div>
         <div class="profile-grid">
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.2/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -242,6 +319,9 @@ robot&gt; memory
             <button type="button" class="copy-command" data-copy="model-server-command" hidden>Скопировать команду сервера моделей</button>
             <p><a href="#model-server">Как работает сервер моделей</a></p>
           </article>
+          <article class="profile"><span class="label">Ubuntu · MCP</span><h3>Симулятор робота</h3><p>Откройте «Навыки» в Studio и запустите виртуальную камеру и привод. CLI подходит для повторяемой проверки HTTP API и MCP.</p>
+            <p><a href="../docs/ROBOT-SIMULATION.md">Инструкция запуска и ответы API</a></p>
+          </article>
         </div>
         <p class="test">Для учебной VM CLI принимает другой целый объём от 2 ГиБ. Для локального запуска установщик проверяет запас свободной памяти. Файлы VM сохраняются в каталоге прогона.</p>
       </div>
@@ -256,6 +336,11 @@ robot&gt; memory
           <a class="cta" href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-server-import-preview.gif">Смотреть добавление модели в GIF</a>
           <a href="../docs/MODEL-SERVER.ru.md">Инструкция запуска</a>
         </div>
+      </div>
+      <div class="mode-explainer" aria-label="Как выбрать конфигурацию Model Server">
+        <article><h3>Ваш редактор здесь, модель на выбранной VM</h3><p>Model Server подходит, если нужен помощник для кода или текста без собственной мощной видеокарты. OpenCode открывает файлы на вашем компьютере. Запрос обрабатывает llama.cpp в Linux VM, к которой вы подключаетесь через SSH. Для работы достаточно настроить туннель и добавить сгенерированную конфигурацию OpenCode.</p></article>
+        <article><h3>Диск, RAM и скорость отвечают за разное</h3><p>На диске хранится библиотека GGUF. В RAM нужны веса активной модели, её рабочие буферы и история текущего запроса. Панель показывает оценку перед добавлением и проверяет наличие памяти при запуске. От 32 ГиБ можно начать с небольшой модели. Для длинных запросов и крупных моделей берите больше RAM с запасом под контекст. Скорость зависит от модели, CPU и пропускной способности памяти.</p></article>
+        <article><h3>Как выбирать и сравнивать</h3><p>Начните с модели из каталога, активируйте её и проверьте ответ на своей задаче. Хранить можно несколько моделей. Активной будет одна, чтобы избежать одновременной загрузки весов. Сравнивайте время до первого ответа, токены в секунду и качество. В арендованной VM учитывайте цену часа и диска. Публичные цифры ниже получены в локальных VM.</p><a href="../docs/MODEL-SERVER.ru.md">Настроить туннель, импорт и OpenCode</a></article>
       </div>
       <ol class="model-server-flow">
         <li><strong>Добавьте модель</strong><span>Выберите каталог, ссылку Hugging Face или файл. Панель покажет, сколько нужно диска и RAM.</span></li>
@@ -287,7 +372,12 @@ robot&gt; memory
       </div>
     </section>
     <section class="block wrap" id="training">
-      <div class="section-head"><span class="label">Обучение без GPU</span><h2>Что даст CPU и память</h2><p>Учебный профиль предназначен для прикладных экспериментов с доступными моделями. Для сравнения берём одинаковые веса, текст, число проходов и vCPU в трёх отдельных VM.</p></div>
+      <div class="section-head"><span class="label">Training VM</span><h2>Дообучение модели на CPU</h2><p>В этом режиме можно изменить поведение модели для ограниченной задачи и проверить, появился ли эффект на примерах, которые она не видела во время обучения.</p></div>
+      <div class="mode-explainer" aria-label="Как работает дообучение на CPU">
+        <article><h3>Когда нужно обучение</h3><p>Если готовая модель должна стабильнее распознавать команды, можно обучить адаптер LoRA. Он меняет поведение на выбранной задаче. Базовый файл модели остаётся прежним, а адаптер хранится отдельно и загружается вместе с ним.</p></article>
+        <article><h3>Что подготовить</h3><p>Соберите офлайн ISO с совместимой моделью Qwen2.5, зависимостями и проверочным корпусом. В Studio выберите RAM, vCPU и диск. Включите запуск после подготовки и задайте интервал сохранения, если хотите продолжить прерванный прогон. Рабочий пример начните с 20 ГиБ и 4 vCPU.</p><a href="../docs/CPU-TRAINING.md">Подготовить ISO и запустить обучение</a></article>
+        <article><h3>Что считать успехом</h3><p>Сравните ответы базовой модели и загруженного адаптера на отдельной выборке. Смотрите время и пиковую память процесса. Для данного примера Qwen2.5‑0.5B результат вырос с 14 до 24 из 32. Большая виртуальная память помогает вместить веса и рабочие данные. Ускорение нужно проверять на одинаковом числе потоков и той же задаче.</p><a href="#training-recovery">Посмотреть восстановление после остановки</a></article>
+      </div>
       <div class="split">
         <figure class="bench" id="benchmark-result"><figcaption><strong>Время дообучения</strong><small> Stories260K · 4 vCPU · 2 эпохи</small></figcaption><div class="bench-row"><span>20 ГиБ</span><i aria-hidden="true" style="--value:0.7922"></i><b>7,922 с</b></div><div class="bench-row"><span>30 ГиБ</span><i aria-hidden="true" style="--value:0.8736"></i><b>8,736 с</b></div><div class="bench-row"><span>50 ГиБ</span><i aria-hidden="true" style="--value:0.8395"></i><b>8,395 с</b></div><p>Один прогон на конфигурацию. Пик RSS тренера около 41 МиБ. Во всех трёх VM получен одинаковый новый GGUF.</p></figure>
         <ul class="flow">

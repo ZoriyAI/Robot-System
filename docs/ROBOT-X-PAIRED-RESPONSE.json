@@ -1,0 +1,635 @@
+{
+  "schema": "robot-system/robot-x-paired-response/v1",
+  "observed_at": "2026-12-11T14:55:14.899772+00:00",
+  "environment": {
+    "hypervisor": "QEMU/KVM",
+    "guest_ram_mib": 256,
+    "guest_vcpus": 1,
+    "cpu_affinity": [
+      14,
+      15
+    ],
+    "disk_medium": "tmpfs",
+    "qemu_version": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)",
+    "ovmf_sha256": "0d362a7daf354c9b16cf6b257f6853a3e4e10b274de414060652b33d4e8f3730",
+    "harness_sha256": "5f0cc9286aa861cef9026c11855a65b506fab43eed80253f0bc1bdec30614879",
+    "host_cpu": "13th Gen Intel(R) Core(TM) i5-13400F",
+    "populated_start_tasks": 96
+  },
+  "versions": {
+    "before": {
+      "build_id": "870be548c8836c37",
+      "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167"
+    },
+    "after": {
+      "build_id": "8501d359e2e9b3c6",
+      "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866"
+    }
+  },
+  "samples": {
+    "standard": {
+      "before": [
+        {
+          "run": 1,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            4.60107421875,
+            4.40673828125,
+            4.279296875
+          ],
+          "first_boot": {
+            "console_ready_ms": 1366.205604,
+            "journal_status_ms": 225.594622
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1257.218961,
+            "journal_status_ms": 98.450638
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 2,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            5.3564453125,
+            4.59228515625,
+            4.34326171875
+          ],
+          "first_boot": {
+            "console_ready_ms": 1330.519339,
+            "journal_status_ms": 90.63382
+          },
+          "cold_reopen": {
+            "console_ready_ms": 886.33796,
+            "journal_status_ms": 94.441228
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 3,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            5.16748046875,
+            4.5654296875,
+            4.3359375
+          ],
+          "first_boot": {
+            "console_ready_ms": 980.152319,
+            "journal_status_ms": 114.183408
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1437.137741,
+            "journal_status_ms": 145.542226
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 4,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            6.64404296875,
+            4.93603515625,
+            4.462890625
+          ],
+          "first_boot": {
+            "console_ready_ms": 1392.813768,
+            "journal_status_ms": 129.001614
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1345.257453,
+            "journal_status_ms": 94.27156
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 5,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            6.994140625,
+            5.06982421875,
+            4.51171875
+          ],
+          "first_boot": {
+            "console_ready_ms": 1403.307125,
+            "journal_status_ms": 186.681474
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1314.213654,
+            "journal_status_ms": 156.46476
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        }
+      ],
+      "after": [
+        {
+          "run": 1,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            4.79345703125,
+            4.4501953125,
+            4.2939453125
+          ],
+          "first_boot": {
+            "console_ready_ms": 1185.359915,
+            "journal_status_ms": 223.793839
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1226.817475,
+            "journal_status_ms": 131.658448
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 2,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            4.97021484375,
+            4.49267578125,
+            4.30859375
+          ],
+          "first_boot": {
+            "console_ready_ms": 1203.497542,
+            "journal_status_ms": 109.125879
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1340.825916,
+            "journal_status_ms": 64.74261
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 3,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            5.6708984375,
+            4.69482421875,
+            4.380859375
+          ],
+          "first_boot": {
+            "console_ready_ms": 1403.652314,
+            "journal_status_ms": 120.723202
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1340.579347,
+            "journal_status_ms": 99.701096
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 4,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            6.177734375,
+            4.81640625,
+            4.421875
+          ],
+          "first_boot": {
+            "console_ready_ms": 1277.205321,
+            "journal_status_ms": 221.932047
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1336.814255,
+            "journal_status_ms": 95.180362
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 5,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+          "host_load_before": [
+            7.47509765625,
+            5.20166015625,
+            4.5576171875
+          ],
+          "first_boot": {
+            "console_ready_ms": 1254.349036,
+            "journal_status_ms": 178.304795
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1362.417957,
+            "journal_status_ms": 95.060982
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        }
+      ]
+    },
+    "populated": {
+      "before": [
+        {
+          "run": 1,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            7.796875,
+            5.34423828125,
+            4.61083984375
+          ],
+          "first_boot": {
+            "console_ready_ms": 1561.426322,
+            "journal_status_ms": 462.139163
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1720.063953,
+            "journal_status_ms": 448.422112
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 2,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            7.572265625,
+            5.50634765625,
+            4.68505859375
+          ],
+          "first_boot": {
+            "console_ready_ms": 969.013968,
+            "journal_status_ms": 277.552936
+          },
+          "cold_reopen": {
+            "console_ready_ms": 973.876091,
+            "journal_status_ms": 361.47208
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 3,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            7.25634765625,
+            5.50634765625,
+            4.6943359375
+          ],
+          "first_boot": {
+            "console_ready_ms": 984.286591,
+            "journal_status_ms": 330.582226
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1035.257001,
+            "journal_status_ms": 249.787045
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 4,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            6.46533203125,
+            5.44091796875,
+            4.6904296875
+          ],
+          "first_boot": {
+            "console_ready_ms": 990.046671,
+            "journal_status_ms": 309.289499
+          },
+          "cold_reopen": {
+            "console_ready_ms": 1036.281634,
+            "journal_status_ms": 416.736808
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 5,
+          "build_id": "870be548c8836c37",
+          "disk_sha256": "3cef08f427127cb403795d986041a25dd294c90b1330a3311b02b816e8098167",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            5.8583984375,
+            5.34375,
+            4.66650390625
+          ],
+          "first_boot": {
+            "console_ready_ms": 984.70195,
+            "journal_status_ms": 359.472162
+          },
+          "cold_reopen": {
+            "console_ready_ms": 981.417322,
+            "journal_status_ms": 344.485174
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        }
+      ],
+      "after": [
+        {
+          "run": 1,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            7.962890625,
+            5.46435546875,
+            4.658203125
+          ],
+          "first_boot": {
+            "console_ready_ms": 1431.765399,
+            "journal_status_ms": 225.052808
+          },
+          "cold_reopen": {
+            "console_ready_ms": 915.058756,
+            "journal_status_ms": 296.799813
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 2,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            8.20654296875,
+            5.556640625,
+            4.6923828125
+          ],
+          "first_boot": {
+            "console_ready_ms": 880.314865,
+            "journal_status_ms": 96.528822
+          },
+          "cold_reopen": {
+            "console_ready_ms": 992.647332,
+            "journal_status_ms": 330.853877
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 3,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            6.9150390625,
+            5.46435546875,
+            4.68505859375
+          ],
+          "first_boot": {
+            "console_ready_ms": 914.520674,
+            "journal_status_ms": 315.268028
+          },
+          "cold_reopen": {
+            "console_ready_ms": 902.391647,
+            "journal_status_ms": 339.440766
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 4,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            6.8544921875,
+            5.4990234375,
+            4.705078125
+          ],
+          "first_boot": {
+            "console_ready_ms": 900.789184,
+            "journal_status_ms": 241.354203
+          },
+          "cold_reopen": {
+            "console_ready_ms": 946.442338,
+            "journal_status_ms": 300.352805
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        },
+        {
+          "run": 5,
+          "build_id": "8501d359e2e9b3c6",
+          "disk_sha256": "2fdd0e71909d0c6102da3d59e2d09fe6f51fd30ea5196da1f8882c99f8cd6866",
+          "initial_state_sha256": "77ee4dd415c05bc9f65913d4b890e47c9ff5d9d58867f0a3495a66027fe7a7c4",
+          "host_load_before": [
+            5.271484375,
+            5.2333984375,
+            4.63720703125
+          ],
+          "first_boot": {
+            "console_ready_ms": 925.673839,
+            "journal_status_ms": 200.452184
+          },
+          "cold_reopen": {
+            "console_ready_ms": 928.658474,
+            "journal_status_ms": 203.993029
+          },
+          "journal_recovered": {
+            "startup_checklist": true,
+            "session": true,
+            "memory": true
+          }
+        }
+      ]
+    }
+  },
+  "summary": {
+    "standard": {
+      "before": {
+        "first_boot": {
+          "console_ready_ms": {
+            "median": 1366.205604,
+            "min": 980.152319,
+            "max": 1403.307125
+          },
+          "journal_status_ms": {
+            "median": 129.001614,
+            "min": 90.63382,
+            "max": 225.594622
+          }
+        },
+        "cold_reopen": {
+          "console_ready_ms": {
+            "median": 1314.213654,
+            "min": 886.33796,
+            "max": 1437.137741
+          },
+          "journal_status_ms": {
+            "median": 98.450638,
+            "min": 94.27156,
+            "max": 156.46476
+          }
+        }
+      },
+      "after": {
+        "first_boot": {
+          "console_ready_ms": {
+            "median": 1254.349036,
+            "min": 1185.359915,
+            "max": 1403.652314
+          },
+          "journal_status_ms": {
+            "median": 178.304795,
+            "min": 109.125879,
+            "max": 223.793839
+          }
+        },
+        "cold_reopen": {
+          "console_ready_ms": {
+            "median": 1340.579347,
+            "min": 1226.817475,
+            "max": 1362.417957
+          },
+          "journal_status_ms": {
+            "median": 95.180362,
+            "min": 64.74261,
+            "max": 131.658448
+          }
+        }
+      }
+    },
+    "populated": {
+      "before": {
+        "first_boot": {
+          "console_ready_ms": {
+            "median": 984.70195,
+            "min": 969.013968,
+            "max": 1561.426322
+          },
+          "journal_status_ms": {
+            "median": 330.582226,
+            "min": 277.552936,
+            "max": 462.139163
+          }
+        },
+        "cold_reopen": {
+          "console_ready_ms": {
+            "median": 1035.257001,
+            "min": 973.876091,
+            "max": 1720.063953
+          },
+          "journal_status_ms": {
+            "median": 361.47208,
+            "min": 249.787045,
+            "max": 448.422112
+          }
+        }
+      },
+      "after": {
+        "first_boot": {
+          "console_ready_ms": {
+            "median": 914.520674,
+            "min": 880.314865,
+            "max": 1431.765399
+          },
+          "journal_status_ms": {
+            "median": 225.052808,
+            "min": 96.528822,
+            "max": 315.268028
+          }
+        },
+        "cold_reopen": {
+          "console_ready_ms": {
+            "median": 928.658474,
+            "min": 902.391647,
+            "max": 992.647332
+          },
+          "journal_status_ms": {
+            "median": 300.352805,
+            "min": 203.993029,
+            "max": 339.440766
+          }
+        }
+      }
+    }
+  },
+  "baseline_commit": "aa886148f674d7d842e34be1c5e816ec4550cef0",
+  "candidate_kernel_commit": "a558153df1e4c90137a66bbc390d10e0a16b63b4"
+}

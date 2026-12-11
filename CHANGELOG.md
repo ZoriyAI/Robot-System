@@ -2,6 +2,25 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.2 · 2026-12-11
+
+- The first page leads with the four problems Robot-System addresses. Each workflow has a practical explanation, first-run guide, measured result, and a glossary in both languages.
+- A Training VM can save and continue local CPU LoRA from an optimizer step. Studio presents the current step, retains cancelled artifacts, and restarts the original guest disk. [Live run](docs/LORA-RECOVERY-RESULTS.json)
+- Robot X reads the two mirrored journal sectors together. The before-and-after chart includes both the populated disk and mixed standard-checklist results. [Paired measurements](docs/ROBOT-X-PAIRED-RESPONSE.json)
+
+### Errors, fixes, and verification
+
+| Observed issue | Correction and verification |
+| --- | --- |
+| Stopping a fine-tuning run discarded completed optimizer steps because the trainer only saved the final adapter. | An explicit checkpoint interval saves the adapter, AdamW, RNG, and sampler state atomically. A QEMU/KVM guest killed at step 8 resumed on the original disk to step 32 and produced identical final tensors. |
+| A write stopped before the checkpoint was published, or a committed file was damaged. | A partial staging directory is ignored. A committed file with a wrong checksum is rejected, as is a checkpoint with different training settings. Native CPU tests interrupted a real partial write and verified identical tensors after multiple resumes. |
+| Clicking **Prepare training VM** immediately after editing its checkpoint interval could do nothing. Input had already been checked, and blur fired a second check that disabled the button during the click. | Studio checks the edit once. A 390 px Chromium run started on the first click, stopped, switched languages and resumed from step 8. The browser suite exercises the click sequence. |
+| Older LoRA ISOs lack the checkpoint-aware trainer. | Training requirements and the CLI ask for a rebuilt ISO before launching a checkpointed job. The original no-checkpoint workload still accepts its legacy package. |
+| The populated Robot X journal issued two reads per mirrored record. | Read the two sectors in one request and verify both copies. Seven TCG boots passed journal recovery, corruption rejection, legacy migration, and snapshots. Median first journal reply for 96 tasks was 330.6 → 225.1 ms. On the standard checklist it was 129.0 → 178.3 ms in this series. |
+| A first-time visitor could not tell which problem each profile solved. The introduction named components before giving outcomes. | The new first screen and four linked walkthroughs put the user's task first, explain common terms, then show requirements, commands, results, and current verification scope. |
+
+The first native corruption test used a different ISO manifest and hit the expected settings rejection before reading the tensors. The test used the original manifest on the second pass and reached both rejection paths. A presentation build with symlinked dependencies embedded machine-specific dependency paths in the JavaScript comments. A build with the pinned packages installed locally reproduced the bundle. Two browser checks still used the original link and demo title. They now exercise the new workflow links and heading. [Training results](docs/LORA-RECOVERY-RESULTS.json) · [Browser checks](tests/browser/regression.spec.js)
+
 ## 0.2.0-preview.1 · 2026-12-11
 
 - Viewfinder Studio defaults to English and switches to Russian in place. The current guest and unsaved form inputs stay open.
