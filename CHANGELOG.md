@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.24 · 2026-12-11
+
+- **Replay the same editing task in two agents.** The English and Russian showcase includes the paired timer, tool events, independent scores and the unchanged result of the local timeout. [Test data](docs/AGENT-JOURNAL-REPLAY-RESULTS.json)
+- **Measure CPU LoRA batch grouping.** Lower peak RSS in the local test accompanied mixed quality and timing. Preserve the default sampler. [Pilot results](docs/CPU-LENGTH-GROUPING-RESULTS.json)
+
 ## 0.2.0-preview.23 · 2026-12-11
 
 - **Let one Model Server request wait.** A second authenticated client can wait up to 12 seconds. Further requests receive HTTP 429 and a retry interval. The admin summary shows queue time, time to first visible text, full response time, and reported generation rate. [Guest and phone checks](docs/MODEL-CLIENT-QUEUE-RESULTS.json)

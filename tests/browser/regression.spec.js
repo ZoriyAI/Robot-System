@@ -56,9 +56,14 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     const rates = modelServerLab.beta_5.repeated_json.summary;
     await expect(speed.getByRole("listitem").nth(0)).toContainText(speedFormat.format(rates.standard.managed_generation_tps_median));
     await expect(speed.getByRole("listitem").nth(1)).toContainText(speedFormat.format(rates.ngram.managed_generation_tps_median));
-    await expect(section.locator(".agent-results")).toContainText("10/10");
-    await expect(section.locator(".agent-results")).toContainText("9/10");
-    await expect(section.locator(".agent-results")).toContainText("4/10");
+    const agent = section.locator("#agent-comparison");
+    await expect(agent).toContainText("10/10");
+    await expect(agent).toContainText("2/10");
+    await expect(agent).toContainText(/55[.,]6/);
+    await expect(agent.locator("video")).toHaveAttribute("preload", "none");
+    await expect(agent.locator("video")).toHaveAttribute("controls", "");
+    await expect(agent.locator("source")).toHaveAttribute("src", new RegExp(`agent-journal-replay\\.${lang}\\.mp4$`));
+    await expect(agent.locator('a[href$=".gif"]')).toHaveAttribute("href", new RegExp(`agent-journal-replay\\.${lang}\\.gif$`));
     await expect(section.locator('a[href$="model-server-setup-preview.gif"]')).toBeVisible();
     await expect(section.locator('a[href$="model-server-speed-preview.gif"]')).toBeVisible();
     await expect(section.getByRole("link", { name: lang === "en" ? "Watch the model import GIF" : "Смотреть добавление модели в GIF" }))
@@ -69,11 +74,6 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     const photoFile = width < 600 ? `model-server-import-phone.${lang}.png` : "model-server-import.png";
     await expect.poll(() => importPanel.evaluate(img => [img.naturalWidth, new URL(img.currentSrc).pathname.split("/").at(-1)]))
       .toEqual([photoWidth, photoFile]);
-    const poster = section.locator("#model-agent-comparison");
-    await poster.scrollIntoViewIfNeeded();
-    await expect.poll(() => poster.evaluate(img => img.naturalWidth)).toBe(1000);
-    await expect(section.getByRole("link", { name: lang === "en" ? "Watch the side-by-side GIF" : "Смотреть параллельный прогон в GIF" }))
-      .toHaveAttribute("href", "https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-agent-comparison.gif");
     const prototype = section.getByRole("link", { name: lang === "en" ? "Open the installer prototype" : "Открыть макет установки" });
     await prototype.click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);

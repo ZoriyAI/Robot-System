@@ -20,7 +20,6 @@ const assets = await Promise.all([
   ["src", "model-server-import.png", "image/png"],
   ["srcset", "model-server-import-phone.en.png", "image/png"],
   ["srcset", "model-server-import-phone.ru.png", "image/png"],
-  ["src", "model-agent-comparison.png", "image/png"],
   ["src", "studio-showcase.webp", "image/webp"],
   ["poster", "mcp-workflow-still.png", "image/png"],
   ["src", "mcp-workflow.mp4", "video/mp4"],
@@ -74,6 +73,12 @@ const trainingLiveMovies = Object.fromEntries(await Promise.all(["en", "ru"].map
 })));
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
+const agentReplay = JSON.parse(await read("../docs/AGENT-JOURNAL-REPLAY-RESULTS.json"));
+const agentReplayImages = await localizedCapture("agent-journal-replay");
+const agentReplayMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const movie = await readFile(new URL(`../docs/assets/agent-journal-replay.${language}.mp4`, import.meta.url));
+  return [language, movie.toString("base64")];
+})));
 
 
 function englishPage(page) {
@@ -691,26 +696,29 @@ function modelBenchmarks(russian) {
 }
 
 function agentResults(russian) {
-  const local = modelLab.agent_comparison;
-  const paired = local.runs.find(run => run.id === local.shown_in_gif);
-  const cpu = local.runs.find(run => run.id === "qemu_cpu_ngram").agents.find(agent => agent.name === "opencode");
-  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
-  const rows = [
-    ["Codex Luna", paired.agents.find(agent => agent.name === "luna")],
-    ["OpenCode · Qwen3.5‑9B GPU", paired.agents.find(agent => agent.name === "opencode")],
-    ["OpenCode · Qwen3‑4B CPU", cpu],
-  ].map(([name, agent]) => {
-    const time = format.format(agent.seconds) + (russian ? " с" : " s");
-    const result = agent.timed_out ? (russian ? `Лимит ${time}` : `${time} limit`) : time;
-    return `<li><strong>${name}</strong><span>${result}</span><b>${agent.hidden_pass}/${Object.keys(agent.hidden_cases).length}</b></li>`;
+  const language = russian ? "ru" : "en";
+  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const seconds = value => format.format(value) + (russian ? " с" : " s");
+  const names = {luna:"Codex Luna", opencode:"OpenCode · Huihui Qwen3.5 9B"};
+  const rows = agentReplay.parallel.results.map(run => {
+    const score = run.independent;
+    const state = run.changed ? seconds(run.whole_task_s)
+      : (russian ? `Лимит ${seconds(run.whole_task_s)} · без правки` : `${seconds(run.whole_task_s)} limit · file unchanged`);
+    return `<li><strong>${names[run.label]}</strong><span>${state}</span><b>${score.passed}/${score.total}</b></li>`;
   }).join("");
-  const title = russian ? "Сложная задача с инструментами" : "A coding task with tools";
-  const info = russian ? "Независимые проверки и время. CPU‑прогон проведён отдельно." : "Independent checks and elapsed time. The CPU run was measured separately.";
-  const probe = modelLab.beta_5.camera_tools;
-  const toolResult = russian
-    ? `Быстрый тест панели. Qwen3‑4B прошла чтение и обновление в ${probe.passed} из ${probe.trials.length} прогонов.`
-    : `Short dashboard test. Qwen3‑4B passed both reading and updating in ${probe.passed} of ${probe.trials.length} runs.`;
-  return `<section class="agent-results" aria-labelledby="agent-results-title"><h3 id="agent-results-title">${title}</h3><p>${info}</p><ul>${rows}</ul><p>${toolResult}</p></section>`;
+  const title = russian ? "Два агента и один журнал камеры" : "Two agents, one camera journal";
+  const guide = russian ? "MODEL-SERVER-DESIGN.ru.md#повторная-проверка-агентов" : "MODEL-SERVER-DESIGN.md#recent-agent-retest";
+  const caption = russian
+    ? "Одинаковые исходники и задание. Каждую папку проверили после завершения агентов. Паузы в записи сокращены."
+    : "Both agents had identical starting files and instructions. Each folder was graded after its session ended. The replay condenses pauses.";
+  const video = `<figure class="studio-preview model-server-preview"><video id="agent-journal-replay" width="1120" height="636" ` +
+    `controls playsinline preload="none" poster="data:image/png;base64,${agentReplayImages[language]}" aria-label="${title}">` +
+    `<source id="agent-journal-replay-source" type="video/mp4" src="data:video/mp4;base64,${agentReplayMovies[language]}"></video>` +
+    `<figcaption>${caption}</figcaption></figure>`;
+  return `<section class="agent-results" id="agent-comparison" aria-labelledby="agent-results-title"><h3 id="agent-results-title">${title}</h3>` +
+    `<ul>${rows}</ul>${video}<p class="caption"><a href="../docs/assets/agent-journal-replay.${language}.gif">${russian ? "Скачать GIF" : "Download the GIF"}</a> · ` +
+    `<a href="../docs/${guide}">${russian ? "Условия и выводы" : "Method and findings"}</a> · ` +
+    `<a href="../docs/AGENT-JOURNAL-REPLAY-RESULTS.json">${russian ? "Время и оценки" : "Timings and scores"}</a></p></section>`;
 }
 
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {

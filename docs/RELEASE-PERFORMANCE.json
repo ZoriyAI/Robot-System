@@ -210,6 +210,12 @@
       "receipts": [],
       "note": "Measured four-client inference waves and verified the admission queue.",
       "note_ru": "Измерили одновременные запросы четырёх клиентов и проверили очередь."
+    },
+    {
+      "tag": "v0.2.0-preview.24",
+      "receipts": [],
+      "note": "Recorded agent tool use and a separate three-seed CPU LoRA batching pilot.",
+      "note_ru": "Записали работу агентов и проверили группировку примеров на CPU LoRA с тремя начальными значениями."
     }
   ]
 }
