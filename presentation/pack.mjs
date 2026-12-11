@@ -57,7 +57,8 @@ const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en
 })));
 const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
-const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
+const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-STARTUP-PHASE-RESULTS.json"));
+const journalBackends = JSON.parse(await read("../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"));
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
 const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
 const studioBootImages = await localizedCapture("studio-boot-stage");
@@ -81,6 +82,13 @@ const agentReplayMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(
   const movie = await readFile(new URL(`../docs/assets/agent-journal-replay.${language}.mp4`, import.meta.url));
   return [language, movie.toString("base64")];
 })));
+const serverPanelImages = await localizedCapture("model-server-panel");
+const serverPanelMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const movie = await readFile(new URL(`../docs/assets/model-server-panel.${language}.mp4`, import.meta.url));
+  return [language, movie.toString("base64")];
+})));
+const prefillMicrobatch = JSON.parse(await read("../docs/MODEL-PREFILL-MICROBATCH-RESULTS.json"));
+const intentAudit = JSON.parse(await read("../docs/CPU-INTENT-AUDIT-RESULTS.json"));
 
 
 function englishPage(page) {
@@ -188,6 +196,30 @@ function sataLabResults(russian) {
     `<a href="../docs/ROBOT-X-SATA-RESULTS.json">${raw}</a> · <a href="../docs/${guide}">${design}</a></p></section>`;
 }
 
+function journalBackendResults(russian) {
+  const title = russian ? "Что сохраняется после ошибки диска" : "What survives a disk error";
+  const intro = russian
+    ? `В QEMU провели ${journalBackends.boot_commands_observed} загрузок. После неполной последней записи смогли добавить новую. При повреждении в середине сохранили исходный образ. Когда запись зависла, Robot X не подтвердил её, а предыдущая заметка открылась после перезапуска.`
+    : `The QEMU tests ran ${journalBackends.boot_commands_observed} boots. Robot X could append after an interrupted final record and kept the original image intact when damage was in the middle. When a write stalled, Robot X withheld confirmation and recovered the earlier note after reboot.`;
+  const cells = journalBackends.attempts.map(row => {
+    const legacy = row.legacy_support === "direct_read"
+      ? (russian ? "Читается напрямую" : "Read directly")
+      : (russian ? "Нужна копия нового формата" : "Use a migrated copy");
+    const controller = row.transport === "virtio" ? "VirtIO" : "AHCI";
+    return `<tr><th scope="row">${controller} · ${row.accelerator.toUpperCase()}</th><td>${row.cold_boots}</td><td>${legacy}</td></tr>`;
+  }).join("");
+  const limits = russian
+    ? "Это проверка виртуальных контроллеров QEMU. Физические контроллеры и VMware предстоит проверить отдельно."
+    : "These runs cover virtual controllers in QEMU. Physical controllers and VMware need separate checks.";
+  const guide = russian ? "ARCHITECTURE.md#ошибки-консоли-и-восстановление-журнала" : "ARCHITECTURE.en.md#console-error-policy-and-journal-recovery";
+  return `<section class="feature-measurements" id="robot-x-journal-backends" aria-labelledby="journal-backends-title">` +
+    `<h3 id="journal-backends-title">${title}</h3><p>${intro}</p><table class="sata-results"><thead><tr>` +
+    `<th scope="col">${russian ? "Контроллер" : "Controller"}</th><th scope="col">${russian ? "Загрузок" : "Boots"}</th>` +
+    `<th scope="col">${russian ? "Старый журнал" : "Legacy journal"}</th></tr></thead><tbody>${cells}</tbody></table>` +
+    `<p class="caption">${limits} <a href="../docs/${guide}">${russian ? "Как повторить" : "Repeat the test"}</a> · ` +
+    `<a href="../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json">${russian ? "Прогоны и проверенные условия" : "Runs and checked conditions"}</a></p></section>`;
+}
+
 function featurePlot(title, subtitle, rows, maximum) {
   const bars = rows.map(([label, value, measurement]) =>
     `<div class="bench-row"><span>${label}</span><i aria-hidden="true" style="--value:${value / maximum}"></i><b>${measurement}</b></div>`).join("");
@@ -195,8 +227,8 @@ function featurePlot(title, subtitle, rows, maximum) {
 }
 
 function ubuntuStartupResults(russian) {
-  const { kvm, tcg } = ubuntuStartup.summary;
-  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+  const { kvm, tcg } = ubuntuStartup.local_same_image_series.summary;
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
   const seconds = value => format.format(value) + (russian ? " с" : " s");
   const heading = russian ? "Запуск симулятора Ubuntu" : "Starting the Ubuntu simulator";
   const timing = russian ? "До готовности гостя" : "Time to guest readiness";
@@ -211,9 +243,18 @@ function ubuntuStartupResults(russian) {
   const help = russian ? "Что делать при задержке" : "Troubleshoot a slow start";
   const helpPath = russian ? "ROBOT-SIMULATION.md#если-симулятор-долго-загружается" : "ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting";
   const evidence = russian ? "Все замеры и диапазоны" : "All timings and ranges";
+  const phase = russian ? "Отчёт сохраняет готовность Ubuntu и итог последующей проверки. В тесте с несовпадающим эталоном он показал `check_contract` после штатного завершения гостя."
+    : "The report retains Ubuntu readiness and the later verification outcome. With an intentionally mismatched reference, it recorded `check_contract` after a clean guest shutdown.";
+  const firmware = russian ? "Штатная прошивка Fedora 45" : "Fedora 45 firmware";
+  const firmwareScope = russian ? "С подписанной прошивкой Fedora на хосте Ubuntu проверили Robot X, симулятор и дообучение на CPU. Отдельный первый запуск на Fedora можно прислать в обсуждение проекта."
+    : "With signed Fedora firmware on an Ubuntu host, we verified Robot X, simulation, and CPU training. The project discussion accepts first-run reports from independent Fedora systems.";
   return `<section class="feature-measurements" id="ubuntu-startup"><h3>${heading}</h3>${plot}` +
-    `<p class="caption">${report} <a href="../docs/UBUNTU-SIMULATOR-STARTUP.json">${evidence}</a> · ` +
-    `<a href="../docs/${helpPath}">${help}</a></p></section>`;
+    `<p>${phase.replace("`check_contract`", "<code>check_contract</code>")}</p>` +
+    `<p class="caption">${report} <a href="../docs/UBUNTU-STARTUP-PHASE-RESULTS.json">${evidence}</a> · ` +
+    `<a href="../docs/${helpPath}">${help}</a></p>` +
+    `<h4 id="fedora-firmware">${firmware}</h4><p>${firmwareScope}</p>` +
+    `<p class="caption"><a href="../docs/FEDORA-FIRMWARE-RESULTS.json">${russian ? "Проверки прошивки" : "Firmware results"}</a> · ` +
+    `<a href="https://github.com/ZoriyAI/Robot-System/discussions/86">${russian ? "Первый запуск" : "Report a first run"}</a></p></section>`;
 }
 
 function studioStartupResults(russian) {
@@ -596,12 +637,17 @@ function releaseInventory(russian) {
   const explanation = russian
     ? "В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена."
     : "The CycloneDX inventory lists published versions and hashes for MCP, CPU LoRA, the showcase build, browser tests, and llama.cpp. We verified 28 MCP wheels and 47 training wheels. The offline installation ran an MCP skill and rejected a test copy with changed bytes.";
-  const guide = russian ? "RELEASING.md#проверьте-состав-пакета" : "RELEASING.en.md#review-the-software-inventory";
-  const url = `https://github.com/ZoriyAI/Robot-System/releases/download/${release}/Robot-System.cdx.json`;
+  const guide = russian ? "RELEASING.md#как-собрать-и-проверить-выпуск-по-тегу" : "RELEASING.en.md#rebuild-and-verify-a-tagged-release";
+  const written = russian
+    ? "Git-тег связывает ZIP со Studio, загрузочный ISO и отчёт с одним коммитом. В отчёте видно, открылась ли Studio из архива и восстановились ли данные Robot X после повторной загрузки с того же диска."
+    : "The Git tag ties the Studio ZIP, bootable ISO and verification report to one commit. The report shows whether Studio opened from the archive and Robot X recovered its saved state on the same disk.";
+  const url = `https://github.com/ZoriyAI/Robot-System/releases/download/${release}`;
   return `<section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>${title}</h2>` +
-    `<p>${explanation}</p></div><p class="caption"><a href="${url}">${russian ? "Скачать перечень SBOM" : "Download the SBOM"}</a> · ` +
-    `<a href="../docs/${guide}">${russian ? "Проверить файлы выпуска" : "Verify release files"}</a> · ` +
-    `<a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">${russian ? "Данные проверки" : "Verification data"}</a></p></div></section>`;
+    `<p>${written}</p><p>${explanation}</p></div><p class="caption"><a href="${url}/SHA256SUMS">SHA-256</a> · ` +
+    `<a href="${url}/PREVIEW-VERIFICATION.json">${russian ? "Отчёт о сборке и запуске" : "Build and boot report"}</a> · ` +
+    `<a href="${url}/Robot-System.cdx.json">${russian ? "Скачать перечень SBOM" : "Download the SBOM"}</a> · ` +
+    `<a href="../docs/${guide}">${russian ? "Повторить сборку" : "Rebuild from the Git tag"}</a> · ` +
+    `<a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">${russian ? "Проверка зависимостей" : "Dependency verification"}</a></p></div></section>`;
 }
 
 function clientQueueResults(russian) {
@@ -704,10 +750,13 @@ function pendingChecklistResults(russian) {
   const explanation = russian
     ? `В рабочем месте Studio можно скрыть выполненные пункты. В проверке из ${data.start} задач остались ${data.remaining_after_one} после первой отметки. После перезапуска все отметки сохранились, а новая задача получила номер #${data.first_new_pending}. В консоли та же выборка доступна командой <code>checklist pending</code>.`
     : `Studio can hide completed items. We started with ${data.start} tasks and saw ${data.remaining_after_one} after marking one complete. The marks survived a restart, and the next new task had ID #${data.first_new_pending}. Use <code>checklist pending</code> for the same view in the console.`;
+  const shutdown = russian
+    ? "Исправили завершение Studio по SIGTERM. После сигнала гость закрывается через штатный обработчик, сохранённый журнал остаётся на диске."
+    : "Studio uses its normal shutdown handler on SIGTERM. The guest closes and the saved journal remains on disk.";
   const caption = russian ? "Только незавершённые пункты в Studio после перезапуска" : "Unfinished tasks in Studio during the real guest test";
   const guide = russian ? "STUDIO.md#чек-лист-без-выполненных-пунктов" : "STUDIO.en.md#filter-unfinished-tasks";
   return `<section class="feature-measurements" id="robot-x-pending"><h3>${title}</h3><div class="fixes-update">` +
-    `<div><p>${explanation}</p><p class="caption"><a href="../docs/${guide}">${russian ? "Как открыть фильтр" : "How to use the filter"}</a> · ` +
+    `<div><p>${explanation}</p><p>${shutdown}</p><p class="caption"><a href="../docs/${guide}">${russian ? "Как открыть фильтр" : "How to use the filter"}</a> · ` +
     `<a href="../docs/ROBOT-X-PENDING-RESULTS.json">${russian ? "Данные проверки" : "Verification data"}</a></p></div>` +
     `<figure class="fixes-preview"><img id="robot-x-pending-preview" width="390" height="844" loading="lazy" ` +
     `src="data:image/png;base64,${pendingChecklistImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></div></section>`;
@@ -739,6 +788,79 @@ function agentResults(russian) {
     `<a href="../docs/AGENT-JOURNAL-REPLAY-RESULTS.json">${russian ? "Время и оценки" : "Timings and scores"}</a></p></section>`;
 }
 
+function serverPanel(russian) {
+  const lang = russian ? "ru" : "en";
+  const title = russian ? "Настройка Model Server в панели" : "Set up Model Server in the dashboard";
+  const steps = russian ? ["Выберите модель в библиотеке.", "Сверьте оценку RAM и лимит VM.",
+    "Примените настройки к активной модели.", "Измерьте скорость и проверьте ответ.",
+    "Возьмите конфигурацию для подключения OpenCode."]
+    : ["Choose a model from the library.", "Check estimated RAM against the VM budget.",
+      "Apply the settings to the active model.", "Measure the speed and check the answer.",
+      "Copy the OpenCode connection settings."];
+  return `<section class="server-panel" id="model-server-panel" aria-labelledby="server-panel-title">` +
+    `<div><h3 id="server-panel-title">${title}</h3><p>${russian ? "Запись с рабочего сервера Qwen3‑4B в VM с 32 ГиБ. В обоих языках эталонный запрос завершился точным ответом." : "Recorded from a live Qwen3‑4B server in a 32 GiB VM. The reference task returned the exact result in both languages."}</p>` +
+    `<ol>${steps.map(step => `<li>${step}</li>`).join("")}</ol>` +
+    `<p class="caption"><a href="../docs/assets/model-server-panel.${lang}.gif">${russian ? "Запись в GIF" : "GIF recording"}</a> · ` +
+    `<a href="../docs/MODEL-SERVER-PANEL-RESULTS.json">${russian ? "Результаты проверки" : "Verification data"}</a></p></div>` +
+    `<figure class="studio-preview"><video id="model-server-panel-video" width="520" height="1040" controls playsinline preload="none" aria-label="${title}" ` +
+    `poster="data:image/png;base64,${serverPanelImages[lang]}">` +
+    `<source id="model-server-panel-source" type="video/mp4" src="data:video/mp4;base64,${serverPanelMovies[lang]}"></video></figure></section>`;
+}
+
+function prefillMicrobatchResults(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const number = (value) => format.format(value);
+  const rates = russian ? "ток./с" : "tok/s";
+  const seconds = russian ? "с" : "s";
+  const plots = Object.entries(prefillMicrobatch.summary_min_median_max).map(([task, values]) => {
+    const peak = Math.max(...Object.values(values).map(row => row.wall_ms[1]));
+    const input = prefillMicrobatch.samples.find(sample => sample.task === task).input_tokens;
+    const bars = Object.entries(values).map(([size, row]) => {
+      const [low, time, high] = row.wall_ms;
+      const title = russian ? `Диапазон ${number(low / 1000)}–${number(high / 1000)} ${seconds}`
+        : `Range ${number(low / 1000)}–${number(high / 1000)} ${seconds}`;
+      const speeds = russian ? `Вход ${number(row.prompt_tokens_per_second[1])}, ответ ${number(row.generation_tokens_per_second[1])} ${rates}`
+        : `Input ${number(row.prompt_tokens_per_second[1])}, output ${number(row.generation_tokens_per_second[1])} ${rates}`;
+      return `<li title="${title}"><span><code>--ubatch-size ${size}</code></span><b>${number(time / 1000)} ${seconds}</b>` +
+        `<i aria-hidden="true" style="--value:${100 * time / peak}%"></i><small>${speeds}</small></li>`;
+    }).join("");
+    return `<figure class="bench"><figcaption><strong>${russian ? `Поиск по ${task.split("-")[0]} записям` : `${task.split("-")[0]}-record lookup`}</strong>` +
+      `<small>${number(input)} ${russian ? "входных токенов" : "input tokens"}</small></figcaption><ul>${bars}</ul></figure>`;
+  }).join("");
+  return `<section class="measured-workload" id="model-prefill-microbatch" aria-labelledby="prefill-microbatch-title">` +
+    `<h3 id="prefill-microbatch-title">${russian ? "Размер порции при чтении длинного запроса" : "Physical batch size for long prompts"}</h3>` +
+    `<p>${russian ? "Qwen3‑4B, 32 ГиБ, 4 vCPU, по пять повторов на настройку и задачу. Полоса показывает медианное время всего ответа. При 1024 токенах медианы оказались ниже, но диапазоны пересекаются. Все 40 ответов точные." : "Qwen3‑4B, 32 GiB, 4 vCPUs, five repetitions per setting and task. The bars show median end-to-end time. The medians were lower at 1,024 tokens, with overlapping ranges. All 40 replies were exact."}</p>` +
+    `<div class="model-server-plots">${plots}</div><p class="caption"><a href="../docs/MODEL-PREFILL-MICROBATCH-RESULTS.json">${russian ? "Все скорости, время и пиковая память" : "All rates, times and peak memory"}</a></p></section>`;
+}
+
+function intentAuditResults(russian) {
+  const f = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const {summary, successful_pairs: pairs, seeds} = intentAudit.comparison;
+  const rows = [
+    [russian ? "Шаги оптимизатора" : "Optimizer time", "training_seconds", russian ? "с" : "s"],
+    [russian ? "Пик памяти процесса" : "Peak process memory", "rss_gib", russian ? "ГиБ" : "GiB"],
+  ].map(([label, key, units]) => {
+    const max = Math.max(summary.baseline[key].median, summary.candidate[key].median);
+    const bars = [[4, summary.baseline[key]], [2, summary.candidate[key]]].map(([size, data]) =>
+      `<li><span>${russian ? `По ${size} примера` : `${size} examples at once`}</span><b>${f.format(data.median)} ${units}</b>` +
+      `<i aria-hidden="true" style="--value:${100 * data.median / max}%"></i>` +
+      `<small>${russian ? "Диапазон" : "Range"} ${f.format(data.min)}–${f.format(data.max)} ${units}</small></li>`).join("");
+    return `<figure class="bench"><figcaption><strong>${label}</strong></figcaption><ul>${bars}</ul></figure>`;
+  }).join("");
+  const scored = intentAudit.lora.filter(run => run.result === "pass");
+  const baseline = scored.map(run => run.heldout_before.correct);
+  const adapted = scored.map(run => run.heldout_after.correct);
+  const total = scored[0].heldout_before.total;
+  const results = russian ? `Базовая модель верно ответила на ${Math.min(...baseline)} из ${total} запросов. После повторной загрузки адаптера получено ${Math.min(...adapted)}–${Math.max(...adapted)} из ${total}. Числа относятся к синтетическим запросам для четырёх команд.`
+    : `The base model got ${Math.min(...baseline)} of ${total} right. Reloaded adapters scored ${Math.min(...adapted)}–${Math.max(...adapted)} of ${total}. The sample covers synthetic requests for four operator intents.`;
+  const title = russian ? "200 запросов для проверки дообучения" : "200 requests to evaluate training";
+  const intro = russian ? `Qwen2.5‑0.5B, 32 ГиБ, 4 vCPU. ${pairs} чередующихся пар, три начальных числа (${seeds.join(", ")}). В каждом шаге оптимизатор видит четыре примера. Меняется число примеров, которые обрабатываются одновременно.`
+    : `Qwen2.5‑0.5B, 32 GiB, 4 vCPUs. ${pairs} alternating pairs and three seeds (${seeds.join(", ")}). Every optimizer step uses four examples. The comparison changes how many it processes at once.`;
+  return `<section class="measured-workload" id="intent-audit-results" aria-labelledby="intent-audit-title"><h3 id="intent-audit-title">${title}</h3>` +
+    `<p>${intro}</p><div class="model-server-plots">${rows}</div><p>${results}</p>` +
+    `<p class="caption"><a href="../docs/CPU-INTENT-AUDIT-RESULTS.json">${russian ? "Все прогоны, оценки по языкам и методика" : "All runs, scores by language, and method"}</a></p></section>`;
+}
+
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {
   const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
   const standalone = withMedia
@@ -751,17 +873,21 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-client-wait></div>', () => clientQueueResults(russian))
     .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
     .replace('<div data-measured-model-profile></div>', () => measuredProfileResults(russian))
+    .replace('<div data-model-server-recording></div>', () => serverPanel(russian))
+    .replace('<div data-prefill-microbatch></div>', () => prefillMicrobatchResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-pending-checklist></div>', () => pendingChecklistResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
     .replace('<div data-robot-sata></div>', () => sataLabResults(russian))
+    .replace('<div data-robot-journal-backends></div>', () => journalBackendResults(russian))
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
+    .replace('<div data-intent-audit></div>', () => intentAuditResults(russian))
     .replace('<div data-training-live></div>', () => trainingLiveResults(russian))
     .replace('<div data-release-inventory></div>', () => releaseInventory(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))

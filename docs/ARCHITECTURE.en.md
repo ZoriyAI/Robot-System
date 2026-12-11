@@ -75,6 +75,25 @@ Both KVM and TCG runs wrote and reopened the same SATA journal. The checklist, c
 python3 -B verify_robot_x_sata.py --accel tcg
 ~~~
 
+### Console error policy and journal recovery
+
+| Conditions | Observed contract |
+| --- | --- |
+| A console text buffer lies outside the permitted memory or exceeds its write bound | The syscall returns `UINT64_MAX`. Output comes from a supervisor alias to the validated user pages. |
+| A block buffer crosses the stack boundary, or a sector lies beyond the journal device | The syscall returns `UINT64_MAX`. Read buffers are checked before the backend is accessed. The same address check covers a mirrored two-sector read. |
+| An unsupported syscall number arrives from the console | It returns `UINT64_MAX` to the guest console. |
+| The ring‑3 console raises its first invalid-opcode exception | The kernel resets its stack and returns to the validated console entry. Committed journal records remain available. |
+| The invalid-opcode exception repeats, or another fault reaches the stop path | The kernel records a serial diagnostic and halts the guest. Physical stop acceptance requires a separate board and controller check. |
+
+Both virtual disk backends ran nine boots in KVM and nine in TCG. The 36 boots covered a torn tail followed by a confirmed append, a corrupt middle left intact, a copied migration, a compacted checklist reopened from disk, and a stalled write that received no success acknowledgment. VirtIO read the old format directly. The SATA build required a migrated copy and left the original legacy disk byte-for-byte intact. [Four combinations and firmware hashes](ROBOT-X-JOURNAL-BACKENDS-RESULTS.json)
+
+~~~bash
+for accelerator in kvm tcg; do
+  python3 -B tests/journal_smoke.py --transport virtio --accel "$accelerator"
+  python3 -B tests/journal_smoke.py --transport ahci --accel "$accelerator"
+done
+~~~
+
 ## Device Simulation
 
 The registry outputs a list of capabilities and generation for each virtual device. The model receives this list. The server checks arguments, generation, and access rights before addressing the adapter. The profile and OpenAPI schema change upon connecting and disconnecting virtual devices. [Protocol and Verification](ROBOT-SIMULATION.en.md)

@@ -2,10 +2,31 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.29 · 2026-12-12
+
+- **Reject an invalid journal read destination before doing disk I/O.** The block read previously queried the backend before validating the user buffer. The kernel now validates size and range first for both single-sector and mirrored reads. A host test exercises the same range predicate compiled into Robot X. [Console error policy](docs/ARCHITECTURE.en.md#console-error-policy-and-journal-recovery)
+- **Run journal failure checks on both virtual controllers.** The former smoke suite used VirtIO only. The same cases now run on emulated AHCI, including old-disk migration in a copy and write stalls. Four KVM/TCG combinations completed 36 boots and preserved the original images. [All results](docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json)
+
+## 0.2.0-preview.28 · 2026-12-12
+
+- **Build the release from its tag.** The old procedure depended on a separately assembled local kit. The same tagged source now drives the ZIP, ISO, CycloneDX inventory, checksums and notes. Hosted validation opens the archived Studio, boots Robot X twice on the same disk and compares the release asset digests before publication. [Workflow](.github/workflows/preview-release.yml) · [Reproduce the build](docs/RELEASING.en.md#rebuild-and-verify-a-tagged-release)
+- **Check the registry copy automatically.** A release job tests an anonymous pull from GHCR and compares the four portable files with the GitHub release. Use the release ZIP or ISO for installation. [Download and verify](docs/RELEASING.en.md#extract-the-release-from-ghcr)
+
+## 0.2.0-preview.27 · 2026-12-12
+
+- **Find the firmware installed on Fedora.** QEMU launch and preflight previously looked only for Ubuntu-style raw firmware paths. They now select the matching Fedora QCOW2 files and copy variables into each guest run. The signed Fedora pair passed Robot X cold recovery, simulator API, and CPU training checks on the Ubuntu host. [Verification](docs/FEDORA-FIRMWARE-RESULTS.json)
+- **Retain simulator failures that occur after Ubuntu starts.** The readiness callback previously prevented a later failure from being stored. Keep the readiness time and record the separate check outcome and phase. The KVM negative control retained `failed` in `check_contract` after the guest shut down normally. [Verification](docs/UBUNTU-STARTUP-PHASE-RESULTS.json)
+
+## 0.2.0-preview.26 · 2026-12-12
+
+- **Choose the CPU training seed.** Studio and the offline packager accept an unsigned 32-bit seed, store it in the payload, and include it in checkpoint compatibility checks. The 20 GiB guest ran 32 steps from a sealed ISO with seed 317. The default remains 142 for older packages. [Guest receipt](docs/CPU-TRAINING-SEED-RESULTS.json)
+- **Audit a classification adapter on 200 bilingual requests.** Five alternating pairs with three seeds reloaded every adapter. The model went from 66/200 to 139–154/200. Report accuracy, four-class loss, and confusion counts per language. Validate exact and near lexical overlap with the training and original held-out splits. [Method](docs/CPU-TRAINING.en.md#reproduce-training-and-check-200-requests) · [Runs](docs/CPU-INTENT-AUDIT-RESULTS.json)
+- **Show a real Model Server setup and four measured batch sizes.** The live 390 px walkthrough reaches an exact reply and the OpenCode configuration. The separate 40-request comparison publishes input speed, output speed, wall time and peak RSS. [Walkthrough](https://zoriyai.github.io/Robot-System/#model-server-panel) · [All samples](docs/MODEL-PREFILL-MICROBATCH-RESULTS.json)
+
 ## 0.2.0-preview.25 · 2026-12-11
 
 - **Find unfinished checklist items.** Robot X lists pending records by their original IDs and Studio can filter completed rows while showing the guest's full progress count. [KVM, TCG and phone validation](docs/ROBOT-X-PENDING-RESULTS.json)
-- **Cleanly stop Studio-owned jobs on SIGTERM.** The shutdown now follows Studio's cancellation path. The check confirmed QEMU exited and the saved state disk matched its pre-shutdown digest.
+- **Cleanly stop Studio-owned jobs on SIGTERM.** SIGTERM previously exited Studio before its KeyboardInterrupt cleanup could cancel the guest. Studio now enters the same cancellation path for both signals. In the KVM check, QEMU exited and the saved disk retained its SHA-256. [Verification](docs/ROBOT-X-PENDING-RESULTS.json)
 
 ## 0.2.0-preview.24 · 2026-12-11
 

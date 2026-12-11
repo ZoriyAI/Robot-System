@@ -11,7 +11,7 @@ import subprocess
 import threading
 import time
 
-from vm_smoke import ROOT, STARTUP_MARKERS, startup_serial_markers
+from vm_smoke import ROOT, SIMULATION_OUTCOMES, SIMULATION_PHASES, STARTUP_MARKERS, startup_serial_markers
 
 RUNS = ROOT / ".runs"
 JOB_ID = re.compile(r"studio-\d{8}T\d{12}Z")
@@ -326,6 +326,8 @@ class Job:
         result = {"schema_version": 1, "accelerator": data["accelerator"], "stage": data["stage"],
                   "serial_tail_markers": [label for label, _ in STARTUP_MARKERS if label in markers],
                   "failure": failure}
+        for key, values in (("verification_phase", SIMULATION_PHASES), ("outcome", SIMULATION_OUTCOMES)):
+            result[key] = data[key] if data.get(key) in values else None
         for key in ("readiness_timeout_seconds", "socket_seconds", "ready_seconds", "run_elapsed_seconds", "qemu_exit_code"):
             value = data.get(key)
             result[key] = value if type(value) in (int, float) and abs(value) < 10**7 else None

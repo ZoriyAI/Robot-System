@@ -47,6 +47,20 @@ class StudioTest(TestCase):
         self.assertEqual(progress["serial_tail_markers"], ["kernel"])
         self.assertEqual(progress["socket_seconds"], .1)
         self.assertNotIn("unused", progress)
+        self.assertIsNone(progress["outcome"])
+
+    def test_post_ready_failure_remains_visible_in_startup_report(self):
+        job = studio.Job.__new__(studio.Job)
+        job.kind, job.artifacts = "simulation", self.folder
+        report = self.folder / "startup.json"
+        sample = {"schema_version": 1, "accelerator": "tcg", "stage": "ready", "ready_seconds": 134.2,
+                  "outcome": "failed", "verification_phase": "check_contract", "failure": "protocol_or_io_error"}
+        report.write_text(json.dumps(sample))
+        progress = job.simulation_startup()
+        for key, value in sample.items():
+            self.assertEqual(progress[key], value)
+        report.write_text(json.dumps({**sample, "verification_phase": "/private/path"}))
+        self.assertIsNone(job.simulation_startup()["verification_phase"])
 
     def test_training_progress_keeps_complete_timings_and_legacy_checkpoint(self):
         serial = self.folder / "training.log"
@@ -119,6 +133,12 @@ class StudioTest(TestCase):
         self.assertIn("training/prepare_lora.py", command)
         self.assertEqual(command[command.index("--output-dir") + 1], str(self.folder / "training-package"))
         self.assertEqual(command[command.index("--eval-jsonl") + 1], str(heldout))
+        self.assertEqual(command[command.index("--seed") + 1], "142")
+        _, seeded = studio.launch_spec({**data, "seed": 317}, self.folder)
+        self.assertEqual(seeded[seeded.index("--seed") + 1], "317")
+        for invalid in (True, -1, 2**32):
+            with self.assertRaisesRegex(ValueError, "seed"):
+                studio.launch_spec({**data, "seed": invalid}, self.folder)
         with self.assertRaisesRegex(ValueError, "revision"):
             studio.launch_spec({**data, "revision": "latest"}, self.folder)
 

@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import platform
 from secrets import token_hex
-import shutil
 import socket
 import subprocess
 import sys
@@ -19,6 +18,7 @@ from uuid import uuid4
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
+from qemu_firmware import require_firmware
 from robot_api import action_path
 from ubuntu_image import available_image, checked_image
 from vm_transport import connect_local_socket
@@ -26,7 +26,6 @@ from vm_transport import connect_local_socket
 
 ROOT = Path(__file__).resolve().parent
 IMAGE = "ubuntu-24.04-minimal-cloudimg-amd64.img"
-FIRMWARE = Path("/usr/share/OVMF")
 MODEL = "huihui_ai/qwen3.5-abliterated:9b"
 OLLAMA = "http://127.0.0.1:18088/api/chat"
 
@@ -38,7 +37,6 @@ def prepare_guest(run, image, api_token):
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", run / "vars.fd")
     (run / "meta-data").write_text(f"instance-id: {run.name}\nlocal-hostname: robot-lab\n")
     (run / "network-config").write_text(
         'version: 2\nethernets:\n  robot-nat:\n    match:\n'
@@ -85,14 +83,13 @@ power_state:
     )
 
 
-def guest_command(api_port, accel):
+def guest_command(api_port, accel, firmware_drives):
     return [
         "nice", "-n", "10", "qemu-system-x86_64",
         "-machine", f"q35,accel={accel}", "-cpu", "host" if accel == "kvm" else "max",
         "-smp", "1", "-m", "1024",
         "-display", "none", "-monitor", "none", "-serial", "file:guest-console.log",
-        "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE / 'OVMF_CODE_4M.fd'}",
-        "-drive", "if=pflash,format=raw,file=vars.fd",
+        *firmware_drives,
         "-drive", "file=guest.qcow2,if=virtio,format=qcow2",
         "-drive", "file=seed.iso,if=virtio,format=raw,readonly=on",
         "-nic", f"user,model=virtio-net-pci,mac=52:54:00:11:22:33,hostfwd=tcp:127.0.0.1:{api_port}-:8080",
@@ -131,6 +128,9 @@ STARTUP_MARKERS = (
     ("cloud_init_finished", b" finished at "),
 )
 STARTUP_TAIL_BYTES = 256 * 1024
+SIMULATION_PHASES = ("prepare_guest", "launch_qemu", "control_socket", "wait_for_guest", "guest_checks",
+                     "guest_shutdown", "integrated_workflow", "check_contract", "live_session")
+SIMULATION_OUTCOMES = ("pending", "serving", "passed", "failed", "interrupted")
 
 
 def startup_serial_markers(path):
@@ -154,7 +154,7 @@ def write_startup_receipt(run, startup, process, started):
     receipt = {
         **startup,
         "run_elapsed_seconds": round(time.monotonic() - started, 3),
-        "qemu_exit_code": process.poll(),
+        "qemu_exit_code": process.poll() if process is not None else None,
         "serial_tail_markers": startup_serial_markers(run / "guest-console.log"),
     }
     target = run / "startup.json"
@@ -529,48 +529,52 @@ def main():
     api = GuestApi(run, args.api_port, api_token)
     (run / "api-token").write_text(api_token + "\n")
     (run / "api-url").write_text(api.base_url + "\n")
-    prepare_guest(run, image, api_token)
-    with (run / "qemu.log").open("w") as log:
-        process = subprocess.Popen(
-            guest_command(args.api_port, args.accel), cwd=run, stdout=log, stderr=log,
-            start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1",
-        )
-        started = time.monotonic()
-        ready_timeout = 240 if args.accel == "tcg" else 120
-        startup = {
-            "schema_version": 1,
-            "accelerator": args.accel,
-            "ubuntu_image_sha256": digest,
-            "stage": "control_socket_pending",
-            "readiness_timeout_seconds": ready_timeout,
-            "socket_seconds": None,
-            "ready_seconds": None,
-            "failure": None,
-        }
+    process = None
+    started = time.monotonic()
+    ready_timeout = 240 if args.accel == "tcg" else 120
+    startup = {
+        "schema_version": 1, "accelerator": args.accel, "ubuntu_image_sha256": digest,
+        "stage": "control_socket_pending", "verification_phase": "prepare_guest", "outcome": "pending",
+        "readiness_timeout_seconds": ready_timeout, "socket_seconds": None, "ready_seconds": None, "failure": None,
+    }
 
-        def keep_receipt():
-            try:
-                write_startup_receipt(run, startup, process, started)
-            except OSError:
-                print("Could not write Ubuntu startup receipt", file=sys.stderr)
-
-        def mark_ready():
-            startup["stage"] = "ready"
-            startup["ready_seconds"] = round(time.monotonic() - started, 3)
-            keep_receipt()
-
+    def keep_receipt():
         try:
+            write_startup_receipt(run, startup, process, started)
+        except OSError:
+            print("Could not write Ubuntu startup receipt", file=sys.stderr)
+
+    def mark_ready():
+        startup["stage"] = "ready"
+        startup["verification_phase"] = "guest_checks"
+        startup["ready_seconds"] = round(time.monotonic() - started, 3)
+        keep_receipt()
+
+    try:
+        keep_receipt()
+        prepare_guest(run, image, api_token)
+        startup["verification_phase"] = "launch_qemu"
+        with (run / "qemu.log").open("w") as log:
+            process = subprocess.Popen(
+                guest_command(args.api_port, args.accel, require_firmware().drives(run)), cwd=run, stdout=log, stderr=log,
+                start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1",
+            )
+            started = time.monotonic()
+            startup["verification_phase"] = "control_socket"
             keep_receipt()
             with connect_guest(run, process, ready_timeout=ready_timeout) as sock:
                 startup["stage"] = "guest_ready_pending"
+                startup["verification_phase"] = "wait_for_guest"
                 startup["socket_seconds"] = round(time.monotonic() - started, 3)
                 keep_receipt()
                 report = exercise_guest(run, sock, args.ollama, api, args.serve, args.integrated,
                                         interactive=args.interactive,
                                         on_ready=mark_ready)
                 if not args.serve:
+                    startup["verification_phase"] = "guest_shutdown"
                     require(process.wait(timeout=45) == 0, "clean guest shutdown")
                 if args.integrated:
+                    startup["verification_phase"] = "integrated_workflow"
                     from robot_workflow import record_and_recover, verify_workflow
                     report["workflow"]["robot_x"] = record_and_recover(run, report["workflow"], args.accel)
                     if args.check_workflow:
@@ -585,6 +589,8 @@ def main():
                         args.workflow_output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
                 report["image_sha256"] = digest
                 (run / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+                if args.check_validation or args.validation_output:
+                    startup["verification_phase"] = "check_contract"
                 if args.check_validation:
                     expected = json.loads(args.check_validation.read_text(encoding="utf-8"))
                     for key, observed in device_contract(report).items():
@@ -594,6 +600,9 @@ def main():
                     args.validation_output.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n",
                                                       encoding="utf-8")
                 if args.serve:
+                    startup["verification_phase"] = "live_session"
+                    startup["outcome"] = "serving"
+                    keep_receipt()
                     print(f"API ready: {api.base_url} (credential: {run / 'api-token'})", flush=True)
                     if args.interactive and os.environ.get("ROBOT_STUDIO_JOB") == "1":
                         def watch_parent():
@@ -605,28 +614,28 @@ def main():
                     except KeyboardInterrupt:
                         sock.sendall(b'{"op":"stop"}\n')
                         require(process.wait(timeout=45) == 0, "clean guest shutdown on interrupt")
-        except (Exception, KeyboardInterrupt) as error:
-            if startup["stage"] != "ready":
-                if isinstance(error, KeyboardInterrupt):
-                    startup["failure"] = "interrupted"
-                elif isinstance(error, TimeoutError) or isinstance(error.__cause__, TimeoutError):
-                    startup["failure"] = "timeout"
-                elif process.poll() is not None:
-                    startup["failure"] = "qemu_exited"
-                else:
-                    startup["failure"] = "protocol_or_io_error"
-            raise
-        finally:
-            # Snapshot before termination so a timeout is not confused with our
-            # own cleanup signal. Receipt failure must not prevent cleanup.
-            keep_receipt()
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
+        startup["outcome"] = "passed"
+    except (Exception, KeyboardInterrupt) as error:
+        startup["outcome"] = "failed"
+        if isinstance(error, KeyboardInterrupt):
+            startup["outcome"] = startup["failure"] = "interrupted"
+        elif isinstance(error, (TimeoutError, subprocess.TimeoutExpired)) or isinstance(error.__cause__, TimeoutError):
+            startup["failure"] = "timeout"
+        elif process is not None and process.poll() not in (0, None):
+            startup["failure"] = "qemu_exited"
+        else:
+            startup["failure"] = "protocol_or_io_error"
+        raise
+    finally:
+        # Snapshot before terminating an owned guest, independently of its cleanup signal.
+        keep_receipt()
+        if process is not None and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

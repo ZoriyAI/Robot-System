@@ -17,6 +17,7 @@ RECEIPT_KEYS = (
     "ubuntu_image_sha256", "stage", "socket_seconds", "ready_seconds",
     "readiness_timeout_seconds", "failure", "serial_tail_markers",
 )
+OPTIONAL_RECEIPT_KEYS = ("outcome", "verification_phase")
 ACCELERATORS = ("kvm", "tcg")
 
 
@@ -29,7 +30,8 @@ def receipt_from_output(stdout):
                 return None
             try:
                 raw = json.loads(receipt.read_text(encoding="utf-8"))
-                return {key: raw[key] for key in RECEIPT_KEYS}
+                return {**{key: raw[key] for key in RECEIPT_KEYS},
+                        **{key: raw[key] for key in OPTIONAL_RECEIPT_KEYS if key in raw}}
             except (OSError, KeyError, ValueError, TypeError):
                 return None
     return None
