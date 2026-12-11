@@ -13,6 +13,8 @@ import shutil
 
 from install import VMWARE_IMAGE, checkpoint_payload, saved_training
 from model_server_vm import profile_dir, RUNS, PROFILE as MODEL_SERVER_PROFILE
+from training.prepare_lora import MODEL_FILES
+from training.sft_corpus import CorpusError, MAX_SPLIT_BYTES, read_splits
 from ubuntu_image import UbuntuImageError, available_image, checked_image, metadata
 from vm_smoke import FIRMWARE, IMAGE, ROOT
 
@@ -102,6 +104,32 @@ def input_file(data, key, suffix):
     return str(path)
 
 
+def training_package_options(data):
+    options = {}
+    for key in ("packages", "model_dir"):
+        value = data.get(key)
+        if not isinstance(value, str) or not value.strip() or len(value) > 4096:
+            raise ValueError(f"{key}: choose a local directory.")
+        path = (ROOT / Path(value.strip()).expanduser()).resolve()
+        if not path.is_dir():
+            raise ValueError(f"{key}: choose an existing directory.")
+        options[key] = str(path)
+    if not all((Path(options["model_dir"]) / name).is_file() for name in MODEL_FILES):
+        raise ValueError("model_dir: choose a complete local Qwen2 snapshot.")
+    revision = data.get("revision")
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("revision: enter the exact 40-character model revision.")
+    options["revision"] = revision
+    for key in ("train_jsonl", "eval_jsonl"):
+        value = input_file(data, key, ".jsonl")
+        if not value or Path(value).stat().st_size > MAX_SPLIT_BYTES:
+            raise ValueError(f"{key}: choose a JSONL file of at most 16 MiB.")
+        options[key] = value
+    options["max_sequence_length"] = integer(data, "max_sequence_length", 32, 512)
+    options["sft_epochs"] = integer(data, "sft_epochs", 1, 10)
+    return options
+
+
 def image_integrity(path):
     try:
         checked_image(path)
@@ -126,7 +154,8 @@ def preflight(data, host=None, recheck=False):
 
     kind = data.get("kind")
     if kind not in ("robot-install", "robot-iso", "robot-import", "robot-workspace",
-                    "robot-grow", "robot-checklist", "training", "training-resume", "model-server", "simulation", "ubuntu"):
+                    "robot-grow", "robot-checklist", "training", "training-resume", "training-package",
+                    "model-server", "simulation", "ubuntu"):
         raise ValueError("Unknown Studio operation")
     if not host["supported"]:
         add("platform", "Эта версия Studio проверена на Linux x86-64.",
@@ -142,7 +171,7 @@ def preflight(data, host=None, recheck=False):
     required = set(QEMU_RUN if live_vm else ())
     if kind in ("robot-install", "robot-iso") or (kind == "robot-workspace" and not data.get("prepared")):
         required.update(ROBOT_BUILD)
-    if kind in ("robot-iso", "robot-import", "training", "simulation"):
+    if kind in ("robot-iso", "robot-import", "training", "training-package", "simulation"):
         required.add("xorriso")
     if kind in ("training", "simulation"):
         required.add("qemu-img")
@@ -245,6 +274,21 @@ def preflight(data, host=None, recheck=False):
         except ValueError:
             add("payload", "Не найден указанный ISO LoRA.",
                 "The selected LoRA ISO was not found.")
+    if kind == "training-package":
+        try:
+            options = training_package_options(data)
+        except (OSError, ValueError):
+            add("training_inputs", "Проверьте папки CPU-пакетов и модели Qwen2, ревизию и оба файла JSONL.",
+                "Check the CPU package and Qwen2 folders, the exact revision, and both JSONL files.")
+        else:
+            if recheck:
+                try:
+                    read_splits(Path(options["train_jsonl"]), Path(options["eval_jsonl"]))
+                except CorpusError as error:
+                    add("training_data", error.russian, str(error))
+                except OSError:
+                    add("training_data", "Не удалось прочитать оба файла JSONL.",
+                        "Studio could not read both JSONL files.")
     if kind == "robot-import":
         try:
             if not input_file(data, "image", ".iso"):

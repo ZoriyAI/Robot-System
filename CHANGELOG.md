@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.9 · 2026-12-11
+
+- **Build a private training ISO in Studio.** Creating a JSONL training package previously required the command line. Studio now validates both splits, packages the selected Qwen2 snapshot and CPU dependencies, and makes the resulting ISO available after a reload. Chromium checked both languages. A 20 GiB QEMU/KVM guest consumed the selected ISO, trained for 24 steps and raised exact held-out answers from 3/12 to 10/12. [User guide](docs/CPU-TRAINING.en.md#build-the-training-iso-in-studio) · [Live verification](docs/TRAINING-STUDIO-PACKAGER-RESULTS.json)
+- **Browser disconnects.** Reloading Studio sometimes printed a traceback when the old tab closed its in-flight status request. The response now treats that client disconnect as complete. The rerun passed after the page restarted and selected its saved ISO. Opening the training package disclosure now triggers its first check, avoiding an extra request at Studio startup.
+
 ## 0.2.0-preview.8 · 2026-12-11
 
 - **Measurements survive a reload.** Speed checks were previously held in the current browser tab. The dashboard now saves the last 24 results on the guest disk, compares measured settings for the matching workload/model/context, and exports a JSON. Four results survived a cold boot of the same VM, page reload and export. If saving fails, the result stays visible in the browser. The export includes fixed-test scores, timestamps, settings and metrics. [Verification](docs/MODEL-BENCHMARK-HISTORY-RESULTS.json)

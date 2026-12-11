@@ -39,6 +39,22 @@ const studioCopy = {
   loraPath: ["Offline LoRA package path (optional)", "Путь к офлайн-пакету LoRA (необязательно)"],
   loraExample: ["/path/to/lora-cpu.iso", "/путь/к/lora-cpu.iso"],
   autoTrain: ["Start training after setup", "Запустить обучение после подготовки"],
+  useTrainingPackage: ["Use the latest package built here", "Выбрать последний собранный пакет"],
+  trainingPackage: ["Build a LoRA package from your JSONL", "Собрать пакет LoRA из своих JSONL"],
+  trainingPackageIntro: ["Use one file to teach the model and a separate file to check it. The ISO keeps both files with your local CPU packages and Qwen2 snapshot.", "Один файл нужен для обучения, второй — для независимой проверки. Studio собирает оба файла, пакеты для CPU и локальную копию Qwen2 в один ISO."],
+  trainingExamples: ["Examples", "Примеры"],
+  trainPath: ["Training JSONL path", "Путь к JSONL для обучения"],
+  evalPath: ["Held-out JSONL path", "Путь к JSONL для проверки"],
+  trainingExamplesHelp: ["Use UTF-8 with one instruction and response per line. Keep the instructions in the two files distinct.", "Сохраните файлы в UTF-8, по одной паре «запрос и ответ» на строку. Запросы для проверки должны отличаться от запросов для обучения."],
+  trainingLocalFiles: ["Local model and dependencies", "Модель и зависимости на этом компьютере"],
+  trainingPackagesPath: ["CPU package folder", "Папка пакетов для CPU"],
+  trainingModelPath: ["Qwen2 snapshot folder", "Папка снимка модели Qwen2"],
+  trainingRevision: ["Exact model revision", "Точная ревизия модели"],
+  trainingPackageGuide: ["Get the required files and an example", "Где взять файлы и посмотреть пример"],
+  trainingSequence: ["Max tokens per example", "Не больше токенов на пример"],
+  trainingEpochs: ["Passes over the training data", "Проходов по обучающим данным"],
+  buildTrainingPackage: ["Build training ISO", "Собрать ISO для обучения"],
+  selectedTrainingPackage: ["The package is selected. Check the VM resources and start training when ready.", "Пакет выбран. Проверьте ресурсы VM и запустите обучение."],
   autoTrainHelp: ["Automatic startup requires QEMU/KVM and a LoRA package. The VMware profile creates VMDK and VMX files.", "Автозапуск доступен в QEMU/KVM с LoRA-пакетом. VMware-профиль создаёт VMDK и VMX."],
   prepareTraining: ["Prepare training VM", "Подготовить учебную VM"],
   trainingCheckpoints: ["Training recovery", "Восстановление обучения"],
@@ -141,6 +157,7 @@ const studioCopy = {
   jobGrow: ["Journal migration", "Перенос журнала"],
   jobChecklist: ["New checklist version", "Новая версия чек-листа"],
   jobTraining: ["Training VM", "Учебная VM"],
+  jobTrainingPackage: ["Build training ISO", "Сборка ISO для обучения"],
   jobUbuntu: ["Ubuntu setup", "Подготовка Ubuntu"],
   jobRunning: ["Running", "В работе"],
   jobStopping: ["Stopping", "Остановка"],
@@ -271,4 +288,8 @@ function applyStudioLanguage(language) {
   documentation.href = studioLanguage === "ru"
     ? "https://github.com/ZoriyAI/Robot-System/blob/main/docs/STUDIO.md#первый-запуск"
     : "https://github.com/ZoriyAI/Robot-System/blob/main/docs/STUDIO.en.md#first-launch";
+  const trainingDoc = studioLanguage === "ru" ? "CPU-TRAINING.md#дообучение-на-своих-запросах-и-ответах"
+    : "CPU-TRAINING.en.md#fine-tune-on-your-own-instructions-and-answers";
+  document.getElementById("training-package-guide").href =
+    "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" + trainingDoc;
 }

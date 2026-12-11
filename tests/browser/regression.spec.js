@@ -377,6 +377,10 @@ test("Studio applies a RAM preset and checks only the affected operation", async
   await expect(training.getByRole("button", { pressed: true })).toHaveCount(0);
   await expect(page.locator("#prereq-training")).toHaveText("Ready to launch.");
   expect(requests.map(({ kind, ram }) => [kind, ram])).toEqual([["training", 37]]);
+  requests.length = 0;
+  await page.locator("#training-package > summary").click();
+  await expect(page.locator("#prereq-training-package")).toHaveText("Ready to launch.");
+  expect(requests.map(({ kind }) => kind)).toEqual(["training-package"]);
 });
 
 test("Studio starts checkpointed training on the first tap after editing the interval", async ({ page }) => {
@@ -572,6 +576,9 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const url of [defaultSite + "/", site]) {
     await page.goto(url);
+    const studioPackage = page.locator("#studio-training-package");
+    await expect(studioPackage.locator(".bench-row")).toHaveCount(2);
+    await expect(studioPackage.locator('a[href$="TRAINING-STUDIO-PACKAGER-RESULTS.json"]')).toBeVisible();
     const training = page.locator("#own-corpus-results");
     await expect(training.locator(".bench")).toHaveCount(2);
     await expect(training).toContainText("3 / 12");
