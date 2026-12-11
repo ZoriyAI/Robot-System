@@ -41,6 +41,7 @@ const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
 const warmPrefix = JSON.parse(await read("../docs/MODEL-WARM-PREFIX-RESULTS.json"));
 const repackLab = JSON.parse(await read("../docs/MODEL-CPU-REPACK-RESULTS.json"));
 const kvLab = JSON.parse(await read("../docs/MODEL-KV-CACHE-RESULTS.json"));
+const trafficLab = JSON.parse(await read("../docs/MODEL-TRAFFIC-RESULTS.json"));
 const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
@@ -51,6 +52,7 @@ const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.js
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
 const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
 const studioBootImages = await localizedCapture("studio-boot-stage");
+const trafficImages = await localizedCapture("model-traffic-phone");
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
 
@@ -463,6 +465,29 @@ function kvPlannerResults(russian) {
     `<a href="../docs/MODEL-KV-CACHE-RESULTS.json">${russian ? "Все замеры" : "All measurements"}</a></p></div>${image}</div></section>`;
 }
 
+function clientTrafficResults(russian) {
+  const language = russian ? "ru" : "en";
+  const formatter = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const seconds = value => formatter.format(value) + (russian ? " с" : " s");
+  const { numeric_rows: calls, time_seconds: commandElapsed } = trafficLab.opencode;
+  const rows = [...calls].reverse().map((call, index) => [
+    (russian ? "Запрос " : "Request ") + (index + 1), call.wall_ms, seconds(call.wall_ms / 1000),
+  ]);
+  const chart = featurePlot(russian ? "Время каждого запроса к VM" : "Time for each VM request",
+    "OpenCode 1.19.0 · Qwen3‑4B · QEMU/KVM", rows, Math.max(...calls.map(call => call.wall_ms)));
+  const heading = russian ? "Что происходит после запроса в OpenCode" : "What happens after a request in OpenCode";
+  const text = russian
+    ? `OpenCode прочитал контрольный файл и вернул нужное значение за ${seconds(commandElapsed)}. График показывает время трёх обращений к VM. В панели видно ожидание первого текста и скорость генерации, когда движок их сообщает. Текст разговора в отчёт не попадает.`
+    : `OpenCode read a test file and returned the expected value in ${seconds(commandElapsed)}. The chart shows the three requests that reached the VM. The dashboard shows wait time for the first text and the reported generation rate when available. The report excludes conversation text.`;
+  const guide = russian ? "MODEL-SERVER.ru.md#проверьте-запросы-из-клиента" : "MODEL-SERVER.md#inspect-client-requests";
+  const caption = russian ? "Записи о завершённых запросах в панели на телефоне" : "Completed requests in the mobile dashboard";
+  const image = `<figure class="fixes-preview"><img id="model-traffic-phone-preview" loading="lazy" width="324" height="435" ` +
+    `src="data:image/png;base64,${trafficImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="model-client-traffic"><h3>${heading}</h3><div class="fixes-update">` +
+    `<div>${chart}<p class="caption">${text} <a href="../docs/${guide}">${russian ? "Где смотреть" : "Where to look"}</a> · ` +
+    `<a href="../docs/MODEL-TRAFFIC-RESULTS.json">${russian ? "Все замеры" : "All timings"}</a></p></div>${image}</div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -561,6 +586,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
     .replace('<div data-model-repack></div>', () => repackResults(russian))
     .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian))
+    .replace('<div data-model-client-traffic></div>', () => clientTrafficResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
