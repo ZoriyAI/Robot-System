@@ -416,3 +416,6 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   :is(.model-server-plots,.model-server-speed) i {forced-color-adjust:none;border:1px solid CanvasText}
   :is(.model-server-plots,.model-server-speed) i::after {background:Highlight}
 }
+
+.preset-charts { display:grid; gap: .75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%, 230px),1fr)); }
+.preset-charts .bench { margin:0; }

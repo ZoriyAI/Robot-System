@@ -1,0 +1,39 @@
+{
+  "saved_records": 4,
+  "scope": "Ubuntu 24.04 QEMU/KVM; 32 GiB, 4 vCPU",
+  "model": "Qwen3-4B",
+  "record_ids_unchanged": true,
+  "authorization_verified": true,
+  "matching_responses": 4,
+  "profiles": [
+    "ngram",
+    "standard"
+  ],
+  "history_persists_after_cold_boot": true,
+  "source_commit": "74ba0b3",
+  "browser": [
+    {
+      "language": "en",
+      "viewport": 390,
+      "memory_details": true,
+      "limit": "26.6 GiB",
+      "current": "3 GiB",
+      "swap": "0 MiB",
+      "reloaded_history": 4,
+      "export": true,
+      "compared_profiles": true
+    },
+    {
+      "language": "ru",
+      "viewport": 390,
+      "memory_details": true,
+      "limit": "26,6 ГиБ",
+      "current": "3 ГиБ",
+      "swap": "0 МиБ",
+      "reloaded_history": 4,
+      "export": true,
+      "compared_profiles": true
+    }
+  ],
+  "schema_version": 1
+}

@@ -114,6 +114,12 @@
       "receipts": [],
       "note": "Model Server live memory and launch estimates. No new matched CPU LoRA observation.",
       "note_ru": "Показания памяти Model Server и расчёт запуска. Нового сопоставимого прогона LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-preview.8",
+      "receipts": [],
+      "note": "48 CPU inference trials. This chart tracks CPU training, which has no new matched observation for this version.",
+      "note_ru": "48 замеров инференса на CPU. На этом графике показано обучение. Нового сопоставимого прогона обучения нет."
     }
   ]
 }
