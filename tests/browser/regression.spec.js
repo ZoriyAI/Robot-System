@@ -661,6 +661,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(trainingLive.locator("video")).toHaveAttribute("preload", "none");
     await expect(trainingLive.locator("source")).toHaveAttribute("src", /studio-training-live\.(en|ru)\.mp4$/);
     await expect(trainingLive.locator('a[href$=".gif"]')).toBeVisible();
+    const inventory = page.locator("#release-inventory");
+    await expect(inventory).toContainText("CycloneDX");
+    await expect(inventory.locator('a[href$="Robot-System.cdx.json"]')).toBeVisible();
+    await expect(inventory.locator('a[href$="DEPENDENCY-INTEGRITY-RESULTS.json"]')).toBeVisible();
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);

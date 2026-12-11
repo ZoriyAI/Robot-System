@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "environment": {
+    "python": "3.12",
+    "os": "Linux",
+    "architecture": "x86_64"
+  },
+  "locked_downloads": [
+    {
+      "scope": "mcp",
+      "wheels": 28,
+      "bytes": 9947657
+    },
+    {
+      "scope": "training",
+      "wheels": 47,
+      "bytes": 245199917
+    }
+  ],
+  "mcp_installed_offline": 28,
+  "mcp_live_stdio_call": true,
+  "wrong_wheel_rejected": true,
+  "verified_reference_sha256": "dd0c44c089d16453e8ae31a3877a0054d7a2314caaa81f5e0541b9b1734b2377",
+  "cyclonedx": {
+    "schema": "1.5",
+    "validated_with_official_schema": true,
+    "components": 111,
+    "by_scope": {
+      "CPU LoRA, Linux CPython 3.12": 47,
+      "MCP SDK, Linux CPython 3.12": 28,
+      "browser test tooling": 3,
+      "Model Server, Ubuntu x86-64": 1,
+      "showcase build": 32
+    },
+    "hashes_present": 111
+  },
+  "lock_sha256": {
+    "requirements-mcp-linux-x86_64.lock": "436a002d5268f146074ad6e1cc1b789d452b149bef94cd30f1dea0073fdaf404",
+    "training/lora-requirements.txt": "6ef7604b2ab58a2a24d1abdf7e5189c5c6bd2ea875795bb20eb89b717fe9a9f9",
+    "presentation/package-lock.json": "06c10739b9ecd82a808890d4940aa4e3c8300c420f04ca1b45798e165732d34c",
+    "tests/browser/package-lock.json": "f46038660bc5514e1d77fa58fcabeb71684bf69d9bb6a846d6bb4c880cf19edb"
+  }
+}

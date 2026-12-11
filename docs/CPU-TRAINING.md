@@ -71,7 +71,7 @@ Huihui провёл три этапа поиска и нашёл источни�
 Запустите Python 3.12 в Linux x86-64 и установите закреплённые CPU-зависимости в отдельный каталог. Скачайте файлы зафиксированной ревизии модели. Нужны config.json, tokenizer.json, tokenizer_config.json и model.safetensors. Сборщик пакует их read-only ISO и записывает хеши в manifest.json. При QEMU-проверке DHCP остаётся доступным гостю, маршруты к хосту и во внешнюю сеть блокируются режимом QEMU restrict=on. [Поведение QEMU](https://www.qemu.org/docs/master/system/invocation.html)
 
 ~~~bash
-uv pip install --python python3.12 --target /path/to/cpu-packages --only-binary :all: \
+uv pip install --python python3.12 --target /path/to/cpu-packages --require-hashes --only-binary :all: \
   -r training/lora-requirements.txt
 
 python3 -B training/prepare_lora.py \

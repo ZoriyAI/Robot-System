@@ -30,6 +30,18 @@ SemVer orders `0.2.0-beta.6 < 0.2.0-preview.2 < 0.2.0-preview.10 < 0.2.0-rc.1 < 
 6. After publishing, run `gh workflow run pages.yml --ref main`. Pages checks for the public ZIP and ISO before deploying. Verify both languages and the public hashes.
 7. Record version limits and known issues. VMware, Windows/macOS, and real controllers require separate verification on the respective platform.
 
+### Review the software inventory
+
+The release kit includes `Robot-System.cdx.json`. It lists the libraries in the MCP and CPU LoRA wheel locks, the showcase build and browser tests, and the pinned llama.cpp distribution. Ubuntu guest packages and the model you choose have their own source and checksums. Verify the SBOM using the same `SHA256SUMS` as the Studio ZIP.
+
+To generate the inventory from an exact source tag, use Node.js with npm and run:
+
+~~~bash
+python3 -B build_release_sbom.py --tag v0.2.0-preview.22 --output ./Robot-System.cdx.json
+~~~
+
+The Linux x86-64 CPython 3.12 wheel verification fetched 28 MCP and 47 CPU training archives with required hashes. It installed the MCP set offline and called a real Robot-System skill over stdio. Pip refused a test copy with altered bytes. The generated inventory passed the official CycloneDX 1.5 JSON schema. [Verification](DEPENDENCY-INTEGRITY-RESULTS.json) · [CycloneDX 1.5](https://cyclonedx.org/docs/1.5/json/) · [pip hash verification](https://pip.pypa.io/en/stable/topics/secure-installs/)
+
 ## Return to the previous release
 
 Unpack the old ZIP into a separate folder. For the older Robot X version, use the source disk of that version. Leave the disk with added entries of the new checklist version in the new release folder and open it again with the new version. Preserve the release history and source data.
