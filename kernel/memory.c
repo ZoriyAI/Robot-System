@@ -143,6 +143,15 @@ void memory_start_user(const struct boot_info *info)
     uart_write("ROBOT_USER_MAP_READY\n");
 }
 
+void memory_reset_user_stack(void)
+{
+    for (size_t page = 0; page < user_pages; ++page) {
+        for (size_t offset = 0; offset < page_size; ++offset) {
+            stack_frames[page][offset] = 0;
+        }
+    }
+}
+
 uint64_t memory_console_write(uint64_t address, uint64_t count)
 {
     if (count == 0) {

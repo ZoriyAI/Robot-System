@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Validate installer and guest scripts
         run: |
-          python3 -B -m compileall -q -b benchmark_robot_x.py benchmark_ubuntu_startup.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py ubuntu_image.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
+          python3 -B -m compileall -q -b benchmark_robot_x.py benchmark_ubuntu_startup.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py ubuntu_image.py verify_robot_x_recovery.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
           python3 -B install.py --help
           python3 -B build_iso.py --help
           python3 -B studio.py --doctor
@@ -70,6 +70,8 @@ jobs:
           python3 -B boot_kernel.py --accel tcg --instructions .runs/ci-checklist.md
       - name: Recover from an interrupted journal append
         run: python3 -B tests/journal_smoke.py
+      - name: Recover the ring-3 console after a handled exception
+        run: python3 -B verify_robot_x_recovery.py --accel tcg
       - name: Upload guest evidence
         if: always() && steps.robot-boot.outcome != 'skipped' && steps.robot-boot.outcome != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -86,6 +88,7 @@ jobs:
             .runs/kernel-*/r/qemu.log
             .runs/journal-fault-*/*.log
             .runs/journal-fault-*/result.json
+            .runs/robot-x-user-recovery-*/result.json
   device-api:
     name: Verify device API in an Ubuntu guest
     runs-on: ubuntu-24.04

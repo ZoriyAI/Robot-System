@@ -522,6 +522,9 @@ byId("training-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("training", trainingOptions());
 });
+byId("training-package").addEventListener("toggle", event => {
+  if (event.currentTarget.open) schedulePreflight("training-package");
+});
 packageForm.addEventListener("input", () => schedulePreflight("training-package"));
 packageForm.addEventListener("submit", event => {
   event.preventDefault();
@@ -576,7 +579,8 @@ async function diagnose() {
     latestHost = result.diagnostics;
     renderHost(latestHost);
     schedulePreflight(...Object.keys(preflightRequest).filter((name) =>
-      name !== "training-resume" || trainingSelection.value));
+      (name !== "training-resume" || trainingSelection.value) &&
+      (name !== "training-package" || byId("training-package").open)));
   } catch (error) {
     notice(error.message, true);
   }

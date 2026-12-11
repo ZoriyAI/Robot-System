@@ -377,6 +377,10 @@ test("Studio applies a RAM preset and checks only the affected operation", async
   await expect(training.getByRole("button", { pressed: true })).toHaveCount(0);
   await expect(page.locator("#prereq-training")).toHaveText("Ready to launch.");
   expect(requests.map(({ kind, ram }) => [kind, ram])).toEqual([["training", 37]]);
+  requests.length = 0;
+  await page.locator("#training-package > summary").click();
+  await expect(page.locator("#prereq-training-package")).toHaveText("Ready to launch.");
+  expect(requests.map(({ kind }) => kind)).toEqual(["training-package"]);
 });
 
 test("Studio starts checkpointed training on the first tap after editing the interval", async ({ page }) => {
@@ -593,6 +597,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(presets.locator(".bench-row")).toHaveCount(6);
     await expect(presets.locator('a[href$="MODEL-CPU-PRESET-RESULTS.json"]')).toBeVisible();
     await expect(presets.locator('a[href$="MODEL-BENCHMARK-HISTORY-RESULTS.json"]')).toBeVisible();
+    const recovery = page.locator("#robot-x-recovery-replay");
+    await expect(recovery).toHaveAttribute("preload", "none");
+    await expect(recovery).toHaveAttribute("controls", "");
+    await expect(page.locator("#robot-x-recovery-replay-source")).toHaveAttribute("src", /robot-x-console-recovery\.mp4$/);
     const startup = page.locator("#ubuntu-startup");
     await expect(startup.locator(".bench-row")).toHaveCount(2);
     await expect(startup).toContainText(/111[.,]2/);
