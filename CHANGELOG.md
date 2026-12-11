@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-beta.4 · 2026-12-11
 
 - The bilingual showcase opens with a real Studio screenshot, direct ZIP download, and an on-demand video of the verified MCP workflow. The language switch keeps the current section.
 

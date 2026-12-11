@@ -102,7 +102,7 @@ test("presentation links beta downloads, Studio, ISO and agent documentation", a
     await expect(link).toHaveAttribute("hreflang", language);
   }
   await expect(page.getByRole("link", { name: "Скачать Studio для Linux" }))
-    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Viewfinder-Studio-linux-x86_64.zip");
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Viewfinder-Studio-linux-x86_64.zip");
   const studioSection = page.locator("#studio");
   for (const [label, file] of [["Studio", "STUDIO"], ["Robot X ISO", "ISO"],
                               ["Skills и MCP", "ROBOT-AGENTS"], ["Дорожная карта", "PUBLIC-ROADMAP"]]) {

@@ -182,7 +182,7 @@
   "Смотреть демо": "Watch the demo",
   "Посмотреть изменения Studio": "See Studio updates",
   "Состояние восстановлено с диска": "State restored from disk",
-  "Реальный скриншот Studio. Версия из исходников.": "Studio screenshot from the current source build.",
+  "Studio после холодной загрузки Robot X.": "Studio after a cold boot of Robot X.",
   "Studio вызывает навык виртуальной камеры. После холодной загрузки Robot X читает результат с тем же ID.": "Studio calls a virtual camera skill. After a cold boot, Robot X reads the result with the same ID.",
   "Запись прогона MCP и Robot X": "Recording of the MCP and Robot X workflow",
   "Запись реального прогона QEMU/KVM · 10 с": "Recorded in a QEMU/KVM guest · 10 sec",
