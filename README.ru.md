@@ -4,12 +4,17 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.5) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.6) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 6
+
+- **Видно, на каком этапе ждёт симулятор Ubuntu.** Сохраняются время появления сокета управления QEMU, сообщение гостя о готовности и метки этапов загрузки. В десяти свежих запусках медианы ожидания составили **10,2 с в KVM** и **111,2 с в TCG**. Затем все десять прогонов прошли проверку API симулятора. [График](https://zoriyai.github.io/Robot-System/ru/#ubuntu-startup) · [Что делать при долгой загрузке](docs/ROBOT-SIMULATION.md#если-симулятор-долго-загружается)
+- **Отчёт для разбора запуска.** CI сохраняет `startup.json` после успешных и прерванных запусков QEMU. Такой же файл из локального прогона показывает последний известный этап. [Исходные замеры](docs/UBUNTU-SIMULATOR-STARTUP.json) · [Открытая задача о запуске](https://github.com/ZoriyAI/Robot-System/issues/37)
 
 ## Что нового в Preview 5
 
@@ -106,7 +111,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.6/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -116,7 +121,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.6/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 
