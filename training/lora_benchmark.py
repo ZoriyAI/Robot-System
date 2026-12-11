@@ -12,8 +12,10 @@ from statistics import mean
 from time import monotonic
 
 import torch
-from peft import LoraConfig, PeftModel, get_peft_model
-from transformers import AutoModelForCausalLM, AutoTokenizer
+if __package__:
+    from .prepare_lora import checked_microbatch, model_identity, weight_files
+else:
+    from prepare_lora import checked_microbatch, model_identity, weight_files
 
 CLASSES = {"status": " A", "diagnose": " B", "stop": " C", "checkpoint": " D"}
 PROMPT = (
@@ -53,9 +55,9 @@ def load_corpus(path):
     return splits
 
 
-def batches(examples, tokenizer):
-    for start in range(0, len(examples), BATCH):
-        prompts, labels = zip(*examples[start:start + BATCH], strict=True)
+def batches(examples, tokenizer, batch_size=BATCH):
+    for start in range(0, len(examples), batch_size):
+        prompts, labels = zip(*examples[start:start + batch_size], strict=True)
         inputs = tokenizer(prompts, padding=True, return_tensors="pt")
         yield inputs, torch.tensor(labels)
 
@@ -85,7 +87,25 @@ def report_phase(name):
     print(f"ROBOT_LORA_PHASE {name}", flush=True)
 
 
-def train(model, tokenizer, train_rows, choices):
+def accumulated_loss(model, inputs, targets, choices, microbatch):
+    """Accumulate one logical batch; normalize by its actual example count."""
+    count = len(targets)
+    if microbatch >= count:
+        loss = torch.nn.functional.cross_entropy(choice_logits(model, inputs, choices), targets)
+        loss.backward()
+        return loss.item()
+    total = 0.0
+    for start in range(0, count, microbatch):
+        stop = min(start + microbatch, count)
+        part = {name: value[start:stop] for name, value in inputs.items()}
+        loss = torch.nn.functional.cross_entropy(
+            choice_logits(model, part, choices), targets[start:stop], reduction="sum") / count
+        loss.backward()
+        total += loss.item()
+    return total
+
+
+def train(model, tokenizer, train_rows, choices, microbatch=BATCH):
     optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
                                   lr=LEARNING_RATE)
     rng = random.Random(SEED)
@@ -97,25 +117,32 @@ def train(model, tokenizer, train_rows, choices):
         rng.shuffle(train_rows)
         for inputs, targets in batches(train_rows, tokenizer):
             optimizer.zero_grad(set_to_none=True)
-            loss = torch.nn.functional.cross_entropy(choice_logits(model, inputs, choices), targets)
-            loss.backward()
+            loss = accumulated_loss(model, inputs, targets, choices, microbatch)
             optimizer.step()
             token_count += int(inputs["attention_mask"].sum())
             step_count += 1
-            print(f"ROBOT_LORA_STEP epoch={epoch} steps={step_count} total_steps={total_steps} last_loss={loss.item():.6f}",
+            print(f"ROBOT_LORA_STEP epoch={epoch} steps={step_count} total_steps={total_steps} last_loss={loss:.6f}",
                   flush=True)
-        print(f"ROBOT_LORA_EPOCH epoch={epoch} steps={step_count} last_loss={loss.item():.6f}", flush=True)
+        print(f"ROBOT_LORA_EPOCH epoch={epoch} steps={step_count} last_loss={loss:.6f}", flush=True)
     return {"elapsed_ms": round((monotonic() - start) * 1000), "steps": step_count,
             "input_tokens": token_count}
 
 
 def main():
+    from peft import LoraConfig, PeftModel, get_peft_model
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("payload", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report_phase("verify_payload")
     manifest = json.loads((args.payload / "manifest.json").read_text())
+    microbatch = checked_microbatch(manifest.get("microbatch", BATCH))
+    model_path = args.payload / "model"
+    weights = weight_files(model_path)
+    weight_hashes = {name: manifest["sha256"][f"model/{name}"] for name in weights}
+    model_sha, hash_kind = model_identity(weight_hashes)
     for name, wanted in manifest["sha256"].items():
         path = args.payload / name
         if sha256(path) != wanted:
@@ -128,7 +155,6 @@ def main():
     torch.set_num_threads(threads)
     torch.set_num_interop_threads(1)
     torch.manual_seed(SEED)
-    model_path = args.payload / "model"
     tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True, padding_side="left")
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -138,7 +164,7 @@ def main():
     choices = torch.tensor([items[0] for items in encoded_classes])
     # Re-tokenize one evaluation batch at a time instead of retaining all tensors.
     def heldout_batches():
-        return batches(heldout_rows, tokenizer)
+        return batches(heldout_rows, tokenizer, microbatch)
 
     report_phase("load_model")
     base = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.float32, local_files_only=True)
@@ -151,7 +177,7 @@ def main():
     report_phase("evaluate_before")
     before = evaluate(model, heldout_batches(), choices)
     report_phase("training")
-    timings = train(model, tokenizer, train_rows, choices)
+    timings = train(model, tokenizer, train_rows, choices, microbatch)
     report_phase("evaluate_after")
     after = evaluate(model, heldout_batches(), choices)
     report_phase("save_adapter")
@@ -165,16 +191,15 @@ def main():
     report_phase("verify_adapter")
     if evaluate(restored, heldout_batches(), choices) != after:
         raise RuntimeError("Reloaded adapter differs on the held-out evaluation")
-    model_file = model_path / "model.safetensors"
-    if sha256(model_file) != manifest["sha256"]["model/model.safetensors"]:
+    if any(sha256(model_path / name) != expected for name, expected in weight_hashes.items()):
         raise RuntimeError("Base model was modified")
     result = {
-        **timings, "seed": SEED, "epochs": EPOCHS, "batch": BATCH,
+        **timings, "seed": SEED, "epochs": EPOCHS, "batch": BATCH, "microbatch": microbatch,
         "threads": threads, "train_examples": len(train_rows),
         "model_revision": manifest["model_revision"], "total_parameters": total,
         "trainable_parameters": trainable, "heldout_before": before, "heldout_after": after,
         "adapter_reloaded": True, "adapter_sha256": sha256(adapter / "adapter_model.safetensors"),
-        "model_sha256": manifest["sha256"]["model/model.safetensors"],
+        "model_sha256": model_sha, "model_hash_kind": hash_kind, "model_weight_sha256": weight_hashes,
         "corpus_sha256": manifest["sha256"]["intents.json"],
         "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
     }

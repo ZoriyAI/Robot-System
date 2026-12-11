@@ -116,3 +116,11 @@ On a standard Ubuntu image, booting from VMDK via AHCI and reading NoCloud from 
 On an Ubuntu stand, local Huihui chose camera.set_mode. The guest API applied 640×480 and returned the actual value. A movement argument outside the allowed range was rejected. The position of the virtual drive remained 0 m. The API returned 401 without authorization, 404 when the camera was detached, and 409 for an outdated device generation. The check was performed with a virtual camera and drive.
 
 Data for commands was prepared by local Huihui. Duplicates and ambiguous queries were filtered before launch. The tariff calculation was verified independently against the AWS publication. Quality measurements were made on a fixed held-out sample.
+
+## Experimental source path: larger snapshots and lower activation memory
+
+Pending real guest validation, not a released benchmark. The offline packer accepts a Qwen2 snapshot with either `model.safetensors` or `model.safetensors.index.json` plus every indexed shard. The index and shards are checked against the payload manifest before loading and after adapter evaluation. Sharded receipts identify the aggregate as `model_hash_kind=weight_file_manifest_sha256` and include the individual hashes. Single-file receipts retain the historical SHA. [Qwen2.5-7B index](https://huggingface.co/Qwen/Qwen2.5-7B/blob/main/model.safetensors.index.json).
+
+Pass `--microbatch 1` or `--microbatch 2` to `training/prepare_lora.py`; default remains 4. Gradients accumulate across four examples (or the actual final batch count) per optimizer update. FP32 is unchanged. This can reduce activation memory, not the base weight storage; measure RSS, quality and timing rather than claiming a guaranteed saving or speedup. [Gradient accumulation](https://huggingface.co/docs/transformers/grad_accumulation).
+
+For long CPU guest experiments, the CLI accepts e.g. `--run-timeout-seconds 3600`; default LoRA limit remains 720 seconds including boot. Studio still uses the default. This is not checkpoint/resume. Larger models need adequate disk and RAM and real experiments. The four-class corpus remains unchanged; this is not a general SFT trainer.
