@@ -4,6 +4,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 import time
 from unittest import TestCase
@@ -104,6 +105,56 @@ class DurableTasksTest(TestCase):
                                  (200, {"result": {"mode": "320x240"}}))
             finally:
                 self.stop_server(restarted)
+
+    def test_explicit_retry_after_restart_reuses_new_uuid_and_keeps_original(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "tasks.sqlite"
+            process, url = self.start_server(database)
+            self.stop_server(process)
+            old, forbidden, new = (str(uuid4()) for _ in range(3))
+            command = {"device_id": "camera", "generation": 1, "operation": "camera.set_mode",
+                       "arguments": {"mode": "640x480"}, "snapshot_id": str(uuid4())}
+            with sqlite3.connect(database) as connection:
+                connection.executemany("INSERT INTO tasks VALUES (?, ?, 'running', 'then','then',NULL)", [
+                    (old, json.dumps(command)),
+                    (forbidden, json.dumps({**command, "operation": "drive.move", "device_id": "drive"})),
+                ])
+            process, url = self.start_server(database)
+            try:
+                path = f"/v1/tasks/{old}"
+                status, original = self.request(url, path)
+                self.assertEqual(status, 200)
+                self.assertEqual(original["status"], "interrupted")
+                self.assertEqual(original["retry"], {
+                    "device_id": "camera", "generation": 1, "operation": "camera.set_mode",
+                    "arguments": {"mode": "640x480"}, "outcome_unknown": True})
+                self.assertNotIn("retry", self.request(url, f"/v1/tasks/{forbidden}")[1])
+                lease = self.request(url, "/v1/devices")[1]["snapshot_id"]
+                payload = {"request_id": new, "generation": 1, "snapshot_id": lease}
+                retry = path + "/retry"
+                self.assertEqual(self.request(url, retry, payload, authorized=False)[0], 401)
+                self.assertEqual(self.request(url, retry, {**payload, "request_id": old})[0], 409)
+                self.assertEqual(self.request(url, retry, {**payload, "operation": "drive.move"})[0], 400)
+                self.assertEqual(self.request(url, f"/v1/tasks/{forbidden}/retry", payload)[0], 409)
+                self.assertIn("/v1/tasks/{id}/retry", self.request(url, "/openapi.json")[1]["paths"])
+                with ThreadPoolExecutor(max_workers=2) as executor:
+                    replies = list(executor.map(lambda _: self.request(url, retry, payload), range(2)))
+                self.assertTrue(all(status == 202 and item["id"] == new for status, item in replies))
+                for _ in range(60):
+                    _, item = self.request(url, f"/v1/tasks/{new}")
+                    if item["status"] not in {"accepted", "running", "cancelling"}:
+                        break
+                    time.sleep(.03)
+                self.assertEqual(item["status"], "succeeded")
+                self.assertEqual(item["response"], {"result": {"mode": "640x480"}})
+                self.assertEqual(self.request(url, path), (200, original))
+                self.assertEqual(self.request(url, retry, payload), (202, item))
+                self.assertEqual(self.request(url, f"/v1/tasks/{new}/retry", {
+                    **payload, "request_id": str(uuid4())})[0], 409)
+                with sqlite3.connect(database) as connection:
+                    self.assertEqual(connection.execute("SELECT count(*) FROM tasks").fetchone()[0], 3)
+            finally:
+                self.stop_server(process)
 
     def test_cancel_running_and_accepted_tasks_and_preserve_ids(self):
         entered, release = Event(), Event()

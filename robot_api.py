@@ -12,6 +12,7 @@ from robot_tasks import EMERGENCY_STOP, TaskCapacity, TaskConflict, identifier
 
 ACTION_PATH = re.compile(r"/v1/devices/([a-z0-9-]+)/actions/([a-z0-9._]+)")
 TASK_CANCEL_PATH = re.compile(r"/v1/tasks/([0-9a-fA-F-]{36})/cancel")
+TASK_RETRY_PATH = re.compile(r"/v1/tasks/([0-9a-fA-F-]{36})/retry")
 SNAPSHOT_ID_SCHEMA = {"type": "string", "format": "uuid"}
 
 
@@ -53,8 +54,28 @@ def openapi(snapshot, has_tasks=False):
                           "404": {"description": "Unknown task"},
                           "409": {"description": "Emergency stop cannot be cancelled"}},
         }}
+        paths["/v1/tasks/{id}/retry"] = {"post": {
+            "summary": "Explicit fresh attempt for a reviewed interrupted simulator action",
+            "description": ("The previous outcome is unknown. Supply a new UUID and current device "
+                            "generation and snapshot. Reuse the new UUID for transport retries. "
+                            "Movement, stop and reset operations are not eligible."),
+            "parameters": [{"name": "id", "in": "path", "required": True,
+                            "schema": {"type": "string", "format": "uuid"}}],
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {
+                "type": "object", "additionalProperties": False,
+                "required": ["request_id", "generation", "snapshot_id"],
+                "properties": {"request_id": SNAPSHOT_ID_SCHEMA, "generation": {"type": "integer", "minimum": 1},
+                               "snapshot_id": SNAPSHOT_ID_SCHEMA},
+            }}}},
+            "responses": {"202": {"description": "Durable new attempt status"},
+                          "400": {"description": "Invalid request"},
+                          "404": {"description": "Unknown original task"},
+                          "409": {"description": "Task not eligible, old ID or submission conflict"},
+                          "429": {"description": "Task storage reached its configured limit"}},
+        }}
         paths["/v1/tasks/{id}"] = {"get": {
             "summary": "Read persisted task status and result",
+            "description": "Eligible interrupted simulator tasks include retry inputs and an outcome_unknown flag.",
             "parameters": [{"name": "id", "in": "path", "required": True,
                             "schema": {"type": "string", "format": "uuid"}}],
             "responses": {"200": {"description": "Task status"}, "404": {"description": "Unknown task"}},
@@ -170,7 +191,8 @@ def serving(registry, token, failure_type, bind, tasks=None):
                 return self.send_json(200, item)
             match = ACTION_PATH.fullmatch(path)
             submit = tasks is not None and path == "/v1/tasks"
-            if match is None and not submit:
+            retry = TASK_RETRY_PATH.fullmatch(path) if tasks is not None else None
+            if match is None and not submit and not retry:
                 self.send_json(404, {"error": "unknown_path"})
                 return
             try:
@@ -183,7 +205,7 @@ def serving(registry, token, failure_type, bind, tasks=None):
                 body = json.loads(raw)
                 if not isinstance(body, dict):
                     raise ValueError("unexpected request keys")
-                if not submit:
+                if not submit and not retry:
                     required = {"generation", "arguments"}
                     if match[2] != EMERGENCY_STOP:
                         required.add("snapshot_id")
@@ -194,15 +216,20 @@ def serving(registry, token, failure_type, bind, tasks=None):
             except (ValueError, OSError):
                 self.send_json(400, {"error": "invalid_body"})
                 return
-            if submit:
+            if submit or retry:
                 try:
-                    task = tasks.submit(body)
-                except TaskConflict:
-                    return self.send_json(409, {"error": "task_id_conflict"})
+                    task = tasks.retry(identifier(retry[1]), body) if retry else tasks.submit(body)
+                except TaskConflict as conflict:
+                    reason = str(conflict)
+                    if not retry or reason not in {"task_not_retryable", "retry_requires_new_id"}:
+                        reason = "task_id_conflict"
+                    return self.send_json(409, {"error": reason})
                 except TaskCapacity:
                     return self.send_json(429, {"error": "task_capacity"})
                 except ValueError:
                     return self.send_json(400, {"error": "invalid_task"})
+                if task is None:
+                    return self.send_json(404, {"error": "unknown_task"})
                 return self.send_json(202, task)
             device, operation = match.groups()
             try:
