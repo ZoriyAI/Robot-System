@@ -9,12 +9,15 @@ import re
 import secrets
 import sys
 import threading
+from urllib.error import HTTPError
 from urllib.request import urlopen
 import webbrowser
 
 from install import VMWARE_IMAGE
 from model_server_vm import profile_dir, PROFILE as MODEL_SERVER_PROFILE
 from boot_kernel import project_state_path
+from robot_agent import RobotClient, filename, installed_skills, publish_skill, queue_skill, read_skill, validate_skill
+from robot_tasks import identifier
 from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job
 from studio_preflight import (
@@ -27,6 +30,8 @@ FILES = {
     "/": (ASSETS / "index.html", "text/html; charset=utf-8"),
     "/studio.css": (ASSETS / "studio.css", "text/css; charset=utf-8"),
     "/studio.js": (ASSETS / "studio.js", "text/javascript; charset=utf-8"),
+    "/studio-i18n.js": (ASSETS / "studio-i18n.js", "text/javascript; charset=utf-8"),
+    "/studio-skills.js": (ASSETS / "studio-skills.js", "text/javascript; charset=utf-8"),
     "/favicon.ico": (ROOT / "presentation" / "favicon.ico", "image/x-icon"),
     "/benchmarks.json": (ROOT / "docs" / "CPU-TRAINING-RESULTS.json", "application/json"),
     "/benchmarks.csv": (ROOT / "docs" / "CPU-LORA.csv", "text/csv; charset=utf-8"),
@@ -140,9 +145,12 @@ def launch_spec(data, workdir):
     else:
         local_model = data.get("model", False)
         integrated = data.get("integrated", False)
-        if type(local_model) is not bool or type(integrated) is not bool:
+        live = data.get("live", False)
+        if any(type(option) is not bool for option in (local_model, integrated, live)) or live and (integrated or local_model):
             raise ValueError("Invalid simulation options")
         command += ["vm_smoke.py"]
+        if live:
+            command.append("--interactive")
         if local_model:
             command.append("--ollama")
         if integrated:
@@ -179,6 +187,7 @@ class Workspace:
         self.job = None
         self.lock = threading.Lock()
         self.preferences = RUNS / "studio-view.json"
+        self.skills_dir = RUNS / "studio-skills"
 
     def panel(self):
         try:
@@ -187,13 +196,41 @@ class Workspace:
             return "setup"
 
     def remember_panel(self, panel):
-        if panel not in ("setup", "workspace", "tools"):
+        if panel not in ("setup", "workspace", "tools", "skills"):
             raise ValueError("Unknown Studio panel")
         with self.lock:
             RUNS.mkdir(exist_ok=True, mode=0o700)
             temporary = RUNS / f".studio-view-{secrets.token_hex(8)}"
             temporary.write_text(json.dumps({"panel": panel}))
             temporary.replace(self.preferences)
+
+    def skills(self):
+        return installed_skills(ROOT / "skills") + installed_skills(self.skills_dir)
+
+    def publish(self, draft):
+        skill = validate_skill(draft)
+        name = filename(skill["name"], skill["version"])
+        if (ROOT / "skills" / name).exists():
+            raise FileExistsError("skill_version_exists")
+        publish_skill(skill, self.skills_dir)
+        return skill
+
+    def simulator(self, job_id=None):
+        with self.lock:
+            job = self.job
+            if (not job or not job.simulation_ready or job.status() != "running"
+                    or job_id is not None and job_id != job.workdir.name):
+                raise ValueError("simulator_not_ready")
+            folder = job.artifacts
+            return RobotClient((folder / "api-url").read_text().strip(), folder / "api-token")
+
+    def run_skill(self, data):
+        name = filename(data.get("name"), data.get("version"))
+        bundled = ROOT / "skills" / name
+        skill = read_skill(bundled if bundled.is_file() else self.skills_dir / name)
+        client = self.simulator(data.get("job_id", ""))
+        result = queue_skill(client, skill, data.get("request_id"))
+        return {key: value for key, value in result.items() if key != "snapshot_id"}
 
     def start(self, data):
         with self.lock:
@@ -285,6 +322,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, workspace.view())
         if self.path == "/api/setup":
             return self.json(200, {"token": workspace.token, "diagnostics": diagnostics(), "panel": workspace.panel()})
+        if self.path in ("/api/skills", "/api/tasks"):
+            if not secrets.compare_digest(self.headers.get("X-Studio-Token", ""), workspace.token):
+                return self.json(403, {"error": "Open Studio using the printed local address"})
+            try:
+                if self.path == "/api/skills":
+                    return self.json(200, {"skills": workspace.skills()})
+                return self.json(200, workspace.simulator().request("/v1/tasks"))
+            except (ValueError, OSError) as error:
+                return self.json(400, {"error": str(error)})
         if self.path.startswith("/api/report/"):
             with workspace.lock:
                 job = workspace.job
@@ -311,6 +357,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(201, workspace.start(data))
             if self.path == "/api/preflight":
                 return self.json(200, preflight(data))
+            if self.path == "/api/skills/check":
+                return self.json(200, {"skill": validate_skill(data.get("skill"))})
+            if self.path == "/api/skills/publish":
+                return self.json(201, {"skill": workspace.publish(data.get("skill"))})
+            if self.path == "/api/skills/run":
+                return self.json(202, workspace.run_skill(data))
+            if self.path == "/api/tasks/retry":
+                task = identifier(data.get("task_id"))
+                client = workspace.simulator(data.get("job_id", ""))
+                return self.json(202, client.request(f"/v1/tasks/{task}/retry", method="POST"))
             if self.path == "/api/model-server/link":
                 with workspace.lock:
                     job = workspace.job
@@ -344,6 +400,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(404, {"error": "Unknown route"})
         except PreflightBlocked as error:
             return self.json(409, {"error": error.report["problems"][0]["message"], "preflight": error.report})
+        except FileExistsError:
+            return self.json(409, {"error": "skill_version_exists"})
+        except HTTPError as error:
+            with error:
+                return self.json(error.code, json.load(error))
         except (ValueError, OSError) as error:
             return self.json(400, {"error": str(error)})
 
@@ -379,7 +440,7 @@ def main():
             if workspace.job and workspace.job.status() in ("running", "cancelling"):
                 workspace.job.cancel("studio_shutdown")
                 if workspace.job.cancel_worker:
-                    workspace.job.cancel_worker.join(timeout=8)
+                    workspace.job.cancel_worker.join()
 
 
 if __name__ == "__main__":
