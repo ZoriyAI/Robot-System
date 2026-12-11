@@ -4,12 +4,16 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.11) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.12) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 12
+
+- **Замерьте повторный запрос к тому же контексту.** В QEMU/KVM с 32 ГиБ Qwen3‑4B показала первый текст через **31,69 с** при новом запросе и через **0,57 с**, когда реестр в начале запроса остался тем же. Полные ответы заняли **36,15 с** и **5,07 с**. Все десять ответов совпали с эталоном. Скорость генерации составила **8,38–8,83 ток./с**. Панель сохраняет время и число повторно использованных токенов. [Графики и панель](https://zoriyai.github.io/Robot-System/ru/#model-warm-prefix-results) · [Как повторить](docs/MODEL-SERVER.ru.md#замерьте-повторный-запрос-к-тому-же-контексту) · [Исходные замеры](docs/MODEL-WARM-PREFIX-RESULTS.json)
 
 ## Что нового в Preview 11
 
@@ -133,7 +137,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.11/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -143,7 +147,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.11/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 

@@ -49,6 +49,11 @@ def select_repack(model, threads, memory_allows_repack, preference, cpu_descript
     return not tested
 
 
+def registry_fixture():
+    return [{"id": f"probe-{n:03d}", "device": f"camera-{n % 4}", "driver": "virtio", "fallback": "uvc",
+             "width": 640 + n % 3 * 160, "epoch": n, "status": "ready"} for n in range(44)]
+
+
 def timing_fixture(workload):
     if workload == "repeated-json":
         record = {"device": "camera", "mode": "stream", "state": "ready"}
@@ -56,8 +61,7 @@ def timing_fixture(workload):
         prompt = "Copy the complete JSON object below. Keep every record and field. Return only the JSON.\n"
         return prompt + json.dumps(expected, separators=(",", ":")), expected
     if workload == "registry":
-        records = [{"id": f"probe-{n:03d}", "device": f"camera-{n % 4}", "driver": "virtio", "fallback": "uvc",
-                    "width": 640 + n % 3 * 160, "epoch": n, "status": "ready"} for n in range(44)]
+        records = registry_fixture()
         prompt = "Return only the exact JSON object for probe-031 from this registry. Copy every field and value.\n"
         return prompt + "\n".join(json.dumps(record, separators=(",", ":")) for record in records), records[31]
     raise ValueError("Choose a measurement workload.")
@@ -149,16 +153,73 @@ def camera_tool_measurement(complete):
     return result
 
 
+def stream_measurement(engine, request, expected, timeout):
+    start = time.monotonic()
+    first = None
+    parts, timings, usage = [], {}, {}
+    ended = False
+    with engine.engine_json("/v1/chat/completions", request, timeout=timeout) as reply:
+        while line := reply.readline(65537):
+            if len(line) > 65536 or time.monotonic() - start > timeout:
+                raise TimeoutError("The measurement reached its time limit.")
+            if not line.startswith(b"data: "):
+                continue
+            payload = line[6:].strip()
+            if payload == b"[DONE]":
+                ended = True
+                break
+            chunk = json.loads(payload)
+            timings.update(chunk.get("timings") or {})
+            usage.update(chunk.get("usage") or {})
+            for choice in chunk.get("choices") or []:
+                suffix = choice.get("delta", {}).get("content")
+                if isinstance(suffix, str) and suffix:
+                    if first is None:
+                        first = time.monotonic()
+                    parts.append(suffix)
+    elapsed = round(1000 * (time.monotonic() - start), 1)
+    if not ended or first is None:
+        raise OSError("The engine did not finish the streaming measurement.")
+    result = timing_result({"choices": [{"message": {"content": "".join(parts)}}],
+                            "timings": timings, "usage": usage}, expected)
+    cached = timings.get("cache_n")
+    if type(cached) is not int:
+        cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
+    return {**result, "wall_ms": elapsed, "first_visible_ms": round(1000 * (first - start), 1),
+            "cached_prompt_tokens": cached if type(cached) is int and cached >= 0 else None}
+
+
+def registry_followup_measurement(engine, body, deadline):
+    records = registry_fixture()
+    system = ("Look up virtual devices in this registry. Return exactly the requested JSON object.\n"
+              + "\n".join(json.dumps(item, separators=(",", ":")) for item in records))
+
+    def lookup(index, reuse):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("The measurement reached its time limit.")
+        request = {**body, "cache_prompt": reuse, "stream": True, "stream_options": {"include_usage": True},
+                   "messages": [{"role": "system", "content": system},
+                                {"role": "user", "content": f"Return all the fields of probe-{index:03d}."}]}
+        return stream_measurement(engine, request, records[index], remaining)
+
+    cold = lookup(21, False)
+    warm = lookup(31, True)
+    return {**warm, "exact": cold["exact"] and warm["exact"], "cold_exact": cold["exact"],
+            "cold_wall_ms": cold["wall_ms"], "cold_first_visible_ms": cold["first_visible_ms"]}
+
+
 def measure(engine, workload, is_switching):
     tools_workload = workload == "camera-tools"
-    if not tools_workload:
+    followup_workload = workload == "registry-followup"
+    if not (tools_workload or followup_workload):
         prompt, expected = timing_fixture(workload)
     if is_switching() or not engine.request.acquire(blocking=False):
         raise Conflict("Model busy. Retry shortly.")
     try:
         if is_switching() or not (active := engine.current()):
             raise Conflict("Activate a model before measuring it.")
-        if workload == "registry" and active["context"] < 3072:
+        if workload in ("registry", "registry-followup") and active["context"] < 3072:
             raise ValueError("The registry test needs at least 3072 context tokens.")
         body = {"model": active["id"],
                 "temperature": 0, "seed": 42, "max_tokens": 192, "cache_prompt": False,
@@ -172,6 +233,9 @@ def measure(engine, workload, is_switching):
             request = {**body, "messages": messages, **options}
             return read_completion(engine, request, timeout)
 
+        if followup_workload:
+            result = registry_followup_measurement(engine, body, start + 260)
+            return {**result, "workload": workload, "settings": active}
         if tools_workload:
             result = camera_tool_measurement(complete)
         else:

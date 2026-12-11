@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.12 · 2026-12-11
+
+- **Benchmark a follow-up in Model Server.** The built-in registry task runs two streamed requests with an identical prefix. It reports both first-text times, both total times, reused input tokens and reference accuracy. The result is saved and exported with the other measurements. [QEMU/KVM measurements](docs/MODEL-WARM-PREFIX-RESULTS.json)
+- **Keep section links intact on GitHub Pages.** The two published presentations now send anchored guide links to the matching section of the GitHub document. The standalone HTML still uses local documentation paths.
+
 ## 0.2.0-preview.11 · 2026-12-11
 
 - **Choose two JSONL files in Studio.** Users previously entered both paths. The file picker now copies each split through an authenticated loopback route, reports incomplete transfers, and passes the saved copies to the existing offline package builder. Manual paths are available under the form. A Chromium run in both languages verified the selected data hashes and the new ISO hash. [Result](docs/STUDIO-TRAINING-FILE-RESULTS.json)
