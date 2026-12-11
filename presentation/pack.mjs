@@ -32,6 +32,15 @@ const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
+const studioTraining = JSON.parse(await read("../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"));
+const cpuPresets = JSON.parse(await read("../docs/MODEL-CPU-PRESET-RESULTS.json"));
+const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
+const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
+  return [language, blob.toString("base64")];
+})));
+const [modelMemoryImages, modelComparisonImages, studioTrainingImages] = await Promise.all(
+  ["model-memory", "model-compare", "studio-training-package"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
 const comparison = modelLab.comparison;
 
@@ -161,6 +170,32 @@ function ownCorpusResults(russian) {
     `<a href="../docs/SFT-PROJECTION-RESULTS.json">${russian ? "Замеры оптимизации" : "Projection measurements"}</a></p></section>`;
 }
 
+function studioTrainingPackage(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 3 });
+  const { heldout_before: before, heldout_after: after, elapsed_ms: elapsed, optimizer_steps: steps } = studioTraining.training;
+  const { train, heldout } = studioTraining.package_manifest.examples;
+  const env = russian ? "Ubuntu QEMU/KVM · 20 ГиБ · 4 vCPU" : "Ubuntu QEMU/KVM · 20 GiB · 4 vCPU";
+  const result = russian ? "Точные ответы Qwen2.5‑0.5B‑Instruct" : "Exact answers from Qwen2.5‑0.5B‑Instruct";
+  const plot = featurePlot(result, env, [
+    [russian ? "До" : "Before", before.generation_exact, `${before.generation_exact}/${heldout}`],
+    [russian ? "После" : "After", after.generation_exact, `${after.generation_exact}/${heldout}`],
+  ], heldout);
+  const seconds = format.format(elapsed / 1000) + (russian ? " с" : " s");
+  const summary = russian ? `${train} примера обучения, ${heldout} для проверки. ${steps} шага оптимизатора заняли ${seconds}. ISO выбрали повторно после обновления страницы.`
+    : `${train} training examples and ${heldout} held-out. ${steps} optimizer steps took ${seconds}. Studio reopened the same ISO after a page refresh.`;
+  const title = russian ? "От своих примеров до адаптера" : "From your examples to a trained adapter";
+  const caption = russian ? "Форма сборки ISO в работающей Studio" : "The live Studio package form";
+  const how = russian ? "Собрать свой пакет" : "Build your own package";
+  const dest = russian ? "CPU-TRAINING.md#сборка-учебного-iso-в-studio" : "CPU-TRAINING.en.md#build-the-training-iso-in-studio";
+  const actual = russian ? "Результат VM" : "VM result";
+  const language = russian ? "ru" : "en";
+  const image = `<figure class="fixes-preview"><img id="studio-training-package-preview" loading="lazy" width="370" height="${russian ? 1108 : 1042}" ` +
+    `src="data:image/png;base64,${studioTrainingImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="studio-training-package"><h3>${title}</h3><div class="fixes-update"><div>${plot}` +
+    `<p class="caption">${summary} <a href="../docs/${dest}">${how}</a> · ` +
+    `<a href="../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json">${actual}</a></p></div>${image}</div></section>`;
+}
+
 function loraMeasurements(russian) {
   const configurations = [["0.5B", 20], ["0.5B", 30], ["0.5B", 50], ["1.5B", 50]];
   const rows = configurations.map(([size, ram]) => {
@@ -188,6 +223,32 @@ function loraMeasurements(russian) {
     `<ul class="lora-results">${samples}</ul><p class="caption">${explanation} · <a href="../docs/CPU-TRAINING-RESULTS.json">${evidence}</a></p></section>`;
 }
 
+function modelMemoryResults(russian) {
+  const heading = russian ? "Память во время работы модели" : "Memory while the model runs";
+  const title = russian ? "Расчёт памяти перед запуском" : "Memory estimate before launch";
+  const scope = russian ? "Ubuntu 24.04 · 32 ГиБ · 4 vCPU · контекст 4096" : "Ubuntu 24.04 · 32 GiB · 4 vCPU · 4096 context";
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const gib = bytes => format.format(bytes / 2**30) + (russian ? " ГиБ" : " GiB");
+  const mib = bytes => format.format(Math.round(bytes / 2**20)) + (russian ? " МиБ" : " MiB");
+  const [small, large] = modelMemory.models;
+  const plot = featurePlot(title, scope, [["Qwen3‑0.6B", small.accounted.estimate_bytes, gib(small.accounted.estimate_bytes)],
+    ["Qwen3‑4B", large.accounted.estimate_bytes, gib(large.accounted.estimate_bytes)]],
+    Math.max(small.accounted.estimate_bytes, large.accounted.estimate_bytes));
+  const { current_bytes: idle, limit_bytes: limit } = large.accounted;
+  const explanation = russian
+    ? `После запуска Qwen3‑4B ядро учло ${mib(idle)} за этой службой. Лимит службы был ${gib(limit)}. Часть кэша модели уже могла учитываться у других процессов. Перед увеличением контекста смотрите и общую доступную память гостя.`
+    : `After Qwen3‑4B started, Linux charged ${mib(idle)} to its service. The service limit was ${gib(limit)}. Other guest processes may own some of the model's cached pages. Check available guest memory before increasing context.`;
+  const guides = russian ? ["MODEL-SERVER.ru.md#память-активной-модели", "Как читать расчёт, пик и swap", "Замеры и сверка с ядром"]
+    : ["MODEL-SERVER.md#read-live-memory", "Read the estimate, peak and swap", "Measurements and kernel readback"];
+  const language = russian ? "ru" : "en";
+  const caption = russian ? "Панель запущенной Qwen3‑4B в Ubuntu VM" : "Qwen3‑4B running in the Ubuntu VM";
+  const panel = `<figure class="fixes-preview"><img id="model-memory-preview" loading="lazy" width="358" height="${russian ? 657 : 609}" ` +
+    `src="data:image/png;base64,${modelMemoryImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="model-memory-results"><h3>${heading}</h3><div class="fixes-update"><div>${plot}` +
+    `<p class="caption">${explanation} <a href="../docs/${guides[0]}">${guides[1]}</a> · ` +
+    `<a href="../docs/MODEL-MEMORY-RESULTS.json">${guides[2]}</a></p></div>${panel}</div></section>`;
+}
+
 function modelActivationResults(russian) {
   const { before, after } = activation.summary;
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
@@ -201,6 +262,40 @@ function modelActivationResults(russian) {
     ["preview.3", after.median_ms, time(after.median_ms)]], Math.max(before.median_ms, after.median_ms));
   return `<section class="feature-measurements" id="model-activation-results"><h3>${heading}</h3>${plot}` +
     `<p class="caption">${text} <a href="../docs/MODEL-ACTIVATION-RESULTS.json">${russian ? "Все замеры и восстановление" : "All measurements and recovery"}</a></p></section>`;
+}
+
+function cpuPresetResults(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const seconds = value => format.format(value / 1000) + (russian ? " с" : " s");
+  const standard = cpuPresets.summary["standard-f16"];
+  const ngram = cpuPresets.summary["ngram-f16"];
+  const names = russian ? ["Повторяющийся JSON", "Длинный реестр", "Инструменты камеры"]
+    : ["Repeated JSON", "Long registry", "Camera tools"];
+  const plots = ["repeated-json", "registry", "camera-tools"].map((workload, index) => {
+    const before = standard[workload].wall_ms.median, after = ngram[workload].wall_ms.median;
+    return featurePlot(names[index], russian ? "Медиана полного времени · F16" : "Median total time · F16",
+      [[russian ? "Обычная" : "Standard", before, seconds(before)], ["N-gram", after, seconds(after)]],
+      Math.max(before, after));
+  }).join("");
+  const decode = rate => format.format(rate) + (russian ? " ток./с" : " tokens/s");
+  const before = decode(standard["repeated-json"].predicted_per_second.median);
+  const after = decode(ngram["repeated-json"].predicted_per_second.median);
+  const description = russian
+    ? `Qwen3‑4B · 32 ГиБ · 4 vCPU. В повторяющемся JSON генерация выросла с ${before} до ${after}. В каждом сочетании настроек и задачи четыре повтора, всего 48, все ответы совпали с эталоном.`
+    : `Qwen3‑4B · 32 GiB · 4 vCPUs. Repeated JSON decode went from ${before} to ${after}. Each preset and workload had four runs. All 48 answers matched the reference.`;
+  const manual = russian ? "MODEL-SERVER.ru.md#сохранение-и-сравнение-замеров" : "MODEL-SERVER.md#save-and-compare-measurements";
+  const title = russian ? "Какие настройки ускоряют ответ" : "Which settings shorten the wait";
+  const raw = russian ? "Все замеры, включая Q8" : "All timings, including Q8";
+  const guide = russian ? "Как повторить в панели" : "Repeat from the dashboard";
+  const locale = russian ? "ru" : "en";
+  const caption = russian ? "Сравнение двух настроек после перезапуска VM" : "Two presets compared after a VM restart";
+  const history = russian ? "Проверка сохранения и скачивания" : "Persistence and export check";
+  const photo = `<figure class="fixes-preview"><img id="model-compare-preview" loading="lazy" width="324" height="${russian ? 264 : 239}" ` +
+    `src="data:image/png;base64,${modelComparisonImages[locale]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="cpu-preset-results"><h3>${title}</h3><div class="preset-charts">${plots}</div>` +
+    `<div class="fixes-update"><p class="caption">${description} <a href="../docs/MODEL-CPU-PRESET-RESULTS.json">${raw}</a> · ` +
+    `<a href="../docs/${manual}">${guide}</a> · ` +
+    `<a href="../docs/MODEL-BENCHMARK-HISTORY-RESULTS.json">${history}</a></p>${photo}</div></section>`;
 }
 
 function modelBenchmarks(russian) {
@@ -297,13 +392,16 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
   const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
+    .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
+    .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
+    .replace('<div data-model-memory></div>', () => modelMemoryResults(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")

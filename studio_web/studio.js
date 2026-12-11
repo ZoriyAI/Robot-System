@@ -160,6 +160,7 @@ function renderJob(job) {
   const titles = { "robot-install": "jobBuild", "robot-iso": "jobIso",
     "robot-import": "jobImport", "robot-workspace": "jobWorkspace",
     "robot-grow": "jobGrow", "robot-checklist": "jobChecklist", training: "jobTraining",
+    "training-package": "jobTrainingPackage",
     "model-server": "modelServerName", simulation: job?.interactive_simulation ? "simulatorJob" : "simCheck",
     ubuntu: "jobUbuntu" };
   const statuses = { running: "jobRunning", cancelling: "jobStopping", cancelled: "jobCancelled",
@@ -210,6 +211,7 @@ function renderStatus(value) {
   renderSessions(value.sessions);
   renderModelServers(value.model_servers || []);
   renderTrainingSessions(value.training_sessions || []);
+  byId("use-training-package").hidden = !value.training_package;
   renderJob(value.job);
 }
 
@@ -333,6 +335,15 @@ byId("open-model-server").addEventListener("click", async () => {
 });
 
 const training = byId("training-form").elements;
+const packageForm = byId("training-package-form");
+const packageOptions = () => {
+  const values = packageForm.elements;
+  return {
+    packages: values.packages.value, model_dir: values.model_dir.value, revision: values.revision.value.trim(),
+    train_jsonl: values.train_jsonl.value, eval_jsonl: values.eval_jsonl.value,
+    max_sequence_length: values.max_sequence_length.valueAsNumber, sft_epochs: values.sft_epochs.valueAsNumber,
+  };
+};
 const resumeTraining = byId("resume-training-form");
 const trainingSelection = resumeTraining.elements.resume;
 const simulation = byId("sim-form");
@@ -362,6 +373,7 @@ const preflightRequest = {
   prepared: () => ({ kind: "robot-workspace", prepared: active?.prepared }),
   import: () => ({ kind: "robot-import", image: byId("import-iso").elements.image.value }),
   training: () => ({ kind: "training", ...trainingOptions() }),
+  "training-package": () => ({ kind: "training-package", ...packageOptions() }),
   "training-resume": () => ({ kind: "training-resume", resume: trainingSelection.value }),
   "model-server": () => ({ kind: "model-server", ...modelServerOptions() }),
   simulation: () => ({ kind: "simulation", integrated: simulation.elements.integrated.checked }),
@@ -407,7 +419,7 @@ function showPreflight() {
   };
   const build = explain("build"), iso = explain("iso");
   updateHint("prereq-robot", build === iso ? build : t("disksAndIso", { build, iso }));
-  for (const name of ["guest", "import", "training", "model-server", "simulation"]) {
+  for (const name of ["guest", "import", "training", "training-package", "model-server", "simulation"]) {
     updateHint(`prereq-${name}`, explain(name));
   }
   updateHint("prereq-skills", explain("skills"));
@@ -452,6 +464,18 @@ byId("download-ubuntu").addEventListener("click", async () => {
 byId("training-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("training", trainingOptions());
+});
+packageForm.addEventListener("input", () => schedulePreflight("training-package"));
+packageForm.addEventListener("submit", event => {
+  event.preventDefault();
+  start("training-package", packageOptions());
+});
+byId("use-training-package").addEventListener("click", () => {
+  if (!latestStatus?.training_package) return;
+  training.payload.value = latestStatus.training_package;
+  training.payload.focus();
+  schedulePreflight("training");
+  notice(t("selectedTrainingPackage"));
 });
 trainingSelection.addEventListener("change", () => schedulePreflight("training-resume"));
 resumeTraining.addEventListener("submit", (event) => {

@@ -8,7 +8,7 @@ let snapshot = null, cardSignature = "", secret = "", apiKey = "", connectedId =
 let sending = false, measuring = false, sequence = 0;
 let importSource = "catalog", importOptions = [], inspection = 0, inspecting = false;
 let importError = null, selectedVariant = "", catalogSignature = "", inspectedLink = "";
-const measurements = [];
+let measurements = [], historyUnavailable = false;
 const t = (en, ru) => russian ? ru : en;
 const show = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const gib = n => Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 1 }).format(n / 2**30)
@@ -54,7 +54,8 @@ async function refresh() {
   try {
     const next = await api("/manage/status");
     if (revision !== sequence) return;
-    if (!snapshot) {
+    const opening = !snapshot;
+    if (opening) {
       by("threads").value = next.active?.threads ?? next.threads;
       by("prompt-threads").value = next.active?.prompt_threads ?? next.threads;
       if (next.active) by("context").value = next.active.context;
@@ -62,7 +63,11 @@ async function refresh() {
       by("kv-cache").value = next.active?.kv_cache ?? "f16";
       by("repack").value = next.active?.repack_preference ?? "auto";
     }
+    const activeChanged = snapshot?.active?.id !== next.active?.id ||
+      snapshot?.active?.context !== next.active?.context;
     snapshot = next;
+    if (opening) void loadMeasurements();
+    else if (activeChanged) paintMeasurements();
     by("workspace").hidden = false;
     by("gate").hidden = true;
     for (const id of ["threads", "prompt-threads"]) {
@@ -274,29 +279,102 @@ function paintImport(locked) {
   by("import-library").hidden = !stored;
 }
 
+function measurementLabel(workload) {
+  return {
+    registry: t("Registry lookup", "Поиск по реестру"),
+    "camera-tools": t("Camera tool calls", "Вызовы инструментов камеры"),
+    "repeated-json": t("Repeated JSON", "Повторяющийся JSON"),
+  }[workload];
+}
+
+function measurementSettings(settings, format) {
+  const profile = settings.decoding === "ngram" ? "N-gram" : t("Standard", "Обычная");
+  const repack = settings.repack ? t("repack on", "с переупаковкой") : t("repack off", "без переупаковки");
+  return [profile, settings.kv_cache === "q8_0" ? "Q8" : "F16", repack,
+    t("context ", "контекст ") + format(settings.context),
+    t("gen ", "генерация ") + format(settings.threads) + t(" / prompt ", " / промпт ") +
+    format(settings.prompt_threads ?? settings.threads) + t(" threads", " пот.")].join(" · ");
+}
+
+function median(values) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  if (!sorted.length) return null;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function paintComparison(format) {
+  const active = snapshot?.active;
+  const selected = by("workload").value;
+  const groups = new Map();
+  for (const row of measurements) {
+    if (!active || row.workload !== selected || row.settings.id !== active.id || row.settings.context !== active.context) continue;
+    const label = measurementSettings(row.settings, format);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(row);
+  }
+  const rows = [...groups].map(([label, samples]) => {
+    const item = document.createElement("li");
+    const profile = document.createElement("strong");
+    profile.textContent = label;
+    const metrics = document.createElement("span");
+    const correct = samples.filter(sample => sample.exact).length;
+    const middleMs = median(samples.map(sample => sample.wall_ms));
+    metrics.className = correct === samples.length ? "teal-accent" : "warm-accent";
+    metrics.textContent = t("Matched ", "Совпало ") + correct + "/" + samples.length +
+      " · " + t("Median time ", "Медиана ") + format(middleMs === null ? null : middleMs / 1000) + t(" s", " с");
+    item.append(profile, metrics);
+    return item;
+  });
+  by("benchmark-comparison").hidden = rows.length < 2;
+  if (rows.length < 2) return;
+  assign("comparison-scope", measurementLabel(selected) + " · " + active.id);
+  by("comparison-rows").replaceChildren(...rows);
+}
+
+async function loadMeasurements() {
+  try {
+    const report = await api("/manage/measurements");
+    const byId = new Map(report.records.map(record => [record.id, record]));
+    const tabOnly = measurements.filter(record => !record.id || !byId.has(record.id));
+    measurements = [...tabOnly, ...byId.values()].slice(0, report.capacity);
+    historyUnavailable = false;
+  } catch {
+    historyUnavailable = true;
+  }
+  paintMeasurements();
+}
+
+async function exportMeasurements() {
+  try {
+    const report = await api("/manage/measurements");
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
+    link.href = url;
+    link.download = "robot-system-model-measurements.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch {
+    historyUnavailable = true;
+    paintMeasurements();
+  }
+}
+
 function paintMeasurements() {
   const fmt = new Intl.NumberFormat(t("en", "ru"), { maximumFractionDigits: 2 });
   const number = value => Number.isFinite(value) ? fmt.format(value) : "—";
   const rows = measurements.map(result => {
     const li = document.createElement("li");
     const subject = document.createElement("strong");
-    const methods = { registry: t("Registry lookup", "Поиск по реестру"),
-      "camera-tools": t("Camera tool calls", "Вызовы инструментов камеры"),
-      "repeated-json": t("Repeated JSON", "Повторяющийся JSON") };
-    const method = methods[result.workload];
-    subject.textContent = result.settings.name + " · " + method;
+    const model = snapshot?.models.find(item => item.id === result.settings.id);
+    subject.textContent = (model?.name || result.settings.id) + " · " + measurementLabel(result.workload);
     const settings = document.createElement("span");
-    const profile = result.settings.decoding === "ngram" ? "N-gram" : t("Standard", "Обычная");
-    const repack = result.settings.repack ? t("repack on", "с переупаковкой") : t("repack off", "без переупаковки");
-    settings.textContent = [profile, result.settings.kv_cache === "q8_0" ? "Q8" : "F16", repack,
-      t("context ", "контекст ") + number(result.settings.context),
-      t("gen ", "генерация ") + result.settings.threads + t(" / prompt ", " / промпт ") +
-      (result.settings.prompt_threads ?? result.settings.threads) + t(" threads", " пот.")].join(" · ");
+    settings.textContent = measurementSettings(result.settings, number);
     const rates = document.createElement("span");
     const units = t(" tok/s", " ток./с");
     rates.textContent = [t("Prompt ", "Промпт ") + number(result.prompt_per_second) + units,
       t("Decode ", "Генерация ") + number(result.predicted_per_second) + units,
-      number(result.wall_ms / 1000) + t(" s total", " с всего"),
+      number(Number.isFinite(result.wall_ms) ? result.wall_ms / 1000 : null) + t(" s total", " с всего"),
       number(result.input_tokens) + " → " + number(result.output_tokens) + t(" tokens", " ток.")].join(" · ");
     const quality = document.createElement("span");
     quality.className = result.exact ? "teal-accent" : "warm-accent";
@@ -310,10 +388,23 @@ function paintMeasurements() {
         : t("Answer differed from the reference", "Ответ отличается от эталона");
     }
     li.append(subject, settings, rates, quality);
+    if (result.recorded_at) {
+      const date = document.createElement("time");
+      date.dateTime = result.recorded_at;
+      date.textContent = new Date(result.recorded_at).toLocaleString(t("en", "ru"));
+      li.append(date);
+    }
     return li;
   });
   by("measurements").replaceChildren(...rows);
-  by("measurements").hidden = !rows.length;
+  by("measurement-history").hidden = !rows.length;
+  assign("measurement-count", String(rows.length));
+  by("export-measurements").disabled = historyUnavailable || !measurements.some(result => result.id);
+  const historyText = t("Saved measurements are unavailable. New results still appear in this tab.",
+    "Сохранённые замеры недоступны. Новые результаты по-прежнему появляются в этой вкладке.");
+  assign("history-status", historyUnavailable ? historyText : "");
+  by("history-status").hidden = !historyUnavailable;
+  paintComparison(number);
 }
 
 function jobText(job) {
@@ -346,6 +437,19 @@ function paint() {
   const locked = sending || measuring || job?.state === "running";
   assign("resources", [gib(memory.MemTotal), threads + " vCPU", gib(memory.MemAvailable) + t(" available", " доступно")].join(" · "));
   assign("active", active ? active.name : t("No model running", "Модель остановлена"));
+  const usage = snapshot.engine_memory;
+  const displayMemory = bytes => typeof bytes === "number" ? capacitySize(bytes) : t("Unavailable", "Недоступно");
+  by("engine-memory").hidden = !active;
+  assign("memory-estimate", displayMemory(usage?.estimate_bytes));
+  assign("memory-current", displayMemory(usage?.current_bytes));
+  assign("memory-peak", displayMemory(usage?.peak_bytes));
+  const displayedLimit = usage?.limit_unbounded ? t("Unlimited", "Без лимита") : displayMemory(usage?.limit_bytes);
+  assign("memory-limit", displayedLimit);
+  const showLimit = usage?.limit_unbounded || typeof usage?.limit_bytes === "number";
+  assign("memory-glance", typeof usage?.current_bytes === "number"
+    ? displayMemory(usage.current_bytes) + (showLimit ? " / " + displayedLimit : "")
+    : t("Readings unavailable", "Показания недоступны"));
+  assign("memory-swap", displayMemory(usage?.swap_bytes));
   assign("operation", jobText(job));
   by("operation").classList.toggle("warn", job?.state === "error");
   const progress = by("progress");
@@ -374,9 +478,13 @@ async function measure() {
     const result = await api("/manage/measure", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ workload: by("workload").value }) });
     measurements.unshift(result);
-    if (measurements.length > 6) measurements.pop();
+    if (measurements.length > 24) measurements.pop();
+    if (result.saved) historyUnavailable = false;
     paintMeasurements();
-    assign("measure-status", "");
+    by("measurement-history").open = true;
+    assign("measure-status", result.saved === false
+      ? t("Measurement finished. Saving it could not be confirmed.", "Замер завершён. Сохранение подтвердить не удалось.")
+      : "");
   } catch (error) {
     if (error.code === "measurement_context") {
       const counts = number(error.promptTokens) + " / " + number(error.contextTokens);
@@ -516,6 +624,8 @@ by("import-add").addEventListener("click", async () => {
     await refresh();
   }
 });
+by("workload").addEventListener("change", paintMeasurements);
+by("export-measurements").addEventListener("click", exportMeasurements);
 locale();
 refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, 1800);

@@ -52,6 +52,16 @@
 .shell .muted {
   color: #8b949e;
 }
+.shell .engine-memory { margin-top: 12px; }
+.shell .engine-memory summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; }
+.shell .measurement-history { margin-top: 12px; }
+.shell .measurement-history summary { min-height: 44px; align-content: center; cursor: pointer; }
+.shell #comparison-rows { margin-block-end: 12px; }
+.shell #comparison-rows li { padding-block: 6px; }
+.shell .memory-glance { margin-inline-start: .6em; color: #aebdc8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.shell .memory-readings { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr)); }
+.shell .memory-readings div { border-top: 1px solid #2a3036; }
+.shell .memory-readings dd { margin: 0; font-variant-numeric: tabular-nums; color: #e6e8ea; }
 .shell .status {
   font-weight: 600;
   text-transform: uppercase;

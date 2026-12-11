@@ -33,6 +33,17 @@
         </div>
         <p id="operation" role="status" class="muted"></p>
         <progress id="progress" hidden aria-label="Model transfer" data-ru-label="Передача модели"></progress>
+        <details class="engine-memory" id="engine-memory" hidden>
+          <summary><span data-ru="Память активной модели">Memory used by the active model</span><span class="memory-glance" id="memory-glance"></span></summary>
+          <p class="muted" data-ru="Ядро Linux учитывает память службы и страницы файлового кэша, закреплённые за ней. Остальной кэш виден в общей памяти гостя. Оценка запуска зависит от размера весов и контекста.">Linux accounts for the service's memory and the file cache charged to it. Other cached pages count towards total guest memory. The launch estimate uses the model size and context.</p>
+          <dl class="memory-readings">
+            <div><dt data-ru="Оценка запуска">Launch estimate</dt><dd id="memory-estimate"></dd></div>
+            <div><dt data-ru="Используется сейчас">Currently used</dt><dd id="memory-current"></dd></div>
+            <div><dt data-ru="Пик службы">Service peak</dt><dd id="memory-peak"></dd></div>
+            <div><dt data-ru="Лимит службы">Service limit</dt><dd id="memory-limit"></dd></div>
+            <div><dt data-ru="Выгружено в swap">Swap in use</dt><dd id="memory-swap"></dd></div>
+          </dl>
+        </details>
       </section>
       <section class="panel import-panel" aria-labelledby="import-heading">
         <h2 id="import-heading" data-ru="Добавить модель">Add a model</h2>
@@ -148,7 +159,7 @@
       </div>
       <section class="panel" aria-labelledby="measure-heading">
         <h2 id="measure-heading" data-ru="Скорость и точность">Speed and accuracy</h2>
-        <p class="muted" data-ru="Сравнивайте один тест на одной модели. Результаты доступны до перезагрузки страницы.">Compare the same test on the same model. Results stay on this page until you reload it.</p>
+        <p class="muted" data-ru="Повторите одно задание с разными настройками. Смотрите время ответа и долю совпадений с эталоном.">Repeat the same workload with different settings. Compare elapsed time and how often each preset matches the expected answer.</p>
         <div class="actions">
           <label><span data-ru="Задание">Workload</span>
             <select id="workload">
@@ -160,7 +171,18 @@
           <button type="button" id="measure" disabled data-ru="Измерить активную модель">Measure active model</button>
         </div>
         <p id="measure-status" role="status" class="muted"></p>
-        <ul id="measurements" class="list" hidden></ul>
+        <p id="history-status" role="status" class="muted" hidden></p>
+        <details class="measurement-history" id="measurement-history" hidden>
+          <summary><span data-ru="Измерения на этой VM">Measurements on this VM</span><span class="memory-glance" id="measurement-count"></span></summary>
+          <p class="muted" data-ru="Последние 24 замера хранятся на диске VM. Файл результатов содержит только настройки и числа, без запросов, ответов и ключей.">The VM saves its most recent 24 runs. The download contains settings and measurements only.</p>
+          <div id="benchmark-comparison" hidden>
+            <h3 data-ru="Сравнение настроек активной модели">Compare active model settings</h3>
+            <p class="muted" id="comparison-scope"></p>
+            <ul id="comparison-rows" class="list"></ul>
+          </div>
+          <button type="button" class="secondary" id="export-measurements" data-ru="Скачать результаты JSON">Download results as JSON</button>
+          <ul id="measurements" class="list"></ul>
+        </details>
         <p><a id="tuning-guide" data-ru="Инструкция и проверенные результаты" target="_blank" rel="noreferrer"
           href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/MODEL-SERVER.md#tune-inference">Tuning guide and measured results</a></p>
       </section>

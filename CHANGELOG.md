@@ -2,6 +2,21 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.9 · 2026-12-11
+
+- **Build a private training ISO in Studio.** Creating a JSONL training package previously required the command line. Studio now validates both splits, packages the selected Qwen2 snapshot and CPU dependencies, and makes the resulting ISO available after a reload. Chromium checked both languages. A 20 GiB QEMU/KVM guest consumed the selected ISO, trained for 24 steps and raised exact held-out answers from 3/12 to 10/12. [User guide](docs/CPU-TRAINING.en.md#build-the-training-iso-in-studio) · [Live verification](docs/TRAINING-STUDIO-PACKAGER-RESULTS.json)
+- **Browser disconnects.** Reloading Studio sometimes printed a traceback when the old tab closed its in-flight status request. The response now treats that client disconnect as complete. The rerun passed after the page restarted and selected its saved ISO.
+
+## 0.2.0-preview.8 · 2026-12-11
+
+- **Measurements survive a reload.** Speed checks were previously held in the current browser tab. The dashboard now saves the last 24 results on the guest disk, compares measured settings for the matching workload/model/context, and exports a JSON. Four results survived a cold boot of the same VM, page reload and export. If saving fails, the result stays visible in the browser. The export includes fixed-test scores, timestamps, settings and metrics. [Verification](docs/MODEL-BENCHMARK-HISTORY-RESULTS.json)
+- **CPU preset measurements.** Qwen3‑4B on a 32 GiB, four-vCPU Ubuntu guest completed 48 fixed trials with matching responses. N‑gram/F16 increased median repeated-JSON decode from 13.574 to 25.432 tokens/s and reduced total task time from 9.262 to 5.839 s. Standard/F16 completed registry and camera tool fixtures faster. View each result with its quality and observed scope. [Measurements](docs/MODEL-CPU-PRESET-RESULTS.json)
+
+## 0.2.0-preview.7 · 2026-12-11
+
+- **Model Server live memory.** The import and launch screen previously showed an estimate only. The running model now reports its actual cgroup charge, peak, cap and swap. The launch estimate stays visible if the kernel counters are unavailable. A separate engine version check prevents the previous model's readings from appearing during a switch. [Panel guide](docs/MODEL-SERVER.md#read-live-memory)
+- **Verify the running engine.** Two live Qwen GGUFs provided cgroup readings and a provider stream in a 32 GiB QEMU/KVM guest. Re-applying settings kept the same running PID. Stopping cleared active memory, and the next model received a fresh reading. A test harness initially caught a transitional sample with the job marked complete; it now waits for the active model and stable engine revision before recording a measurement. [Memory observations](docs/MODEL-MEMORY-RESULTS.json)
+
 ## 0.2.0-preview.6 · 2026-12-11
 
 - **Simulator startup diagnostics.** A missing QEMU control socket and an Ubuntu guest that has yet to report ready used to end with a generic boot failure. Startup now records each milestone, the readiness deadline, and fixed kernel or cloud-init labels from the end of the local console. The report omits local paths, credentials and raw console data. CI retains it for successful runs as well as failures that reach QEMU. [Troubleshooting](docs/ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting)

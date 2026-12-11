@@ -44,6 +44,36 @@ class StudioTest(TestCase):
         with self.assertRaises(ValueError):
             studio.launch_spec({"kind": "robot-import", "image": str(self.folder)}, self.folder)
 
+    def test_training_packager_accepts_explicit_inputs_and_owns_the_output(self):
+        model = self.folder / "qwen2"
+        model.mkdir()
+        for name in ("config.json", "tokenizer.json", "tokenizer_config.json", "model.safetensors"):
+            (model / name).touch()
+        train = self.folder / "train.jsonl"
+        heldout = self.folder / "heldout.jsonl"
+        for source in (train, heldout):
+            source.write_text('{"instruction":"One example","response":"Result"}\n')
+        data = {"kind": "training-package", "packages": str(self.folder), "model_dir": str(model),
+                "revision": "a" * 40, "train_jsonl": str(train), "eval_jsonl": str(heldout),
+                "sft_epochs": 4, "max_sequence_length": 256, "output_dir": "/unrelated"}
+        kind, command = studio.launch_spec(data, self.folder)
+        self.assertEqual(kind, "training-package")
+        self.assertIn("training/prepare_lora.py", command)
+        self.assertEqual(command[command.index("--output-dir") + 1], str(self.folder / "training-package"))
+        self.assertEqual(command[command.index("--eval-jsonl") + 1], str(heldout))
+        with self.assertRaisesRegex(ValueError, "revision"):
+            studio.launch_spec({**data, "revision": "latest"}, self.folder)
+
+    def test_client_disconnect_during_status_response_is_normal(self):
+        from unittest.mock import Mock
+        handler = studio.Handler.__new__(studio.Handler)
+        handler.send_response = Mock()
+        handler.send_header = Mock()
+        handler.end_headers = Mock(side_effect=BrokenPipeError)
+        handler.wfile = Mock()
+        handler.respond(200, b"{}", "application/json")
+        handler.wfile.write.assert_not_called()
+
     def test_fake_job_keeps_log_and_exit_status(self):
         job = studio.Job(self.folder, "training", [sys.executable, "-u", "-c", "print('sandbox task'); raise SystemExit(7)"])
         job.reader.join(timeout=4)

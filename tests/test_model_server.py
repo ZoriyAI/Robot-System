@@ -11,7 +11,7 @@ from urllib.error import HTTPError
 from model_server.bench import (BenchmarkContextError, QWEN3_4B_SHA256, camera_tool_measurement, matching_call,
                                 read_completion, select_repack, timing_fixture, timing_result)
 from model_server.common import Conflict, GIB
-from model_server.engine import ActivationFailure, Engine, choose_memory, engine_arguments
+from model_server.engine import ActivationFailure, Engine, choose_memory, engine_arguments, read_cgroup_memory
 from model_server.library import copy_weight, gguf_architecture
 from model_server.runtime import Controller
 from studio import launch_spec
@@ -214,6 +214,51 @@ class ModelServerTests(unittest.TestCase):
             controller.new_job("stop", "first")
             controller.finish()
             self.assertEqual(controller.job["state"], "done")
+
+    def test_memory_counters_keep_zero_missing_and_unlimited_distinct(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "memory.current").write_text("1073741824\n")
+            (root / "memory.max").write_text("max\n")
+            (root / "memory.swap.current").write_text("0\n")
+            self.assertEqual(read_cgroup_memory(root), {
+                "current_bytes": GIB, "peak_bytes": None, "limit_bytes": None,
+                "swap_bytes": 0, "limit_unbounded": True,
+            })
+            (root / "memory.max").write_text("-1\n")
+            self.assertIsNone(read_cgroup_memory(root)["limit_unbounded"])
+
+    def test_launch_estimate_survives_unavailable_cgroup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for key in ("admin.key", "client.key", "engine.key"):
+                (root / key).write_text("test")
+            controller = Controller(root)
+            controller.engine.current = Mock(return_value={"id": "first", "context": 4096})
+            controller.engine.usage = Mock(return_value=None)
+            controller.models.installed_models = Mock(return_value=[{"id": "first", "bytes": GIB}])
+            snapshot = controller.status()
+            self.assertEqual(snapshot["active"]["id"], "first")
+            self.assertEqual(snapshot["engine_memory"], {"estimate_bytes": 6 * GIB})
+
+    def test_status_drops_memory_reading_if_the_engine_switched_mid_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for key in ("admin.key", "client.key", "engine.key"):
+                (root / key).write_text("test")
+            controller = Controller(root)
+            controller.engine.current = Mock(return_value={"id": "first", "context": 1024})
+
+            def sample_during_switch():
+                controller.new_job("activate", "second")
+                controller.finish()
+                return {"current_bytes": GIB}
+
+            controller.engine.usage = sample_during_switch
+            snapshot = controller.status()
+            self.assertTrue(snapshot["switching"])
+            self.assertIsNone(snapshot["engine_memory"])
+            self.assertIsNone(snapshot["active"])
 
     def test_studio_starts_the_same_profile(self):
         with tempfile.TemporaryDirectory() as directory:

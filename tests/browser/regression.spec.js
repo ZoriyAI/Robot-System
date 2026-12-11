@@ -572,14 +572,27 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const url of [defaultSite + "/", site]) {
     await page.goto(url);
+    const studioPackage = page.locator("#studio-training-package");
+    await expect(studioPackage.locator(".bench-row")).toHaveCount(2);
+    await expect(studioPackage.locator('a[href$="TRAINING-STUDIO-PACKAGER-RESULTS.json"]')).toBeVisible();
     const training = page.locator("#own-corpus-results");
     await expect(training.locator(".bench")).toHaveCount(2);
     await expect(training).toContainText("3 / 12");
     await expect(training).toContainText("10 / 12");
     await expect(training.locator('a[href$="SFT-PROJECTION-RESULTS.json"]')).toBeVisible();
+    const memory = page.locator("#model-memory-results");
+    await expect(memory.locator(".bench-row")).toHaveCount(2);
+    await expect(memory.locator('a[href$="MODEL-MEMORY-RESULTS.json"]')).toBeVisible();
+    const memoryImage = page.locator("#model-memory-preview");
+    await memoryImage.scrollIntoViewIfNeeded();
+    await expect.poll(() => memoryImage.evaluate(img => img.naturalWidth)).toBe(358);
     const activation = page.locator("#model-activation-results");
     await expect(activation.locator(".bench-row")).toHaveCount(2);
     await expect(activation.locator('a[href$="MODEL-ACTIVATION-RESULTS.json"]')).toBeVisible();
+    const presets = page.locator("#cpu-preset-results");
+    await expect(presets.locator(".bench-row")).toHaveCount(6);
+    await expect(presets.locator('a[href$="MODEL-CPU-PRESET-RESULTS.json"]')).toBeVisible();
+    await expect(presets.locator('a[href$="MODEL-BENCHMARK-HISTORY-RESULTS.json"]')).toBeVisible();
     const startup = page.locator("#ubuntu-startup");
     await expect(startup.locator(".bench-row")).toHaveCount(2);
     await expect(startup).toContainText(/111[.,]2/);

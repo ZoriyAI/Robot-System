@@ -19,6 +19,22 @@ else:
 UNIT = "robot-model-engine.service"
 ENGINE = "http://127.0.0.1:18081"
 ENGINE_ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError, TypeError)
+CGROUP_ROOT = Path("/sys/fs/cgroup")
+
+
+def read_cgroup_memory(directory):
+    result = {"limit_unbounded": None}
+    for key, name in (("current_bytes", "memory.current"), ("peak_bytes", "memory.peak"),
+                      ("limit_bytes", "memory.max"), ("swap_bytes", "memory.swap.current")):
+        try:
+            value = (directory / name).read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            value = ""
+        numeric = value.isdecimal()
+        result[key] = int(value) if numeric else None
+        if key == "limit_bytes" and (numeric or value == "max"):
+            result["limit_unbounded"] = value == "max"
+    return result
 
 
 class ActivationFailure(RuntimeError):
@@ -93,6 +109,18 @@ class Engine:
         limit = self.show_unit("EffectiveMemoryMax")
         return int(limit) if limit.isdecimal() else stats["MemTotal"] * 85 // 100
 
+    def usage(self):
+        try:
+            group = self.show_unit("ControlGroup")
+            if not group.startswith("/") or group == "/":
+                return None
+            directory = (CGROUP_ROOT / group.lstrip("/")).resolve()
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            return None
+        if directory == CGROUP_ROOT or not directory.is_relative_to(CGROUP_ROOT):
+            return None
+        return read_cgroup_memory(directory)
+
     def systemd(self, action):
         subprocess.run(["sudo", "-n", "/usr/bin/systemctl", action, UNIT], check=True, timeout=35)
 
@@ -104,7 +132,7 @@ class Engine:
         self.update(phase="stop")
         cgroup = self.show_unit("ControlGroup")
         self.systemd("stop")
-        events = Path("/sys/fs/cgroup") / cgroup.lstrip("/") / "cgroup.events" if cgroup else None
+        events = CGROUP_ROOT / cgroup.lstrip("/") / "cgroup.events" if cgroup else None
         if self.show_unit("ActiveState") not in ("inactive", "failed"):
             raise RuntimeError("The previous model service did not stop.")
         if events:

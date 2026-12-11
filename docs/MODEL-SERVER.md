@@ -64,6 +64,12 @@ If a different model fails to load, Model Server tries the previous library entr
 
 In five alternating QEMU/KVM trials on a 32 GiB, 4-vCPU VM, the median time to apply unchanged settings went from **1,411.4 ms to 4.8 ms**. The candidate kept the same engine process in every separate process-ID check. With a missing file in the next library entry, it restored the old model and the same client credentials streamed a response. [Measurements and recovery evidence](MODEL-ACTIVATION-RESULTS.json)
 
+### Read live memory
+
+Start a model and open **Memory used by the active model**. The **Launch estimate** adds a reserve for runtime buffers and the chosen context to the GGUF size. During generation, **Currently used** and **Service peak** are Linux cgroup v2 counters for the current llama.cpp service. **Service limit** is its ceiling inside the VM. Check **Swap in use** to see whether Linux has moved part of that service's memory to swap. Readings may change after the first request. During a switch the panel waits for the next model.
+
+Some model pages may already be cached by another guest process. Linux can charge those pages elsewhere. Check the VM's available memory at the top of the dashboard as well. A low service number alone cannot predict whether another model or a larger context will fit. If counters are unavailable, the launch estimate remains useful. [Linux cgroup memory ownership](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-ownership) · [QEMU measurement](MODEL-MEMORY-RESULTS.json)
+
 ## Tune inference
 
 Start with the standard preset and a representative request. Keep the model, prompt, number of requested output tokens, and acceptance check fixed when adjusting one setting. Compare a short reply and a task like the one you actually use, because OpenCode may send a long instruction, file excerpt, or result from a tool before the model speaks.
@@ -101,6 +107,14 @@ For a thread sweep, keep the model, context, cache, decoding and repacking fixed
 | Larger model in 64 GiB | Nemotron 3.5 Bolt 74B‑A9B, 8 vCPUs and 8 threads | 5.51 decode tok/s, short synthetic test |
 
 [Benchmark and kernel notes](MODEL-SERVER-DESIGN.md#linux-kernel-and-runtime)
+
+### Save and compare measurements
+
+1. Choose a **Workload** and select **Measure active model**. A result shows how long the job took, the prompt and generated token rates, and whether the answer matched.
+2. Change one setting, apply it and run the same test again. Repeat each setting a few times. Compare settings for the same active model and context under **Measurements on this VM**. The comparison shows median elapsed time and matches out of all runs.
+3. Choose **Download results as JSON** for the saved records. The last 24 results follow the guest disk across visits and restarts. Only settings and fixed-test measurements are saved; private chat stays out of this file.
+
+For Qwen3‑4B on the measured i5-13400F VM, standard/F16 was the quickest choice for the long registry and short camera tool tasks. N‑gram/F16 saved about 37% of total time on repeated JSON. N‑gram predicts repeated continuations; your benefit depends on how repetitive the output is. [Plot and detailed method](MODEL-CPU-PRESET-RESULTS.json)
 
 ## Connect OpenCode
 
