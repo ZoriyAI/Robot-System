@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.6 · 2026-12-11
+
+- **Simulator startup diagnostics.** A missing QEMU control socket and an Ubuntu guest that has yet to report ready used to end with a generic boot failure. Startup now records each milestone, the readiness deadline, and fixed kernel or cloud-init labels from the end of the local console. The report omits local paths, credentials and raw console data. CI retains it for successful runs as well as failures that reach QEMU. [Troubleshooting](docs/ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting)
+- **KVM and TCG readiness.** Added a repeatable trial runner and bilingual chart. Five fresh boots per accelerator reached the guest readiness message in a median of 10.201 s in KVM and 111.152 s in TCG. Each 0.100 s measurement is the local QEMU control socket appearing. All ten separately passed the authenticated HTTP checks. The intermittent startup issue remains open across other environments. [All samples](docs/UBUNTU-SIMULATOR-STARTUP.json) · [Issue #37](https://github.com/ZoriyAI/Robot-System/issues/37)
+
 ## 0.2.0-preview.5 · 2026-12-11
 
 - **First launch and recovery.** The overview explains which of four workflows solves a visitor's task. The 20-second Studio tour shows an actual KVM run, checklist, and cold reopen. The guides explain current buttons and link directly to their evidence. [Guide](docs/USER-GUIDE.en.md) · [Tour and verification](docs/DEMONSTRATIONS.en.md#first-studio-launch-and-cold-reopen)

@@ -451,14 +451,14 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <p class="hero-lead">Run AI on CPUs. Test robot software before connecting hardware.</p>
           <p class="hero-description">Connect a model to OpenCode, try CPU fine-tuning, or test robot commands in a virtual machine.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Viewfinder-Studio-linux-x86_64.zip" class="cta">Download Studio for Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.6/Viewfinder-Studio-linux-x86_64.zip" class="cta">Download Studio for Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Watch the demo</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Choose a workflow</a>
             <a href="../docs/USER-GUIDE.en.md">User guide</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.5">v0.2.0-preview.5</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.6">v0.2.0-preview.6</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -659,6 +659,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         <p>Verified on the current source with separate Robot X and Ubuntu guests in QEMU/KVM.</p>
       </div>
       <ul class="flow release-current" aria-label="Fixes in the current prerelease">
+        <li><b>See which stage Ubuntu reached</b><span>The report records the QEMU control socket and the guest's ready message. The accelerator affects how long the guest takes to start.</span><a href="#ubuntu-startup">Compare KVM and TCG</a></li>
         <li><b>A first launch with a clear result</b><span>See which mode to choose and what to look for on first launch. The tour shows Robot X reading the saved note again.</span><a href="#first-launch">Open the Studio tour</a></li>
         <li><b>Find the reason for a KVM problem</b><span>Studio distinguishes a missing device, an access problem and a driver that cannot answer. Save the report from the browser.</span><a href="../docs/STUDIO.en.md">Read the diagnostics guide</a></li>
         <li><b>Report what stopped your work</b><span>The form captures your task, environment, and actual result. Published measurements link to the data behind them.</span><a href="../docs/PROBLEM-DRIVEN.md">How we review issues</a></li>
@@ -666,6 +667,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         <li><b>Restore the previous model after a failed switch</b><span>Reapplying the active settings keeps the engine running. When the new model file was missing, the previous connection streamed a response again.</span><a href="#model-activation-results">Compare timings and see recovery</a></li>
         <li><b>Ubuntu downloads now use signature verification</b><span>Verification checks that Canonical signed the checksum list. The three Ubuntu workflows can reuse the download from Studio.</span><a href="../docs/UBUNTU-IMAGE-RESULTS.json">Signature and boot report</a></li>
       </ul>
+      <section class="feature-measurements" id="ubuntu-startup"><h3>Starting the Ubuntu simulator</h3><figure class="bench"><figcaption><strong>Time to guest readiness</strong><small>Ubuntu 24.04 · 1 vCPU · 1 GiB · 5 boots each</small></figcaption><div class="bench-row"><span>KVM</span><i aria-hidden="true" style="--value:0.0917752267165683"></i><b>10.2 s</b></div><div class="bench-row"><span>TCG</span><i aria-hidden="true" style="--value:1"></i><b>111.2 s</b></div></figure><p class="caption">Medians on one host. The QEMU control socket opened in 0.1 s with both accelerators. All 10 boots then passed the API checks. <a href="../docs/UBUNTU-SIMULATOR-STARTUP.json">All timings and ranges</a> · <a href="../docs/ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting">Troubleshoot a slow start</a></p></section>
       <div class="split release-training" id="training-recovery">
         <div>
           <h3>Resume fine-tuning from a saved step</h3>
@@ -775,7 +777,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Build verified</span><h3>Robot X</h3><p>UEFI boot disk, custom kernel, and separate state disk, verified in QEMU. Physical device support depends on the board and storage controller.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Robot X build command">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Copy Robot X command</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Robot-X-x86_64.iso">Download the ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.6/Robot-X-x86_64.iso">Download the ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Training VM</h3><p>Choose RAM and vCPUs. The installer creates a VMDK and NoCloud seed. The VMware profile generates a VMX for standard Ubuntu with SATA. Validation runs use QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Guest memory" hidden>

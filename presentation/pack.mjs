@@ -32,6 +32,7 @@ const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
+const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
 const comparison = modelLab.comparison;
 
 
@@ -111,6 +112,28 @@ function featurePlot(title, subtitle, rows, maximum) {
   const bars = rows.map(([label, value, measurement]) =>
     `<div class="bench-row"><span>${label}</span><i aria-hidden="true" style="--value:${value / maximum}"></i><b>${measurement}</b></div>`).join("");
   return `<figure class="bench"><figcaption><strong>${title}</strong><small>${subtitle}</small></figcaption>${bars}</figure>`;
+}
+
+function ubuntuStartupResults(russian) {
+  const { kvm, tcg } = ubuntuStartup.summary;
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+  const seconds = value => format.format(value) + (russian ? " с" : " s");
+  const heading = russian ? "Запуск симулятора Ubuntu" : "Starting the Ubuntu simulator";
+  const timing = russian ? "До готовности гостя" : "Time to guest readiness";
+  const scope = russian ? "Ubuntu 24.04 · 1 vCPU · 1 ГиБ · по 5 запусков" : "Ubuntu 24.04 · 1 vCPU · 1 GiB · 5 boots each";
+  const plot = featurePlot(timing, scope, [["KVM", kvm.ready_seconds.median, seconds(kvm.ready_seconds.median)],
+    ["TCG", tcg.ready_seconds.median, seconds(tcg.ready_seconds.median)]],
+    Math.max(kvm.ready_seconds.median, tcg.ready_seconds.median));
+  const total = kvm.api_checks_passed + tcg.api_checks_passed;
+  const report = russian
+    ? `Медианы на одном компьютере. Сокет управления QEMU появился через ${seconds(kvm.socket_seconds.median)} в обоих режимах. Затем ${total} прогонов прошли проверку API.`
+    : `Medians on one host. The QEMU control socket opened in ${seconds(kvm.socket_seconds.median)} with both accelerators. All ${total} boots then passed the API checks.`;
+  const help = russian ? "Что делать при задержке" : "Troubleshoot a slow start";
+  const helpPath = russian ? "ROBOT-SIMULATION.md#если-симулятор-долго-загружается" : "ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting";
+  const evidence = russian ? "Все замеры и диапазоны" : "All timings and ranges";
+  return `<section class="feature-measurements" id="ubuntu-startup"><h3>${heading}</h3>${plot}` +
+    `<p class="caption">${report} <a href="../docs/UBUNTU-SIMULATOR-STARTUP.json">${evidence}</a> · ` +
+    `<a href="../docs/${helpPath}">${help}</a></p></section>`;
 }
 
 function ownCorpusResults(russian) {
@@ -278,6 +301,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
+    .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))

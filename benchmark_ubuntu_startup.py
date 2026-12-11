@@ -1,6 +1,7 @@
 """Measure Ubuntu simulator readiness on alternating KVM and TCG boots."""
 
 import argparse
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
@@ -45,11 +46,13 @@ def collect(accel, pair):
             stdout, _ = guest.communicate(timeout=330)
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
             outcome = "timeout" if isinstance(error, subprocess.TimeoutExpired) else "cancelled"
-            os.killpg(guest.pid, signal.SIGINT)
+            with suppress(ProcessLookupError):
+                os.killpg(guest.pid, signal.SIGINT)
             try:
                 stdout, _ = guest.communicate(timeout=12)
             except subprocess.TimeoutExpired:
-                os.killpg(guest.pid, signal.SIGKILL)
+                with suppress(ProcessLookupError):
+                    os.killpg(guest.pid, signal.SIGKILL)
                 stdout, _ = guest.communicate()
         reading = receipt_from_output(stdout)
     if outcome is None:
