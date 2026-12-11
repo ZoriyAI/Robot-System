@@ -12,6 +12,7 @@
 | Вызвать действие виртуального устройства | [Симулятор и HTTP API](ROBOT-SIMULATION.md) |
 | Отправить задание или вызвать навык по MCP | [Задания, навыки и MCP](ROBOT-AGENTS.md) |
 | Дообучить модель на CPU | [Руководство по дообучению](CPU-TRAINING.md) |
+| Запустить модель для OpenCode на CPU‑виртуалке | [Руководство](MODEL-SERVER.ru.md) · [Замеры](MODEL-SERVER-DESIGN.ru.md) |
 | Сверить измерения | [Таблицы](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
 | Проверить приоритеты и выбрать задачу | [Дорожная карта](ROADMAP.md) · [Публичный план](PUBLIC-ROADMAP.md) |
 | Проверить артефакты и воспроизвести релиз | [Процесс выпуска](RELEASING.md) |

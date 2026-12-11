@@ -35,6 +35,7 @@ class Job:
         self.artifacts = None
         self.image = None
         self.prepared = None
+        self.dashboard = None
         self.ready = False
         self.busy = False
         self.refresh = True
@@ -104,6 +105,9 @@ class Job:
             candidate = Path(path).resolve()
             if candidate.is_relative_to(ROOT) and candidate.is_file():
                 self.image = str(candidate)
+        if (self.kind == "model-server" and prefix == "Model Server address"
+                and re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", path)):
+            self.dashboard = path
         if line == "ROBOT_CONSOLE_READY":
             self.ready = True
         if line == "ROBOT_USER_EXIT status=0" and self.exit_requested and not self.guest_exited:
@@ -245,6 +249,7 @@ class Job:
                 "log": str(self.workdir / "job.log"),
                 "result": self.result_path() is not None, "progress": self.progress(), "image": self.image,
                 "prepared": self.prepared,
+                "dashboard": self.dashboard if self.status() == "running" else None,
                 "cancellation": self.cancellation,
             }
 

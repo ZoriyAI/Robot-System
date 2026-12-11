@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { site as defaultSite, studio } from "./playwright.config.js";
 
@@ -20,6 +21,58 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page.getByRole("heading", { level: 1, name: "Robot-System", exact: true })).toBeVisible();
     expect(await pageSize(page)).toEqual([width, width]);
     expect(await page.locator(".bar nav").evaluate(nav => nav.scrollWidth <= nav.clientWidth)).toBe(true);
+  });
+}
+
+const modelServerLab = JSON.parse(readFileSync(new URL("../../docs/MODEL-SERVER-RESULTS.json", import.meta.url), "utf8"));
+
+for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]) {
+  test(`Model Server showcase charts and prototype work in ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(base + "#model-server");
+    const section = page.locator("#model-server");
+    await expect(section.getByRole("heading", { level: 2 })).toBeVisible();
+    expect(await pageSize(page)).toEqual([width, width]);
+    const chartInput = modelServerLab.comparison;
+    const plots = section.getByRole("figure");
+    await expect(plots).toHaveCount(2);
+    const format = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+    for (const [metric, size, index] of [
+      ["prompt_tokens", chartInput.prompt_tokens, 0],
+      ["generation_tokens", chartInput.generation_tokens, 1],
+    ]) {
+      for (const model of chartInput.models) {
+        const row = plots.nth(index).getByRole("listitem").filter({ hasText: model.name });
+        await expect(row).toContainText(format.format(model.bench.find(
+          trial => trial.threads === chartInput.chart_threads && trial[metric] === size
+        ).avg_tok_s));
+      }
+    }
+    const prototype = section.getByRole("link", { name: lang === "en" ? "Open the installer prototype" : "Открыть макет установки" });
+    await prototype.click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    expect(await pageSize(page)).toEqual([width, width]);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(lang === "en" ? "Model Server" : "Сервер моделей");
+    await page.getByRole("button", { name: lang === "en" ? "Continue" : "Продолжить", exact: true }).click();
+    await expect(page.locator("#machine")).toBeVisible();
+    await expect(page.locator("#machine")).toContainText(lang === "en" ? "32 GiB" : "32 ГиБ");
+    await page.locator('#machine input[name="ram"][value="32"]').check();
+    await page.locator("#next").click();
+    await expect(page.locator("#next")).toBeDisabled();
+    await page.locator('[data-model="coder30"] button').click();
+    await page.locator("#next").click();
+    await page.locator("#run").click();
+    await expect(page.locator("#next")).toBeEnabled();
+    await page.locator("#next").click();
+    const example = page.locator("#connection-config");
+    const v1 = JSON.parse(await example.textContent());
+    expect(v1.model).toBe("robot-cpu/coder30");
+    expect(v1.provider["robot-cpu"].options.baseURL).toBe("http://127.0.0.1:18080/v1");
+    await page.locator("#client-version").selectOption("v2");
+    const v2 = JSON.parse(await example.textContent());
+    expect(v2.model).toBe(v1.model);
+    expect(v2.providers["robot-cpu"].settings.baseURL).toBe(v1.provider["robot-cpu"].options.baseURL);
   });
 }
 

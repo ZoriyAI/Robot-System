@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import secrets
 import sys
 import threading
@@ -12,6 +13,7 @@ from urllib.request import urlopen
 import webbrowser
 
 from install import VMWARE_IMAGE
+from model_server_vm import profile_dir, PROFILE as MODEL_SERVER_PROFILE
 from boot_kernel import project_state_path
 from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job
@@ -54,7 +56,7 @@ def write_checklist(instructions, workdir):
 def launch_spec(data, workdir):
     kind = data.get("kind")
     if kind not in ("robot-install", "robot-iso", "robot-import", "robot-workspace",
-                    "robot-grow", "robot-checklist", "training", "simulation", "ubuntu"):
+                    "robot-grow", "robot-checklist", "training", "model-server", "simulation", "ubuntu"):
         raise ValueError("Unsupported operation")
     command = [sys.executable, "-u", "-B"]
     if kind in ("robot-install", "robot-iso", "robot-workspace"):
@@ -102,6 +104,20 @@ def launch_spec(data, workdir):
         if hypervisor not in UBUNTU_IMAGES:
             raise ValueError("Choose QEMU or VMware")
         command += ["studio.py", "--fetch-ubuntu", hypervisor, "--workdir", str(workdir)]
+    elif kind == "model-server":
+        command += ["install.py", "model-server", "--run"]
+        saved = data.get("resume", "")
+        if saved:
+            if not isinstance(saved, str) or not MODEL_SERVER_PROFILE.fullmatch(saved):
+                raise ValueError("Select a saved Model Server VM.")
+            command += ["--resume", str(profile_dir(RUNS / saved))]
+        else:
+            command += ["--ram-gib", integer(data, "ram", 32, 1024),
+                        "--vcpus", integer(data, "cpus", 1, 256),
+                        "--disk-gib", integer(data, "disk", 8, 4096)]
+            image = input_file(data, "image", ".img")
+            if image:
+                command += ["--ubuntu-image", image]
     elif kind == "training":
         hypervisor = data.get("hypervisor")
         run = data.get("run", False)
@@ -210,7 +226,17 @@ class Workspace:
                     sessions.append({"id": path.parent.name, "state": state})
                     if len(sessions) == 25:
                         break
-            return {"job": job, "sessions": sessions}
+            servers = []
+            for path in sorted(RUNS.glob("model-server-*/profile.json"), reverse=True)[:25]:
+                if not MODEL_SERVER_PROFILE.fullmatch(path.parent.name):
+                    continue
+                try:
+                    info = json.loads(path.read_text())
+                    if info["profile"] == "model-server":
+                        servers.append({"id": path.parent.name, "ram": info["ram_gib"], "cpus": info["vcpus"]})
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
+            return {"job": job, "sessions": sessions, "model_servers": servers}
 
 
 class Server(ThreadingHTTPServer):
@@ -285,6 +311,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(201, workspace.start(data))
             if self.path == "/api/preflight":
                 return self.json(200, preflight(data))
+            if self.path == "/api/model-server/link":
+                with workspace.lock:
+                    job = workspace.job
+                    if (not job or job.workdir.name != data.get("id") or job.kind != "model-server"
+                            or job.status() != "running" or not job.dashboard or not job.artifacts):
+                        return self.json(404, {"error": "Запустите виртуальную машину сервера моделей."})
+                    key_path = profile_dir(job.artifacts) / "admin.key"
+                    if not key_path.is_file() or key_path.is_symlink():
+                        raise ValueError("Ключ панели моделей отсутствует.")
+                    key = key_path.read_text().strip()
+                    if not re.fullmatch(r"[A-Za-z0-9_-]{32,72}", key):
+                        raise ValueError("Некорректный ключ панели моделей.")
+                    return self.json(200, {"url": f"{job.dashboard}/#access={key}"})
             if self.path == "/api/jobs/cancel":
                 with workspace.lock:
                     job = workspace.job

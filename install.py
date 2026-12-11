@@ -1,4 +1,4 @@
-"""Prepare either Robot X or an x86-64 Ubuntu CPU training VM without host installation."""
+"""Prepare Robot X, a CPU training VM, or a CPU Model Server on x86-64."""
 
 import argparse
 from datetime import datetime, timezone
@@ -14,6 +14,7 @@ import subprocess
 import sys
 
 from vm_smoke import FIRMWARE, IMAGE, ROOT, checked_image
+import model_server_vm
 
 DEFAULT_RAM_GIB = 30
 DEFAULT_VCPUS = 4
@@ -236,6 +237,8 @@ def main():
     workloads.add_argument("--lora-payload", type=Path, help="Offline CPU LoRA ISO built by training/prepare_lora.py")
     guest.add_argument("--model", type=Path, help="GGUF supported for training by the supplied executable")
     guest.add_argument("--run", action="store_true", help="Run the training proof in QEMU/KVM")
+    server = profiles.add_parser("model-server", help="Prepare a CPU Model Server VM with at least 32 GiB RAM")
+    model_server_vm.add_arguments(server, positive)
     args = parser.parse_args()
     if platform.machine() != "x86_64":
         parser.error("x86-64 host required")
@@ -244,6 +247,8 @@ def main():
         if args.instructions:
             command.extend(["--instructions", str(args.instructions)])
         subprocess.run(command, check=True)
+    elif args.profile == "model-server":
+        model_server_vm.execute(args)
     else:
         run = prepare_training(args)
         if args.hypervisor == "vmware":

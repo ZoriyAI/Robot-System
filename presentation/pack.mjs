@@ -7,6 +7,7 @@ const notices = await Promise.all(["../LICENSE", "../licenses/Motion-MIT.md",
 const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString("base64");
 const assets = await Promise.all([
   ["src", "studio-workspace.png", "image/png"],
+  ["src", "model-server-dashboard.png", "image/png"],
   ["src", "studio-showcase.webp", "image/webp"],
   ["poster", "mcp-workflow-still.png", "image/png"],
   ["src", "mcp-workflow.mp4", "video/mp4"],
@@ -15,6 +16,9 @@ const assets = await Promise.all([
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
 }));
 const english = JSON.parse(await read("english.json"));
+const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
+const comparison = modelLab.comparison;
+
 
 function englishPage(page) {
   // Translate static text and attribute values before inlining scripts and styles.
@@ -27,6 +31,8 @@ function englishPage(page) {
     return segment.replace(phrase, () => translated);
   })
     .replace('<html lang="ru">', '<html lang="en">')
+    .replace('href="../docs/model-server-preview.html?lang=ru"', 'href="../docs/model-server-preview.html"')
+    .replace(/href="\.\.\/docs\/(MODEL-SERVER(?:-DESIGN)?)\.ru\.md"/g, 'href="../docs/$1.md"')
     .replace('href="../docs/README.ru.md" hreflang="ru"', 'href="../docs/README.ru.md" lang="ru" hreflang="ru"')
     .replace('href="complete.html" lang="en" hreflang="en" data-language-switch aria-label="English site">EN',
              'href="complete.ru.html" lang="ru" hreflang="ru" data-language-switch aria-label="Русская версия">RU')
@@ -34,10 +40,60 @@ function englishPage(page) {
              'href="../docs/$1.en.md"');
 }
 
-for (const [filename, page] of [["complete.html", englishPage(template)], ["complete.ru.html", template]]) {
+function modelBenchmarks(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+  const units = russian ? "ток./с" : "tok/s";
+  const definitions = [
+    [russian ? "Обработка промпта" : "Prompt processing", "prompt_tokens", comparison.prompt_tokens],
+    [russian ? "Генерация ответа" : "Text generation", "generation_tokens", comparison.generation_tokens],
+  ];
+  const plots = definitions.map(([title, key, length]) => {
+    const rates = comparison.models.map(model => {
+      const trial = model.bench.find(row => row.threads === comparison.chart_threads && row[key] === length);
+      if (!Number.isFinite(trial?.avg_tok_s) || trial.avg_tok_s <= 0) {
+        throw new Error(`Missing measured rate for ${model.name}: ${key}`);
+      }
+      return [model.name, trial.avg_tok_s];
+    });
+    if (!rates.length) throw new Error("At least one verified model measurement is required");
+    const max = Math.max(...rates.map(([, rate]) => rate));
+    const items = rates.map(([model, rate]) => {
+      const label = model.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      return `<li><span>${label}</span><b>${format.format(rate)} ${units}</b><i aria-hidden="true" style="--value:${(100 * rate / max).toFixed(2)}%"></i></li>`;
+    }).join("");
+    return `<figure class="bench"><figcaption><strong>${title}</strong><small>${length} ${russian ? "токенов" : "tokens"}</small></figcaption><ul>${items}</ul></figure>`;
+  }).join("");
+  const machine = comparison.environment;
+  const ramBacked = machine.weights_storage === "guest tmpfs";
+  const context = russian
+    ? `Локальный QEMU/KVM · ${machine.ram_gib} ГиБ · ${machine.vcpus} vCPU · ${machine.cpu} · llama.cpp ${machine.llama_cpp}. ${ramBacked ? "CPU, веса в RAM." : "CPU, малый тест связки."} ${comparison.chart_threads} потоков, среднее по ${comparison.repetitions} прогонам.`
+    : `Local QEMU/KVM · ${machine.ram_gib} GiB · ${machine.vcpus} vCPUs · ${machine.cpu} · llama.cpp ${machine.llama_cpp}. ${ramBacked ? "CPU with RAM-backed weights." : "CPU transport fixture."} ${comparison.chart_threads} threads, mean of ${comparison.repetitions} runs.`;
+  const timings = comparison.models.filter(model => model.serving);
+  const seconds = russian ? "с" : "s";
+  const timingLabel = russian ? "Начало короткого ответа" : "First short response";
+  const timingRows = timings.map(model => {
+    const label = model.name.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    return `<li><strong>${label}</strong><span>${timingLabel} · ${format.format(model.serving.median_first_content_s)} ${seconds}</span></li>`;
+  }).join("");
+  const timing = timingRows ? `<ul class="model-server-latency">${timingRows}</ul>` : "";
+  const timedOut = comparison.models.find(model => model.opencode?.timeout && model.opencode.server_prompt_tokens);
+  let agent = "";
+  if (timedOut) {
+    const trial = timedOut.opencode;
+    const limit = format.format(Math.floor(trial.elapsed_s));
+    const statement = russian
+      ? `В тесте OpenCode движок обработал ${format.format(trial.server_prompt_tokens)} токенов входа за ${format.format(trial.server_prefill_s)} с. Задача с изменением файла достигла лимита в ${limit} с.`
+      : `In the OpenCode test, processing ${format.format(trial.server_prompt_tokens)} input tokens took ${format.format(trial.server_prefill_s)} s. The file-editing task reached its ${limit} s limit.`;
+    agent = `<p class="model-server-note">${statement}</p>`;
+  }
+  return `<div class="model-server-plots">${plots}</div><p class="model-server-note">${context}</p>${timing}${agent}`;
+}
+
+for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {
   const withMedia = assets.reduce((html, [asset, media]) => html.replace(asset, media), page);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
+    .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")
     .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);

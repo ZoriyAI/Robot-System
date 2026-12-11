@@ -9,6 +9,7 @@ let active;
 let submitting = false;
 let statusRevision = 0;
 let lastSessions = "";
+let lastModelServers = "";
 let lastSnapshot = "";
 const checks = {};
 const pendingChecks = new Map();
@@ -148,7 +149,7 @@ function renderJob(job) {
   const titles = { "robot-install": "Сборка Robot X", "robot-iso": "Сборка ISO Robot X",
     "robot-import": "Установка из ISO", "robot-workspace": "Сессия Robot X",
     "robot-grow": "Перенос журнала", "robot-checklist": "Новая версия чек-листа",
-    training: "Учебная VM", simulation: "Проверка симулятора", ubuntu: "Подготовка Ubuntu" };
+    training: "Учебная VM", "model-server": "Сервер моделей", simulation: "Проверка симулятора", ubuntu: "Подготовка Ubuntu" };
   text("run-title", job ? titles[job.kind] : "Последний запуск");
   text("job-status", job ? { running: "В работе", cancelling: "Остановка", cancelled: "Отменено",
     done: "Готово", error: `Ошибка (${job.exit_code})` }[job.status] : "Ожидание");
@@ -162,6 +163,7 @@ function renderJob(job) {
   }
   if (job?.prepared !== oldPrepared) schedulePreflight("prepared");
   byId("start-import").hidden = !job?.prepared || job.status !== "done";
+  byId("open-model-server").hidden = !job?.dashboard;
   const log = byId("job-log");
   if (job && log.textContent !== job.output) {
     const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 45;
@@ -193,6 +195,7 @@ async function tick() {
     const value = await api("/api/status");
     if (revision !== statusRevision) return;
     renderSessions(value.sessions);
+    renderModelServers(value.model_servers || []);
     renderJob(value.job);
   } catch (error) {
     if (revision === statusRevision) notice(`Связь со Studio прервана. ${error.message}`, true);
@@ -261,6 +264,46 @@ document.querySelectorAll("[data-operation]").forEach((form) => form.addEventLis
   if (await send(form.dataset.operation, form.elements.value.value)) form.reset();
 }));
 document.querySelectorAll("[data-command]").forEach((button) => button.addEventListener("click", () => send(button.dataset.command)));
+const serverForm = byId("model-server-form");
+const serverFields = serverForm.elements;
+function renderModelServers(servers) {
+  const signature = JSON.stringify(servers);
+  if (signature === lastModelServers) return;
+  lastModelServers = signature;
+  const select = serverFields.resume;
+  const previous = select.value;
+  select.replaceChildren(new Option("Новая виртуальная машина", ""), ...servers.map(item =>
+    new Option(`${item.ram} ГиБ · ${item.cpus} vCPU · ${item.id}`, item.id)));
+  if (servers.some(item => item.id === previous)) select.value = previous;
+  byId("model-server-create").disabled = Boolean(select.value);
+}
+const modelServerOptions = () => ({
+  resume: serverFields.resume.value, ram: serverFields.ram.valueAsNumber,
+  cpus: serverFields.cpus.valueAsNumber, disk: serverFields.disk.valueAsNumber, image: serverFields.image.value,
+});
+serverForm.addEventListener("input", () => schedulePreflight("model-server"));
+serverFields.resume.addEventListener("change", () => {
+  byId("model-server-create").disabled = Boolean(serverFields.resume.value);
+  schedulePreflight("model-server");
+});
+serverForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  start("model-server", modelServerOptions());
+});
+byId("open-model-server").addEventListener("click", async () => {
+  if (!active?.dashboard) return;
+  const tab = window.open("about:blank", "_blank");
+  if (tab) tab.opener = null;
+  try {
+    const link = await api("/api/model-server/link", { id: active.id });
+    if (tab) tab.location.replace(link.url);
+    else location.assign(link.url);
+  } catch (error) {
+    if (tab) tab.close();
+    notice(error.message, true);
+  }
+});
+
 const training = byId("training-form").elements;
 const simulation = byId("sim-form");
 const trainingOptions = () => ({
@@ -275,6 +318,7 @@ const preflightRequest = {
   prepared: () => ({ kind: "robot-workspace", prepared: active?.prepared }),
   import: () => ({ kind: "robot-import", image: byId("import-iso").elements.image.value }),
   training: () => ({ kind: "training", ...trainingOptions() }),
+  "model-server": () => ({ kind: "model-server", ...modelServerOptions() }),
   simulation: () => ({ kind: "simulation", integrated: simulation.elements.integrated.checked }),
 };
 
@@ -313,7 +357,7 @@ function showPreflight() {
   };
   const build = explain("build"), iso = explain("iso");
   updateHint("prereq-robot", build === iso ? build : `Диски: ${build} ISO: ${iso}`);
-  for (const name of ["guest", "import", "training", "simulation"]) {
+  for (const name of ["guest", "import", "training", "model-server", "simulation"]) {
     updateHint(`prereq-${name}`, explain(name));
   }
   updateButtons();

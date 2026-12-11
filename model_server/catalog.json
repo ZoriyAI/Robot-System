@@ -1,0 +1,97 @@
+[
+  {
+    "id": "coder30",
+    "name": "Qwen3-Coder-30B-A3B Instruct · Q4_K_M",
+    "repo": "ggml-org/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "revision": "ef85c7f175f00be8af4e1de0c14e59ce7e5d0db3",
+    "bytes": 17988419552,
+    "files": [
+      {
+        "path": "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "bytes": 17988419552,
+        "sha256": "f6050b4da22869aa3fb9d94bb3314e9fc5a027d4741c1f97761c387d6b2b2335"
+      }
+    ]
+  },
+  {
+    "id": "qwen4",
+    "name": "Qwen4-35B-A3B · Q4_K_M",
+    "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11",
+    "bytes": 32897838496,
+    "files": [
+      {
+        "path": "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "bytes": 10948032,
+        "sha256": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c"
+      },
+      {
+        "path": "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+        "bytes": 27989660224,
+        "sha256": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634"
+      },
+      {
+        "path": "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+        "bytes": 4897230240,
+        "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7"
+      }
+    ]
+  },
+  {
+    "id": "coder80",
+    "name": "Qwen3-Coder-Next · Q4_K_M",
+    "repo": "Qwen/Qwen3-Coder-Next-GGUF",
+    "revision": "b82fb7382639d97b38fa7672e526c760c2fb358e",
+    "bytes": 48410992032,
+    "files": [
+      {
+        "path": "Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00001-of-00004.gguf",
+        "bytes": 15524827040,
+        "sha256": "6bcfc9f9c37901eeb92172e2ab871224dab36a453d263bcb2547f737409534da"
+      },
+      {
+        "path": "Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00002-of-00004.gguf",
+        "bytes": 14872168352,
+        "sha256": "817def0691ee9d08bf3dc4444be7aed29c9e52091e8fa9d97901ce7e7f6f01d3"
+      },
+      {
+        "path": "Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00003-of-00004.gguf",
+        "bytes": 14503294496,
+        "sha256": "23aa634d47dca9b4ca3ea249384e6f01951b24c83cdc076f37f6f43d6c99883f"
+      },
+      {
+        "path": "Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00004-of-00004.gguf",
+        "bytes": 3510702144,
+        "sha256": "249c768cc5f130dc731567d6edcbdacc48e14dec9e02c5dbe2b2185d2c5bdb2b"
+      }
+    ]
+  },
+  {
+    "id": "oss120",
+    "name": "gpt-oss-120b · MXFP4",
+    "repo": "ggml-org/gpt-oss-120b-GGUF",
+    "revision": "f59990363fbbb67f01bce03e5e7bf0929e3e320b",
+    "bytes": 63387346208,
+    "files": [
+      {
+        "path": "gpt-oss-120b-MXFP4.gguf",
+        "bytes": 63387346208,
+        "sha256": "582bd40f6886200101f4c4ed9f25f3fe80cc14c86e9e2b37746cd8904a0c622d"
+      }
+    ]
+  },
+  {
+    "id": "connection-check",
+    "name": "Qwen3 0.6B Q8_0 · connection check",
+    "repo": "Qwen/Qwen3-0.6B-GGUF",
+    "revision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+    "bytes": 639446688,
+    "files": [
+      {
+        "path": "Qwen3-0.6B-Q8_0.gguf",
+        "bytes": 639446688,
+        "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+      }
+    ]
+  }
+]

@@ -49,6 +49,10 @@ Studio запускает и завершает Robot X из глубоко вл
 
 Это бета для Linux x86‑64 и QEMU. Ядро, симуляция и обучение работают в отдельных контурах. Физический робот и нативный VMware Workstation остаются в списке будущих проверок. [Архитектура](docs/ARCHITECTURE.md) · [Дорожная карта](docs/ROADMAP.md)
 
+### Сервер моделей
+
+Режим доступен из исходников в Viewfinder Studio. Выберите QEMU‑виртуалку от 32 ГиБ, загрузите GGUF, активируйте одну модель и подготовьте подключение локального OpenCode через SSH. В лабораторной VM на 64 ГиБ и 8 vCPU Qwen3.8‑27B и Qwen3‑32B выдали в среднем 1,59 и 1,54 токена/с на коротком тесте генерации. [Установка и OpenCode](docs/MODEL-SERVER.ru.md) · [Таблицы замеров](docs/MODEL-SERVER-DESIGN.ru.md)
+
 ## Первый запуск в браузере
 
 [Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.

@@ -7,8 +7,11 @@ on:
       - "docs/RELEASE-PERFORMANCE.json"
       - "docs/CPU-TRAINING-RESULTS.json"
       - "training/benchmark_table.py"
+      - "docs/model-server-preview.html"
+      - "docs/MODEL-SERVER-RESULTS.json"
       - "docs/assets/robot-system.png"
       - "docs/assets/studio-workspace.png"
+      - "docs/assets/model-server-dashboard.png"
       - "docs/assets/studio-update.png"
       - "docs/assets/studio-showcase.webp"
       - "docs/assets/mcp-workflow.mp4"
@@ -35,7 +38,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Package the public demo
-        run: python3 -B presentation/build_pages.py _site
+        run: |
+          node presentation/pack.mjs
+          python3 -B presentation/build_pages.py _site
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: _site

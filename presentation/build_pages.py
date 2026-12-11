@@ -15,6 +15,7 @@ from training.benchmark_table import release_history
 MEDIA = {
     "hero-studio-preview": ("src", "studio-showcase.webp"),
     "studio-workspace-preview": ("src", "studio-workspace.png"),
+    "model-server-dashboard": ("src", "model-server-dashboard.png"),
     "mcp-demo": ("poster", "mcp-workflow-still.png"),
     "mcp-demo-source": ("src", "mcp-workflow.mp4"),
 }
@@ -82,6 +83,9 @@ def build_language(destination, language):
     source = re.sub(r'href="\.\./docs/([A-Za-z0-9_.-]+\.(?:md|json))"', documentation_link, source)
     source = source.replace('href="../README.md"', f'href="{REPOSITORY}/"')
     source = source.replace('href="../LICENSE"', f'href="{REPOSITORY}/blob/main/LICENSE"')
+    relative = "../" if russian else ""
+    source = source.replace('href="../docs/model-server-preview.html',
+                            f'href="{relative}model-server/')
     if russian:
         source = source.replace('href="complete.html"', 'href="../"')
     else:
@@ -109,9 +113,8 @@ def build_language(destination, language):
                  f'  <link rel="alternate" hreflang="x-default" href="{PUBLIC_URL}">',
                  '  <meta name="twitter:card" content="summary_large_image">'])
     source = source.replace("</head>", "\n".join(tags) + "\n</head>", 1)
-    icon = "../favicon.ico" if russian else "favicon.ico"
+    icon = relative + "favicon.ico"
     source = re.sub(r'href="data:image/x-icon;base64,[^"]+"', f'href="{icon}"', source, count=1)
-    relative = "../" if russian else ""
     for element, (attribute, filename) in MEDIA.items():
         pattern = rf'(<[^>]+\bid="{element}"[^>]*?\s{attribute}=")data:[^"]+'
         source, found = re.subn(pattern, lambda match: match[1] + relative + filename, source, count=1)
@@ -127,6 +130,9 @@ def build(destination):
         build_language(destination, language)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
+    prototype = destination / "model-server"
+    prototype.mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "docs/model-server-preview.html", prototype / "index.html")
     for _, filename in MEDIA.values():
         shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")

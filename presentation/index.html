@@ -183,7 +183,7 @@ robot&gt; memory
     </section>
     <section class="block light" id="profiles">
       <div class="wrap">
-        <div class="section-head"><span class="label">Установщик x86-64</span><h2>Два профиля одной системы</h2><p>Выберите, что подготовить. Robot X собирает устройству загрузочные диски. Учебный профиль выдаёт VM с Ubuntu и отдельно подключаемым набором для CPU-обучения.</p></div>
+        <div class="section-head"><span class="label">Установщик x86-64</span><h2>Три профиля установки</h2><p>Выберите Robot X, учебную VM для CPU-дообучения или сервер моделей для OpenCode.</p></div>
         <div class="profile-grid">
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
@@ -197,11 +197,42 @@ robot&gt; memory
             <pre id="training-command" tabindex="0" role="region" aria-label="Команда подготовки учебной VM" aria-live="polite">python3 -B install.py training-vm --ram-gib 30 --vcpus 4</pre>
             <button type="button" class="copy-command" data-copy="training-command" hidden>Скопировать команду обучения</button>
           </article>
+          <article class="profile">
+            <span class="label">CPU · Ubuntu</span><h3>Сервер моделей</h3>
+            <p>В исходниках доступна VM для llama.cpp. От 32 ГиБ RAM, несколько GGUF на диске, одна активная модель.</p>
+            <pre id="model-server-command" tabindex="0" role="region" aria-label="Команда запуска сервера моделей">python3 -B install.py model-server --ram-gib 32 --vcpus 4 --disk-gib 96 --run --open</pre>
+            <button type="button" class="copy-command" data-copy="model-server-command" hidden>Скопировать команду сервера моделей</button>
+            <p><a href="#model-server">Как работает сервер моделей</a></p>
+          </article>
         </div>
-        <p class="test">В CLI задаётся и другой целый объём от 2 ГиБ. Для локального запуска установщик проверяет запас свободной памяти. Файлы VM сохраняются в каталоге прогона.</p>
+        <p class="test">Для учебной VM CLI принимает другой целый объём от 2 ГиБ. Для локального запуска установщик проверяет запас свободной памяти. Файлы VM сохраняются в каталоге прогона.</p>
       </div>
     </section>
     <p id="copy-feedback" class="wrap" role="status"></p>
+    <section class="block wrap model-server" id="model-server" aria-labelledby="model-server-title">
+      <div class="section-head">
+        <span class="label">Режим установки · CPU</span>
+        <h2 id="model-server-title">Сервер моделей без GPU</h2>
+        <p>Модель работает на Ubuntu VM с CPU и RAM. OpenCode открывает проект на вашем компьютере. Веса хранятся на диске VM, а одновременно активна одна модель.</p>
+      </div>
+      <ol class="model-server-flow">
+        <li><strong>Подключите Ubuntu VM</strong><span>Проверьте SSH, инструкции CPU и свободную RAM.</span></li>
+        <li><strong>Активируйте GGUF</strong><span>Выберите модель в библиотеке и дождитесь проверочного ответа.</span></li>
+        <li><strong>Откройте OpenCode</strong><span>Подключитесь к выбранной модели через SSH-туннель.</span></li>
+      </ol>
+      <figure class="studio-preview model-server-preview">
+        <img id="model-server-dashboard" src="../docs/assets/model-server-dashboard.png" width="1440" height="1024" loading="lazy" alt="Рабочая панель Model Server с активной моделью, библиотекой GGUF и загрузкой файлов">
+        <figcaption>Панель реальной QEMU‑виртуалки на 32 ГиБ. В библиотеке два GGUF, активна одна модель.</figcaption>
+      </figure>
+      <div data-model-benchmark></div>
+      <div class="model-server-links">
+        <a class="cta" href="../docs/MODEL-SERVER.ru.md">Инструкция запуска</a>
+        <a href="https://github.com/ZoriyAI/Robot-System/archive/refs/heads/main.zip">Скачать исходники</a>
+        <a href="../docs/model-server-preview.html?lang=ru">Открыть макет установки</a>
+        <a href="../docs/MODEL-SERVER-DESIGN.ru.md">Замеры и модели</a>
+        <a href="../docs/MODEL-SERVER-RESULTS.json">Замеры в JSON</a>
+      </div>
+    </section>
     <section class="block wrap" id="training">
       <div class="section-head"><span class="label">Обучение без GPU</span><h2>Что даст CPU и память</h2><p>Учебный профиль предназначен для прикладных экспериментов с доступными моделями. Для сравнения берём одинаковые веса, текст, число проходов и vCPU в трёх отдельных VM.</p></div>
       <div class="split">

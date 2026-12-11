@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robot-System · Model Server</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body class="shell">
+  <header class="top">
+    <strong>◉ Robot-System <span class="muted">/ Viewfinder</span></strong>
+    <button type="button" id="language" aria-label="Русский">RU</button>
+  </header>
+  <main>
+    <header class="head">
+      <p class="muted">CPU · llama.cpp</p>
+      <h1 data-ru="Сервер моделей">Model Server</h1>
+      <p id="resources" class="muted"></p>
+    </header>
+    <form class="panel" id="gate">
+      <label><span data-ru="Ключ доступа к панели">Dashboard access key</span>
+        <input name="access" type="password" required autocomplete="off">
+      </label>
+      <button type="submit" data-ru="Открыть панель">Open dashboard</button>
+    </form>
+    <p id="message" role="status" class="warn"></p>
+    <div id="workspace" hidden>
+      <section class="panel" aria-labelledby="runtime-heading">
+        <div class="actions model-row">
+          <div><h2 id="runtime-heading" data-ru="Активная модель">Active model</h2><p id="active" class="status"></p></div>
+          <button type="button" class="secondary" id="stop" data-ru="Остановить модель" disabled>Stop model</button>
+        </div>
+        <p id="operation" role="status" class="muted"></p>
+        <progress id="progress" hidden aria-label="Model transfer" data-ru-label="Передача модели"></progress>
+      </section>
+      <div class="grid">
+        <section class="panel" aria-labelledby="library-heading">
+          <h2 id="library-heading" data-ru="На диске VM">On this VM</h2>
+          <ul id="library" class="list"></ul>
+          <div class="controls">
+            <label><span data-ru="Контекст, токены">Context, tokens</span>
+              <input id="context" type="number" min="1024" max="32768" value="8192" step="1024">
+            </label>
+            <label><span data-ru="Потоки CPU">CPU threads</span>
+              <input id="threads" type="number" min="1" value="4">
+            </label>
+          </div>
+          <form id="upload">
+            <h3 data-ru="Загрузить файл GGUF">Upload a GGUF file</h3>
+            <label><span data-ru="Модель">Model file</span><input name="file" type="file" accept=".gguf" required></label>
+            <label><span data-ru="ID модели">Model ID</span>
+              <input name="slug" pattern="[a-z0-9][a-z0-9\-]{0,55}" required placeholder="my-model">
+            </label>
+            <details>
+              <summary data-ru="Указать ожидаемый SHA-256">Set expected SHA-256</summary>
+              <label><span data-ru="Контрольная сумма">Digest</span>
+                <input name="sha" autocomplete="off" pattern="[a-f0-9]{64}">
+              </label>
+            </details>
+            <button data-ru="Загрузить на VM" type="submit">Upload to VM</button>
+          </form>
+        </section>
+        <section class="panel" aria-labelledby="catalog-heading">
+          <h2 id="catalog-heading" data-ru="Каталог GGUF">GGUF catalog</h2>
+          <p class="muted" data-ru="VM скачает веса с Hugging Face и проверит ревизию и SHA-256.">The VM downloads and verifies pinned Hugging Face files.</p>
+          <ul id="catalog" class="list"></ul>
+        </section>
+      </div>
+      <section class="panel" aria-labelledby="connect-heading">
+        <h2 id="connect-heading" data-ru="Подключение OpenCode">OpenCode connection</h2>
+        <p class="muted" data-ru="Оставьте SSH‑туннель открытым. Настройки действуют для выбранной модели.">Keep the SSH tunnel open. The configuration targets the active model.</p>
+        <div class="actions">
+          <label><span data-ru="Версия OpenCode">OpenCode version</span>
+            <select id="version"><option value="1">1.x</option><option value="2">2.x</option></select>
+          </label>
+          <button type="button" id="connect" data-ru="Подготовить подключение" disabled>Prepare connection</button>
+        </div>
+        <div id="connection" hidden>
+          <pre id="config" class="connection" tabindex="0"></pre>
+          <div class="actions">
+            <button type="button" id="copy-config" data-ru="Скопировать opencode.json">Copy opencode.json</button>
+            <button type="button" id="copy-key" data-ru="Скопировать ключ API">Copy API key</button>
+          </div>
+          <p class="muted" data-ru="В новом проекте сохраните настройки как opencode.json. Для действующего проекта добавьте провайдер в существующий файл. Ключ задайте через собственную переменную окружения ROBOT_MODEL_API_KEY.">Save this as opencode.json for a new project. Merge the provider into an existing config. Set ROBOT_MODEL_API_KEY for the OpenCode process.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

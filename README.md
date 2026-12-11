@@ -49,6 +49,10 @@ The [showcase](https://zoriyai.github.io/Robot-System/) opens with the actual St
 
 Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and training VM are three separate execution environments. Hardware robot support and a native VMware Workstation run are pending.
 
+### CPU Model Server
+
+Run the Model Server installation profile from this source checkout in Viewfinder Studio. Choose a QEMU VM from 32 GiB, build a GGUF library, activate one model, and export a local OpenCode connection through SSH. On an 8-vCPU, 64 GiB lab VM, Qwen3.8‑27B and Qwen3‑32B averaged 1.59 and 1.54 generated tokens per second on the short test. [Installation and OpenCode](docs/MODEL-SERVER.md) · [Benchmark data](docs/MODEL-SERVER-DESIGN.md)
+
 ## Start with Viewfinder Studio
 
 [Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.

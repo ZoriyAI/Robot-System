@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Robot-System · Model Server</title>
+<style id="design">
+:root {
+  --c-bg: #0b131b;
+  --c-surface: #11212a;
+  --c-accent: #8df3df;
+  --c-text: #e0fbfb;
+  --c-warn: #f4d35e;
+  --c-warm: #ff9f43;
+  --c-fade: rgba(13, 27, 43, 0.7);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --f-main: system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--f-main);
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+:root{color-scheme:dark;--line:#31505b;--muted:#a2bac4;--text:#ebf6f4;--deep:#071014;--shadow:0 28px 90px #02080b70}
+body{background:radial-gradient(ellipse at 78% 6%,#153338,transparent 53%),var(--c-bg);color:var(--text)}
+[hidden]{display:none!important}
+.wrap{width:min(calc(100% - 2rem),75rem);margin-inline:auto}
+.top{border-bottom:1px solid #2c4853;background:#0b161e}
+.top-row{display:flex;justify-content:space-between;align-items:center;min-height:4.15rem;gap:.8rem}
+.brand{font-size:.94rem;letter-spacing:-.015em}.brand span{color:var(--muted);font-weight:500}
+.headline{padding:2.1rem 0 1.65rem}
+.eyebrow{font:650 .74rem ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--c-accent)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.15rem,7vw,4.4rem);letter-spacing:-.07em;line-height:1.02;margin:.45rem 0}
+.headline>p:last-child{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(11rem,.84fr) minmax(0,3.2fr);gap:1.1rem;align-items:start;padding-bottom:3rem}
+.steps nav{display:grid;gap:.25rem}.steps button{justify-content:flex-start;align-items:center;gap:.6rem;width:100%;color:var(--muted);background:transparent;border-color:transparent}
+.steps button span{font:650 .75rem ui-monospace,monospace;color:var(--c-accent);min-width:1rem}
+.steps button[aria-current=step]{color:var(--text);border-color:#599b98;background:#214144;opacity:1}
+.wizard{min-width:0;border:1px solid var(--line);overflow:hidden;border-radius:var(--r-md);background:#11212a;box-shadow:var(--shadow)}
+.panel{padding:clamp(.95rem,3vw,1.75rem)}
+h2{font-size:clamp(1.35rem,3vw,2rem);line-height:1.2;letter-spacing:-.035em;margin-bottom:.8rem}
+h3{line-height:1.2;letter-spacing:-.02em;font-size:1.06rem}
+.summary,.clip,details{border:1px solid var(--line);border-radius:var(--r-sm);background:#152a33;padding:.8rem;margin-top:.75rem}
+.summary h2{font-size:.92rem;margin-bottom:.45rem;color:var(--muted)}.summary p{overflow-wrap:anywhere}
+.details{margin-top:.75rem}summary{min-height:2.75rem;display:flex;align-items:center;cursor:pointer}
+button,input,select{font:inherit}
+button,select,input[type=number],input[type=url],input[type=file]{max-width:100%;min-height:2.75rem;border:1px solid var(--line);border-radius:var(--r-sm);background:#0b1b23;color:var(--text);padding:.45rem .72rem}
+button{cursor:pointer;display:inline-flex;justify-content:center;align-items:center;font-weight:650}
+button:hover:not(:disabled){border-color:var(--c-accent)}button:disabled{opacity:.44;cursor:default}
+button.primary{background:var(--c-accent);color:#102724;border-color:transparent}
+button.primary:hover:not(:disabled){background:#b8ffec}
+button.secondary{background:#16313b}
+:focus-visible{outline:2px solid #f6cc78;outline-offset:3px}
+fieldset{padding:.5rem 0 .78rem;border:0;margin:0;min-width:0}legend{font-size:.86rem;color:var(--muted);margin-bottom:.35rem}
+.cards,.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.card,.model{border:1px solid var(--line);border-radius:var(--r-sm);background:#0e1d25;padding:.78rem;min-width:0}
+.card{display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;min-height:4.2rem}
+.card:has(input:checked),.model.selected{background:#173139;border-color:#6cbfb5}
+.card input,.presets input{accent-color:var(--c-accent);margin:.25rem 0}
+.card small{display:block;font-size:.83rem;color:var(--muted)}
+.presets label{display:inline-flex;padding:.35rem .5rem;gap:.36rem;align-items:center;min-height:2.75rem;cursor:pointer}
+.presets input[type=number]{width:5.5rem;margin:.35rem}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin:.6rem 0}
+.facts div{padding:.65rem .7rem;border-top:1px solid var(--line);min-width:0}
+.facts dt{font-size:.84rem;color:var(--muted)}.facts dd{font-weight:650;color:var(--c-accent);margin:.22rem 0 0;overflow-wrap:anywhere}
+.model{display:grid;gap:.43rem;align-content:start}.model button{justify-self:start}
+.tag{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:.23rem .44rem;border:1px solid var(--line);border-radius:.4rem;color:var(--muted);font-size:.76rem}
+.tag.good{background:#183b36;color:var(--c-accent)}.tag.warn,.error{color:#f6ce88}
+.model-state{min-height:1.85rem}
+.actions{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}
+.actions-top{margin:.65rem 0}
+.wizard>footer{justify-content:space-between;border-top:1px solid var(--line);background:#0d1c25;padding:.75rem 1rem}
+.meta{color:var(--muted);font-size:.86rem;margin-block:.45rem;overflow-wrap:anywhere}.error.meta{border-left:3px solid #e7ba64;padding-left:.57rem;color:#ffddaa}
+.timeline{margin:.8rem 0;padding:0;list-style:none;display:grid;gap:.2rem}
+.timeline li{display:flex;justify-content:space-between;align-items:center;gap:.45rem;padding:.42rem .4rem;border-bottom:1px solid var(--line)}
+.timeline li[data-status=active]{background:#1b3a44;color:#e7ffff}
+.timeline li[data-status=error]{background:#392c22;color:#ffdead}
+.target{color:var(--muted);font-size:.91rem}
+.clip pre{color:#b9ede3;background:var(--deep);padding:.7rem;border-radius:var(--r-sm);white-space:pre-wrap;overflow-wrap:anywhere;font: .83rem ui-monospace,monospace}
+#source-picker label{display:block;margin:.55rem 0}#source-picker input[type=url]{width:100%}
+@media(max-width:49rem){
+  .layout{grid-template-columns:minmax(0,1fr);gap:.7rem}.headline{padding:1.4rem 0 .9rem}
+  .steps nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:.18rem}.steps button{font-size:.77rem;padding:.35rem .3rem;gap:.24rem;border:1px solid #2a4853}
+  .steps button b{font-weight:650;text-align:start}.steps button span{font-size:.66rem;min-width:.55rem}
+  .steps .summary{margin-top:.47rem}.facts{gap:.26rem}.facts div{padding-inline:.3rem}.facts dt{font-size:.75rem}
+}
+@media(max-width:31rem){
+  .cards,.library{grid-template-columns:minmax(0,1fr)}.wrap{width:calc(100% - 1.35rem)}.actions-top select{width:100%}
+  .timeline li{font-size:.86rem}.timeline .tag{flex:none;font-size:.68rem}.summary .meta{margin-bottom:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-row"><strong class="brand">◉ Robot-System <span> / Viewfinder</span></strong><button type="button" id="locale" class="secondary" aria-label="Русский">RU</button></div></header>
+<div class="wrap">
+  <section class="headline">
+    <p class="eyebrow" data-ru="Интерактивный макет · Офлайн">Interactive prototype · Offline</p>
+    <h1 data-ru="Сервер моделей">Model Server</h1>
+    <p data-ru="Модель на CPU‑виртуалке. OpenCode на вашем компьютере.">The model runs on a CPU VM. OpenCode stays on your computer.</p>
+  </section>
+  <div class="layout">
+    <aside class="steps">
+      <nav aria-label="Installation" data-ru-label="Установка">
+        <button type="button" data-step="0" aria-current="step"><span>1</span><b data-ru="Профиль">Profile</b></button>
+        <button type="button" data-step="1"><span>2</span><b data-ru="Виртуальная машина">Virtual machine</b></button>
+        <button type="button" data-step="2"><span>3</span><b data-ru="Библиотека моделей">Model library</b></button>
+        <button type="button" data-step="3"><span>4</span><b data-ru="Запуск">Startup</b></button>
+        <button type="button" data-step="4"><span>5</span><b>OpenCode</b></button>
+      </nav>
+      <div class="summary"><h2 data-ru="На сервере">On the server</h2><p id="rail-active"></p><p class="meta" data-ru="Один процесс модели. Веса остальных остаются на диске.">One inference process. Other model weights stay on disk.</p></div>
+    </aside>
+    <main class="wizard" id="wizard">
+      <section class="panel" id="profile">
+        <h2 tabindex="-1" data-ru="Выберите режим установки">Choose an installation profile</h2>
+        <fieldset class="cards">
+          <legend data-ru="Назначение">Purpose</legend>
+          <label class="card"><input type="radio" name="profile" value="robot"><span><strong>Robot X</strong><small data-ru="Собственное ядро и состояние робота.">Custom kernel and robot state.</small></span></label>
+          <label class="card"><input type="radio" name="profile" value="training"><span><strong data-ru="CPU‑дообучение">CPU fine-tuning</strong><small data-ru="Учебная Ubuntu VM и адаптеры LoRA.">Ubuntu training VM and LoRA adapters.</small></span></label>
+          <label class="card"><input type="radio" name="profile" value="server" checked><span><strong data-ru="Сервер моделей">Model Server</strong><small data-ru="Оптимизированный CPU llama.cpp и доступ из OpenCode.">Optimized CPU llama.cpp with OpenCode access.</small></span></label>
+        </fieldset>
+        <p id="profile-hint" class="meta" role="status"></p>
+      </section>
+      <section class="panel" id="machine" hidden>
+        <h2 tabindex="-1" data-ru="Проверьте виртуальную машину">Check the virtual machine</h2>
+        <fieldset class="cards">
+          <legend data-ru="Где запускать">Deployment</legend>
+          <label class="card"><input type="radio" name="place" value="cloud" checked><span><strong data-ru="Арендованная Ubuntu VM">Rented Ubuntu VM</strong><small data-ru="Выберите тариф у провайдера. Studio подключится по SSH.">Choose a plan with your provider. Studio connects over SSH.</small></span></label>
+          <label class="card"><input type="radio" name="place" value="lab"><span><strong data-ru="Локальная QEMU‑проверка">Local QEMU lab</strong><small data-ru="Изолированная проверка до аренды сервера.">Isolated test before renting a server.</small></span></label>
+        </fieldset>
+        <fieldset class="presets">
+          <legend data-ru="Память VM, ГиБ">VM memory, GiB</legend>
+          <label><input type="radio" name="ram" value="32"> 32</label><label><input type="radio" name="ram" value="64" checked> 64</label><label><input type="radio" name="ram" value="96"> 96</label><label><input type="radio" name="ram" value="128"> 128</label>
+          <label><input type="radio" name="ram" value="custom"> <span data-ru="Другое">Custom</span></label>
+          <input id="custom-ram" type="number" value="192" min="32" step="1" aria-label="Custom memory in GiB" data-ru-label="Свой размер памяти в ГиБ" hidden>
+        </fieldset>
+        <dl class="facts">
+          <div><dt data-ru="Нижняя граница">Minimum</dt><dd data-ru="32 ГиБ">32 GiB</dd></div>
+          <div><dt data-ru="Сборка">Engine build</dt><dd>llama.cpp · CPU</dd></div>
+          <div><dt data-ru="Подключение">Connection</dt><dd>SSH</dd></div>
+        </dl>
+        <details><summary data-ru="Дополнительные настройки">Advanced settings</summary><p class="meta" data-ru="Установщик проверит инструкции CPU, лимит RAM и диск на самой VM. Число потоков подберёт коротким замером.">The installer checks CPU instructions, RAM limits and disk space on the VM itself, then uses a short benchmark to select a thread count.</p></details>
+      </section>
+      <section class="panel" id="library" hidden>
+        <h2 tabindex="-1" data-ru="Библиотека моделей">Model library</h2>
+        <div class="actions actions-top"><button class="secondary" type="button" id="add-model" data-ru="Добавить модель">Add model</button><span id="disk-count" class="meta"></span></div>
+        <div id="source-picker" class="summary" hidden>
+          <h3 data-ru="Источник GGUF">GGUF source</h3>
+          <div class="actions"><button class="secondary" type="button" data-source="hub">Hugging Face</button><button class="secondary" type="button" data-source="file" data-ru="Файл GGUF">GGUF file</button></div>
+          <label id="hub-source" hidden><span data-ru="Ссылка на репозиторий">Repository URL</span><input type="url" placeholder="https://huggingface.co/owner/model"></label>
+          <label id="file-source" hidden><span data-ru="Файлы GGUF">GGUF files</span><input type="file" accept=".gguf" multiple></label>
+          <label><span data-ru="Модель для предварительного просмотра">Preview model</span> <select id="import-catalog"></select></label>
+          <button id="add-selection" type="button" class="primary" data-ru="Сохранить в макете">Save in prototype</button>
+          <p class="meta" data-ru="Макет меняет статус модели, выбранные файлы и адреса не отправляются.">The prototype changes the model’s status. Addresses and files stay in the browser.</p>
+        </div>
+        <div class="library" id="models"></div>
+        <p id="model-feedback" class="meta" role="status"></p>
+      </section>
+      <section class="panel" id="startup" hidden>
+        <h2 tabindex="-1" data-ru="Запуск модели">Start the model</h2>
+        <p id="start-target" class="target"></p>
+        <ol class="timeline" id="timeline"></ol>
+        <div class="actions actions-top">
+          <button type="button" id="run" class="primary" data-ru="Запустить в макете">Run startup preview</button>
+          <label for="scenario" data-ru="Сценарий">Scenario</label>
+          <select id="scenario">
+            <option value="normal" data-ru="Успешный запуск">Successful startup</option>
+            <option value="ram" data-ru="Не хватило памяти">Insufficient memory</option>
+            <option value="ssh" data-ru="Пропала связь SSH">SSH disconnected</option>
+          </select>
+        </div>
+        <p id="startup-status" class="meta" role="status"></p>
+      </section>
+      <section class="panel" id="connection" hidden>
+        <h2 tabindex="-1" data-ru="Подключите OpenCode">Connect OpenCode</h2>
+        <dl class="facts">
+          <div><dt data-ru="Активная модель">Active model</dt><dd id="connect-active"></dd></div>
+          <div><dt data-ru="Туннель">Tunnel</dt><dd>SSH</dd></div>
+        </dl>
+        <div class="clip">
+          <h3 data-ru="Настройки проекта">Project configuration</h3>
+          <div class="actions actions-top">
+            <label for="client-version" data-ru="Версия OpenCode">OpenCode version</label>
+            <select id="client-version"><option value="v1">1.x</option><option value="v2">2.x</option></select>
+          </div>
+          <pre tabindex="0" id="connection-config" aria-label="Example opencode.json" data-ru-label="Пример opencode.json"></pre>
+          <div class="actions"><button id="copy" type="button" class="secondary" data-ru="Скопировать пример">Copy example</button><button id="open-library" type="button" class="primary" data-ru="Открыть библиотеку">Open model library</button></div>
+        </div>
+        <p class="meta" role="status" id="copy-status" data-ru="В рабочем мастере этот экран появится после проверки связи и ответа модели.">In the working installer, this screen follows a successful connection and model response.</p>
+      </section>
+      <footer class="actions">
+        <button type="button" id="back" class="secondary" data-ru="Назад">Back</button>
+        <button type="button" id="next" class="primary" data-ru="Продолжить">Continue</button>
+      </footer>
+    </main>
+  </div>
+</div>
+<script>
+"use strict";
+const id = key => document.getElementById(key);
+const panels = ["profile","machine","library","startup","connection"];
+const models = [
+  {id:"coder30", name:"Qwen3-Coder-30B-A3B", quant:"Q4_K_M", size:16.753, tier:32},
+  {id:"qwen4", name:"Qwen4-35B-A3B", quant:"Q4_K_M", size:30.638, tier:64},
+  {id:"coder80", name:"Qwen3-Coder-Next", quant:"Q4_K_M", size:45.086, tier:64},
+  {id:"oss120", name:"gpt-oss-120b", quant:"MXFP4", size:59.034, tier:96},
+];
+const stages = [
+  ["SSH identity and VM preflight", "Подлинность SSH и проверка VM"],
+  ["Model files and integrity", "Наличие файлов модели и проверка хешей"],
+  ["Drain old model, confirm free RAM", "Завершение прежней модели и проверка RAM"],
+  ["Select CPU backend and load weights", "Выбор CPU‑сборки и загрузка весов"],
+  ["Warm request and publish available model", "Прогрев и публикация доступной модели"],
+];
+const originallyEnglish = new Map([...document.querySelectorAll("[data-ru]")].map(el=>[el,el.textContent]));
+const originallyEnglishLabels = new Map([...document.querySelectorAll("[data-ru-label]")].map(el=>[el,el.getAttribute("aria-label")]));
+const installed = new Set(["coder30","qwen4"]);
+let ru=new URLSearchParams(location.search).get("lang")==="ru", step=0, furthest=0, selected="qwen4", active=null, busy=false, finished=false, timer;
+const t=(en,rus)=>ru?rus:en;
+const modelFor=key=>models.find(item=>item.id===key);
+const valueOf=group=>document.querySelector('input[name="'+group+'"]:checked').value;
+const ram=()=>valueOf("ram")==="custom"?Number(id("custom-ram").value):Number(valueOf("ram"));
+const tr=(en,rus)=>({en,rus});
+let feedback=null, startupMessage=null, statuses=stages.map(()=>"pending");
+function stateName(state) {
+  return {pending:t("Waiting","Ожидание"),active:t("In progress","В работе"),done:t("Complete","Готово"),error:t("Action needed","Нужно действие")}[state];
+}
+function chip(label, kind) {
+  const el=document.createElement("span");el.className="tag "+kind;el.textContent=label;return el;
+}
+function paintModels() {
+  const area=id("models");
+  for (const card of area.children) {
+    const model=modelFor(card.dataset.model);
+    const saved=installed.has(model.id), running=active===model.id;
+    card.classList.toggle("selected",selected===model.id);
+    const sizes=card.querySelector(".model-size");
+    sizes.textContent=Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:1}).format(model.size)+" "+t("GiB files","ГиБ · файлы")+" · "+model.quant;
+    const state=card.querySelector(".model-state");
+    state.replaceChildren(chip(running?t("Active","Активна"):saved?t("On disk","На диске"):t("In catalog","В каталоге"),running?"good":""));
+    const button=card.querySelector("button");
+    button.textContent=running?t("Connect","Подключить"):saved?t("Select","Выбрать"):t("Save demo model","Сохранить в макете");
+    button.disabled=busy;
+    button.setAttribute("aria-pressed",String(selected===model.id));
+  }
+  id("disk-count").textContent=t("On disk: ","На диске: ")+installed.size;
+}
+function connectionConfig() {
+  const name="Robot-System Model Server";
+  const settings={baseURL:"http://127.0.0.1:18080/v1"};
+  const models={[active]:{name:modelFor(active).name}};
+  const config={$schema:"https://opencode.ai/config.json",model:"robot-cpu/"+active};
+  if (id("client-version").value==="v1") {
+    config.provider={"robot-cpu":{name,npm:"@ai-sdk/openai-compatible",options:settings,models}};
+  } else {
+    config.providers={"robot-cpu":{name,package:"@opencode/ai/providers/openai-compatible",settings,models}};
+  }
+  return config;
+}
+function paint() {
+  document.documentElement.lang=ru?"ru":"en";
+  id("locale").textContent=ru?"EN":"RU";
+  id("locale").setAttribute("aria-label",ru?"English":"Русский");
+  panels.forEach((key,index)=>{id(key).hidden=index!==step;});
+  for (const button of document.querySelectorAll("[data-step]")) {
+    const index=Number(button.dataset.step);
+    button.disabled=busy || index>furthest || (index===4 && !active);
+    if(index===step) button.setAttribute("aria-current","step");else button.removeAttribute("aria-current");
+  }
+  id("profile-hint").textContent=valueOf("profile")==="server"?t("This preview follows the Model Server installation.","Этот макет показывает установку сервера моделей."):t("Select Model Server to explore this setup.","Выберите «Сервер моделей», чтобы пройти этот сценарий.");
+  id("custom-ram").hidden=valueOf("ram")!=="custom";
+  id("model-feedback").textContent=feedback?t(feedback.en,feedback.rus):t("File sizes exclude context and working memory. The installer will test both on the VM.","Размеры относятся к файлам. Контекст и рабочую память установщик проверит на виртуальной машине.");
+  id("model-feedback").classList.toggle("error",!!feedback);
+  id("rail-active").textContent=active?modelFor(active).name+" · "+modelFor(active).quant:t("No model running","Модель остановлена");
+  id("start-target").textContent=t("Selected: ","Выбрана: ")+modelFor(selected).name+" · "+modelFor(selected).quant;
+  id("timeline").replaceChildren(...stages.map(([en,rus],i)=>{
+    const li=document.createElement("li");
+    li.dataset.status=statuses[i];
+    const name=document.createElement("span");name.textContent=t(en,rus);
+    li.append(name,chip(stateName(statuses[i]),statuses[i]==="done"?"good":statuses[i]==="error"?"warn":""));
+    return li;
+  }));
+  id("startup-status").textContent=startupMessage?t(startupMessage.en,startupMessage.rus):"";
+  id("run").disabled=busy||finished;
+  id("scenario").disabled=busy;
+  id("connect-active").textContent=active?modelFor(active).name:"—";
+  id("connection-config").textContent=active?JSON.stringify(connectionConfig(),null,2):"";
+  id("back").disabled=step===0 || busy;
+  id("next").hidden=step===4;
+  id("next").disabled=busy || (step===0 && valueOf("profile")!=="server") || (step===1&&!validMemory()) ||
+    (step===2 && (!installed.has(selected)||ram()<modelFor(selected).tier)) || (step===3 && !finished);
+  id("next").textContent=step===3?t("Open connection","Открыть подключение"):t("Continue","Продолжить");
+  paintModels();
+}
+function validMemory(){return Number.isInteger(ram())&&ram()>=32;}
+function go(index) {
+  if (busy) return;
+  step=index;furthest=Math.max(furthest,index);paint();
+  id(panels[index]).querySelector("h2").focus();
+}
+function reset() { statuses=stages.map(()=>"pending"); finished=false; startupMessage=null; }
+function selectModel(model) {
+  if(busy) return;
+  if(active===model.id) {go(4);return;}
+  if(ram()<model.tier) {
+    feedback=tr("For this demo preset, select a "+model.tier+" GiB VM or choose a smaller model.","Для этого пресета выберите VM на "+model.tier+" ГиБ или модель меньшего размера.");
+  } else {
+    feedback=null;
+    if(selected!==model.id){selected=model.id;reset();}
+  }
+  paint();
+}
+for (const model of models) {
+  const card=document.createElement("article");card.className="model";card.dataset.model=model.id;
+  const title=document.createElement("h3");title.textContent=model.name;
+  const size=document.createElement("p");size.className="model-size meta";
+  const state=document.createElement("div");state.className="model-state";
+  const action=document.createElement("button");action.type="button";action.className="secondary";
+  action.addEventListener("click",()=>{
+    if (!installed.has(model.id)) { installed.add(model.id); feedback=null; paint(); }
+    else selectModel(model);
+  });
+  card.append(title,size,state,action);id("models").append(card);
+  id("import-catalog").add(new Option(model.name+" · "+model.quant,model.id));
+}
+function startPreview() {
+  if (busy || finished || !installed.has(selected) || ram()<modelFor(selected).tier) return;
+  busy=true;startupMessage=null;statuses=stages.map(()=>"pending");
+  let phase=0;
+  const scenario=id("scenario").value;
+  function tick(){
+    if(scenario==="ssh" && phase===0 || scenario==="ram" && phase===2) {
+      statuses[phase]="error";busy=false;
+      if(scenario==="ram") active=null;
+      startupMessage=scenario==="ssh"?tr("Check the SSH address or key and retry. The running model was left alone.","Проверьте SSH‑адрес или ключ и повторите. Работающая модель сохранена."):tr("No model is running. Try a smaller model or reduce context before restarting.","Модель остановлена. Выберите меньшую модель или сократите контекст перед повтором.");
+      paint();return;
+    }
+    if(phase===stages.length) {
+      active=selected;finished=true;busy=false;
+      startupMessage=tr("Preview complete. This model is ready for the OpenCode step.","Сценарий макета завершён. Можно открыть шаг подключения OpenCode.");
+      paint();return;
+    }
+    if(phase===2) active=null;
+    statuses[phase]="active";paint();
+    timer=setTimeout(()=>{statuses[phase]="done";phase++;tick();},350);
+  }
+  tick();
+}
+function applyLanguage() {
+  for(const [el,en] of originallyEnglish) el.textContent=ru?el.dataset.ru:en;
+  for(const [el,en] of originallyEnglishLabels) el.setAttribute("aria-label",ru?el.dataset.ruLabel:en);
+  paint();
+}
+id("locale").addEventListener("click",()=>{ru=!ru;applyLanguage();});
+document.querySelectorAll('[name="profile"],[name="ram"],#custom-ram').forEach(el=>el.addEventListener("input",()=>{feedback=null;paint();}));
+document.querySelectorAll("[data-step]").forEach(el=>el.addEventListener("click",()=>go(Number(el.dataset.step))));
+id("next").addEventListener("click",()=>{if (!id("next").disabled) go(step+1);});
+id("back").addEventListener("click",()=>go(step-1));
+id("add-model").addEventListener("click",()=>{
+  const details=id("source-picker");details.hidden=!details.hidden;
+  id("add-model").setAttribute("aria-expanded",String(!details.hidden));
+});
+id("add-model").setAttribute("aria-controls","source-picker");
+id("add-model").setAttribute("aria-expanded","false");
+document.querySelectorAll("[data-source]").forEach(button=>button.addEventListener("click",()=>{
+  id("hub-source").hidden=button.dataset.source!=="hub";
+  id("file-source").hidden=button.dataset.source!=="file";
+  for(const choice of document.querySelectorAll("[data-source]")) choice.setAttribute("aria-pressed",String(choice===button));
+}));
+id("add-selection").addEventListener("click",()=>{
+  installed.add(id("import-catalog").value);
+  feedback=null;
+  id("source-picker").hidden=true;
+  id("add-model").setAttribute("aria-expanded","false");
+  paint();
+});
+id("run").addEventListener("click",startPreview);
+id("open-library").addEventListener("click",()=>go(2));
+id("client-version").addEventListener("change",paint);
+id("copy").addEventListener("click",async()=>{
+  const sample=id("connection-config");
+  try {
+    await navigator.clipboard.writeText(sample.textContent);
+    id("copy-status").textContent=t("Example copied.","Пример скопирован.");
+  } catch {
+    const range=document.createRange();range.selectNodeContents(sample);
+    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);sample.focus();
+    id("copy-status").textContent=t("Example selected. Press your copy shortcut.","Пример выделен. Нажмите сочетание клавиш для копирования.");
+  }
+});
+window.addEventListener("pagehide",()=>clearTimeout(timer));
+applyLanguage();
+</script>
+</body>
+</html>

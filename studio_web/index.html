@@ -68,6 +68,23 @@
           <small id="prereq-training" aria-live="polite">Проверяем готовность…</small>
           <button type="submit" data-start data-preflight="training" aria-describedby="prereq-training">Подготовить учебную VM</button>
         </form>
+        <form id="model-server-form" class="card">
+          <h3>Сервер моделей</h3>
+          <p>Запускает Ubuntu в QEMU/KVM с CPU‑сборкой llama.cpp. Храните несколько GGUF и подключайте активную модель к OpenCode.</p>
+          <label>Виртуальная машина <select name="resume"><option value="">Новая виртуальная машина</option></select></label>
+          <fieldset id="model-server-create">
+            <legend>Ресурсы новой VM</legend>
+            <div class="equal three">
+              <label>RAM, ГиБ <input name="ram" type="number" min="32" max="1024" value="32" required></label>
+              <label>vCPU <input name="cpus" type="number" min="1" max="256" value="4" required></label>
+              <label>Диск, ГиБ <input name="disk" type="number" min="8" max="4096" value="96" required></label>
+            </div>
+            <label>Путь к образу Ubuntu <input name="image" placeholder="По умолчанию проверенный образ QEMU" spellcheck="false"></label>
+          </fieldset>
+          <small>Для новой VM используйте образ QEMU из настроек Ubuntu выше. Панель модели откроется после запуска гостя.</small>
+          <small id="prereq-model-server" aria-live="polite">Проверяем готовность…</small>
+          <button type="submit" data-start data-preflight="model-server" aria-describedby="prereq-model-server">Запустить сервер моделей</button>
+        </form>
         <form id="import-iso" class="card">
           <h3>Установить Robot X из ISO</h3>
           <p>Готовит два виртуальных диска в новой папке. После импорта виртуальная машина запускается с диска и сохраняет состояние.</p>
@@ -174,6 +191,7 @@
       <button id="cancel-job" type="button" class="secondary" hidden>Отменить запуск</button>
       <p id="artifacts"></p>
       <p id="job-progress" aria-live="polite"></p>
+      <button id="open-model-server" type="button" hidden>Открыть библиотеку моделей</button>
       <button id="start-import" data-start data-preflight="prepared" type="button" hidden>Запустить установленную VM</button>
       <p><a id="run-report" href="#" download="result.json" hidden>Скачать результат прогона</a></p>
       <details id="job-details"><summary>Журнал запуска</summary><pre id="job-log" tabindex="0" aria-label="Журнал запуска"></pre></details>

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added the CPU Model Server installation profile for Ubuntu x86-64 guests, with local QEMU setup and a guest installer for rented VMs.
+- Added a verified GGUF library, one active engine with a cgroup memory limit, and OpenCode provider settings over SSH.
+- Verified a cold Studio resume and a local OpenCode read-and-edit task. Published bilingual setup instructions and CPU benchmark charts.
+
 ## 0.2.0-beta.4 · 2026-12-11
 
 - Robot X starts and shuts down from deeply nested Studio installations. QEMU uses a short monitor socket name inside its run directory.
