@@ -56,6 +56,8 @@ Use this when you have examples of what you want a model to answer. The VM train
 
 **If a run stops.** A line-too-long message identifies the split and line. Shorten the example or choose a suitable sequence length in the packager and build the ISO again. If guest memory is too small, Studio preserves the report. Choose more guest RAM or a smaller compatible model. A training benchmark uses specific inputs and a fixed configuration, so use your own held-out examples before relying on an adapter.
 
+For your own examples, **Setup → Build a LoRA package from your JSONL** prepares the offline ISO. Choose separate learning and verification JSONL files in the browser. Select the package from **CPU fine-tuning** when the build completes. [Build and reopen a package](CPU-TRAINING.en.md#build-the-training-iso-in-studio)
+
 ## Simulator and skills
 
 Use this when you need to verify commands before operating a real device. The simulator gives software a virtual camera and drive, an HTTP API, and a task queue. A **skill** describes a named action. **MCP** is an interface an agent can use to discover and call tools. [Simulator and API reference](ROBOT-SIMULATION.en.md) · [Skills and MCP](ROBOT-AGENTS.en.md)
@@ -77,6 +79,8 @@ Use this when you want to boot Robot X itself and test instructions, the console
 3. Choose **End session**. Under **Saved session**, pick the same run and choose **Reopen**. Keep `state.img` with the corresponding guest. Use a copy when growing or compacting an older journal or importing a new checklist. [Commands, saved disks, and TCG fallback](QUICKSTART.en.md#robot-x)
 
 **What success looks like.** After reopening the same disk, Studio shows the completed item, the note, and the session text. From the CLI, `ROBOT_CONSOLE_READY` marks a successful boot. The automated report checks `startup_checklist`, `session`, and `memory`. [See the recorded Robot X run](DEMONSTRATIONS.en.md#robot-x--preserve-work-and-restore-it)
+
+Robot X can recover its console once per boot after an invalid instruction. The restart restores committed records. If the console stops again, reopen that VM from its saved disk. [Console recovery and test replay](https://zoriyai.github.io/Robot-System/#robot-x-console-recovery)
 
 ## How to report an issue you can reproduce
 

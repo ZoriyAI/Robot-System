@@ -72,7 +72,7 @@ def grow_state(old_path, new_path):
     write_disk(new_path, [raw for _, _, raw in load_records(source)])
 
 
-def build(run, build_id):
+def build(run, build_id, *, user_fault_fixture=False):
     esp = run / "esp"
     image = esp / "EFI/BOOT/BOOTX64.EFI"
     image.parent.mkdir(parents=True)
@@ -83,7 +83,8 @@ def build(run, build_id):
 
         run_build(["gcc", "-E", "-P", "-x", "c", "-I", str(SOURCE),
                    str(ROOT / "user/console.ld.S"), "-o", "console.ld"])
-        run_build(["gcc", *COMPILE_FLAGS, "-I", str(SOURCE),
+        fixture_flags = ["-DROBOT_TEST_USER_FAULT"] if user_fault_fixture else []
+        run_build(["gcc", *COMPILE_FLAGS, *fixture_flags, "-I", str(SOURCE),
                    "-c", str(ROOT / "user/console.c"), "-o", "console.o"])
         run_build(["ld", "-nostdlib", "--no-undefined", "-T", "console.ld",
                    "-o", "console.elf", "console.o"])
@@ -193,7 +194,8 @@ class ConsolePipe:
         self.stdin.flush()
 
 
-def verify_console(run, connection, process, received, restored, journal_entries=None, timings=None):
+def verify_console(run, connection, process, received, restored, journal_entries=None, timings=None,
+                   *, verify_user_fault=False):
     def read():
         return drain_console(connection, received)
 
@@ -279,13 +281,28 @@ def verify_console(run, connection, process, received, restored, journal_entries
     checklist_progress = progress_readback()
     if checklist_progress != [done_before + 1, total_before + 1]:
         raise RuntimeError("Checklist totals did not match one new task and one completion")
+    if verify_user_fault:
+        saved = command("selftest-trap")
+        if ("ROBOT_USER_CONSOLE_RESTART vector=6\n" not in saved
+                or "ROBOT_USER_SYSCALL cpl=3\n" not in saved
+                or "ROBOT_CONSOLE_READY\n" not in saved or "\nresume: " + session + "\n" not in saved):
+            raise RuntimeError("The user console did not resume from the journal after its fault")
+        if command("memory").count(f"\nmemory: {note}\n") != 1 or progress_readback() != checklist_progress:
+            raise RuntimeError("User console restart lost a committed entry")
+        if "\necho: restarted\n" not in command("echo restarted"):
+            raise RuntimeError("The restarted user console did not execute a command")
+        command("selftest-trap", "ROBOT_USER_FAULT_LIMIT vector=6\n")
+        return {"ring": 3, "restarted": True, "service_after_restart": True,
+                "committed_note_and_checklist": True, "second_fault_stopped": True}
+
     command("exit", "\nROBOT_USER_EXIT status=0\n")
     return {"ring": 3, "echo": nonce, "kernel_address_rejected": True,
             "timer_ticks": [start, end], "exit_status": 0, "note": note, "session": session,
             "task_line": f"\n[x] #{task_id} {task}\n", "checklist_progress": checklist_progress}
 
 
-def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm", journal_entries=None, timings=None):
+def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm", journal_entries=None, timings=None,
+         *, verify_user_fault=False):
     vars_copy = run / "vars.fd"
     shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", vars_copy)
     monitor = run / "qmp.sock"
@@ -324,7 +341,8 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm
         try:
             connection = ConsolePipe(process)
             descriptors, pages = wait_for_kernel(process, build_id, connection, received)
-            console = verify_console(run, connection, process, received, restored, journal_entries, timings)
+            console = verify_console(run, connection, process, received, restored, journal_entries, timings,
+                                     verify_user_fault=verify_user_fault)
             request_qemu_exit(monitor)
             if process.wait(timeout=8) != 0:
                 raise RuntimeError("QEMU did not exit successfully after the boot check")

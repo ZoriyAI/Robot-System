@@ -55,6 +55,16 @@ To continue a full session, stop the VM and run `python3 -B boot_kernel.py --com
 
 Unit tests cover every byte boundary for an interrupted write to either or both copies. CI boots intact and damaged disks in QEMU/TCG and checks migration and repeat completion after a compacted disk cold boots. Detecting complete erasure of both final sectors requires an independent copy or a previously saved disk hash.
 
+### Console exception recovery
+
+Robot X has one immutable ring‑3 console. On its first invalid-opcode exception, the kernel clears the console stack and restores the same checked user entry, selectors and flags used at startup. The console opens the existing journal. A second invalid-opcode exception in the same boot stops the console and emits a diagnostic. Other exceptions retain the kernel's stop policy. Resetting the console preserves committed disk records and discards its in-memory input.
+
+The disposable QEMU test builds a separate user console with a deliberate architectural exception. It confirms that the first exception returns to a working prompt, the note and checklist completion survive, and the second exception reaches the stop marker. The shipped console does not include the test command. [Intel interrupt and exception reference](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) · [KVM and TCG checks](ROBOT-X-CONSOLE-RECOVERY-RESULTS.json)
+
+~~~bash
+python3 -B verify_robot_x_recovery.py --accel tcg
+~~~
+
 ## Device Simulation
 
 The registry outputs a list of capabilities and generation for each virtual device. The model receives this list. The server checks arguments, generation, and access rights before addressing the adapter. The profile and OpenAPI schema change upon connecting and disconnecting virtual devices. [Protocol and Verification](ROBOT-SIMULATION.en.md)

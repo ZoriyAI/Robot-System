@@ -105,6 +105,18 @@ Qwen2.5‑0.5B was interrupted after step 8 and resumed to step 32 in an Ubuntu 
 
 ## Fine-tune on your own instructions and answers
 
+### Build the training ISO in Studio
+
+Open **Setup → Build a LoRA package from your JSONL**. Choose two distinct JSONL files in the browser, or expand **Enter local paths instead**. Files must be nonempty and at most 16 MiB each. The picker copies them into the local project. Then enter the CPU package directory, a local Qwen2 snapshot and its exact revision. The package folder contains the pinned CPython 3.12 x86-64 dependencies prepared above. Use a dedicated folder for those dependencies.
+
+1. Keep one record per line, with two nonempty strings named `instruction` and `response`. Keep held-out prompts out of the training split. A small independent set helps you check whether the adapter learned more than the most common answer.
+2. Keep the default **256 tokens per example** and **4 passes** for a first attempt with short examples. Click **Build training ISO**. Studio reports the file and line if a JSONL entry is malformed or an instruction repeats across the splits. The exact token count is checked again by the tokenizer in the guest.
+3. In **CPU fine-tuning**, select **Use the latest package built here**. Choose the guest RAM and vCPUs, enable **Start training after setup** and set a checkpoint interval if you need recovery. Then select **Prepare training VM**.
+4. Download the run results. Compare exact held-out answers and loss before and after training. Keep the ISO and the Training VM directory if you want to reproduce or resume it.
+
+The ISO contains your private examples and is saved under the local project run directory. Training runs inside the guest with those files. In the documented run, Studio built and reopened a package with 24 training and 12 held-out records. Qwen2.5‑0.5B‑Instruct reached 10/12 exact held-out answers, up from 3/12 after 24 optimizer steps (30.479 s). [Live Studio and guest results](TRAINING-STUDIO-PACKAGER-RESULTS.json)
+
+
 Use this workflow when you have examples of requests and the answers you want a model to produce. The tested base is Qwen2.5‑0.5B‑Instruct with a Qwen2 chat template. This is instruction fine-tuning with a LoRA adapter. The original model file stays intact. Prompts and padding are masked in the loss. The assistant answer and its end token are supervised.
 
 1. Create two UTF‑8 JSONL files. Each line contains `instruction` and `response` as nonempty strings. Training uses one file. Evaluation reads the separate held-out file. Keep the held-out instructions out of training. The packager compares normalized instructions across both files to catch exact duplication.

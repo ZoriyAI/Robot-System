@@ -28,12 +28,14 @@ struct __attribute__((packed)) interrupt_gate {
 struct trap_frame {
     uint64_t r15, r14, r13, r12, r11, r10, r9, r8;
     uint64_t rbp, rsi, rdi, rdx, rcx, rbx, rax;
-    uint64_t vector, error, rip, cs;
+    uint64_t vector, error, rip, cs, rflags, rsp, ss;
 };
 
 _Static_assert(sizeof(struct task_state) == 104 && offsetof(struct task_state, rsp) == 4, "TSS ABI");
 _Static_assert(sizeof(struct interrupt_gate) == 16, "IDT ABI");
 _Static_assert(offsetof(struct trap_frame, vector) == 120, "interrupt frame ABI");
+_Static_assert(offsetof(struct trap_frame, rip) == 136, "interrupt return frame ABI");
+_Static_assert(offsetof(struct trap_frame, ss) == 168, "interrupt stack selector ABI");
 
 extern void arch_load_gdt(const struct table_pointer *, uint16_t);
 extern KERNEL_ASM_SYMBOL void irq_default(void), irq_timer(void), irq_syscall(void), irq_spurious(void);
@@ -49,6 +51,7 @@ static volatile uint32_t *apic;
 static int x2apic;
 static volatile uint64_t ticks;
 static int saw_user;
+static int console_restarted;
 
 static uint64_t read_msr(uint32_t reg)
 {
@@ -137,6 +140,23 @@ uint64_t arch_timer_ticks(void)
     return ticks;
 }
 
+static void restart_console(struct trap_frame *frame)
+{
+    if (console_restarted) {
+        uart_write("ROBOT_USER_FAULT_LIMIT vector=6\n");
+        kernel_halt();
+    }
+    console_restarted = 1;
+    saw_user = 0;
+    memory_reset_user_stack();
+    // Return through iretq with the same selectors, flags, and stack as the initial console.
+    *frame = (struct trap_frame){
+        .rip = USER_CODE_BASE, .cs = USER_CS, .rflags = 0x202,
+        .rsp = USER_STACK_TOP - 8, .ss = USER_DS,
+    };
+    uart_write("ROBOT_USER_CONSOLE_RESTART vector=6\n");
+}
+
 void arch_dispatch(struct trap_frame *frame)
 {
     if (frame->vector == TIMER_VECTOR) {
@@ -145,6 +165,10 @@ void arch_dispatch(struct trap_frame *frame)
         return;
     }
     if (frame->vector == APIC_SPURIOUS_VECTOR) {
+        return;
+    }
+    if (frame->vector == 6 && frame->cs == USER_CS) {
+        restart_console(frame);
         return;
     }
     if (frame->vector != USER_SYSCALL_VECTOR || (frame->cs & 3) != 3) {

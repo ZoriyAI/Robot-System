@@ -73,3 +73,8 @@ python3 -B vm_smoke.py --integrated --accel tcg \
 Запись показывает выбор модели, проверку места на диске и оценку памяти, загрузку трёх частей GGUF и запуск новой модели. [Посмотреть на телефоне](https://zoriyai.github.io/Robot-System/ru/#model-server) · [GIF](assets/model-server-import-preview.gif) · [Отчёт проверки](MODEL-IMPORT-RESULTS.json)
 
 [Настройка панели](assets/model-server-setup-preview.gif) · [Обычная генерация и N‑gram](assets/model-server-speed-preview.gif) · [Одна задача у двух агентов](assets/model-agent-comparison.gif) · [Замеры](MODEL-SERVER-DESIGN.ru.md)
+
+
+## Восстановление консоли Robot X
+
+В ролике показан текст реального сеанса QEMU/KVM. Видны сохранённые данные, контролируемое исключение в тестовой сборке, обычная команда после восстановления и останов при повторном исключении. Паузы в записи подогнаны для чтения. [Смотреть MP4](https://zoriyai.github.io/Robot-System/robot-x-console-recovery.mp4) · [Открыть GIF](https://zoriyai.github.io/Robot-System/robot-x-console-recovery.gif) · [Результаты QEMU](ROBOT-X-CONSOLE-RECOVERY-RESULTS.json)

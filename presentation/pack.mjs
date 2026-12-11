@@ -20,6 +20,8 @@ const assets = await Promise.all([
   ["src", "mcp-workflow.mp4", "video/mp4"],
   ["poster", "studio-first-launch.webp", "image/webp"],
   ["src", "studio-first-launch.mp4", "video/mp4"],
+  ["poster", "robot-x-console-recovery.png", "image/png"],
+  ["src", "robot-x-console-recovery.mp4", "video/mp4"],
 ].map(async ([attribute, filename, type]) => {
   const asset = await readFile(new URL(`../docs/assets/${filename}`, import.meta.url));
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
@@ -32,14 +34,15 @@ const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
+const studioTraining = JSON.parse(await read("../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"));
 const cpuPresets = JSON.parse(await read("../docs/MODEL-CPU-PRESET-RESULTS.json"));
 const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
 const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
 })));
-const [modelMemoryImages, modelComparisonImages] = await Promise.all(
-  ["model-memory", "model-compare"].map(localizedCapture));
+const [modelMemoryImages, modelComparisonImages, studioTrainingImages] = await Promise.all(
+  ["model-memory", "model-compare", "studio-training-package"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
 const comparison = modelLab.comparison;
 
@@ -167,6 +170,34 @@ function ownCorpusResults(russian) {
   return `<section class="feature-measurements" id="own-corpus-results"><h3>${heading}</h3><div class="split">${quality}${projection}</div>` +
     `<p class="caption"><a href="../docs/SFT-RESULTS.json">${russian ? "Полный прогон и восстановление" : "Full run and recovery"}</a> · ` +
     `<a href="../docs/SFT-PROJECTION-RESULTS.json">${russian ? "Замеры оптимизации" : "Projection measurements"}</a></p></section>`;
+}
+
+function studioTrainingPackage(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 3 });
+  const { heldout_before: before, heldout_after: after, elapsed_ms: elapsed, optimizer_steps: steps } = studioTraining.training;
+  const { train, heldout } = studioTraining.package_manifest.examples;
+  const env = russian ? "Ubuntu QEMU/KVM · 20 ГиБ · 4 vCPU" : "Ubuntu QEMU/KVM · 20 GiB · 4 vCPU";
+  const result = russian ? "Точные ответы Qwen2.5‑0.5B‑Instruct" : "Exact answers from Qwen2.5‑0.5B‑Instruct";
+  const plot = featurePlot(result, env, [
+    [russian ? "До" : "Before", before.generation_exact, `${before.generation_exact}/${heldout}`],
+    [russian ? "После" : "After", after.generation_exact, `${after.generation_exact}/${heldout}`],
+  ], heldout);
+  const seconds = format.format(elapsed / 1000) + (russian ? " с" : " s");
+  const summary = russian ? `${train} примера обучения, ${heldout} для проверки. ${steps} шага оптимизатора заняли ${seconds}. ISO выбрали повторно после обновления страницы.`
+    : `${train} training examples and ${heldout} held-out. ${steps} optimizer steps took ${seconds}. Studio reopened the same ISO after a page refresh.`;
+  const title = russian ? "От своих примеров до адаптера" : "From your examples to a trained adapter";
+  const caption = russian ? "Форма сборки ISO в работающей Studio" : "The live Studio package form";
+  const how = russian ? "Собрать свой пакет" : "Build your own package";
+  const dest = russian ? "CPU-TRAINING.md#сборка-учебного-iso-в-studio" : "CPU-TRAINING.en.md#build-the-training-iso-in-studio";
+  const actual = russian ? "Результат VM" : "VM result";
+  const verified = russian ? "Проверка выбора файлов" : "File picker verification";
+  const language = russian ? "ru" : "en";
+  const image = `<figure class="fixes-preview"><img id="studio-training-package-preview" loading="lazy" width="370" height="${russian ? 1200 : 1175}" ` +
+    `src="data:image/png;base64,${studioTrainingImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="studio-training-package"><h3>${title}</h3><div class="fixes-update"><div>${plot}` +
+    `<p class="caption">${summary} <a href="../docs/${dest}">${how}</a> · ` +
+    `<a href="../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json">${actual}</a> · ` +
+    `<a href="../docs/STUDIO-TRAINING-FILE-RESULTS.json">${verified}</a></p></div>${image}</div></section>`;
 }
 
 function loraMeasurements(russian) {
@@ -371,6 +402,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
+    .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
     .replace('<div data-model-memory></div>', () => modelMemoryResults(russian))

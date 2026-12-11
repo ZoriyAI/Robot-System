@@ -160,6 +160,7 @@ function renderJob(job) {
   const titles = { "robot-install": "jobBuild", "robot-iso": "jobIso",
     "robot-import": "jobImport", "robot-workspace": "jobWorkspace",
     "robot-grow": "jobGrow", "robot-checklist": "jobChecklist", training: "jobTraining",
+    "training-package": "jobTrainingPackage",
     "model-server": "modelServerName", simulation: job?.interactive_simulation ? "simulatorJob" : "simCheck",
     ubuntu: "jobUbuntu" };
   const statuses = { running: "jobRunning", cancelling: "jobStopping", cancelled: "jobCancelled",
@@ -210,6 +211,7 @@ function renderStatus(value) {
   renderSessions(value.sessions);
   renderModelServers(value.model_servers || []);
   renderTrainingSessions(value.training_sessions || []);
+  byId("use-training-package").hidden = !value.training_package;
   renderJob(value.job);
 }
 
@@ -333,6 +335,72 @@ byId("open-model-server").addEventListener("click", async () => {
 });
 
 const training = byId("training-form").elements;
+const packageForm = byId("training-package-form");
+const fileCopies = new Map();
+const splitMessages = new Map();
+
+function paintSplitStatus() {
+  for (const [field, element] of [["train_jsonl", "train-file-status"], ["eval_jsonl", "eval-file-status"]]) {
+    const message = splitMessages.get(field);
+    text(element, message ? t(message.key, { name: message.name }) : "");
+    byId(element).hidden = !message;
+  }
+}
+
+async function copyTrainingFile(input) {
+  const name = input.dataset.trainingFile;
+  const record = packageForm.elements[name];
+  const file = input.files[0];
+  if (!file) return;
+  const version = Symbol(name);
+  fileCopies.set(name, version);
+  record.value = "";
+  schedulePreflight("training-package");
+  try {
+    if (!token) throw new Error("requestError");
+    if (!file.name.toLowerCase().endsWith(".jsonl") || file.size < 1 || file.size > 16 * 1024 ** 2)
+      throw new Error("training_file_size");
+    splitMessages.set(name, { key: "trainingFileCopying" });
+    paintSplitStatus();
+    const response = await fetch("/api/training-inputs", {
+      method: "PUT", headers: { "Content-Type": "application/octet-stream", "X-Studio-Token": token },
+      body: file,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    if (fileCopies.get(name) !== version) return;
+    record.value = result.path;
+    splitMessages.set(name, { key: "trainingFileReady", name: file.name });
+  } catch (error) {
+    if (fileCopies.get(name) !== version) return;
+    splitMessages.set(name, { key: error.message.startsWith("training_file_") ? error.message : "training_file_unavailable" });
+  } finally {
+    if (fileCopies.get(name) === version) {
+      fileCopies.delete(name);
+      paintSplitStatus();
+      schedulePreflight("training-package");
+    }
+  }
+}
+
+for (const input of packageForm.querySelectorAll("[data-training-file]")) {
+  input.addEventListener("change", () => copyTrainingFile(input));
+  const name = input.dataset.trainingFile;
+  packageForm.elements[name].addEventListener("input", () => {
+    fileCopies.delete(name);
+    splitMessages.delete(name);
+    input.value = "";
+    paintSplitStatus();
+  });
+}
+const packageOptions = () => {
+  const values = packageForm.elements;
+  return {
+    packages: values.packages.value, model_dir: values.model_dir.value, revision: values.revision.value.trim(),
+    train_jsonl: values.train_jsonl.value, eval_jsonl: values.eval_jsonl.value,
+    max_sequence_length: values.max_sequence_length.valueAsNumber, sft_epochs: values.sft_epochs.valueAsNumber,
+  };
+};
 const resumeTraining = byId("resume-training-form");
 const trainingSelection = resumeTraining.elements.resume;
 const simulation = byId("sim-form");
@@ -362,6 +430,7 @@ const preflightRequest = {
   prepared: () => ({ kind: "robot-workspace", prepared: active?.prepared }),
   import: () => ({ kind: "robot-import", image: byId("import-iso").elements.image.value }),
   training: () => ({ kind: "training", ...trainingOptions() }),
+  "training-package": () => ({ kind: "training-package", ...packageOptions() }),
   "training-resume": () => ({ kind: "training-resume", resume: trainingSelection.value }),
   "model-server": () => ({ kind: "model-server", ...modelServerOptions() }),
   simulation: () => ({ kind: "simulation", integrated: simulation.elements.integrated.checked }),
@@ -407,7 +476,7 @@ function showPreflight() {
   };
   const build = explain("build"), iso = explain("iso");
   updateHint("prereq-robot", build === iso ? build : t("disksAndIso", { build, iso }));
-  for (const name of ["guest", "import", "training", "model-server", "simulation"]) {
+  for (const name of ["guest", "import", "training", "training-package", "model-server", "simulation"]) {
     updateHint(`prereq-${name}`, explain(name));
   }
   updateHint("prereq-skills", explain("skills"));
@@ -453,6 +522,21 @@ byId("training-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("training", trainingOptions());
 });
+byId("training-package").addEventListener("toggle", event => {
+  if (event.currentTarget.open) schedulePreflight("training-package");
+});
+packageForm.addEventListener("input", () => schedulePreflight("training-package"));
+packageForm.addEventListener("submit", event => {
+  event.preventDefault();
+  start("training-package", packageOptions());
+});
+byId("use-training-package").addEventListener("click", () => {
+  if (!latestStatus?.training_package) return;
+  training.payload.value = latestStatus.training_package;
+  training.payload.focus();
+  schedulePreflight("training");
+  notice(t("selectedTrainingPackage"));
+});
 trainingSelection.addEventListener("change", () => schedulePreflight("training-resume"));
 resumeTraining.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -495,7 +579,8 @@ async function diagnose() {
     latestHost = result.diagnostics;
     renderHost(latestHost);
     schedulePreflight(...Object.keys(preflightRequest).filter((name) =>
-      name !== "training-resume" || trainingSelection.value));
+      (name !== "training-resume" || trainingSelection.value) &&
+      (name !== "training-package" || byId("training-package").open)));
   } catch (error) {
     notice(error.message, true);
   }
@@ -547,6 +632,7 @@ document.querySelectorAll("[data-language]").forEach((button) => button.addEvent
     renderTrainingSessions(latestStatus.training_sessions || []);
   }
   renderJob(active);
+  paintSplitStatus();
   if (latestHost) renderHost(latestHost);
   if (latestBenchmarks) renderBenchmarks(latestBenchmarks);
   imageHint();
