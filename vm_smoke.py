@@ -157,7 +157,10 @@ def write_startup_receipt(run, startup, process, started):
         "qemu_exit_code": process.poll(),
         "serial_tail_markers": startup_serial_markers(run / "guest-console.log"),
     }
-    (run / "startup.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    target = run / "startup.json"
+    pending = run / ".startup.json.tmp"
+    pending.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    pending.replace(target)
 
 
 def require(condition, name):
@@ -545,14 +548,23 @@ def main():
             "failure": None,
         }
 
+        def keep_receipt():
+            try:
+                write_startup_receipt(run, startup, process, started)
+            except OSError:
+                print("Could not write Ubuntu startup receipt", file=sys.stderr)
+
         def mark_ready():
             startup["stage"] = "ready"
             startup["ready_seconds"] = round(time.monotonic() - started, 3)
+            keep_receipt()
 
         try:
+            keep_receipt()
             with connect_guest(run, process, ready_timeout=ready_timeout) as sock:
                 startup["stage"] = "guest_ready_pending"
                 startup["socket_seconds"] = round(time.monotonic() - started, 3)
+                keep_receipt()
                 report = exercise_guest(run, sock, args.ollama, api, args.serve, args.integrated,
                                         interactive=args.interactive,
                                         on_ready=mark_ready)
@@ -607,10 +619,7 @@ def main():
         finally:
             # Snapshot before termination so a timeout is not confused with our
             # own cleanup signal. Receipt failure must not prevent cleanup.
-            try:
-                write_startup_receipt(run, startup, process, started)
-            except OSError:
-                print("Could not write Ubuntu startup receipt", file=sys.stderr)
+            keep_receipt()
             if process.poll() is None:
                 process.terminate()
                 try:

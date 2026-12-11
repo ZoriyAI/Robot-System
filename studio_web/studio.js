@@ -154,6 +154,23 @@ function renderSessions(sessions) {
   }
 }
 
+function simulationStartupText(job) {
+  const startup = job?.simulation_startup;
+  if (!startup) return "";
+  const engine = startup.accelerator.toUpperCase();
+  const params = { engine, seconds: number(startup.ready_seconds, 1) };
+  if (startup.failure === "timeout") return t("simStartupTimeout", params);
+  if (startup.failure === "interrupted") return t("jobCancelled");
+  if (startup.failure) return t("simStartupFailed", params);
+  if (startup.stage === "ready") {
+    return t(job.simulation_ready || job.status !== "running" ? "simBootTiming" : "simGuestReady", params);
+  }
+  if (startup.stage === "control_socket_pending") return t("simSocketPending", params);
+  if (startup.serial_tail_markers.some(marker => marker.startsWith("cloud_init"))) return t("simCloudSetup", params);
+  if (startup.serial_tail_markers.includes("kernel")) return t("simKernelBoot", params);
+  return t("simGuestPending", params);
+}
+
 function renderJob(job) {
   const oldPrepared = active?.prepared;
   active = job;
@@ -176,6 +193,8 @@ function renderJob(job) {
     }));
   }
   if (progress?.checkpoint_step) updates.push(t("durableStep", { step: progress.checkpoint_step }));
+  const simulationProgress = simulationStartupText(job);
+  if (simulationProgress) updates.push(simulationProgress);
   const stage = updates.join(" · ");
   if (byId("job-progress").textContent !== stage) text("job-progress", stage);
   if (job?.image && job.status === "done" && !training.image.value) {
@@ -194,6 +213,8 @@ function renderJob(job) {
   const report = byId("run-report");
   report.hidden = !job?.result;
   if (job?.result) report.href = `/api/report/${job.id}`;
+  byId("startup-report-link").hidden = !job?.simulation_startup;
+  if (job?.simulation_startup) byId("startup-report").href = `/api/startup/${job.id}`;
   const feedback = job?.feedback || "";
   const guestMessage = {
     "probe: denied": "isolationPassed", "probe: failed": "isolationFailed",
@@ -404,6 +425,7 @@ const packageOptions = () => {
 const resumeTraining = byId("resume-training-form");
 const trainingSelection = resumeTraining.elements.resume;
 const simulation = byId("sim-form");
+const simulationOptions = value => value === "tcg" ? { accelerator: value } : {};
 const trainingOptions = () => ({
   hypervisor: training.hypervisor.value, ram: training.ram.valueAsNumber, cpus: training.cpus.valueAsNumber,
   disk: training.disk.valueAsNumber, image: training.image.value, payload: training.payload.value, run: training.run.checked,
@@ -433,8 +455,9 @@ const preflightRequest = {
   "training-package": () => ({ kind: "training-package", ...packageOptions() }),
   "training-resume": () => ({ kind: "training-resume", resume: trainingSelection.value }),
   "model-server": () => ({ kind: "model-server", ...modelServerOptions() }),
-  simulation: () => ({ kind: "simulation", integrated: simulation.elements.integrated.checked }),
-  skills: () => ({ kind: "simulation", live: true }),
+  simulation: () => ({ kind: "simulation", integrated: simulation.elements.integrated.checked,
+    ...simulationOptions(simulation.elements.accelerator.value) }),
+  skills: () => ({ kind: "simulation", live: true, ...simulationOptions(byId("skills-accelerator").value) }),
 };
 
 function schedulePreflight(...names) {
@@ -543,9 +566,12 @@ resumeTraining.addEventListener("submit", (event) => {
   start("training-resume", { resume: trainingSelection.value });
 });
 simulation.elements.integrated.addEventListener("change", () => schedulePreflight("simulation"));
+simulation.elements.accelerator.addEventListener("change", () => schedulePreflight("simulation"));
+byId("skills-accelerator").addEventListener("change", () => schedulePreflight("skills"));
 simulation.addEventListener("submit", (event) => {
   event.preventDefault();
-  start("simulation", { model: simulation.elements.model.checked, integrated: simulation.elements.integrated.checked });
+  start("simulation", { model: simulation.elements.model.checked, integrated: simulation.elements.integrated.checked,
+    ...simulationOptions(simulation.elements.accelerator.value) });
 });
 
 function renderHost(host) {
