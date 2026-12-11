@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-beta.3 · 2026-12-11
 
 - Run one simulator skill through MCP in Studio and recover the same task ID and result from the Robot X journal after a cold boot.
 - Reproduce the published simulator response contract in a TCG guest on pull requests.
 - Check the model operation policy against both documentation languages in CI.
+- Keep Studio's job lifecycle and prerequisite checks in independent modules with the same HTTP and CLI behavior.
+- Verify recovery, legacy migration, and repeat completion on compacted journals in seven real TCG boots. Test interrupted mirrored writes at every sector boundary.
 
 ## 0.2.0-beta.2 · 2026-12-11
 

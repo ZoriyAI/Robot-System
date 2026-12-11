@@ -30,6 +30,8 @@ Each inventory request receives distinct `snapshot_id`, `revision`, and `expires
 
 The boundaries of the virtual drive are visible in the `workspace` field of the inventory. The trajectory is limited to 0–8 meters, with one step being 0.5 meters. If a subsequent step goes out of bounds, HTTP 409 returns `outside_workspace` and the actual position. The coordinate is preserved.
 
+The receipt covers two sequential checks. First, the emergency stop holds the drive at 0 m. After a separate operator reset, the test advances to 8 m and verifies that the next step is rejected. The test reconnects the camera at the end. HTTP 409 in `stale_generation_status` shows that the API rejected a command addressed to its old generation.
+
 A confirmed run changed the virtual camera resolution to 640×480 and read it via the same API. A movement command with an unpermitted argument ended with an error, leaving the drive at point 0 meters. Without a token, a 401 is returned; for a disconnected device, 404; for an outdated generation, 409. [Numeric result](DEVICE-VALIDATION.json)
 
 For a physical robot, a specific board profile and an independent stop check will be required. In the current stand, the camera and drive are virtual.

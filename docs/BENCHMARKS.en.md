@@ -4,7 +4,7 @@
 
 [Methodology and Reproduction](CPU-TRAINING.en.md) · [CSV for Tables](CPU-LORA.csv) · [Raw JSON Figures](CPU-TRAINING-RESULTS.json) · [Interactive Presentation](https://zoriyai.github.io/Robot-System/#training)
 
-**Test environment.** Intel Core i5‑13400F, Ubuntu 24.04 x86‑64 in QEMU/KVM, 4 vCPU, without GPU. LoRA time was measured within the training cycle. Ubuntu boot time, initial environment setup, quality assessment, and re-loading the adapter were measured separately from this time.
+**Test environment.** Intel Core i5‑13400F, Ubuntu 24.04 x86‑64 in QEMU/KVM, 4 vCPUs, without a GPU. LoRA time covers the training loop. It excludes the Ubuntu boot, initial setup, evaluation, and adapter reload.
 
 ## Qwen2.5 · LoRA
 
@@ -18,6 +18,8 @@
 | 0.5B · Studio | 20 | 32 | 8 520 | 59.860 | 142.3 | 3.57 | 14 → 24 out of 32 | 1.509535 → 0.931820 |
 
 `Studio` denotes a launch from the browser. For repeats, the model, dataset, ISO package, training parameters, metrics, and adapter SHA‑256 matched. Of the three runs on 20 GiB, the median was 49.668 s with a range of 49.232–59.860 s. During the last run, a background Robot X check and local assistant check ran, so its conditions differed. The other rows contain a single run per configuration. The number of test examples was limited to 32 commands of four classes. To measure the influence of RAM or quality portability, additional controlled repeats and an external task set are needed.
+
+The GIF shows a separate 45.958 s run in the [recording receipt](DEMONSTRATION-RESULTS.json). The step counter is cumulative. It reads 8, 16, 24, and 32 at the ends of the four epochs. The score of 24 out of 32 refers to held-out commands.
 
 ### Beta Control Run
 

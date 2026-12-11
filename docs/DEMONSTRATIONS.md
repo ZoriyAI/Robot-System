@@ -46,7 +46,7 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 \
 
 [![Вызов камеры через MCP, виртуальный останов и холодное восстановление задания Robot X](assets/mcp-workflow-preview.gif)](WORKFLOW-RESULTS.json)
 
-В Studio из текущих исходников откройте **Утилиты и замеры → Проверка симулятора**. Выберите **Вызвать навык по MCP и восстановить итог в Robot X**. Для запуска с локальным Huihui включите его флажок. Нужны Ubuntu-образ, QEMU/KVM и Python SDK MCP. Studio использует установленный SDK или загружает зависимости через `uv` для этого прогона.
+В Studio из beta.3 откройте **Утилиты и замеры → Проверка симулятора**. Выберите **Вызвать навык по MCP и восстановить итог в Robot X**. Для запуска с локальным Huihui включите его флажок. Нужны Ubuntu-образ, QEMU/KVM и Python SDK MCP. Studio использует установленный SDK или загружает зависимости через `uv` для этого прогона.
 
 ~~~bash
 python3 -B vm_smoke.py --integrated --ollama

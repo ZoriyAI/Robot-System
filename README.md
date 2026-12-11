@@ -2,7 +2,7 @@
 
 **A Linux x86-64/QEMU lab for booting Robot X, testing virtual robot devices, and fine-tuning language models on CPUs.**
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -20,7 +20,7 @@
 
 [Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
-[MCP → Robot X in the current source](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+[MCP → Robot X walkthrough](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 
 ## What you can run
 
@@ -34,7 +34,7 @@ Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and traini
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.2/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -44,7 +44,7 @@ Open **Рабочее место** (Workspace) and start a Robot X session. Add 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.2/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Explore the boot interface
 

@@ -140,7 +140,6 @@
   "Методика CPU-обучения": "CPU training method",
   "Развитие системы": "Roadmap",
   "Модель и устройства": "Model and devices",
-  "На отдельном Ubuntu-стенде Huihui выбрал операцию камеры, гостевой API применил её и подтвердил результат. Собственное ядро пока проверено на консоли и диске.": "In a separate Ubuntu VM, Huihui selected a camera action. The guest applied the setting and returned the actual result. Robot X has separate kernel, console, and disk tests.",
   "Проверено в симуляторе": "Verified in the simulator",
   "Навыки и MCP": "Skills and MCP",
   "Версии навыков, проверка и живой вызов камеры через MCP. Команды": "Review versioned skills and call the virtual camera through MCP. Commands",
@@ -157,5 +156,6 @@
   "Сохранённые записи восстановлены. Гость может дописать событие. При повреждении середины запись блокируется.": "The guest recovered the saved events and can append another. A gap or damage in the middle blocks writes.",
   "Очередь сохраняет ID и результат в SQLite. Задание можно отменить до фиксации изменения. Результат доступен после перезапуска API.": "The queue stores the task ID and result in SQLite. Cancel a task before the adapter commits a change. Results remain readable after an API restart.",
   "Виртуальный аварийный останов": "Virtual emergency stop",
-  "Привод сохраняет позицию после команды остановки. Следующая команда движения отклоняется, пока оператор явно не сбросит останов.": "The drive holds its position after an emergency stop. Further movement is rejected until the operator explicitly resets the stop."
+  "Привод сохраняет позицию после команды остановки. Следующая команда движения отклоняется, пока оператор явно не сбросит останов.": "The drive holds its position after an emergency stop. Further movement is rejected until the operator explicitly resets the stop.",
+  "Studio вызвала навык камеры через MCP. Один ID связывает задачу в Ubuntu и checkpoint Robot X после холодной загрузки.": "Studio ran a camera skill over MCP. One task ID connects the Ubuntu result and the Robot X checkpoint after a cold boot."
 }

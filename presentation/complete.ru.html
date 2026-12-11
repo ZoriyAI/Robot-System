@@ -221,13 +221,13 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <h1 id="title">Видоискатель</h1>
           <p>Инженерная бета для Linux и QEMU. Robot X, симулятор робота и обучение моделей на CPU работают в отдельных средах. Испытания на физическом роботе впереди.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3" class="cta">Скачать Studio для Linux</a>
             <a href="../README.md" class="hero-secondary">Исходники на GitHub</a>
           </div>
           <div class="hero-links">
             <a href="../docs/QUICKSTART.md">Быстрый старт</a>
             <a href="../docs/DEMONSTRATIONS.md">Записи прогонов</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.2/Robot-X-x86_64.iso">Скачать ISO</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Robot-X-x86_64.iso">Скачать ISO</a>
             <a href="#profiles">Профили установки</a>
             <a href="../LICENSE">Некоммерческая лицензия</a>
           </div>
@@ -387,7 +387,7 @@ robot&gt; memory
     </section>
     <section class="block boot" id="roadmap">
       <div class="wrap">
-        <div class="section-head"><span class="label">Развитие системы</span><h2>Модель и устройства</h2><p>На отдельном Ubuntu-стенде Huihui выбрал операцию камеры, гостевой API применил её и подтвердил результат. Собственное ядро пока проверено на консоли и диске.</p></div>
+        <div class="section-head"><span class="label">Развитие системы</span><h2>Модель и устройства</h2><p>Studio вызвала навык камеры через MCP. Один ID связывает задачу в Ubuntu и checkpoint Robot X после холодной загрузки.</p></div>
         <div class="matrix">
           <article class="card"><span class="label">Проверено в симуляторе</span><h3>Навыки и MCP</h3><p>Версии навыков, проверка и живой вызов камеры через MCP. Команды <code>skill check</code> и <code>mcp tools</code>.</p></article>
           <article class="card"><span class="label">Проверено в симуляторе</span><h3>Задачи по API</h3><p>Очередь сохраняет ID и результат в SQLite. Задание можно отменить до фиксации изменения. Результат доступен после перезапуска API.</p></article>

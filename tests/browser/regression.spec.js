@@ -94,7 +94,7 @@ test("presentation links beta downloads, Studio, ISO and agent documentation", a
     await expect(link).toHaveAttribute("hreflang", language);
   }
   await expect(page.getByRole("link", { name: "Скачать Studio для Linux" }))
-    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2");
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3");
   const studioSection = page.locator("#studio");
   for (const [label, file] of [["Studio", "STUDIO"], ["Robot X ISO", "ISO"],
                               ["Skills и MCP", "ROBOT-AGENTS"], ["Дорожная карта", "PUBLIC-ROADMAP"]]) {
