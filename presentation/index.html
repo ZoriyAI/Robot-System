@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Robot-System для Linux и QEMU: Viewfinder Studio, загрузочный ISO Robot X, симулятор с MCP и CPU-дообучение моделей.">
-  <title>Видоискатель — Robot-System</title>
+  <title>Robot-System</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="favicon.ico">
   <script defer src="motion-app.js"></script>
@@ -28,28 +28,43 @@
     <section class="hero" id="top" aria-labelledby="title">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="label">Viewfinder · Linux x86-64 · QEMU</p>
+          <p class="label">Linux x86-64 · QEMU</p>
           <h1 id="title">Robot-System</h1>
-          <p class="hero-lead">Лаборатория робототехники в виртуальной машине</p>
-          <p class="hero-description">Загрузите Robot X, вызовите навык через MCP или дообучите языковую модель на CPU.</p>
+          <p class="hero-lead">Виртуальная лаборатория для роботов и локального ИИ</p>
+          <p class="hero-description">Запустите Robot X в QEMU. Подключите OpenCode к модели на CPU.</p>
           <div class="hero-actions">
             <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
+            <a href="#model-server">Открыть Model Server</a>
             <a href="../docs/QUICKSTART.md">Быстрый старт</a>
             <a href="../README.md">GitHub</a>
             <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6">v0.2.0-beta.6</a>
           </div>
         </div>
         <figure class="hero-capture">
-          <div class="viewfinder-reticle" aria-hidden="true"></div>
-          <a class="capture-frame" href="#studio-update" aria-label="Посмотреть изменения Studio">
-            <div class="capture-header"><span><i class="capture-light" aria-hidden="true"></i> Robot X</span><span class="capture-platform">QEMU/KVM</span></div>
-            <img id="hero-studio-preview" src="../docs/assets/studio-showcase.webp" alt="Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач" width="1152" height="940" fetchpriority="high" decoding="async">
-            <div class="capture-status"><span>Состояние восстановлено с диска</span><span aria-hidden="true">↘</span></div>
-          </a>
-          <figcaption>Studio после холодной загрузки Robot X.</figcaption>
+          <div class="capture-frame">
+            <div class="capture-header">
+              <div class="capture-switch" id="capture-switch" role="group" aria-label="Экраны программы" hidden>
+                <button type="button" aria-controls="preview-robot-x" aria-pressed="true">Robot X</button>
+                <button type="button" aria-controls="preview-models" aria-pressed="false">Model Server</button>
+              </div>
+              <span class="capture-platform">QEMU/KVM</span>
+            </div>
+            <div class="capture-stage" id="capture-stage">
+              <a class="capture-panel" id="preview-robot-x" data-caption="Robot X восстановил чек-лист и заметки после запуска с того же диска." href="#studio-update" aria-label="Посмотреть изменения Studio">
+                <img id="hero-studio-preview" src="../docs/assets/studio-showcase.webp" alt="Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач" width="1152" height="940" fetchpriority="high" decoding="async">
+              </a>
+              <a class="capture-panel" id="preview-models" data-caption="Model Server проверяет диск и память перед загрузкой трёх частей GGUF." href="#model-server" aria-label="Смотреть загрузку модели" hidden>
+                <picture>
+                  <source id="hero-model-phone" media="(max-width: 600px)" srcset="../docs/assets/model-server-import-phone.ru.png">
+                  <img id="hero-model-preview" src="../docs/assets/model-server-import.png" alt="Model Server в момент проверки диска и оперативной памяти" width="1200" height="840" decoding="async">
+                </picture>
+              </a>
+            </div>
+            <figcaption id="hero-capture-caption" role="status">Robot X восстановил чек-лист и заметки после запуска с того же диска.</figcaption>
+          </div>
         </figure>
       </div>
     </section>
@@ -169,7 +184,7 @@ robot&gt; memory
             <button class="step" aria-controls="scene-off" type="button">Завершение <span>EXIT</span></button>
           </div>
           <div class="scenes">
-            <article class="scene" id="scene-uefi" tabindex="0"><div><span class="label">Загрузка · UEFI</span><h3>Видоискатель</h3><p>Образ x86-64 найден. Прошивка передаёт управление собственному ядру.</p><div class="scene-status">› Запуск сборки 25c92a26311eb78a</div></div></article>
+            <article class="scene" id="scene-uefi" tabindex="0"><div><span class="label">Загрузка · UEFI</span><h3>Robot X</h3><p>Прошивка находит образ x86-64 и передаёт управление ядру Robot X.</p><div class="scene-status">› Запуск сборки 870be548c8836c37</div></div></article>
             <article class="scene" id="scene-devices" tabindex="0"><div><span class="label">Устройства</span><h3>Диск состояния доступен</h3><p>В проверенном профиле ядро получило ответ от виртуального диска VirtIO. Интерфейс ввода и вывода — UART.</p><div class="scene-status">› VirtIO обнаружен · UART доступен</div></div></article>
             <article class="scene" id="scene-memory" tabindex="0"><div><span class="label">Память</span><h3>Сессия восстановлена</h3><p>Диск открыт, последовательность событий проверена. Консоль вывела последнее описание сессии и сохранила доступ к заметкам.</p><div class="scene-status">› Сессия 11416017</div></div></article>
             <article class="scene" id="scene-check" tabindex="0"><div><span class="label">Стартовые инструкции</span><h3>Чек-лист загружен</h3><p>Список показывает пункты, которые ещё ждут отметки, и выполненные задачи.</p><div class="scene-status">[x] #4 Проверка 11416017</div></div></article>
@@ -212,8 +227,12 @@ robot&gt; memory
     <section class="block wrap model-server" id="model-server" aria-labelledby="model-server-title">
       <div class="section-head">
         <span class="label">Режим установки · CPU</span>
-        <h2 id="model-server-title">Сервер моделей без GPU</h2>
-        <p>Модель работает на Ubuntu VM с CPU и RAM. OpenCode открывает проект на вашем компьютере. Веса хранятся на диске VM, а одновременно активна одна модель.</p>
+        <h2 id="model-server-title">Model Server</h2>
+        <p>Model Server запускает модели на CPU виртуальной машины Ubuntu. Библиотека хранится на её диске. OpenCode работает с проектом на вашем компьютере и получает ответы выбранной модели через SSH.</p>
+        <div class="model-server-links model-server-quicklinks">
+          <a class="cta" href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-server-import-preview.gif">Смотреть добавление модели в GIF</a>
+          <a href="../docs/MODEL-SERVER.ru.md">Инструкция запуска</a>
+        </div>
       </div>
       <ol class="model-server-flow">
         <li><strong>Добавьте модель</strong><span>Выберите каталог, ссылку Hugging Face или файл. Панель покажет, сколько нужно диска и RAM.</span></li>
@@ -221,9 +240,11 @@ robot&gt; memory
         <li><strong>Откройте OpenCode</strong><span>Подключитесь к выбранной модели через SSH-туннель.</span></li>
       </ol>
       <figure class="studio-preview model-server-preview">
-        <img id="model-server-dashboard" src="../docs/assets/model-server-import.png" width="1200" height="840" loading="lazy" alt="Панель импорта GGUF показывает размер файлов, свободный диск и оценку RAM">
-        <figcaption>Реальный импорт трёх частей GGUF в QEMU/KVM на 32 ГиБ. Текущая модель работает, пока VM проверяет и добавляет новую.</figcaption>
-        <a class="copy-command" href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-server-import-preview.gif">Смотреть добавление модели в GIF</a>
+        <picture>
+          <source id="model-server-phone" media="(max-width: 600px)" srcset="../docs/assets/model-server-import-phone.ru.png">
+          <img id="model-server-dashboard" src="../docs/assets/model-server-import.png" width="1200" height="840" loading="lazy" alt="Панель импорта GGUF показывает размер файлов, свободный диск и оценку RAM">
+        </picture>
+        <figcaption>На панели QEMU/KVM с 32 ГиБ видна проверка перед добавлением трёх частей GGUF.</figcaption>
       </figure>
       <div data-model-benchmark></div>
       <div data-agent-results></div>
@@ -233,7 +254,6 @@ robot&gt; memory
         <a class="copy-command" href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-agent-comparison.gif">Смотреть параллельный прогон в GIF</a>
       </figure>
       <div class="model-server-links">
-        <a class="cta" href="../docs/MODEL-SERVER.ru.md">Инструкция запуска</a>
         <a href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-server-setup-preview.gif">Как настроить сервер в панели</a>
         <a href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-server-speed-preview.gif">Сравнение скорости в GIF</a>
         <a href="https://github.com/ZoriyAI/Robot-System/archive/refs/heads/main.zip">Скачать исходники</a>

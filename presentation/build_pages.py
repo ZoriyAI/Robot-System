@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 from training.benchmark_table import release_history
 MEDIA = {
     "hero-studio-preview": ("src", "studio-showcase.webp"),
+    "hero-model-preview": ("src", "model-server-import.png"),
     "studio-workspace-preview": ("src", "studio-workspace.png"),
     "model-server-dashboard": ("src", "model-server-import.png"),
     "model-agent-comparison": ("src", "model-agent-comparison.png"),
@@ -93,16 +94,15 @@ def build_language(destination, language):
         source = source.replace('href="complete.ru.html"', 'href="ru/"')
     metadata = {
         "og:type": "website",
-        "og:title": "Robot-System · Видоискатель" if russian else "Robot-System · Viewfinder",
-        "og:description": ("Viewfinder Studio, установочный ISO Robot X, симулятор с MCP и дообучение моделей на CPU."
+        "og:title": "Robot-System",
+        "og:description": ("Виртуальная лаборатория для роботов и локального ИИ. Robot X, Model Server, MCP и дообучение на CPU."
                            if russian else
-                           "Viewfinder Studio, the Robot X bootable ISO, an MCP simulator, and CPU fine-tuning."),
+                           "A virtual lab for robotics and local AI. Robot X, Model Server, MCP, and CPU fine-tuning."),
         "og:locale": "ru_RU" if russian else "en_US",
         "og:locale:alternate": "en_US" if russian else "ru_RU",
         "og:url": url,
         "og:image": PUBLIC_URL + "robot-system.png",
-        "og:image:alt": ("Интерфейс Robot-System «Видоискатель» с оптическим знаком" if russian else
-                         "Robot-System Viewfinder with its optical mark"),
+        "og:image:alt": ("Robot-System с эмблемой проекта" if russian else "Robot-System with the project mark"),
         "og:image:width": "1280",
         "og:image:height": "640",
     }
@@ -116,7 +116,9 @@ def build_language(destination, language):
     source = source.replace("</head>", "\n".join(tags) + "\n</head>", 1)
     icon = relative + "favicon.ico"
     source = re.sub(r'href="data:image/x-icon;base64,[^"]+"', f'href="{icon}"', source, count=1)
-    for element, (attribute, filename) in MEDIA.items():
+    phone = f"model-server-import-phone.{language}.png"
+    media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone)}
+    for element, (attribute, filename) in media.items():
         pattern = rf'(<[^>]+\bid="{element}"[^>]*?\s{attribute}=")data:[^"]+'
         source, found = re.subn(pattern, lambda match: match[1] + relative + filename, source, count=1)
         if found != 1:
@@ -134,7 +136,9 @@ def build(destination):
     prototype = destination / "model-server"
     prototype.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "docs/model-server-preview.html", prototype / "index.html")
-    for _, filename in MEDIA.values():
+    image_files = {filename for _, filename in MEDIA.values()}
+    image_files.update(f"model-server-import-phone.{language}.png" for language in ("en", "ru"))
+    for filename in sorted(image_files):
         shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")
 

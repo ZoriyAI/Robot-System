@@ -50,7 +50,7 @@ Robot X запускается и закрывается из Studio, даже �
 
 [MCP → Robot X](docs/DEMONSTRATIONS.md#mcp-и-robot-x--восстановить-итог-задания)
 
-В [презентации](https://zoriyai.github.io/Robot-System/ru/) есть реальные экраны Studio, ссылка на ZIP для Linux и [видео о задании MCP](https://zoriyai.github.io/Robot-System/ru/#workflow) с отчётом в JSON. При смене языка открытый раздел сохраняется.
+На первом экране презентации можно переключаться между реальными экранами Robot X и Model Server. На телефоне Model Server показывает свой вертикальный экран и ссылку на запись импорта. При смене языка открытый раздел сохраняется. [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Видео о задании MCP](https://zoriyai.github.io/Robot-System/ru/#workflow)
 
 ## Что можно запустить
 

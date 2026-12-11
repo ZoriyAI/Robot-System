@@ -65,7 +65,10 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
       .toHaveAttribute("href", /model-server-import-preview\.gif$/);
     const importPanel = section.locator("#model-server-dashboard");
     await importPanel.scrollIntoViewIfNeeded();
-    await expect.poll(() => importPanel.evaluate(img => img.naturalWidth)).toBe(1200);
+    const photoWidth = width < 600 ? 358 : 1200;
+    const photoFile = width < 600 ? `model-server-import-phone.${lang}.png` : "model-server-import.png";
+    await expect.poll(() => importPanel.evaluate(img => [img.naturalWidth, new URL(img.currentSrc).pathname.split("/").at(-1)]))
+      .toEqual([photoWidth, photoFile]);
     const poster = section.locator("#model-agent-comparison");
     await poster.scrollIntoViewIfNeeded();
     await expect.poll(() => poster.evaluate(img => img.naturalWidth)).toBe(1000);
@@ -97,6 +100,58 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     expect(v2.providers["robot-cpu"].settings.baseURL).toBe(v1.provider["robot-cpu"].options.baseURL);
   });
 }
+
+test("the showcase switches between real screens and respects reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(defaultSite);
+  const switcher = page.locator("#capture-switch");
+  const screens = switcher.getByRole("button");
+  const stage = page.locator("#capture-stage");
+  const robot = page.locator("#preview-robot-x");
+  const models = page.locator("#preview-models");
+  await expect(switcher).toBeVisible();
+  await expect(robot).toBeVisible();
+  const before = (await stage.boundingBox()).height;
+  const animated = await screens.nth(1).evaluate(button => {
+    button.click();
+    return document.querySelector("#preview-models").getAnimations().some(animation =>
+      animation.effect.getKeyframes().some(frame => frame.clipPath?.includes("inset")));
+  });
+  expect(animated).toBe(true);
+  await expect(screens.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#hero-capture-caption")).toContainText("three GGUF parts");
+  await screens.nth(1).focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  await expect(screens.nth(1)).toBeFocused();
+  await expect(robot).toBeHidden();
+  await expect(models).toBeVisible();
+  expect((await stage.boundingBox()).height).toBe(before);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".motion-toggle")).toBeDisabled();
+  await page.keyboard.press("ArrowLeft");
+  await expect(robot).toBeVisible();
+  await expect(models).toBeHidden();
+  expect(await stage.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("the English phone view loads the portrait shot and keeps the replay above the charts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(defaultSite + "/");
+  await page.getByRole("link", { name: "Explore Model Server", exact: true }).click();
+  await expect(page).toHaveURL(defaultSite + "/#model-server");
+  await expect(page.getByRole("link", { name: "Watch the model import GIF" })).toBeInViewport();
+  const importPanel = page.locator("#model-server-dashboard");
+  await importPanel.scrollIntoViewIfNeeded();
+  await expect.poll(() => importPanel.evaluate(img => [img.naturalWidth, img.currentSrc.endsWith("model-server-import-phone.en.png")]))
+    .toEqual([358, true]);
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
 
 test("English is the default and the language switch opens the Russian showcase", async ({ page }) => {
   await page.goto(defaultSite);

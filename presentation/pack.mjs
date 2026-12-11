@@ -8,6 +8,8 @@ const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString(
 const assets = await Promise.all([
   ["src", "studio-workspace.png", "image/png"],
   ["src", "model-server-import.png", "image/png"],
+  ["srcset", "model-server-import-phone.en.png", "image/png"],
+  ["srcset", "model-server-import-phone.ru.png", "image/png"],
   ["src", "model-agent-comparison.png", "image/png"],
   ["src", "studio-showcase.webp", "image/webp"],
   ["poster", "mcp-workflow-still.png", "image/png"],
@@ -32,6 +34,7 @@ function englishPage(page) {
     return segment.replace(phrase, () => translated);
   })
     .replace('<html lang="ru">', '<html lang="en">')
+    .replaceAll("model-server-import-phone.ru.png", "model-server-import-phone.en.png")
     .replace('href="../docs/model-server-preview.html?lang=ru"', 'href="../docs/model-server-preview.html"')
     .replace(/href="\.\.\/docs\/(MODEL-SERVER(?:-DESIGN)?)\.ru\.md"/g, 'href="../docs/$1.md"')
     .replace('href="../docs/README.ru.md" hreflang="ru"', 'href="../docs/README.ru.md" lang="ru" hreflang="ru"')
@@ -132,7 +135,7 @@ function agentResults(russian) {
 }
 
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {
-  const withMedia = assets.reduce((html, [asset, media]) => html.replace(asset, media), page);
+  const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
@@ -140,7 +143,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")
     .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);
-  if (standalone === page || /<script[^>]+src=/.test(standalone) || /(?:src|poster)="..\/docs\/assets\//.test(standalone)) {
+  if (standalone === page || /<script[^>]+src=/.test(standalone) || /(?:src|srcset|poster)="..\/docs\/assets\//.test(standalone)) {
     throw new Error("Presentation assets were not embedded");
   }
   await writeFile(new URL(filename, import.meta.url), standalone);

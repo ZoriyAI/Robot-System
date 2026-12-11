@@ -702,6 +702,10 @@
   var steps = Array.from(document.querySelectorAll(".step"));
   var scenes = steps.map((step) => document.getElementById(step.getAttribute("aria-controls")));
   var sceneNotice = document.querySelector("#scene-announcement");
+  var captureSwitch = document.getElementById("capture-switch");
+  var captureButtons = [...captureSwitch.querySelectorAll("button")];
+  var captures = captureButtons.map((button) => document.getElementById(button.getAttribute("aria-controls")));
+  var captureCaption = document.getElementById("hero-capture-caption");
   var ramChoices = Array.from(document.querySelectorAll("[data-ram]"));
   var command = document.getElementById("training-command");
   var russian = document.documentElement.lang === "ru";
@@ -721,15 +725,54 @@
     scene: (index, count) => `Screen ${index} of ${count}`
   };
   var sceneAnimation;
+  var captureAnimation;
   var optOut = false;
   var activeScene = 0;
+  var activeCapture = 0;
+  function settleCapture() {
+    captureAnimation?.cancel();
+    captureAnimation = void 0;
+    for (const [index, panel] of captures.entries()) {
+      const active = index === activeCapture;
+      delete panel.dataset.transition;
+      panel.hidden = !active;
+      panel.inert = !active;
+      captureButtons[index].setAttribute("aria-pressed", String(active));
+      captureButtons[index].tabIndex = active ? 0 : -1;
+    }
+  }
+  function showCapture(index) {
+    if (index === activeCapture) return;
+    const previousIndex = activeCapture;
+    activeCapture = index;
+    captureCaption.textContent = captures[index].dataset.caption;
+    settleCapture();
+    if (optOut || motionPreference.matches) return;
+    const previous = captures[previousIndex];
+    const next = captures[index];
+    previous.hidden = false;
+    previous.dataset.transition = "outgoing";
+    next.dataset.transition = "incoming";
+    const from = index > previousIndex ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)";
+    const animation = animateMini(next, { clipPath: [from, "inset(0 0 0 0)"] }, {
+      duration: 0.42,
+      ease: [0.24, 0.72, 0.25, 1]
+    });
+    captureAnimation = animation;
+    animation.then(() => {
+      if (captureAnimation === animation) settleCapture();
+    });
+  }
   function applyMotionPreference() {
     const reduced = optOut || motionPreference.matches;
     document.body.classList.toggle("reduce-motion", reduced);
     toggle.setAttribute("aria-pressed", String(reduced));
     toggle.disabled = motionPreference.matches;
     toggle.textContent = motionPreference.matches ? text.systemMotion : optOut ? text.enableMotion : text.disableMotion;
-    if (reduced) sceneAnimation?.cancel();
+    if (reduced) {
+      sceneAnimation?.cancel();
+      settleCapture();
+    }
   }
   function showScene(index, userAction) {
     sceneAnimation?.cancel();
@@ -761,6 +804,19 @@
   });
   motionPreference.addEventListener("change", applyMotionPreference);
   applyMotionPreference();
+  captureSwitch.hidden = false;
+  settleCapture();
+  for (const [index, button] of captureButtons.entries()) {
+    button.addEventListener("click", () => showCapture(index));
+    button.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      const next = (index + step + captureButtons.length) % captureButtons.length;
+      showCapture(next);
+      captureButtons[next].focus();
+    });
+  }
   document.querySelector(".boot-nav").hidden = false;
   for (const [index, step] of steps.entries()) {
     step.addEventListener("click", () => showScene(index, true));

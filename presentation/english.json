@@ -1,6 +1,5 @@
 {
   "Robot-System для Linux и QEMU: Viewfinder Studio, загрузочный ISO Robot X, симулятор с MCP и CPU-дообучение моделей.": "Robot-System for Linux and QEMU: Viewfinder Studio, the bootable Robot X ISO, a simulator with MCP, and CPU fine-tuning.",
-  "Видоискатель — Robot-System": "Viewfinder — Robot-System",
   "К содержанию": "Skip to content",
   "Разделы": "Sections",
   "Ядро": "Kernel",
@@ -9,7 +8,6 @@
   "Тесты": "Tests",
   "Планы": "Roadmap",
   "Без анимации": "Disable animation",
-  "Видоискатель": "Viewfinder",
   "Инженерная бета для Linux и QEMU. Robot X, симулятор робота и обучение моделей на CPU работают в отдельных средах. Испытания на физическом роботе впереди.": "An engineering beta for Linux and QEMU. Robot X, robot simulation, and CPU training run in separate environments. Physical robot trials are planned.",
   "Скачать Studio для Linux": "Download Studio for Linux",
   "Исходники на GitHub": "Source on GitHub",
@@ -144,7 +142,6 @@
   "Версии навыков, проверка и живой вызов камеры через MCP. Команды": "Review versioned skills and call the virtual camera through MCP. Commands",
   "и": "and",
   "Задачи по API": "API tasks",
-  "Robot-System · «Видоискатель» — рабочее название.": "Robot-System · Viewfinder",
   "Исходники и запуск": "Source and setup",
   "Лицензия": "License",
   "Скачать ISO": "Download the ISO",
@@ -228,5 +225,17 @@
   "Панель импорта GGUF показывает размер файлов, свободный диск и оценку RAM": "The GGUF import panel shows file size, free disk space and estimated RAM",
   "Реальный импорт трёх частей GGUF в QEMU/KVM на 32 ГиБ. Текущая модель работает, пока VM проверяет и добавляет новую.": "Three GGUF parts imported on a 32 GiB QEMU/KVM guest. The current model keeps running while the VM verifies and adds the new one.",
   "Смотреть добавление модели в GIF": "Watch the model import GIF",
-  "Проверка импорта в JSON": "Import verification in JSON"
+  "Проверка импорта в JSON": "Import verification in JSON",
+  "Виртуальная лаборатория для роботов и локального ИИ": "A virtual lab for robotics and local AI",
+  "Запустите Robot X в QEMU. Подключите OpenCode к модели на CPU.": "Boot Robot X in QEMU. Connect OpenCode to a model running on the CPU.",
+  "Открыть Model Server": "Explore Model Server",
+  "Экраны программы": "Product screens",
+  "Robot X восстановил чек-лист и заметки после запуска с того же диска.": "Robot X recovered its checklist and notes after booting from the same disk.",
+  "Model Server проверяет диск и память перед загрузкой трёх частей GGUF.": "Model Server checks disk space and estimates memory before downloading three GGUF parts.",
+  "Смотреть загрузку модели": "See how to add a model",
+  "Model Server в момент проверки диска и оперативной памяти": "Model Server showing disk space and estimated memory",
+  "Прошивка находит образ x86-64 и передаёт управление ядру Robot X.": "The firmware finds the x86-64 image and hands control to the Robot X kernel.",
+  "› Запуск сборки 870be548c8836c37": "› Starting build 870be548c8836c37",
+  "Model Server запускает модели на CPU виртуальной машины Ubuntu. Библиотека хранится на её диске. OpenCode работает с проектом на вашем компьютере и получает ответы выбранной модели через SSH.": "Model Server runs models on the CPU of an Ubuntu VM. The library stays on its disk. OpenCode runs your project tools on your computer and connects to the selected model over SSH.",
+  "На панели QEMU/KVM с 32 ГиБ видна проверка перед добавлением трёх частей GGUF.": "The 32 GiB QEMU/KVM guest checks resources before adding a model split over three GGUF files."
 }

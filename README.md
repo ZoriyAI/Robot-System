@@ -50,7 +50,7 @@ The project CI also checks the entire MCP workflow in TCG with a fixed action se
 
 [Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Performance by release](https://zoriyai.github.io/Robot-System/#release-performance) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
-The [showcase](https://zoriyai.github.io/Robot-System/) opens with the actual Studio workspace, a direct Linux ZIP link, and a short [MCP → Robot X video](https://zoriyai.github.io/Robot-System/#workflow) with playback controls and the matching JSON receipt. The EN/RU switch keeps the current section. [MCP walkthrough and commands](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+Switch between real Robot X and Model Server screens on the first page. At phone widths, Model Server shows a portrait screenshot and a shortcut to the import recording. The language switch keeps the current section. [Presentation](https://zoriyai.github.io/Robot-System/) · [MCP → Robot X video](https://zoriyai.github.io/Robot-System/#workflow) · [Commands](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 
 ## What you can run
 

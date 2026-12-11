@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## Unreleased
+
+- Edited the Russian guides and kept original product names. Documented Model Server as the fourth profile and added a rented-VM verification checklist in both languages.
+- Redesigned the showcase opener with real Robot X and Model Server screens, responsive phone captures, and a keyboard-accessible switch that respects reduced motion.
+
 ## 0.2.0-beta.6 · 2026-12-11
 
 - Added a bilingual Model Server import panel for the catalog, public Hugging Face GGUF links, and local GGUF files. It shows disk capacity and estimated runtime memory before adding a model.
