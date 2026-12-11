@@ -65,6 +65,16 @@ The disposable QEMU test builds a separate user console with a deliberate archit
 python3 -B verify_robot_x_recovery.py --accel tcg
 ~~~
 
+### QEMU SATA journal experiment
+
+The standard Robot X installer uses VirtIO. The SATA verification command builds a separate Robot X image and connects one disposable journal disk to the emulated ICH9 controller in QEMU q35. The image checks for a virtual environment. Its ATA identify request must find the explicit state-disk serial, the expected 512-byte sector layout and the current journal header before opening the writable journal. It checks command completion and flushes within a guest timer deadline.
+
+Both KVM and TCG runs wrote and reopened the same SATA journal. The checklist, confirmed note and session returned. At each accelerator the test rejected a wrong serial and a correct serial with a different disk format. The rejected images remained byte-for-byte identical. The test covers QEMU's controller. Physical SATA, firmware handoff, USB storage and native VMware still require separate verification. [Run results](ROBOT-X-SATA-RESULTS.json) · [Intel AHCI 1.3.1](https://www.intel.com/content/www/us/en/io/serial-ata/ahci.html) · [QEMU disk options](https://www.qemu.org/docs/master/system/qemu-manpage.html)
+
+~~~bash
+python3 -B verify_robot_x_sata.py --accel tcg
+~~~
+
 ## Device Simulation
 
 The registry outputs a list of capabilities and generation for each virtual device. The model receives this list. The server checks arguments, generation, and access rights before addressing the adapter. The profile and OpenAPI schema change upon connecting and disconnecting virtual devices. [Protocol and Verification](ROBOT-SIMULATION.en.md)
