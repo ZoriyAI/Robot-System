@@ -53,3 +53,10 @@ python3 -B vm_smoke.py --integrated --ollama
 ~~~
 
 Studio called `camera-640x480.r1` over MCP and verified the change from 320×240 to 640×480. The virtual drive generated a plan for 1.2 m. After the operator engaged the stop, the drive stayed at 0 m and rejected a movement request with HTTP 409. Robot X recorded the task ID and result. A cold boot from the same disk recovered the checklist, note, and checkpoint. [Studio receipt](WORKFLOW-RESULTS.json)
+
+Run the same workflow with a fixed action from a current checkout. CI checks the results and publishes `workflow-evidence`.
+
+~~~bash
+python3 -B vm_smoke.py --integrated --accel tcg \
+  --check-workflow docs/WORKFLOW-RESULTS.json --workflow-output .runs/workflow-evidence.json
+~~~

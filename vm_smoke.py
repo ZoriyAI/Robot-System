@@ -108,7 +108,7 @@ def guest_command(run, api_port, accel):
     ]
 
 
-def connect_guest(run, process):
+def connect_guest(run, process, ready_timeout=120):
     sock = socket.socket(socket.AF_UNIX)
     try:
         for _ in range(100):
@@ -116,7 +116,7 @@ def connect_guest(run, process):
                 raise RuntimeError(f"QEMU exited early with status {process.returncode}")
             try:
                 sock.connect(str(run / "robot.sock"))
-                sock.settimeout(120)
+                sock.settimeout(ready_timeout)
                 return sock
             except (ConnectionRefusedError, FileNotFoundError):
                 time.sleep(0.1)
@@ -226,7 +226,10 @@ def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False):
             require(response.get("ok") is True, f"{op}: {response}")
             return response["result"]
 
-        report["guest"] = receive()
+        try:
+            report["guest"] = receive()
+        except TimeoutError as failure:
+            raise RuntimeError(f"Ubuntu guest did not report readiness; see {run / 'guest-console.log'}") from failure
         require(report["guest"].get("event") == "ready", "guest ready")
         require(report["guest"]["boot_id"] != Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
                 "separate kernel boot id")
@@ -406,9 +409,13 @@ def main():
     parser.add_argument("--check-validation", type=Path, help="Compare the observed API results with a saved receipt")
     parser.add_argument("--source-commit", help="Full Git commit when running a release ZIP without .git")
     parser.add_argument("--integrated", action="store_true", help="Carry the MCP camera task into a Robot X checkpoint")
+    parser.add_argument("--workflow-output", type=Path, help="Write the portable integrated workflow receipt")
+    parser.add_argument("--check-workflow", type=Path, help="Compare integrated results with a published workflow receipt")
     args = parser.parse_args()
     if args.integrated and (args.serve or args.validation_output or args.check_validation):
         parser.error("--integrated uses its own result.json and shuts down both guests")
+    if (args.workflow_output or args.check_workflow) and not args.integrated:
+        parser.error("Workflow reports require --integrated")
     revision = args.source_commit
     if args.validation_output and revision is None:
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -437,13 +444,23 @@ def main():
             start_new_session=os.environ.get("ROBOT_STUDIO_JOB") != "1",
         )
         try:
-            with connect_guest(run, process) as sock:
+            with connect_guest(run, process, ready_timeout=240 if args.accel == "tcg" else 120) as sock:
                 report = exercise_guest(run, sock, args.ollama, api, args.serve, args.integrated)
                 if not args.serve:
                     require(process.wait(timeout=45) == 0, "clean guest shutdown")
                 if args.integrated:
-                    from robot_workflow import record_and_recover
+                    from robot_workflow import record_and_recover, verify_workflow
                     report["workflow"]["robot_x"] = record_and_recover(run, report["workflow"], args.accel)
+                    if args.check_workflow:
+                        expected = json.loads(args.check_workflow.read_text(encoding="utf-8"))
+                        verify_workflow(report, expected)
+                    if args.workflow_output:
+                        receipt = {
+                            "accelerator": args.accel,
+                            "selection": "local-model" if report["model"] else "fixed-fixture",
+                            "workflow": report["workflow"],
+                        }
+                        args.workflow_output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
                 report["image_sha256"] = digest
                 (run / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
                 if args.check_validation:

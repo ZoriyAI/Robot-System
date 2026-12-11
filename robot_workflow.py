@@ -8,10 +8,42 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from uuid import UUID
 
 from boot_kernel import ROOT, boot, build, seed_state, sha256, source_identity
 
 CAMERA_SKILL = {"name": "camera-640x480", "version": 1}
+
+
+def verify_workflow(observed, reference):
+    """Match the tested behavior without requiring identical UUIDs, disk bytes, or clocks."""
+    actual = observed["workflow"]
+    expected = reference["workflow"]
+    for key in ("skill", "generation", "arguments", "camera_before", "readback"):
+        if actual[key] != expected[key]:
+            raise ValueError(f"Integrated workflow mismatch: {key}")
+    task = actual["task"]
+    if any(task[key] != expected["task"][key] for key in ("status", "response")):
+        raise ValueError("Integrated workflow mismatch: API task result")
+    identifier = actual["correlation_id"]
+    if str(UUID(identifier)) != identifier or task["id"] != identifier:
+        raise ValueError("Integrated workflow has inconsistent task IDs")
+    if str(UUID(actual["snapshot_id"])) != actual["snapshot_id"]:
+        raise ValueError("Integrated workflow is missing a snapshot ID")
+    journal = actual["robot_x"]
+    expected_journal = expected["robot_x"]
+    expected_checkpoint = expected_journal["checkpoint"].replace(expected["correlation_id"], identifier)
+    if (journal["recovery"] != expected_journal["recovery"]
+            or journal["checkpoint"] != expected_checkpoint
+            or not journal["checklist_line"].startswith("[x] ")
+            or identifier not in journal["checklist_line"]):
+        raise ValueError("Integrated workflow did not recover the matching task and checkpoint")
+    hashes = journal["state_sha256"]
+    if any(len(hashes[key]) != 64 or any(c not in "0123456789abcdef" for c in hashes[key])
+           for key in ("before", "saved", "after_cold_read")):
+        raise ValueError("Integrated workflow is missing a valid journal hash")
+    if hashes["before"] == hashes["saved"] or hashes["saved"] != hashes["after_cold_read"]:
+        raise ValueError("Integrated workflow did not read the saved disk unchanged")
 
 
 def mcp_submit(run, request_id):

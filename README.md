@@ -15,6 +15,8 @@
 - **Reproducible device report.** CI boots Ubuntu and compares actual API responses with the published camera, workspace, and stop results. [Reproduction and device data](docs/ROBOT-SIMULATION.en.md#reproduce-api-validation)
 - **Reviewed model operations.** Both language guides list the exact supported operations, and tests reject model-issued movement and stop commands. [Model operation policy](docs/ROBOT-AGENTS.en.md#model-operation-policy)
 
+The current source also checks the entire MCP workflow in TCG with a fixed action selection. GitHub Actions retains the JSON as `workflow-evidence`. [Run it from a checkout](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+
 ## See it run
 
 **Robot X.** Add a checklist item, record a note, and cold boot from the same state disk. The guest recovers the checked item, session and note.

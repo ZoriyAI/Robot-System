@@ -53,3 +53,10 @@ python3 -B vm_smoke.py --integrated --ollama
 ~~~
 
 В проверенном прогоне Studio вызвала навык `camera-640x480.r1` через MCP. Режим изменился с 320×240 на 640×480. Виртуальный привод рассчитал план на 1,2 м. После операторского останова привод стоял на 0 м, следующая команда движения вернула HTTP 409. Robot X записал ID задания и краткий итог. При новой загрузке с тем же диском гость восстановил чек-лист, заметку и checkpoint. [Квитанция Studio](WORKFLOW-RESULTS.json)
+
+Из актуальных исходников можно выполнить тот же сценарий с фиксированной командой. CI проверяет эти результаты и публикует `workflow-evidence`.
+
+~~~bash
+python3 -B vm_smoke.py --integrated --accel tcg \
+  --check-workflow docs/WORKFLOW-RESULTS.json --workflow-output .runs/workflow-evidence.json
+~~~

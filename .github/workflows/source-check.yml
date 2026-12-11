@@ -93,7 +93,7 @@ jobs:
       - name: Install QEMU and fetch the Ubuntu image
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ovmf qemu-system-x86 qemu-utils xorriso
+          sudo apt-get install --no-install-recommends -y ovmf qemu-system-x86 qemu-utils xorriso python3-venv
           mkdir -p .images .runs
           image_url=https://cloud-images.ubuntu.com/minimal/releases/noble/release
           for file in SHA256SUMS ubuntu-24.04-minimal-cloudimg-amd64.img; do
@@ -108,3 +108,24 @@ jobs:
         with:
           name: device-validation
           path: .runs/device-validation.json
+      - name: Verify MCP task recovery without a model server
+        run: |
+          python3 -m venv "$RUNNER_TEMP/viewfinder-mcp"
+          "$RUNNER_TEMP/viewfinder-mcp/bin/pip" install -r requirements-mcp.txt
+          "$RUNNER_TEMP/viewfinder-mcp/bin/python" -B vm_smoke.py --integrated --accel tcg \
+            --check-workflow docs/WORKFLOW-RESULTS.json --workflow-output .runs/workflow-evidence.json
+      - name: Upload the workflow receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: workflow-evidence
+          path: .runs/workflow-evidence.json
+      - name: Retain Ubuntu boot diagnostics on a failed check
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ubuntu-boot-diagnostics
+          if-no-files-found: warn
+          include-hidden-files: true
+          path: |
+            .runs/*/guest-console.log
+            .runs/*/qemu.log
