@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.14) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.15) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -12,6 +12,10 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 
 [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 15
+
+- **Check RAM for an installed model before loading it.** Choose a model, context length and cache type. Model Server can calculate the context buffer from supported Qwen3 GGUF metadata. In six QEMU/KVM checks, the calculated size matched llama.cpp. On Qwen3‑4B with 32,768 tokens, the cache used **4.50 GiB with F16** and **2.39 GiB with Q8**. [Charts and dashboard](https://zoriyai.github.io/Robot-System/#model-kv-cache-results) · [Guide](docs/MODEL-SERVER.md#estimate-ram-before-loading)
 
 ## What’s new in Preview 14
 
@@ -145,7 +149,7 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.14/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.15/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -155,7 +159,7 @@ Open **Workspace** and start a Robot X session. Add a checklist item, close the 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.14/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.15/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 

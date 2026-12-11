@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "engine_diagnostic_verbosity": 5,
+  "vm": "Owned Ubuntu QEMU/KVM, 32 GiB, 4 vCPU, stock guest kernel",
+  "engine": "llama.cpp b13171",
+  "source_hashes": {
+    "capacity.py": "8fcabadc5ed898dc803fc433471afb94d55ee42bce2837423e9605f6701424f0",
+    "bench.py": "7a2c130abec612fdcd52d22d1ba149b9c7ed7490df9967953d53061361379582",
+    "engine.py": "d408342a98518936b3c9abdf306f19b4486c3fed2b2325b13fbb267c2c59e551",
+    "library.py": "2bbc5ea4e3e69ab0d821a63f0f4c90661e5a2d815e6d49e7ca1e2dc125b9a3d3",
+    "runtime.py": "8a83eff8169b6544785de7018feb63310962739013f14322adaf447ae3d0cce7",
+    "dashboard.html": "20eef80e590b9935e39be329377770f2b29af0743ee254be623508ed73a06f34",
+    "dashboard.js": "4b62de9aeab7b0910011465a77b738f77f349126f2ba4a932fc6ddadae2b2ff8",
+    "dashboard.css": "c4dbdb25085c7609b2c66ecc3e620b6b0cba5b4a7b777828895ea1133e4ae5e6"
+  },
+  "checks": [
+    {
+      "model": "qwen3-4b",
+      "context": 4096,
+      "cache": "f16",
+      "forecast_kv_mib": 576.0,
+      "observed_kv_mib": 576.0,
+      "estimated_total_bytes": 6447349752,
+      "reported_memory_limit": 28607860736,
+      "peak_memory_charge": 680005632,
+      "model_name": "Qwen3‑4B Instruct Q4_K_M"
+    },
+    {
+      "model": "qwen3-4b",
+      "context": 4096,
+      "cache": "q8_0",
+      "forecast_kv_mib": 306.0,
+      "observed_kv_mib": 306.0,
+      "estimated_total_bytes": 6164234232,
+      "reported_memory_limit": 28607860736,
+      "peak_memory_charge": 397795328,
+      "model_name": "Qwen3‑4B Instruct Q4_K_M"
+    },
+    {
+      "model": "connection-check",
+      "context": 4096,
+      "cache": "f16",
+      "forecast_kv_mib": 448.0,
+      "observed_kv_mib": 448.0,
+      "estimated_total_bytes": 4362406543,
+      "reported_memory_limit": 28607860736,
+      "peak_memory_charge": 537264128,
+      "model_name": "Qwen3‑0.6B Q8_0"
+    },
+    {
+      "model": "connection-check",
+      "context": 4096,
+      "cache": "q8_0",
+      "forecast_kv_mib": 238.0,
+      "observed_kv_mib": 238.0,
+      "estimated_total_bytes": 4142205583,
+      "reported_memory_limit": 28607860736,
+      "peak_memory_charge": 318263296,
+      "model_name": "Qwen3‑0.6B Q8_0"
+    },
+    {
+      "model": "qwen3-4b",
+      "context": 32768,
+      "cache": "f16",
+      "forecast_kv_mib": 4608.0,
+      "observed_kv_mib": 4608.0,
+      "estimated_total_bytes": 10675208184,
+      "reported_memory_limit": 28607860736,
+      "peak_memory_charge": 4916236288,
+      "model_name": "Qwen3‑4B Instruct Q4_K_M"
+    },
+    {
+      "model": "qwen3-4b",
+      "context": 32768,
+      "cache": "q8_0",
+      "forecast_kv_mib": 2448.0,
+      "observed_kv_mib": 2448.0,
+      "estimated_total_bytes": 8410284024,
+      "reported_memory_limit": 28607860736,
+      "peak_memory_charge": 2648195072,
+      "model_name": "Qwen3‑4B Instruct Q4_K_M"
+    }
+  ],
+  "restored": true,
+  "verified_auto_repack_off": true,
+  "browser": {
+    "proof": [
+      {
+        "language": "en",
+        "width": 390,
+        "cache_f16": "Estimated 9.9 GiB · Context cache 4.5 GiB · Budget at check 26.6 GiB. The estimate fits the current budget.",
+        "cache_q8": "Estimated 7.8 GiB · Context cache 2.4 GiB · Budget at check 26.6 GiB. The estimate fits the current budget.",
+        "locale": "en",
+        "stale_result_cleared": true
+      },
+      {
+        "language": "ru",
+        "width": 390,
+        "cache_f16": "Расчёт 9,9 ГиБ · Кэш контекста 4,5 ГиБ · Лимит на момент проверки 26,6 ГиБ. Оценка укладывается в текущий лимит.",
+        "cache_q8": "Расчёт 7,8 ГиБ · Кэш контекста 2,4 ГиБ · Лимит на момент проверки 26,6 ГиБ. Оценка укладывается в текущий лимит.",
+        "locale": "ru",
+        "stale_result_cleared": true
+      }
+    ],
+    "unauthorized": 403
+  },
+  "scope": "Benchmark compares the KV allocation as reported by llama.cpp with an estimate from GGUF metadata, plus readback of the service memory limit and peak. Peak is the memory Linux charged to the service, which may exclude cached weights attributed to other processes."
+}

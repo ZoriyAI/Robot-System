@@ -130,6 +130,14 @@ Weight repacking changes how the engine arranges the stored weights for CPU comp
 
 In the 32 GiB QEMU/KVM test on an i5‑13400F, repacking raised the median time for repeated JSON from 9.309 to 10.826 s and the registry task from 36.210 to 40.268 s. The repeated JSON generated 13.51 tokens/s with repacking off and 11.95 with it on. Forced F16 flash attention and a 1024-token physical batch showed no consistent advantage in these two tasks. A draft Qwen3‑0.6B produced 81 accepted proposals out of 95 on repeated JSON, yet its full response took 10.036 s. Prepare a matched test for your own tasks before using these results to choose settings. [All 40 scored requests](MODEL-CPU-REPACK-RESULTS.json)
 
+### Estimate RAM before loading
+
+1. Add the GGUF to the library. Under **Performance settings**, set the context length and select **F16** or **Q8** for the context cache.
+2. Open **Check if the model will fit in RAM**, choose a library entry and select **Estimate RAM**. The result includes weights, an allowance for backend workspace, and a context budget. For recognized Qwen3 layouts the panel shows the calculated cache size separately. For other layouts it shows the general estimate.
+3. Compare the estimate with the current budget. A running engine and other guest processes can reduce available RAM. Model Server checks again when starting and keeps one active engine. If repacking requires extra room, Auto checks that separately.
+
+The Qwen3‑4B cache grew from 576 MiB at 4096 tokens to 4608 MiB at 32,768 tokens using F16. The same contexts used 306 and 2448 MiB with Q8. Two Qwen3‑0.6B checks at 4096 used 448 and 238 MiB. All six calculated values matched the allocation reported by llama.cpp b13171. Total memory is a separate estimate with a workspace reserve. For larger models or rented machines, check the preview against a real start and the CPU throughput you need. [Recorded values and browser verification](MODEL-KV-CACHE-RESULTS.json) · [llama.cpp cache implementation](https://github.com/ggml-org/llama.cpp/blob/b13171/src/llama-kv-cache.cpp)
+
 ## Connect OpenCode
 
 1. Check `opencode --version`. In the dashboard, select OpenCode **1.x** or **2.x**, then choose **Prepare connection**.

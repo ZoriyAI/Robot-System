@@ -155,6 +155,17 @@
           <div class="actions settings-footer">
             <button type="button" class="secondary" id="apply-settings" disabled data-ru="Применить к активной модели">Apply to active model</button>
           </div>
+          <details class="settings-memory">
+            <summary data-ru="Проверить, хватит ли RAM">Check if the model will fit in RAM</summary>
+            <form id="memory-planner">
+              <label><span data-ru="Модель из библиотеки">Model from the library</span>
+                <select id="memory-model" required></select>
+              </label>
+              <p class="muted" data-ru="Расчёт использует контекст и тип кэша из настроек выше. Проверка доступна перед запуском модели.">The estimate uses the context and cache type above. You can check before loading the model.</p>
+              <button class="secondary" id="plan-memory" type="submit" disabled data-ru="Рассчитать RAM">Estimate RAM</button>
+              <p id="memory-plan-status" aria-live="polite"></p>
+            </form>
+          </details>
         </section>
       </div>
       <section class="panel" aria-labelledby="measure-heading">

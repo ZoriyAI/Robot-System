@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.15 · 2026-12-11
+
+- **Show memory before activating an installed model.** The panel calculates the context cache for recognized Qwen3 GGUF layouts, includes estimated weights and workspace, and checks the current engine budget. Existing manifests and other formats can still use the general estimate. The selected F16 or Q8 type is checked again on launch. [Six engine readbacks and bilingual browser check](docs/MODEL-KV-CACHE-RESULTS.json)
+
 ## 0.2.0-preview.14 · 2026-12-11
 
 - **Apply the measured weight layout on a known CPU and model.** Auto avoids repacking for Qwen3‑4B on i5‑13400F with four generation threads, four prompt threads and a 4096-token context. A paired series compared weight layout, flash attention, physical batch size and a 0.6B draft model. All 40 outputs matched. [Timings and scope](docs/MODEL-CPU-REPACK-RESULTS.json)

@@ -156,6 +156,12 @@
       "receipts": [],
       "note": "Five inference profiles were measured. The CPU LoRA series has no new observation for this release.",
       "note_ru": "Сравнили пять профилей инференса. Нового сопоставимого замера LoRA на CPU в этом выпуске нет."
+    },
+    {
+      "tag": "v0.2.0-preview.15",
+      "receipts": [],
+      "note": "Context-cache memory was verified in Model Server. This release has no new matched CPU LoRA throughput observation.",
+      "note_ru": "Подтверждён размер кэша контекста Model Server. Нового сопоставимого замера LoRA на CPU в этом выпуске нет."
     }
   ]
 }

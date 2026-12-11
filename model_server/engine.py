@@ -11,9 +11,11 @@ from urllib.request import Request, urlopen
 
 if __package__:
     from .bench import select_repack
+    from .capacity import memory_estimate, memory_profile
     from .common import DATA, GIB, HERE, Conflict, atomic_json, model_id, read_json
 else:
     from bench import select_repack
+    from capacity import memory_estimate, memory_profile
     from common import DATA, GIB, HERE, Conflict, atomic_json, model_id, read_json
 
 UNIT = "robot-model-engine.service"
@@ -50,17 +52,12 @@ def memory():
             if key in names}
 
 
-def memory_estimate(weight_bytes, context):
-    # Conservative reserve for context, backend buffers and graph memory.
-    return weight_bytes + 3 * GIB + context * 512 * 1024
-
-
 def memory_budget(cap, available):
     return max(0, min(cap, available - 2 * GIB))
 
 
-def choose_memory(weight_bytes, context, cap, available):
-    base = memory_estimate(weight_bytes, context)
+def choose_memory(weight_bytes, context, cap, available, *, layout=None, cache_type="f16"):
+    base = memory_estimate(weight_bytes, context, layout, cache_type)
     ceiling = memory_budget(cap, available)
     if base > ceiling:
         raise ValueError(f"Model and context need an estimated {base / GIB:.1f} GiB. "
@@ -82,10 +79,11 @@ def same_activation(active, model, context, performance):
 
 
 class Engine:
-    def __init__(self, data, library, update):
+    def __init__(self, data, library, update, *, lookup_model=None):
         self.data = data
         self.lib = library
         self.update = update
+        self.lookup_model = lookup_model
         self.engine_key = (data / "engine.key").read_text().strip()
         self.request = threading.Lock()
 
@@ -160,6 +158,9 @@ class Engine:
 
     def launch(self, model, context, performance):
         active = {"id": model["id"], "name": model["name"], "context": context, **performance}
+        if model.get("kv_layout"):
+            active["memory_plan"] = memory_profile(model["bytes"], context, model["kv_layout"],
+                                                   performance.get("kv_cache", "f16"))
         first_file = self.lib / model["id"] / model["files"][0]["name"]
         atomic_json(self.data / "launch.json", {**active, "file": str(first_file)})
         self.update(phase="load")
@@ -203,12 +204,13 @@ class Engine:
         stats = memory()
         # The unit has an independent cgroup limit. Avoid stopping a running model for an obviously impossible preset.
         limit = self.engine_cap(stats)
-        choose_memory(model["bytes"], context, limit, stats["MemTotal"])
+        options = {"layout": model.get("kv_layout"), "cache_type": performance.get("kv_cache", "f16")}
+        choose_memory(model["bytes"], context, limit, stats["MemTotal"], **options)
         with self.drained():
             self.stop_engine()
             try:
                 self.update(phase="memory")
-                memory_allows_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"])
+                memory_allows_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"], **options)
                 cpu_description = Path("/proc/cpuinfo").read_text()
                 repack = select_repack(model, performance["threads"], memory_allows_repack,
                                        performance["repack"], cpu_description, context=context,
@@ -231,14 +233,15 @@ class Engine:
 
     def restore_previous(self, previous, limit):
         ident = model_id(previous["id"])
-        model = read_json(self.lib / ident / "manifest.json")
+        model = (self.lookup_model(ident) if self.lookup_model else read_json(self.lib / ident / "manifest.json"))
         if not model or model.get("id") != ident:
             raise ValueError("The previous model is missing from the library.")
         context = previous["context"]
-        room_for_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"])
+        room_for_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"],
+                                        layout=model.get("kv_layout"), cache_type=previous.get("kv_cache", "f16"))
         if previous.get("repack") and not room_for_repack:
             raise ValueError("Free RAM is below the previous model's repack requirements.")
-        settings = {name: value for name, value in previous.items() if name not in ("id", "name", "context")}
+        settings = {name: value for name, value in previous.items() if name not in ("id", "name", "context", "memory_plan")}
         self.launch(model, context, settings)
 
 
