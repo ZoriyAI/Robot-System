@@ -39,6 +39,8 @@ Use this when you already have a language model or want to try a model from the 
 
 **For larger models or a rented VM.** The 32 GiB starting point is for the tested profile. A larger GGUF and a longer context use more memory. With rented Ubuntu, install the guest recipe inside that VM and connect from your own computer over SSH. The guides identify the verified local results and the open provider acceptance. Compare time to first response, generation speed, and correctness on the task you use. [Rented Ubuntu instructions](MODEL-SERVER.md#set-up-a-rented-ubuntu-vm) · [Model measurements and conditions](MODEL-SERVER-DESIGN.md)
 
+Once a model is running, the memory disclosure shows the launch estimate and the Linux counters. Use both those readings and the guest's available memory when choosing your next model or context. [How to read memory](MODEL-SERVER.md#read-live-memory)
+
 ## Training VM
 
 Use this when you have examples of what you want a model to answer. The VM trains a LoRA adapter on the CPU. An adapter contains learned changes and loads alongside the original model. The bundled benchmark teaches four categories of robot commands. The JSONL route lets you supply your own instructions and expected answers. [CPU fine-tuning and example data](CPU-TRAINING.en.md)

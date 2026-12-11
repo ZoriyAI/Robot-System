@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.7 · 2026-12-11
+
+- **Model Server live memory.** The import and launch screen previously showed an estimate only. The running model now reports its actual cgroup charge, peak, cap and swap. The launch estimate stays visible if the kernel counters are unavailable. A separate engine version check prevents the previous model's readings from appearing during a switch. [Panel guide](docs/MODEL-SERVER.md#read-live-memory)
+- **Verify the running engine.** Two live Qwen GGUFs provided cgroup readings and a provider stream in a 32 GiB QEMU/KVM guest. Re-applying settings kept the same running PID. Stopping cleared active memory, and the next model received a fresh reading. A test harness initially caught a transitional sample with the job marked complete; it now waits for the active model and stable engine revision before recording a measurement. [Memory observations](docs/MODEL-MEMORY-RESULTS.json)
+
 ## 0.2.0-preview.6 · 2026-12-11
 
 - **Simulator startup diagnostics.** A missing QEMU control socket and an Ubuntu guest that has yet to report ready used to end with a generic boot failure. Startup now records each milestone, the readiness deadline, and fixed kernel or cloud-init labels from the end of the local console. The report omits local paths, credentials and raw console data. CI retains it for successful runs as well as failures that reach QEMU. [Troubleshooting](docs/ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting)

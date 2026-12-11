@@ -1,0 +1,101 @@
+{
+  "source_commit": "dfce2e3c05e919d8918c46ddb93068cc178e60e1",
+  "environment": "Ubuntu 24.04 QEMU/KVM 32 GiB 4 vCPU, CPU only",
+  "settings": {
+    "context": 4096,
+    "threads": 4,
+    "prompt_threads": 4,
+    "repack": "off",
+    "decoding": "standard",
+    "kv_cache": "f16"
+  },
+  "models": [
+    {
+      "model_id": "connection-check",
+      "weight_bytes": 639446688,
+      "accounted": {
+        "limit_unbounded": false,
+        "current_bytes": 536678400,
+        "peak_bytes": 537247744,
+        "limit_bytes": 28607864832,
+        "swap_bytes": 0,
+        "estimate_bytes": 6008155808
+      },
+      "context": 4096,
+      "kernel_counts": {
+        "current_bytes": 536674304,
+        "peak_bytes": 537247744,
+        "limit_bytes": 28607864832,
+        "swap_bytes": 0
+      }
+    },
+    {
+      "model_id": "qwen3-4b",
+      "weight_bytes": 2497280480,
+      "accounted": {
+        "limit_unbounded": false,
+        "current_bytes": 679370752,
+        "peak_bytes": 679899136,
+        "limit_bytes": 28607864832,
+        "swap_bytes": 0,
+        "estimate_bytes": 7865989600
+      },
+      "context": 4096,
+      "kernel_counts": {
+        "current_bytes": 679370752,
+        "peak_bytes": 679899136,
+        "limit_bytes": 28607864832,
+        "swap_bytes": 0
+      }
+    },
+    {
+      "model_id": "qwen3-4b",
+      "weight_bytes": 2497280480,
+      "accounted": {
+        "limit_unbounded": false,
+        "current_bytes": 679387136,
+        "peak_bytes": 679862272,
+        "limit_bytes": 28607864832,
+        "swap_bytes": 0,
+        "estimate_bytes": 7865989600
+      },
+      "context": 4096,
+      "kernel_counts": {
+        "current_bytes": 679378944,
+        "peak_bytes": 679862272,
+        "limit_bytes": 28607864832,
+        "swap_bytes": 0
+      }
+    }
+  ],
+  "kernel_counter_readback": true,
+  "no_stale_counters_during_switch": true,
+  "stopped_memory_is_unknown": true,
+  "same_settings_kept_pid": true,
+  "separate_process_after_model_switch": true,
+  "provider_stream": true,
+  "schema_version": 1,
+  "measured_at_utc": "2026-12-11",
+  "memory_basis": "Linux cgroup v2 charge to robot-model-engine.service. File cache charged elsewhere is absent from the engine reading. The launch estimate is a separate conservative admission calculation.",
+  "sampling": "After activation and its own warm-up. The cgroup files were read directly at each stage; current values could move between adjacent samples.",
+  "qwen3_4b_reactivated": true,
+  "browser": [
+    {
+      "language": "en",
+      "viewport": 390,
+      "memory_details": true,
+      "limit": "26.6 GiB",
+      "current": "632.4 MiB",
+      "swap": "0 MiB"
+    },
+    {
+      "language": "ru",
+      "viewport": 390,
+      "memory_details": true,
+      "limit": "26,6 ГиБ",
+      "current": "632,6 МиБ",
+      "swap": "0 МиБ"
+    }
+  ],
+  "rendered_source_commit": "9e58d68"
+}

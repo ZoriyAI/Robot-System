@@ -577,6 +577,12 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(training).toContainText("3 / 12");
     await expect(training).toContainText("10 / 12");
     await expect(training.locator('a[href$="SFT-PROJECTION-RESULTS.json"]')).toBeVisible();
+    const memory = page.locator("#model-memory-results");
+    await expect(memory.locator(".bench-row")).toHaveCount(2);
+    await expect(memory.locator('a[href$="MODEL-MEMORY-RESULTS.json"]')).toBeVisible();
+    const memoryImage = page.locator("#model-memory-preview");
+    await memoryImage.scrollIntoViewIfNeeded();
+    await expect.poll(() => memoryImage.evaluate(img => img.naturalWidth)).toBe(358);
     const activation = page.locator("#model-activation-results");
     await expect(activation.locator(".bench-row")).toHaveCount(2);
     await expect(activation.locator('a[href$="MODEL-ACTIVATION-RESULTS.json"]')).toBeVisible();
