@@ -35,7 +35,7 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     await expect(section.getByRole("heading", { level: 2 })).toBeVisible();
     expect(await pageSize(page)).toEqual([width, width]);
     const chartInput = modelServerLab.comparison;
-    const plots = section.getByRole("figure");
+    const plots = section.locator(".model-server-plots").getByRole("figure");
     await expect(plots).toHaveCount(2);
     const format = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
     for (const [metric, size, index] of [
@@ -257,7 +257,7 @@ test("Studio applies a RAM preset and checks only the affected operation", async
     return route.fulfill({ json: { ready: true, problems: [] } });
   });
   await page.goto(studio + "/#setup");
-  await expect.poll(() => requests.length).toBe(7);
+  await expect.poll(() => requests.length).toBe(8);
   await expect(page.locator("#prereq-training")).toHaveText("Готово к запуску.");
   expect(await pageSize(page)).toEqual([390, 390]);
   requests.length = 0;
