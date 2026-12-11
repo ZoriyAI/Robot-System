@@ -1,8 +1,8 @@
 # Architecture · Архитектура
 
-[English](ARCHITECTURE.en.md) · [Документация](README.md)
+[English](ARCHITECTURE.en.md) · [Документация](README.ru.md)
 
-[Документация](README.md) · [Первый запуск](QUICKSTART.md) · [Дорожная карта](ROADMAP.md)
+[Документация](README.ru.md) · [Первый запуск](QUICKSTART.md) · [Дорожная карта](ROADMAP.md)
 
 Robot-System объединяет три эксперимента. Каждый имеет собственные входы, сохранение и критерий проверки.
 

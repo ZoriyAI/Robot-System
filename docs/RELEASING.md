@@ -1,6 +1,6 @@
 # Release process · Процесс выпуска
 
-[English](RELEASING.en.md) · [Документация](README.md)
+[English](RELEASING.en.md) · [Документация](README.ru.md)
 
 [Changelog](../CHANGELOG.md) · [Roadmap](ROADMAP.md) · [GitHub Actions](https://github.com/ZoriyAI/Robot-System/actions) · [Releases](https://github.com/ZoriyAI/Robot-System/releases)
 

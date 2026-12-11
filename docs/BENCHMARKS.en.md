@@ -1,6 +1,6 @@
 # CPU training benchmarks
 
-[Русский](BENCHMARKS.md) · [English documentation](README.en.md)
+[Русский](BENCHMARKS.md) · [English documentation](README.md)
 
 [Methodology and Reproduction](CPU-TRAINING.en.md) · [CSV for Tables](CPU-LORA.csv) · [Raw JSON Figures](CPU-TRAINING-RESULTS.json) · [Interactive Presentation](https://zoriyai.github.io/Robot-System/#training)
 

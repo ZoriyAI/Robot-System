@@ -1,6 +1,6 @@
 # Robot X · Загрузочный ISO и установка в VM
 
-[English](ISO.en.md) · [Документация](README.md)
+[English](ISO.en.md) · [Документация](README.ru.md)
 
 [Установщик Studio](STUDIO.md) · [Первый запуск](QUICKSTART.md)
 

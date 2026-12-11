@@ -1,6 +1,6 @@
 # Viewfinder Studio · Installation and Workspace
 
-[Русский](STUDIO.md) · [English documentation](README.en.md)
+[Русский](STUDIO.md) · [English documentation](README.md)
 
 [GitHub](https://github.com/ZoriyAI/Robot-System) · [Public Demo](https://zoriyai.github.io/Robot-System/) · [CPU Benchmarks](BENCHMARKS.en.md) · [Console Launch](QUICKSTART.en.md)
 

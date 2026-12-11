@@ -1,8 +1,8 @@
 # Quick start
 
-[Русский](QUICKSTART.md) · [English documentation](README.en.md)
+[Русский](QUICKSTART.md) · [English documentation](README.md)
 
-[Documentation](README.en.md) · [Architecture](ARCHITECTURE.en.md) · [CPU Measurements](CPU-TRAINING.en.md)
+[Documentation](README.md) · [Architecture](ARCHITECTURE.en.md) · [CPU Measurements](CPU-TRAINING.en.md)
 
 For a graphical launch, open [Viewfinder Studio](STUDIO.en.md). If you already have an ISO, use the [VM installation guide](ISO.en.md).
 

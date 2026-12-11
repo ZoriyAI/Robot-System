@@ -1,8 +1,8 @@
 # CPU training benchmarks · Измерения обучения
 
-[English](BENCHMARKS.en.md) · [Документация](README.md)
+[English](BENCHMARKS.en.md) · [Документация](README.ru.md)
 
-[Методика и воспроизведение](CPU-TRAINING.md) · [CSV для таблиц](CPU-LORA.csv) · [Исходные цифры JSON](CPU-TRAINING-RESULTS.json) · [Интерактивная презентация](https://zoriyai.github.io/Robot-System/#training)
+[Методика и воспроизведение](CPU-TRAINING.md) · [CSV для таблиц](CPU-LORA.csv) · [Исходные цифры JSON](CPU-TRAINING-RESULTS.json) · [Интерактивная презентация](https://zoriyai.github.io/Robot-System/ru/#training)
 
 **Стенд.** Intel Core i5‑13400F, Ubuntu 24.04 x86‑64 в QEMU/KVM, 4 vCPU, без GPU. Время LoRA измерялось в тренировочном цикле. Загрузка Ubuntu, первичная подготовка окружения, оценка качества и повторная загрузка адаптера измерялись отдельно от этого времени.
 

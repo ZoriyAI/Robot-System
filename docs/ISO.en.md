@@ -1,6 +1,6 @@
 # Robot X · Bootable ISO and VM Installation
 
-[Русский](ISO.md) · [English documentation](README.en.md)
+[Русский](ISO.md) · [English documentation](README.md)
 
 [Studio Installer](STUDIO.en.md) · [First Launch](QUICKSTART.en.md)
 

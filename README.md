@@ -2,7 +2,7 @@
 
 **A Linux x86-64/QEMU lab for booting Robot X, testing virtual robot devices, and fine-tuning language models on CPUs.**
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.en.md) · [Русский](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -81,7 +81,7 @@ Results are for this held-out task. The five alpha 0.5B runs saved identical ada
 
 [Changelog](CHANGELOG.md) · [Release process](docs/RELEASING.en.md) · [External tasks and MCP](docs/ROBOT-AGENTS.en.md)
 
-- [Start here](docs/README.en.md) for installation, architecture, the command reference, and laboratory guides.
+- [Start here](docs/README.md) for installation, architecture, the command reference, and laboratory guides.
 - [Roadmap](docs/ROADMAP.en.md) for verified capabilities and open research. [Audit and first contributions](docs/PUBLIC-ROADMAP.en.md) lists prioritized gaps and ways to reproduce a run.
 - [Issues](https://github.com/ZoriyAI/Robot-System/issues) for reproducible findings and feature proposals. [Contributing](CONTRIBUTING.md) explains how to attach guest evidence.
 - If the experiments are useful to you, star the repository to follow the next release.

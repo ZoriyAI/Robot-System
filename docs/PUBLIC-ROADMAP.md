@@ -1,6 +1,6 @@
 # Аудит выпуска и задачи для участников
 
-[English](PUBLIC-ROADMAP.en.md) · [Документация](README.md)
+[English](PUBLIC-ROADMAP.en.md) · [Документация](README.ru.md)
 
 [Дорожная карта](ROADMAP.md) · [История изменений](../CHANGELOG.md) · [Критерии беты](RELEASING.md) · [Установщик и рабочее место](STUDIO.md) · [Замеры](BENCHMARKS.md)
 

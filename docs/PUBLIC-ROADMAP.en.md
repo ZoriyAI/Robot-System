@@ -1,6 +1,6 @@
 # Release Audit and Tasks for Participants
 
-[Русский](PUBLIC-ROADMAP.md) · [English documentation](README.en.md)
+[Русский](PUBLIC-ROADMAP.md) · [English documentation](README.md)
 
 [Release Map](ROADMAP.en.md) · [Change History](../CHANGELOG.md) · [Beta Criteria](RELEASING.en.md) · [Installer and Workspace](STUDIO.en.md) · [Measurements](BENCHMARKS.en.md)
 

@@ -1,17 +1,17 @@
-# Документация Robot-System
+# Robot-System documentation
 
-[English documentation](README.en.md) · [Описание проекта](../README.ru.md) · [Витрина](https://zoriyai.github.io/Robot-System/) · [Обсуждения](https://github.com/ZoriyAI/Robot-System/discussions)
+[Документация на русском](README.ru.md) · [Project overview](../README.md) · [Showcase](https://zoriyai.github.io/Robot-System/) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
 
-| Задача | Руководство |
+| Task | Guide |
 | --- | --- |
-| Запустить Robot X или подготовить учебную VM | [Быстрый старт](QUICKSTART.md) |
-| Собрать, диагностировать и открыть гостя в браузере | [Viewfinder Studio](STUDIO.md) |
-| Собрать или установить UEFI ISO | [Установка из ISO](ISO.md) |
-| Повторить команды из GIF | [Команды и результаты прогонов](DEMONSTRATIONS.md) |
-| Разобраться в ядре, журнале и границах контуров | [Архитектура](ARCHITECTURE.md) |
-| Вызвать действие виртуального устройства | [Симулятор и HTTP API](ROBOT-SIMULATION.md) |
-| Отправить задание или вызвать навык по MCP | [Задания, навыки и MCP](ROBOT-AGENTS.md) |
-| Дообучить модель на CPU | [Руководство по дообучению](CPU-TRAINING.md) |
-| Сверить измерения | [Таблицы](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
-| Проверить приоритеты и выбрать задачу | [Дорожная карта](ROADMAP.md) · [Публичный план](PUBLIC-ROADMAP.md) |
-| Проверить артефакты и воспроизвести релиз | [Процесс выпуска](RELEASING.md) |
+| Boot Robot X or create a training VM | [Quick start](QUICKSTART.en.md) |
+| Build, diagnose, and use a guest from the browser | [Viewfinder Studio](STUDIO.en.md) |
+| Build or install the UEFI ISO | [ISO installation](ISO.en.md) |
+| Repeat the commands in the recordings | [Commands and results](DEMONSTRATIONS.en.md) |
+| Understand the kernel, journal, and execution environments | [Architecture](ARCHITECTURE.en.md) |
+| Call an action on a virtual device | [Simulator and HTTP API](ROBOT-SIMULATION.en.md) |
+| Submit a task or call a skill over MCP | [Tasks, Skills, and MCP](ROBOT-AGENTS.en.md) |
+| Fine-tune a model on a CPU | [CPU training guide](CPU-TRAINING.en.md) |
+| Inspect and reproduce measurements | [Tables](BENCHMARKS.en.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
+| Check priorities and find work to contribute | [Roadmap](ROADMAP.en.md) · [Public audit](PUBLIC-ROADMAP.en.md) |
+| Verify artifacts and reproduce a release | [Release process](RELEASING.en.md) |

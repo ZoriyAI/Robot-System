@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { site, studio } from "./playwright.config.js";
+import { site as defaultSite, studio } from "./playwright.config.js";
+
+const site = defaultSite + "/ru/";
 
 function pageSize(page) {
   return page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollWidth]);
@@ -12,7 +14,32 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page.locator(".boot-nav")).toBeVisible();
     expect(await pageSize(page)).toEqual([width, width]);
   });
+  test(`English showcase fits a ${width}px viewport`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(defaultSite);
+    await expect(page.getByRole("heading", { level: 1, name: "Viewfinder", exact: true })).toBeVisible();
+    expect(await pageSize(page)).toEqual([width, width]);
+  });
 }
+
+test("English is the default and the language switch opens the Russian showcase", async ({ page }) => {
+  await page.goto(defaultSite);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_US");
+  await expect(page.getByRole("link", { name: "English documentation" }))
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/blob/main/docs/README.md");
+  await expect(page.getByRole("link", { name: "Документация на русском" }))
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/blob/main/docs/README.ru.md");
+  await page.getByRole("button", { name: "Recovery SAFE" }).click();
+  await expect(page.locator("#scene-announcement")).toContainText("Screen 6 of 7");
+  await page.getByRole("button", { name: "Disable animation" }).click();
+  await expect(page.getByRole("button", { name: "Enable animation" })).toBeEnabled();
+  await page.getByRole("link", { name: "Русская версия", exact: true }).click();
+  await expect(page).toHaveURL(site);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await page.getByRole("link", { name: "English site" }).click();
+  await expect(page).toHaveURL(defaultSite + "/");
+});
 
 test("all scenes, keyboard, RAM presets, cost and reduced motion", async ({ page }) => {
   const errors = [];
@@ -59,8 +86,8 @@ test("training snippet is focusable and labelled", async ({ page }) => {
 
 test("presentation links beta downloads, Studio, ISO and agent documentation", async ({ page }) => {
   await page.goto(site);
-  for (const [name, file, language] of [["Документация на русском", "README.md", "ru"],
-                                        ["English documentation", "README.en.md", "en"]]) {
+  for (const [name, file, language] of [["Документация на русском", "README.ru.md", "ru"],
+                                        ["English documentation", "README.md", "en"]]) {
     const link = page.getByRole("link", { name, exact: true });
     await expect(link).toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/blob/main/docs/${file}`);
     await expect(link).toHaveAttribute("hreflang", language);
@@ -126,7 +153,7 @@ test("Studio explains missing KVM and leaves disk build available", async ({ pag
 
 
 test("copy uses the selected preset and command remains readable without JavaScript", async ({ page, context, browser }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: site });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: defaultSite });
   await page.goto(site);
   await page.locator('[data-ram="50"]').click();
   await page.getByRole("button", { name: "Скопировать команду обучения" }).click();

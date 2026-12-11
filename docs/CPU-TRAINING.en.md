@@ -1,6 +1,6 @@
 # Fine-tuning Models in x86-64 VMs Without a GPU
 
-[Русский](CPU-TRAINING.md) · [English documentation](README.en.md)
+[Русский](CPU-TRAINING.md) · [English documentation](README.md)
 
 The training profile prepares a separate Ubuntu 24.04 VM with a virtual VMDK disk and NoCloud. The QEMU profile uses Minimal and VirtIO. For VMware, a standard Ubuntu with initramfs, a SATA controller, and VMX is provided. RAM, vCPU count, and disk capacity are set independently. During local runs, the host's available RAM is considered with a 2 GiB reserve. In this stage, tests were executed in QEMU/KVM on an Intel Core i5‑13400F.
 

@@ -1,8 +1,8 @@
 # Roadmap · Дорожная карта
 
-[English](ROADMAP.en.md) · [Документация](README.md)
+[English](ROADMAP.en.md) · [Документация](README.ru.md)
 
-[Документация](README.md) · [Результаты измерений](CPU-TRAINING.md) · [Процесс выпуска](RELEASING.md) · [Предложить задачу](https://github.com/ZoriyAI/Robot-System/issues/new/choose)
+[Документация](README.ru.md) · [Результаты измерений](CPU-TRAINING.md) · [Процесс выпуска](RELEASING.md) · [Предложить задачу](https://github.com/ZoriyAI/Robot-System/issues/new/choose)
 
 | Возможность | Текущее состояние | Следующее доказательство |
 | --- | --- | --- |

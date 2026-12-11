@@ -704,6 +704,22 @@
   var sceneNotice = document.querySelector("#scene-announcement");
   var ramChoices = Array.from(document.querySelectorAll("[data-ram]"));
   var command = document.getElementById("training-command");
+  var russian = document.documentElement.lang === "ru";
+  var text = russian ? {
+    systemMotion: "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430 \u0441\u0438\u0441\u0442\u0435\u043C\u043E\u0439",
+    enableMotion: "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u044E",
+    disableMotion: "\u0411\u0435\u0437 \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u0438",
+    copied: "\u041A\u043E\u043C\u0430\u043D\u0434\u0430 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u0430.",
+    copyFallback: "\u041A\u043E\u043C\u0430\u043D\u0434\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0430. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 Ctrl+C \u0438\u043B\u0438 \u2318C.",
+    scene: (index, count) => `\u042D\u043A\u0440\u0430\u043D ${index} \u0438\u0437 ${count}`
+  } : {
+    systemMotion: "Motion disabled by system preference",
+    enableMotion: "Enable animation",
+    disableMotion: "Disable animation",
+    copied: "Command copied.",
+    copyFallback: "Command selected. Press Ctrl+C or \u2318C to copy.",
+    scene: (index, count) => `Screen ${index} of ${count}`
+  };
   var sceneAnimation;
   var optOut = false;
   var activeScene = 0;
@@ -712,7 +728,7 @@
     document.body.classList.toggle("reduce-motion", reduced);
     toggle.setAttribute("aria-pressed", String(reduced));
     toggle.disabled = motionPreference.matches;
-    toggle.textContent = motionPreference.matches ? "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430 \u0441\u0438\u0441\u0442\u0435\u043C\u043E\u0439" : optOut ? "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u044E" : "\u0411\u0435\u0437 \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u0438";
+    toggle.textContent = motionPreference.matches ? text.systemMotion : optOut ? text.enableMotion : text.disableMotion;
     if (reduced) sceneAnimation?.cancel();
   }
   function showScene(index, userAction) {
@@ -723,7 +739,7 @@
       steps[position].setAttribute("aria-pressed", String(position === index));
     }
     if (userAction) {
-      sceneNotice.textContent = `\u042D\u043A\u0440\u0430\u043D ${index + 1} \u0438\u0437 ${scenes.length}. ${scenes[index].querySelector("h3").textContent}.`;
+      sceneNotice.textContent = `${text.scene(index + 1, scenes.length)}. ${scenes[index].querySelector("h3").textContent}.`;
     }
     if (userAction && !optOut && !motionPreference.matches) {
       sceneAnimation = animateMini(scenes[index].firstElementChild, {
@@ -771,7 +787,7 @@
       const snippet = document.getElementById(button.dataset.copy);
       try {
         await navigator.clipboard.writeText(snippet.textContent);
-        copyFeedback.textContent = "\u041A\u043E\u043C\u0430\u043D\u0434\u0430 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u0430.";
+        copyFeedback.textContent = text.copied;
       } catch {
         const range = document.createRange();
         range.selectNodeContents(snippet);
@@ -779,7 +795,7 @@
         selection.removeAllRanges();
         selection.addRange(range);
         snippet.focus();
-        copyFeedback.textContent = "\u041A\u043E\u043C\u0430\u043D\u0434\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0430. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 Ctrl+C \u0438\u043B\u0438 \u2318C.";
+        copyFeedback.textContent = text.copyFallback;
       }
     });
   }

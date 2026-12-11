@@ -28,7 +28,7 @@ jobs:
         run: |
           npm --prefix presentation ci --ignore-scripts --no-audit --no-fund
           npm --prefix presentation run build
-          git diff --exit-code -- presentation/motion-app.js presentation/complete.html
+          git diff --exit-code -- presentation/motion-app.js presentation/complete.html presentation/complete.ru.html
   browser:
     name: Run browser regressions
     runs-on: ubuntu-24.04

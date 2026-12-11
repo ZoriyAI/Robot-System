@@ -11,44 +11,58 @@ PUBLIC_URL = "https://zoriyai.github.io/Robot-System/"
 REPOSITORY = "https://github.com/ZoriyAI/Robot-System"
 
 
-def build(destination):
-    destination.mkdir(parents=True, exist_ok=True)
-    source = (ROOT / "presentation/complete.html").read_text(encoding="utf-8")
-    for local, github in {
-        "../docs/CPU-TRAINING.md": "blob/main/docs/CPU-TRAINING.md",
-        "../docs/BENCHMARKS.md": "blob/main/docs/BENCHMARKS.md",
-        "../docs/STUDIO.md": "blob/main/docs/STUDIO.md",
-        "../docs/QUICKSTART.md": "blob/main/docs/QUICKSTART.md",
-        "../docs/DEMONSTRATIONS.md": "blob/main/docs/DEMONSTRATIONS.md",
-        "../docs/ISO.md": "blob/main/docs/ISO.md",
-        "../docs/ROBOT-AGENTS.md": "blob/main/docs/ROBOT-AGENTS.md",
-        "../docs/PUBLIC-ROADMAP.md": "blob/main/docs/PUBLIC-ROADMAP.md",
-        "../docs/README.md": "blob/main/docs/README.md",
-        "../docs/README.en.md": "blob/main/docs/README.en.md",
-        "../README.md": "",
-        "../LICENSE": "blob/main/LICENSE",
-    }.items():
-        if f'href="{local}"' not in source:
-            raise ValueError(f"Expected presentation link: {local}")
-        source = source.replace(f'href="{local}"', f'href="{REPOSITORY}/{github}"')
+def documentation_link(match):
+    file = match[1]
+    if not (ROOT / "docs" / file).is_file():
+        raise ValueError(f"Expected documentation file: {file}")
+    return f'href="{REPOSITORY}/blob/main/docs/{file}"'
+
+
+def build_language(destination, language):
+    russian = language == "ru"
+    directory = destination / "ru" if russian else destination
+    directory.mkdir(parents=True, exist_ok=True)
+    filename = "complete.ru.html" if russian else "complete.html"
+    url = PUBLIC_URL + ("ru/" if russian else "")
+    source = (ROOT / "presentation" / filename).read_text(encoding="utf-8")
+    source = re.sub(r'href="\.\./docs/([A-Za-z0-9_.-]+\.md)"', documentation_link, source)
+    source = source.replace('href="../README.md"', f'href="{REPOSITORY}/"')
+    source = source.replace('href="../LICENSE"', f'href="{REPOSITORY}/blob/main/LICENSE"')
+    if russian:
+        source = source.replace('href="complete.html"', 'href="../"')
+    else:
+        source = source.replace('href="complete.ru.html"', 'href="ru/"')
     metadata = {
         "og:type": "website",
-        "og:title": "Robot-System · Видоискатель",
-        "og:description": "Viewfinder Studio, установочный ISO Robot X, симулятор с MCP и дообучение моделей на CPU.",
-        "og:locale": "ru_RU",
-        "og:url": PUBLIC_URL,
+        "og:title": "Robot-System · Видоискатель" if russian else "Robot-System · Viewfinder",
+        "og:description": ("Viewfinder Studio, установочный ISO Robot X, симулятор с MCP и дообучение моделей на CPU."
+                           if russian else
+                           "Viewfinder Studio, the Robot X bootable ISO, an MCP simulator, and CPU fine-tuning."),
+        "og:locale": "ru_RU" if russian else "en_US",
+        "og:locale:alternate": "en_US" if russian else "ru_RU",
+        "og:url": url,
         "og:image": PUBLIC_URL + "robot-system.png",
-        "og:image:alt": "Интерфейс Robot-System «Видоискатель» с оптическим знаком",
+        "og:image:alt": ("Интерфейс Robot-System «Видоискатель» с оптическим знаком" if russian else
+                         "Robot-System Viewfinder with its optical mark"),
         "og:image:width": "1280",
         "og:image:height": "640",
     }
     tags = [f'  <meta property="{key}" content="{html.escape(value, quote=True)}">'
             for key, value in metadata.items()]
-    tags.extend([f'  <link rel="canonical" href="{PUBLIC_URL}">',
+    tags.extend([f'  <link rel="canonical" href="{url}">',
+                 f'  <link rel="alternate" hreflang="en" href="{PUBLIC_URL}">',
+                 f'  <link rel="alternate" hreflang="ru" href="{PUBLIC_URL}ru/">',
+                 f'  <link rel="alternate" hreflang="x-default" href="{PUBLIC_URL}">',
                  '  <meta name="twitter:card" content="summary_large_image">'])
     source = source.replace("</head>", "\n".join(tags) + "\n</head>", 1)
-    source = re.sub(r'href="data:image/x-icon;base64,[^"]+"', 'href="favicon.ico"', source, count=1)
-    (destination / "index.html").write_text(source, encoding="utf-8")
+    icon = "../favicon.ico" if russian else "favicon.ico"
+    source = re.sub(r'href="data:image/x-icon;base64,[^"]+"', f'href="{icon}"', source, count=1)
+    (directory / "index.html").write_text(source, encoding="utf-8")
+
+
+def build(destination):
+    for language in ("en", "ru"):
+        build_language(destination, language)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")
 

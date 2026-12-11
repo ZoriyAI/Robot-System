@@ -1,17 +1,3 @@
 # Robot-System documentation
 
-[Документация на русском](README.md) · [Project overview](../README.md) · [Showcase](https://zoriyai.github.io/Robot-System/) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
-
-| Task | Guide |
-| --- | --- |
-| Boot Robot X or create a training VM | [Quick start](QUICKSTART.en.md) |
-| Build, diagnose, and use a guest from the browser | [Viewfinder Studio](STUDIO.en.md) |
-| Build or install the UEFI ISO | [ISO installation](ISO.en.md) |
-| Repeat the commands in the recordings | [Commands and results](DEMONSTRATIONS.en.md) |
-| Understand the kernel, journal, and execution environments | [Architecture](ARCHITECTURE.en.md) |
-| Call an action on a virtual device | [Simulator and HTTP API](ROBOT-SIMULATION.en.md) |
-| Submit a task or call a skill over MCP | [Tasks, Skills, and MCP](ROBOT-AGENTS.en.md) |
-| Fine-tune a model on a CPU | [CPU training guide](CPU-TRAINING.en.md) |
-| Inspect and reproduce measurements | [Tables](BENCHMARKS.en.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
-| Check priorities and find work to contribute | [Roadmap](ROADMAP.en.md) · [Public audit](PUBLIC-ROADMAP.en.md) |
-| Verify artifacts and reproduce a release | [Release process](RELEASING.en.md) |
+[English documentation](README.md) · [Документация на русском](README.ru.md)

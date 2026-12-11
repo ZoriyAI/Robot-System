@@ -1,8 +1,8 @@
 # Robot simulation · Robot simulator and API
 
-[Русский](ROBOT-SIMULATION.md) · [English documentation](README.en.md)
+[Русский](ROBOT-SIMULATION.md) · [English documentation](README.md)
 
-[Documentation](README.en.md) · [Architecture](ARCHITECTURE.en.md) · [Tasks, Skills, and MCP](ROBOT-AGENTS.en.md)
+[Documentation](README.md) · [Architecture](ARCHITECTURE.en.md) · [Tasks, Skills, and MCP](ROBOT-AGENTS.en.md)
 
 The stand runs in a separate Ubuntu guest. To launch it, you need QEMU/KVM, OVMF, xorriso, and a verified Minimal image described in the [instructions](QUICKSTART.en.md). Launching with --ollama uses a live local Huihui on 127.0.0.1:18088. A standard launch reproduces a protocol test with a fixed command.
 

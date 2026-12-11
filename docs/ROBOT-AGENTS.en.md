@@ -1,6 +1,6 @@
 # External Tasks, Skills, and MCP
 
-[Русский](ROBOT-AGENTS.md) · [English documentation](README.en.md)
+[Русский](ROBOT-AGENTS.md) · [English documentation](README.md)
 
 [Simulator](ROBOT-SIMULATION.en.md) · [Roadmap](ROADMAP.en.md)
 

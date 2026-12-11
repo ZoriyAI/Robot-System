@@ -1,8 +1,8 @@
 # Robot simulation · Симулятор робота и API
 
-[English](ROBOT-SIMULATION.en.md) · [Документация](README.md)
+[English](ROBOT-SIMULATION.en.md) · [Документация](README.ru.md)
 
-[Документация](README.md) · [Архитектура](ARCHITECTURE.md) · [Задания, навыки и MCP](ROBOT-AGENTS.md)
+[Документация](README.ru.md) · [Архитектура](ARCHITECTURE.md) · [Задания, навыки и MCP](ROBOT-AGENTS.md)
 
 Стенд работает в отдельном Ubuntu-госте. Для запуска нужны QEMU/KVM, OVMF, xorriso и проверенный Minimal-образ, описанный в [инструкции](QUICKSTART.md). Запуск с --ollama использует живой локальный Huihui на 127.0.0.1:18088. Обычный запуск воспроизводит протокольный тест с фиксированной командой.
 

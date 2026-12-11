@@ -1,6 +1,6 @@
 # Дообучение моделей в x86-64 VM без GPU
 
-[English](CPU-TRAINING.en.md) · [Документация](README.md)
+[English](CPU-TRAINING.en.md) · [Документация](README.ru.md)
 
 Учебный профиль готовит отдельную Ubuntu 24.04 VM с виртуальным диском VMDK и NoCloud. Профиль QEMU использует Minimal и VirtIO. Для VMware предусмотрен стандартный Ubuntu с initramfs, контроллером SATA и VMX. Оперативная память, число vCPU и ёмкость диска задаются независимо. При локальном запуске учитывается доступная RAM хоста с резервом 2 ГиБ. В этом этапе тесты исполнялись в QEMU/KVM на Intel Core i5‑13400F.
 

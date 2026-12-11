@@ -1,6 +1,6 @@
 # Robot X and CPU LoRA · Working Examples
 
-[Русский](DEMONSTRATIONS.md) · [English documentation](README.en.md)
+[Русский](DEMONSTRATIONS.md) · [English documentation](README.md)
 
 [Quick Start](QUICKSTART.en.md) · [Studio](STUDIO.en.md) · [Install ISO](ISO.en.md) · [Raw Values of Two Records](DEMONSTRATION-RESULTS.json)
 

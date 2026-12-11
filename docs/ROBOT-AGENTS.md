@@ -1,6 +1,6 @@
 # Внешние задачи, навыки и MCP
 
-[English](ROBOT-AGENTS.en.md) · [Документация](README.md)
+[English](ROBOT-AGENTS.en.md) · [Документация](README.ru.md)
 
 [Симулятор](ROBOT-SIMULATION.md) · [Дорожная карта](ROADMAP.md)
 

@@ -6,13 +6,35 @@ const notices = await Promise.all(["../LICENSE", "../licenses/Motion-MIT.md",
   "../licenses/Framer-Motion-MIT.md"].map(read));
 const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString("base64");
 const studio = (await readFile(new URL("../docs/assets/studio-workspace.png", import.meta.url))).toString("base64");
-const standalone = template
-  .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
-  .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
-  .replace('src="../docs/assets/studio-workspace.png"', `src="data:image/png;base64,${studio}"`)
-  .replace('  <script defer src="motion-app.js"></script>\n', "")
-  .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);
-if (standalone === template || /<script[^>]+src=/.test(standalone)) {
-  throw new Error("Presentation assets were not embedded");
+const english = JSON.parse(await read("english.json"));
+
+function englishPage(page) {
+  // Translate static text and attribute values before inlining scripts and styles.
+  return page.replace(/(?<=>)[^<>]+(?=<)|(?<==")[^"]+(?=")/gu, segment => {
+    const phrase = segment.trim();
+    if (!/\p{Script=Cyrillic}/u.test(phrase)) return segment;
+    if (!Object.hasOwn(english, phrase)) throw new Error(`Missing English translation: ${phrase}`);
+    const translated = english[phrase].replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    return segment.replace(phrase, () => translated);
+  })
+    .replace('<html lang="ru">', '<html lang="en">')
+    .replace('href="../docs/README.ru.md" hreflang="ru"', 'href="../docs/README.ru.md" lang="ru" hreflang="ru"')
+    .replace('<a href="complete.html" lang="en" hreflang="en">English site</a>',
+             '<a href="complete.ru.html" lang="ru" hreflang="ru">Русская версия</a>')
+    .replace(/href="\.\.\/docs\/(CPU-TRAINING|BENCHMARKS|STUDIO|QUICKSTART|DEMONSTRATIONS|ISO|ROBOT-AGENTS|PUBLIC-ROADMAP)\.md"/g,
+             'href="../docs/$1.en.md"');
 }
-await writeFile(new URL("complete.html", import.meta.url), standalone);
+
+for (const [filename, page] of [["complete.html", englishPage(template)], ["complete.ru.html", template]]) {
+  const standalone = page
+    .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
+    .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
+    .replace('src="../docs/assets/studio-workspace.png"', `src="data:image/png;base64,${studio}"`)
+    .replace('  <script defer src="motion-app.js"></script>\n', "")
+    .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);
+  if (standalone === page || /<script[^>]+src=/.test(standalone)) {
+    throw new Error("Presentation assets were not embedded");
+  }
+  await writeFile(new URL(filename, import.meta.url), standalone);
+}

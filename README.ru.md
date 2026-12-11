@@ -2,7 +2,7 @@
 
 **Лаборатория Linux x86‑64 и QEMU для запуска ядра Robot X, проверки виртуального робота и дообучения моделей на CPU.**
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.2) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Загрузить ядро](docs/QUICKSTART.md) · [Вызвать навык через MCP](docs/ROBOT-AGENTS.md) · [Повторить обучение на CPU](docs/CPU-TRAINING.md)
 
@@ -16,7 +16,7 @@
 
 [![Дообучение Qwen2.5 на CPU: команда запуска, четыре эпохи, время 45,958 секунды и 24 правильных ответа из 32](docs/assets/cpu-lora-preview.gif)](docs/DEMONSTRATIONS.md#cpu-lora--обучить-и-повторно-загрузить-адаптер)
 
-[Команды и расшифровка](docs/DEMONSTRATIONS.md) · [Таблицы и методика](docs/BENCHMARKS.md) · [Интерактивная презентация](https://zoriyai.github.io/Robot-System/)
+[Команды и расшифровка](docs/DEMONSTRATIONS.md) · [Таблицы и методика](docs/BENCHMARKS.md) · [Интерактивная презентация](https://zoriyai.github.io/Robot-System/ru/)
 
 ## Что можно запустить
 
@@ -44,9 +44,9 @@
 
 ### Экраны загрузки
 
-В презентации можно пройти семь этапов запуска и восстановления по сообщениям UART. Экраны переключаются с клавиатуры. Анимацию можно отключить. [Открыть экраны](https://zoriyai.github.io/Robot-System/#boot)
+В презентации можно пройти семь этапов запуска и восстановления по сообщениям UART. Экраны переключаются с клавиатуры. Анимацию можно отключить. [Открыть экраны](https://zoriyai.github.io/Robot-System/ru/#boot)
 
-[![Семь этапов загрузки и экран восстановления журнала](docs/assets/boot-flow.png)](https://zoriyai.github.io/Robot-System/#boot)
+[![Семь этапов загрузки и экран восстановления журнала](docs/assets/boot-flow.png)](https://zoriyai.github.io/Robot-System/ru/#boot)
 
 ## Первый запуск из терминала
 

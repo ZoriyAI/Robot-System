@@ -1,8 +1,8 @@
 # Viewfinder Studio · Установка и рабочее место
 
-[English](STUDIO.en.md) · [Документация](README.md)
+[English](STUDIO.en.md) · [Документация](README.ru.md)
 
-[GitHub](https://github.com/ZoriyAI/Robot-System) · [Публичная демонстрация](https://zoriyai.github.io/Robot-System/) · [Замеры CPU](BENCHMARKS.md) · [Запуск из консоли](QUICKSTART.md)
+[GitHub](https://github.com/ZoriyAI/Robot-System) · [Публичная демонстрация](https://zoriyai.github.io/Robot-System/ru/) · [Замеры CPU](BENCHMARKS.md) · [Запуск из консоли](QUICKSTART.md)
 
 ## Первый запуск
 

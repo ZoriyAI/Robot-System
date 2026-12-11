@@ -7,6 +7,16 @@ const scenes = steps.map((step) => document.getElementById(step.getAttribute("ar
 const sceneNotice = document.querySelector("#scene-announcement");
 const ramChoices = Array.from(document.querySelectorAll("[data-ram]"));
 const command = document.getElementById("training-command");
+const russian = document.documentElement.lang === "ru";
+const text = russian
+  ? { systemMotion: "Анимация отключена системой", enableMotion: "Включить анимацию",
+      disableMotion: "Без анимации", copied: "Команда скопирована.",
+      copyFallback: "Команда выделена. Нажмите Ctrl+C или ⌘C.",
+      scene: (index, count) => `Экран ${index} из ${count}` }
+  : { systemMotion: "Motion disabled by system preference", enableMotion: "Enable animation",
+      disableMotion: "Disable animation", copied: "Command copied.",
+      copyFallback: "Command selected. Press Ctrl+C or ⌘C to copy.",
+      scene: (index, count) => `Screen ${index} of ${count}` };
 
 let sceneAnimation;
 let optOut = false;
@@ -17,8 +27,8 @@ function applyMotionPreference() {
   document.body.classList.toggle("reduce-motion", reduced);
   toggle.setAttribute("aria-pressed", String(reduced));
   toggle.disabled = motionPreference.matches;
-  toggle.textContent = motionPreference.matches ? "Анимация отключена системой" :
-    optOut ? "Включить анимацию" : "Без анимации";
+  toggle.textContent = motionPreference.matches ? text.systemMotion :
+    optOut ? text.enableMotion : text.disableMotion;
   if (reduced) sceneAnimation?.cancel();
 }
 
@@ -30,7 +40,7 @@ function showScene(index, userAction) {
     steps[position].setAttribute("aria-pressed", String(position === index));
   }
   if (userAction) {
-    sceneNotice.textContent = `Экран ${index + 1} из ${scenes.length}. ${scenes[index].querySelector("h3").textContent}.`;
+    sceneNotice.textContent = `${text.scene(index + 1, scenes.length)}. ${scenes[index].querySelector("h3").textContent}.`;
   }
   if (userAction && !optOut && !motionPreference.matches) {
     sceneAnimation = animate(scenes[index].firstElementChild, {
@@ -83,7 +93,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     const snippet = document.getElementById(button.dataset.copy);
     try {
       await navigator.clipboard.writeText(snippet.textContent);
-      copyFeedback.textContent = "Команда скопирована.";
+      copyFeedback.textContent = text.copied;
     } catch {
       const range = document.createRange();
       range.selectNodeContents(snippet);
@@ -91,7 +101,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
       selection.removeAllRanges();
       selection.addRange(range);
       snippet.focus();
-      copyFeedback.textContent = "Команда выделена. Нажмите Ctrl+C или ⌘C.";
+      copyFeedback.textContent = text.copyFallback;
     }
   });
 }

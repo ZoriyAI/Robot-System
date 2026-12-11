@@ -1,8 +1,8 @@
 # Roadmap
 
-[Русский](ROADMAP.md) · [English documentation](README.en.md)
+[Русский](ROADMAP.md) · [English documentation](README.md)
 
-[Documentation](README.en.md) · [Measurement Results](CPU-TRAINING.en.md) · [Release Process](RELEASING.en.md) · [Propose Task](https://github.com/ZoriyAI/Robot-System/issues/new/choose)
+[Documentation](README.md) · [Measurement Results](CPU-TRAINING.en.md) · [Release Process](RELEASING.en.md) · [Propose Task](https://github.com/ZoriyAI/Robot-System/issues/new/choose)
 
 | Feature | Current State | Next Proof |
 | --- | --- | --- |

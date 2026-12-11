@@ -1,8 +1,8 @@
 # Architecture
 
-[Русский](ARCHITECTURE.md) · [English documentation](README.en.md)
+[Русский](ARCHITECTURE.md) · [English documentation](README.md)
 
-[Documentation](README.en.md) · [First Run](QUICKSTART.en.md) · [Roadmap](ROADMAP.en.md)
+[Documentation](README.md) · [First Run](QUICKSTART.en.md) · [Roadmap](ROADMAP.en.md)
 
 Robot-System unites three experiments. Each has its own inputs, persistence, and verification criteria.
 
