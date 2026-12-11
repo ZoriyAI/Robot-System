@@ -171,8 +171,9 @@ function simulationStartupText(job) {
   if (!startup) return "";
   const engine = startup.accelerator.toUpperCase();
   const params = { engine, seconds: number(startup.ready_seconds, 1) };
-  if (startup.failure === "timeout") return t("simStartupTimeout", params);
   if (startup.failure === "interrupted") return t("jobCancelled");
+  if (startup.failure && startup.stage === "ready") return t("simAfterReadyFailed", params);
+  if (startup.failure === "timeout") return t("simStartupTimeout", params);
   if (startup.failure) return t("simStartupFailed", params);
   if (startup.stage === "ready") {
     return t(job.simulation_ready || job.status !== "running" ? "simBootTiming" : "simGuestReady", params);

@@ -239,6 +239,7 @@ const studioCopy = {
   simGuestReady: ["{engine} · Ubuntu ready after {seconds} s. Checking the simulator API.", "{engine} · Ubuntu готова через {seconds} с. Проверяем API симулятора."],
   simStartupTimeout: ["{engine} · Ubuntu did not report readiness in time. Download the startup report for the last observed step.", "{engine} · Ubuntu не сообщила о готовности вовремя. В отчёте указан последний этап загрузки."],
   simStartupFailed: ["{engine} · Startup ended before Ubuntu was ready. Download the startup report.", "{engine} · Запуск завершился до готовности Ubuntu. Скачайте отчёт о запуске."],
+  simAfterReadyFailed: ["{engine} · Ubuntu started. A later check failed. Download the startup report for the failing phase.", "{engine} · Ubuntu загрузилась. Ошибка произошла при следующей проверке. Её этап указан в отчёте о запуске."],
   simBootTiming: ["{engine} · Ubuntu ready after {seconds} s.", "{engine} · Ubuntu готова через {seconds} с."],
   downloadStartup: ["Download startup report", "Скачать отчёт о запуске"],
   stopSimulator: ["Stop simulator", "Остановить симулятор"],
