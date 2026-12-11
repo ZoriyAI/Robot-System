@@ -4,11 +4,11 @@
 
 [Установщик Studio](STUDIO.md) · [Первый запуск](QUICKSTART.md)
 
-ISO для x86‑64 UEFI содержит загрузчик, сжатый системный диск Robot X и начальный диск состояния. Из этого образа можно установить Robot X в виртуальную машину. Профиль Ubuntu для дообучения создаётся отдельно в [Studio](STUDIO.md#дообучение).
+ISO нужен, чтобы установить Robot X в виртуальную машину UEFI и сохранять работу на отдельном диске. Образ содержит загрузчик, сжатый системный диск и начальный диск состояния. Проверенный запуск выполнен на Linux x86‑64 с QEMU. Режим обучения отдельно загружает Ubuntu. [Как выбрать режим](USER-GUIDE.md)
 
 ## Готовый ISO и сборка
 
-Скачайте `Robot-X-x86_64.iso` из [выпуска](https://github.com/ZoriyAI/Robot-System/releases) и сравните его SHA‑256 с `SHA256SUMS` из того же выпуска. Для сборки из исходников нужны GCC, binutils, `qemu-img`, Python 3.12+ и xorriso.
+Скачайте `Robot-X-x86_64.iso` и `SHA256SUMS` из одного [выпуска](https://github.com/ZoriyAI/Robot-System/releases) в одну папку. Выполните в ней `sha256sum --check --ignore-missing SHA256SUMS`. Для сборки из исходников нужны GCC, binutils, `qemu-img`, Python 3.12+ и xorriso.
 
 ~~~bash
 python3 -B build_iso.py

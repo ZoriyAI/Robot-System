@@ -1,18 +1,25 @@
-name: Feature or experiment proposal
-description: Propose a capability, reproducible benchmark, or documentation improvement.
+name: Solution proposal / Предложение решения
+description: Propose a small way to resolve an existing user problem.
 labels: [enhancement]
 body:
-  - type: textarea
-    id: use_case
+  - type: input
+    id: problem
     attributes:
-      label: Who needs this and why?
-      description: Describe the user or operator and the situation.
+      label: Link to the user problem / Ссылка на проблему
+      placeholder: "GitHub issue URL or #123"
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Smallest useful change / Минимальное исправление
+      description: Explain what the user could do after the change and what smaller approaches you tried.
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: How should we verify it?
-      description: Describe the scenario and what a passing result would look like.
+      label: How should we verify it? / Как проверить решение?
+      description: Describe steps, environment and a passing result that can be observed.
     validations:
       required: true

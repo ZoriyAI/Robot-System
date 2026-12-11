@@ -153,6 +153,20 @@ p {max-width:65ch}
 .use-case-glossary dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:.25rem 0 1rem}
 .use-case-glossary dt {font-weight:700}
 .use-case-glossary dd {margin-inline-start:0}
+.reader-start {margin-block:1.5rem;padding:clamp(1rem,2.7vw,1.7rem);border:1px solid var(--line);border-radius:.75rem;background:#101c24}
+.reader-start h3 {margin-bottom:.5rem}
+.reader-start ol {margin:0;padding-inline-start:1.45rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.95rem 1.7rem}
+.reader-start li {padding-inline-start:.2rem}
+.reader-start li::marker {font-family:var(--mono);color:var(--cyan)}
+.reader-start li span {display:block;color:#c9d7dd;font-size:.92rem}
+.reader-start a {color:var(--cyan);display:inline-flex;min-height:2.75rem;align-items:center;gap:.4rem;margin-top:.5rem}
+.reader-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem .9rem;margin-top:1.15rem}
+.reader-actions pre,.reader-actions a {margin:0}
+.reader-actions pre {padding:.65rem .8rem;max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:.45rem}
+.scope-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
+.scope-grid article {border-top:1px solid currentColor;padding:1rem .15rem}
+.scope-grid h3 {font-size:1.15rem}
+.scope-grid a {display:inline-flex;min-height:2.75rem;align-items:center}
 .mode-explainer {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:1.3rem;
   margin:clamp(1.4rem,3vw,2.75rem) 0;padding-block:1.2rem;border-block:1px solid currentColor;
@@ -250,6 +264,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .scene {min-height:18rem}
   .use-case-grid,.use-case-start {grid-template-columns:1fr}
   .use-case-glossary dl {grid-template-columns:1fr}
+  .reader-start ol {grid-template-columns:1fr}
   .mode-explainer {grid-template-columns:1fr}
   .mode-explainer article {padding-inline:0;border-inline:0}
   .hero-grid {padding-block:1.65rem 1.5rem}
@@ -437,7 +452,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
-            <a href="../docs/QUICKSTART.md">Быстрый старт</a>
+            <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
             <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.3">v0.2.0-preview.3</a>
           </div>
@@ -476,27 +491,27 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         <article class="use-case">
           <span class="profile-name">Model Server</span>
           <h3>Подключить свою модель к OpenCode</h3>
-          <p>Если на компьютере мало видеопамяти, модель можно запустить на CPU отдельной Ubuntu VM и подключить к OpenCode по SSH. В панели можно загрузить файл модели в формате GGUF, проверить свободную память и переключаться между сохранёнными моделями.</p>
+          <p>Для разработчика, который хочет свой помощник по коду. Запустите готовую модель на обычном процессоре, проверьте, хватает ли памяти, и подключите её к OpenCode.</p>
           <p class="case-proof">Первый запуск проверен в локальной VM с 32 ГиБ RAM. На странице режима есть замеры скорости и требования к моделям.</p>
           <a href="#model-server">Загрузить модель и настроить OpenCode <span aria-hidden="true">↗</span></a>
         </article>
         <article class="use-case">
           <span class="profile-name">Ubuntu · MCP</span>
           <h3>Проверить программу робота до работы с устройством</h3>
-          <p>Виртуальная камера и привод нужны для проверки команд. Агент вызывает навык через MCP — интерфейс подключения инструментов. В живом прогоне камера перешла на 640×480, и тот же результат сохранился после перезапуска Robot X.</p>
+          <p>Для тех, кто пишет программы для робота или подключает агента. Испытайте команды на виртуальной камере и приводе. В демо команда меняет режим камеры, а результат читается после перезапуска.</p>
           <a href="#workflow">Посмотреть вызов навыка и сохранение результата <span aria-hidden="true">↗</span></a>
         </article>
         <article class="use-case">
           <span class="profile-name">Training VM</span>
           <h3>Дообучить модель под конкретную задачу</h3>
-          <p>В Ubuntu VM можно обучить компактный адаптер LoRA к модели Qwen на CPU. Дайте модели файл с примерами желаемых ответов, подготовьте отдельную проверочную выборку и загрузите пакет в Studio.</p>
+          <p>Для студента или автора локального помощника. Дайте модели примеры хороших ответов, дообучите её на процессоре и проверьте, чему она научилась, на новых примерах.</p>
           <p class="case-proof">В живом примере с пользовательским JSONL модель распознала 10 из 12 отложенных запросов после дообучения. Исходная модель распознала 3 из 12.</p>
           <a href="#training">Повторить дообучение и сравнить результат <span aria-hidden="true">↗</span></a>
         </article>
         <article class="use-case">
           <span class="profile-name">Robot X</span>
           <h3>Сохранить состояние робота между запусками</h3>
-          <p>Robot X загружается как отдельная x86‑64 система. Чек-лист, отметки и заметки хранятся на виртуальном диске. После выключения и новой загрузки с того же диска видно, на чём остановилась работа.</p>
+          <p>Для тех, кто хочет проверить, что система помнит сделанное. Загрузите Robot X, отметьте пункт и сохраните заметку. Откройте ту же машину снова и найдите пункт и заметку на месте.</p>
           <a href="#kernel">Как работает Robot X и что хранится на диске <span aria-hidden="true">↗</span></a>
         </article>
       </div>
@@ -504,13 +519,29 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         <div>
           <h3>Начните с одного режима</h3>
           <p>Виртуальная машина — отдельный компьютер внутри вашего. Вы выделяете ему память, процессоры и диск, а Studio показывает запуск и результат в браузере. Для запуска на своём ПК нужен Linux x86‑64 и QEMU. Модели и симулятор используют ускорение KVM. Для знакомства сначала посмотрите короткое демо или откройте руководство Studio.</p>
-          <a href="../docs/STUDIO.md">Открыть инструкцию для первого запуска <span aria-hidden="true">↗</span></a>
+          <a href="../docs/USER-GUIDE.md">Открыть инструкцию для первого запуска <span aria-hidden="true">↗</span></a>
         </div>
         <div>
           <h3>Где это проверено</h3>
           <p>На этом этапе проверены виртуальные устройства и локальная Ubuntu VM. Нативный VMware, конкретные физические роботы и независимый запуск у провайдера остаются в дорожной карте. По каждому тесту можно открыть численные результаты и условия.</p>
           <a href="../docs/PUBLIC-ROADMAP.md">Открыть дорожную карту <span aria-hidden="true">↗</span></a>
         </div>
+      </div>
+      <div class="reader-start" id="first-launch" aria-labelledby="first-launch-title">
+        <h3 id="first-launch-title">Первые шаги в Studio</h3>
+        <ol>
+          <li><strong>Скачайте архив</strong><span>Откройте текущий выпуск на GitHub. Возьмите ZIP и файл проверки из одного выпуска.</span></li>
+          <li><strong>Откройте панель</strong><span>Распакуйте ZIP, откройте терминал в папке Studio и выполните <code>./start-studio.sh</code>.</span></li>
+          <li><strong>Выберите режим</strong><span>Откройте «Рабочее место» и запустите новую сессию Robot X. В панели появится чек-лист, когда гостевая машина загрузится.</span></li>
+          <li><strong>Сверьте первый результат</strong><span>Добавьте заметку, завершите сессию и откройте её снова. Если заметка вернулась, проверка сохранения прошла.</span></li>
+        </ol>
+        <div class="reader-actions">
+          <pre id="studio-start-command" tabindex="0"><code>./start-studio.sh</code></pre>
+          <button type="button" class="copy-command" data-copy="studio-start-command" data-feedback="first-copy-feedback" hidden>Скопировать команду запуска</button>
+          <a href="../docs/USER-GUIDE.md">Пошаговое руководство на русском <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="caption" id="first-copy-feedback" role="status"></p>
+        <p class="caption">С телефона можно посмотреть демо и сохранить ссылку на инструкцию. Сам запуск выполняется на компьютере с Linux.</p>
       </div>
       <div class="use-case-connection">
         <h3>Зачем режимы собраны в одном проекте</h3>
@@ -525,8 +556,31 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <div><dt>OpenCode и SSH</dt><dd>OpenCode — помощник для работы с кодом. SSH — защищённый способ подключить его к вашему серверу модели.</dd></div>
           <div><dt>MCP и навык</dt><dd>MCP даёт агенту доступ к инструментам. Навык описывает конкретное действие, например запросить или изменить режим виртуальной камеры.</dd></div>
           <div><dt>ISO и загрузка</dt><dd>ISO — установочный образ. Его можно подключить к виртуальной машине как диск и загрузить Robot X.</dd></div>
+          <div><dt>QEMU, KVM и TCG</dt><dd>QEMU запускает виртуальный компьютер. KVM ускоряет его средствами процессора Linux. TCG выполняет программную эмуляцию.</dd></div>
+          <div><dt>UEFI, VirtIO и Ring 3</dt><dd>UEFI начинает загрузку. Через VirtIO система видит виртуальный диск. Ring 3 ограничивает права обычной программы внутри гостя.</dd></div>
+          <div><dt>Токены в секунду и RSS</dt><dd>Токены — фрагменты текста. Скорость генерации показывает, сколько новых фрагментов появляется за секунду. RSS — объём физической памяти, занятой процессом.</dd></div>
+          <div><dt>Контекст и KV-кэш</dt><dd>Контекст — объём текста, который модель может учитывать за один запрос. KV-кэш помогает продолжать ответ и занимает оперативную память.</dd></div>
         </dl>
       </details>
+      <details class="use-case-glossary">
+        <summary>Если первый запуск остановился</summary>
+        <dl>
+          <div><dt>Кнопка недоступна</dt><dd>Прочитайте причину рядом с кнопкой. Studio показывает недостающую программу, доступ к виртуализации, свободную память или образ Ubuntu.</dd></div>
+          <div><dt>OpenCode не отвечает</dt><dd>Проверьте активную модель, запущенный SSH-туннель и ID из панели. Если сменился порт, повторите подготовку подключения.</dd></div>
+          <div><dt>Долго ждать начала ответа</dt><dd>Модель сначала читает запрос, инструкции и вывод инструментов. Затем она генерирует ответ. Сравнивайте время до первого видимого текста и скорость дальнейшей генерации отдельно.</dd></div>
+          <div><dt>Нужно показать ошибку</dt><dd>Откройте журнал запуска и скачайте результат прогона, если он доступен. В руководстве есть список данных, которые помогают повторить ошибку.</dd></div>
+        </dl>
+      </details>
+    </section>
+    <section class="block light" id="verified-scope">
+      <div class="wrap">
+        <div class="section-head"><h2>Где уже можно попробовать</h2><p>Этот предрелиз рассчитан на Linux x86‑64 и QEMU. Компьютер без видеокарты подходит для проверенных сценариев. Для моделей и симулятора нужен доступ к KVM.</p></div>
+        <div class="scope-grid">
+          <article><h3>На своём компьютере</h3><p>Robot X можно открыть первым: он показывает чек-лист, заметку и восстановление с диска. Для дообучения и Model Server подготовьте Ubuntu и файлы модели, их загрузка занимает дополнительное время.</p><a href="#first-launch">Начать с Robot X</a></article>
+          <article><h3>На другой машине и на роботе</h3><p>Для арендуемой VM есть инструкция и способ прислать результаты. Проверки у независимого провайдера, в VMware Workstation и на конкретном физическом роботе ещё впереди.</p><a href="../docs/PUBLIC-ROADMAP.md">Статус проверок и планы</a></article>
+          <article><h3>Условия использования</h3><p>Исходники открыты для ознакомления и некоммерческого использования по условиям лицензии. Для использования в бизнесе требуется разрешение владельца.</p><a href="../LICENSE">Прочитать лицензию</a></article>
+        </div>
+      </div>
     </section>
     <section class="block light demo" id="workflow" aria-labelledby="demo-title">
       <div class="wrap">
@@ -784,26 +838,12 @@ robot&gt; memory
         <article><h3>Что считать успехом</h3><p>Сравните ответы базовой модели и загруженного адаптера на отдельной выборке. Смотрите время и пиковую память процесса. Для данного примера Qwen2.5‑0.5B результат вырос с 14 до 24 из 32. Большая виртуальная память помогает вместить веса и рабочие данные. Ускорение нужно проверять на одинаковом числе потоков и той же задаче.</p><a href="#training-recovery">Посмотреть восстановление после остановки</a></article>
       </div>
       <section class="feature-measurements" id="own-corpus-results"><h3>Что вышло на своих данных</h3><div class="split"><figure class="bench"><figcaption><strong>Точные ответы на отдельной выборке</strong><small>Qwen2.5‑0.5B‑Instruct · 20 ГиБ · 4 vCPU</small></figcaption><div class="bench-row"><span>Исходная</span><i aria-hidden="true" style="--value:0.25"></i><b>3 / 12</b></div><div class="bench-row"><span>Частый ответ</span><i aria-hidden="true" style="--value:0.3333333333333333"></i><b>4 / 12</b></div><div class="bench-row"><span>С адаптером</span><i aria-hidden="true" style="--value:0.8333333333333334"></i><b>10 / 12</b></div></figure><figure class="bench"><figcaption><strong>Время прямого и обратного прохода</strong><small>Нативный CPU · один длинный батч · медианы 5 пар</small></figcaption><div class="bench-row"><span>Все позиции</span><i aria-hidden="true" style="--value:1"></i><b>11,42 с</b></div><div class="bench-row"><span>Только ответ</span><i aria-hidden="true" style="--value:0.7260599704573983"></i><b>8,29 с</b></div></figure></div><p class="caption"><a href="../docs/SFT-RESULTS.json">Полный прогон и восстановление</a> · <a href="../docs/SFT-PROJECTION-RESULTS.json">Замеры оптимизации</a></p></section>
-      <div class="split">
-        <figure class="bench" id="benchmark-result"><figcaption><strong>Время дообучения</strong><small> Stories260K · 4 vCPU · 2 эпохи</small></figcaption><div class="bench-row"><span>20 ГиБ</span><i aria-hidden="true" style="--value:0.7922"></i><b>7,922 с</b></div><div class="bench-row"><span>30 ГиБ</span><i aria-hidden="true" style="--value:0.8736"></i><b>8,736 с</b></div><div class="bench-row"><span>50 ГиБ</span><i aria-hidden="true" style="--value:0.8395"></i><b>8,395 с</b></div><p>Один прогон на конфигурацию. Пик RSS тренера около 41 МиБ. Во всех трёх VM получен одинаковый новый GGUF.</p></figure>
-        <ul class="flow">
-          <li><b>Время</b><span>От запуска обучения до появления новых весов. Загрузка VM вне замера.</span></li>
-          <li><b>Результат</b><span>В госте должен появиться GGUF, SHA‑256 которого отличается от исходного.</span></li>
-          <li><b>Цена</b><span>Часы прогона × тариф VM, плюс хранилище. Сравниваем одинаковую задачу и качество.</span></li>
-        </ul>
-      </div>
       <div class="matrix exercise">
         <article class="card"><span class="label">Инференс</span><h3>Запуск весов</h3><p>Модель отвечает на запросы. Это другой режим работы и другой расход памяти.</p></article>
         <article class="card"><span class="label">Адаптеры</span><h3>LoRA / PEFT</h3><p>Обновляются небольшие дополнительные матрицы. Базовые веса остаются заморожены. Результаты LoRA на Qwen2.5 приведены ниже.</p></article>
         <article class="card"><span class="label">Полное обучение</span><h3>Обновление весов</h3><p>Нужны вычисления обратного прохода, память для активаций, градиентов и состояния оптимизатора. Большая модель и короткая скорость — отдельные требования.</p></article>
       </div>
-      <div class="cost-card" id="lora-results">
-        <div class="section-head"><span class="label">Qwen2.5 + LoRA</span><h3>Проверка качества после обучения</h3>
-          <p class="caption">32 отложенные команды, 4 vCPU, 4 эпохи. В гостях с 20, 30 и 50 ГиБ версия 0.5B улучшила ответ с 14 до 24 из 32. Адаптеры перезагружены на свежей базовой модели.</p>
-        </div>
-        <ul class="lora-results"><li><strong>0.5B · 20 ГиБ</strong><span>49,232 с · 173,1 ток./с · RSS 3,34 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 30 ГиБ</strong><span>57,422 с · 148,4 ток./с · RSS 3,28 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 50 ГиБ</strong><span>44,722 с · 190,5 ток./с · RSS 3,26 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>1.5B · 50 ГиБ</strong><span>147,575 с · 57,7 ток./с · RSS 9,19 ГиБ</span><b>10/32 → 26/32</b></li></ul>
-        <p class="caption">Оценка относится к четырём типам команд лабораторного корпуса. Два повтора 0.5B с 20 ГиБ из Studio заняли 49,668 и 59,860 с. Точность обоих адаптеров составила 24/32. Контрольный прогон беты с обновлёнными библиотеками занял 47,155 с и дал 24/32. Размер RAM сам по себе не объясняет различие времени.</p>
-      </div>
+      <section class="cost-card" id="lora-results"><div class="section-head"><h3>Сколько занял пример с Qwen2.5</h3><p class="caption">В каждом прогоне — 4 vCPU и одинаковый тест на 32 ранее не показанных командах. Стрелка показывает, сколько команд модель распознала до и после дообучения. RSS — пик памяти процесса обучения.</p></div><ul class="lora-results"><li><strong>0.5B · 20 ГиБ</strong><span>47,156 с · RSS 4,17 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 30 ГиБ</strong><span>57,422 с · RSS 3,28 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 50 ГиБ</strong><span>44,722 с · RSS 3,26 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>1.5B · 50 ГиБ</strong><span>147,575 с · RSS 9,19 ГиБ</span><b>10/32 → 26/32</b></li></ul><p class="caption">Это наблюдения отдельных прогонов. По ним можно выбрать стартовый размер модели и RAM. Сравнение скорости требует повторов с одинаковыми настройками. · <a href="../docs/CPU-TRAINING-RESULTS.json">Исходные прогоны и параметры</a></p></section>
       <div class="cost-card" id="cloud-cost" data-cpu-rate="0.2646" data-gpu-rate="0.8048">
         <div><h3>Сколько стоит один прогон</h3>
         <p class="caption">Оценка стоимости по прайс-листу AWS US East от 1 декабря 2026 года. Linux On‑Demand, CPU — 0,2646 USD/ч, GPU — 0,8048 USD/ч. Время введите для сопоставимой задачи с учётом запуска VM.</p></div>
@@ -834,7 +874,10 @@ robot&gt; memory
         <div class="footer-links">
           <a href="../docs/README.ru.md" hreflang="ru">Документация на русском</a>
           <a href="../docs/README.md" lang="en" hreflang="en">English documentation</a>
+          <a href="../docs/USER-GUIDE.md">Руководство пользователя</a>
           <a href="../README.md">Исходники на GitHub</a>
+          <a href="https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml">Сообщить о проблеме</a>
+          <a href="../docs/SHOWCASE-REVIEW.ru.md">Оценить понятность витрины</a>
           <a href="../LICENSE">Некоммерческая лицензия</a>
         </div>
       </div>
@@ -1680,11 +1723,11 @@ robot&gt; memory
     choice.addEventListener("click", () => setRam(choice.dataset.ram));
   }
   setRam("30");
-  var copyFeedback = document.getElementById("copy-feedback");
   for (const button of document.querySelectorAll("[data-copy]")) {
     button.hidden = false;
     button.addEventListener("click", async () => {
       const snippet = document.getElementById(button.dataset.copy);
+      const copyFeedback = document.getElementById(button.dataset.feedback || "copy-feedback");
       try {
         await navigator.clipboard.writeText(snippet.textContent);
         copyFeedback.textContent = text.copied;

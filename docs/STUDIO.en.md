@@ -4,13 +4,15 @@
 
 [GitHub](https://github.com/ZoriyAI/Robot-System) · [Public Demo](https://zoriyai.github.io/Robot-System/) · [CPU Benchmarks](BENCHMARKS.en.md) · [Console Launch](QUICKSTART.en.md)
 
+Start here to install Studio, prepare a virtual machine, or reopen a previous run. For the complete path from choosing a mode to checking its first result, see the [user guide](USER-GUIDE.en.md).
+
 ## First Launch
 
 1. Download **Viewfinder-Studio-linux-x86_64.zip** from the [releases](https://github.com/ZoriyAI/Robot-System/releases) and unpack it into a writable folder. The development option is shown in the [README](../README.md).
 2. Open a terminal in the unpacked folder and launch `./start-studio.sh`. The browser will open the local address. To open manually, copy the address from the terminal.
-3. In the **Утилиты и замеры → Готовность компьютера** (Utilities and Benchmarks → Readiness) section, check the environment. The machine needs Linux x86‑64, Python 3.12+, GCC, GNU binutils, QEMU, OVMF, and xorriso. Access to `/dev/kvm` is needed to launch guests. Readiness can also be checked with the `python3 -B studio.py --doctor` command.
-4. Before launching Studio shows missing tools, OVMF, KVM, the Ubuntu image, and the checksum. If they are absent, the reason is indicated next to the button. Disk assembly for Robot X and the ISO is available without KVM.
-5. For Robot X, open **Рабочее место** (Workspace) and select **Запустить новую сессию** (Start a new session). The original task list can be set in the **Installation** section. If not changed, [BOOT_CHECKLIST.md](../BOOT_CHECKLIST.md) is used.
+3. Open **Tools and measurements → Host prerequisites**. Typical local requirements are Linux x86‑64, Python 3.12+, GCC, GNU binutils, QEMU, OVMF, `xorriso`, and `gpgv` for Ubuntu image verification. Studio checks whether the current user can access `/dev/kvm` to start accelerated guests. You can see the same check with `python3 -B studio.py --doctor`.
+4. Check the message beside the operation you want. A build can be ready while a guest launch still needs KVM or a signed Ubuntu image. For building the Robot X disk or ISO, Studio can work without KVM.
+5. Open **Workspace → Start a new session** to try Robot X. In **Setup**, you can replace the startup checklist. The default list comes from [BOOT_CHECKLIST.md](../BOOT_CHECKLIST.md).
 
 Studio launches from a regular user, listens on `127.0.0.1`, and creates output files in `.runs`. The web interface works through the existing CLI. Stopping the server finishes the process running from it. Previously recorded disks and logs remain accessible. Only one active launch is allowed at a time.
 
@@ -31,15 +33,28 @@ Launching QEMU/KVM also requires virtualization to be enabled and the current us
 
 | Feature | Action |
 | --- | --- |
-| Checklist | Add a task and press **Done** next to its name. The mark is read from the guest disk. |
+| Checklist | Add a task and mark it complete. Close the session and reopen the same disk to see the saved mark. |
 | Notes | Save short single-line entries in the Robot X state disk. |
-| Session Memory | Record what to continue, finish the current session, and reopen the needed one from the list. The guest reads the same `state.img`. |
-| Diagnostics | Check KVM availability, the toolset, memory, and space. In the guest, you can reread the log, request timer ticks, and check for core memory read restrictions. |
-| Simulator | Perform a protocol check for the camera and virtual drive limits in a separate Ubuntu VM. With the Huihui flag, a compatible server is used, already running on the host. |
+| Session memory | Enter a note under **What to resume**, choose **Save checkpoint**, then reopen that run from **Saved session**. The guest reads the same `state.img`. |
+| Diagnostics | Check prerequisites on your computer. With Robot X open, you can also reread its state disk, check the guest timer, and verify that the console cannot read protected kernel memory. |
+| Simulator | Test a virtual camera and drive in a separate Ubuntu VM. Use the optional Huihui checkbox only when that local service is already running. |
 | ISO | Assemble a bootable DVD or install a [ready ISO](ISO.en.md) into new virtual disks. |
-| Results | View the LoRA table, download JSON measurements, or the result of a finished guest run. The full log expands under the status. |
+| Results | Open **Run log** to see what happened. Download a completed run to inspect its measurements, saved state, or reported error. |
 
 New Robot X disks hold 1024 entries. An old log can be transferred via **Session Memory**. Studio saves a copy and adds it to the list of available sessions. In this same menu, you can import a new version of the checklist. The source disk is stored separately, along with previous marks and notes. The interface shows occupied space. An existing session can be reopened from Studio after a full app restart. Simultaneous access of multiple guests to one disk is forbidden by QEMU locking.
+
+## When KVM is unavailable
+
+Open **Tools and measurements → Host prerequisites**, select **Check again**, and read the KVM line. Choose **Save host report** to capture the reason, available memory and installed tools. The same fields are available from `python3 -B studio.py --doctor`.
+
+| You see | Next step |
+| --- | --- |
+| Device missing | In a VM, ask the provider whether it exposes nested virtualization. On a physical computer, check that hardware virtualization is enabled in firmware. |
+| You lack access | Compare `ls -l /dev/kvm` and `id`. Ask your system administrator to grant your account access to KVM, sign out and back in, then rerun the check. |
+| Driver unavailable | The device could not answer the KVM API query. Check with your administrator or provider. A readable device entry alone does not prove it works. |
+| KVM responded | Start your selected VM and watch its separate readiness checks. |
+
+You can still prepare a Robot X ISO without KVM. For a deliberate software-emulated Robot X boot on Linux, run `python3 -B boot_kernel.py --accel tcg` with QEMU and OVMF installed. Studio reports the missing KVM requirement for its live VM buttons. Generating a VMware configuration and validating a native VMware boot are separate steps. [Quick start](QUICKSTART.en.md#robot-x) · [KVM API reference](https://docs.kernel.org/virt/kvm/api.html)
 
 ## Language and skills
 
@@ -75,6 +90,6 @@ Extract the release ZIP in a writable folder. Run `./start-studio.sh` to open a 
 
 ## Launch Cancellation
 
-The **Отменить запуск** (Cancel job) button is available during assembly, image loading, guest launch, and training. If Robot X is ready to take commands, Studio first requests a standard exit from the guest. If it hangs, it waits a limited time for completion, then stops its process group. The next launch is available after the stop finishes.
+**Cancel job** is available during assembly, downloads, guest launch, and training. If Robot X is ready to take commands, Studio first requests a normal exit. It waits for a limited period, then stops the job's processes if needed. You can start the next job after cancellation completes.
 
 The **Cancelled** status means Studio processes are finished. Created files and the log are saved in the run directory along with `job-cancellation.json`. For a physical robot, a separate hardware emergency stop is needed.

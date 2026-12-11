@@ -290,6 +290,34 @@ test("Studio explains missing KVM and leaves disk build available", async ({ pag
   await expect(page.getByRole("button", { name: "Prepare disks" })).toBeEnabled();
 });
 
+test("Studio shows a localized KVM condition and saves only host diagnostics", async ({ page }) => {
+  let status = "permission_denied";
+  await page.route("**/api/setup", async route => {
+    const response = await route.fetch();
+    const setup = await response.json();
+    setup.diagnostics.kvm = status === "available";
+    setup.diagnostics.kvm_status = status;
+    await route.fulfill({ json: setup });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(studio + "/#tools");
+  await expect(page.locator("#host-kvm")).toContainText("has no access to /dev/kvm");
+  await page.getByRole("button", { name: "RU", exact: true }).click();
+  await expect(page.locator("#host-kvm")).toContainText("нет доступа к /dev/kvm");
+  const download = page.waitForEvent("download");
+  await page.locator("#download-host").click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("robot-system-host-report.json");
+  const report = JSON.parse(readFileSync(await file.path(), "utf8"));
+  expect(report.kvm_status).toBe("permission_denied");
+  expect(report).not.toHaveProperty("token");
+  expect(report).not.toHaveProperty("panel");
+  status = "available";
+  await page.locator("#check-host").click();
+  await expect(page.locator("#host-kvm")).toContainText("KVM отвечает");
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
+
 test("Studio submits a simulator job with a journal checkpoint", async ({ page }) => {
   await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
   await page.route("**/api/jobs", route => route.fulfill({ json: {
@@ -510,7 +538,7 @@ test("each phone showcase explains all four workflows and links to their practic
       await expect(page.locator(`#${id} h2`).first()).toBeInViewport();
       await expect(page.locator(`#${id} .mode-explainer h3`)).toHaveCount(3);
     }
-    const glossary = choices.locator(".use-case-glossary");
+    const glossary = choices.locator(".use-case-glossary").first();
     await glossary.locator("summary").focus();
     await page.keyboard.press("Enter");
     await expect(glossary.locator("dt").first()).toBeVisible();
@@ -520,6 +548,21 @@ test("each phone showcase explains all four workflows and links to their practic
     await expect.poll(() => photo.evaluate(image => image.naturalWidth)).toBe(370);
     await expect(photo).toHaveAttribute("src", new RegExp(`training-resume-phone\\.${locale}\\.png$`));
     await expect(page.locator("#kernel-paired-results .bench")).toHaveCount(8);
+  }
+});
+
+test("phone visitors can copy the first command and verify where each mode runs", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: defaultSite });
+  for (const [url, language] of [[defaultSite, "en"], [site, "ru"]]) {
+    await page.goto(url + (language === "en" ? "/" : "") + "#first-launch");
+    await expect(page.locator("#first-launch li")).toHaveCount(4);
+    await page.locator('[data-copy="studio-start-command"]').click();
+    await expect(page.locator("#first-copy-feedback")).toHaveText(language === "en" ? "Command copied." : "Команда скопирована.");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("./start-studio.sh");
+    await expect(page.locator("#verified-scope article")).toHaveCount(3);
+    await expect(page.locator("#lora-results li")).toHaveCount(4);
+    await expect(page.locator("#lora-results a")).toHaveAttribute("href", /CPU-TRAINING-RESULTS\.json$/);
   }
 });
 

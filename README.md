@@ -8,7 +8,10 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
-[Choose a workflow](https://zoriyai.github.io/Robot-System/#use-cases) · [Model Server and OpenCode](docs/MODEL-SERVER.md) · [Simulator and MCP](docs/ROBOT-SIMULATION.en.md) · [CPU training](docs/CPU-TRAINING.en.md) · [Boot Robot X](docs/QUICKSTART.en.md)
+[User guide](docs/USER-GUIDE.en.md) · [Choose a workflow](https://zoriyai.github.io/Robot-System/#use-cases) · [Model Server and OpenCode](docs/MODEL-SERVER.md) · [Simulator and MCP](docs/ROBOT-SIMULATION.en.md) · [CPU training](docs/CPU-TRAINING.en.md) · [Boot Robot X](docs/QUICKSTART.en.md)
+
+
+[How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
 
 ## What’s new in preview.3
 
@@ -77,7 +80,7 @@ Switch between real Robot X and Model Server screens on the first page. At phone
 | Profile | Verified environment | What you can try |
 | --- | --- | --- |
 | **Robot X** | QEMU/UEFI over KVM or software TCG | A UEFI-booted kernel with a ring‑3 console. Add a checklist item or note, shut the VM down, and recover it from the same VirtIO state disk. |
-| **Training VM** | Ubuntu guest on QEMU/KVM, CPU-only | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with a fixed dataset, then reload the adapter and compare held-out accuracy. |
+| **Training VM** | Ubuntu guest on QEMU/KVM, CPU-only | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with the bundled examples or your JSONL, then reload the adapter and compare held-out accuracy. |
 | **Robot simulation** | A separate Ubuntu guest on QEMU/KVM | A separate Ubuntu guest with a local-model bridge. The model selected a new virtual camera resolution, the API returned the applied value, and an out-of-bounds movement request was rejected. |
 | **Model Server** | Ubuntu 24.04 on QEMU/KVM, 32 GiB and up | Build a GGUF library, run one model on the CPU, and connect OpenCode over SSH. [Model Server guide](docs/MODEL-SERVER.md) |
 

@@ -1,10 +1,10 @@
 ## Why
 
-Describe the problem and the affected environment.
+Link the user problem or the reproducible failure and describe the affected environment. Write `Closes #NNN` when the full acceptance criteria are met and `Refs #NNN` for a partial fix.
 
 ## What changed
 
-Summarize the relevant behaviour or documentation change.
+Describe the smallest change that lets a user finish the task.
 
 ## Evidence
 

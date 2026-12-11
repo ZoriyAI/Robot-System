@@ -31,6 +31,10 @@ flowchart LR
     end
 ~~~
 
+## What runs where
+
+Your Linux host runs Studio and QEMU. Studio starts a workflow, displays logs, and stores its artifacts in the local installation's `.runs` folder. A Robot X VM boots the custom kernel and keeps its checklist on its state disk. Separate Ubuntu VMs run the training program, llama.cpp, or the simulator. A model can ask the simulator for a permitted action, with arguments validated by the runtime. The model and the exposed tools are userspace programs. [Choose a workflow](USER-GUIDE.en.md) · [Agent operation policy](ROBOT-AGENTS.en.md#model-operation-policy)
+
 ## Robot X
 
 UEFI loads `BOOTX64.EFI`. The kernel sets up page tables, GDT/TSS, interrupt handlers, and the local APIC timer. The ring 3 console accesses UART and the block disk through system calls. The boot test runs the compiled kernel in QEMU with OVMF firmware.

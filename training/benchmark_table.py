@@ -45,7 +45,8 @@ def release_history(history=RELEASE_HISTORY, source=PUBLIC_RESULTS):
         memory = [r["peak_rss_kib"] / 1024**2 for r in observations]
         quality = sorted({f"{r['heldout_after']['correct']}/{r['heldout_after']['examples']}"
                           for r in observations})
-        output.append({"tag": tag, "note": entry["note"], "samples": len(observations),
+        output.append({"tag": tag, "note": entry["note"], "note_ru": entry.get("note_ru", entry["note"]),
+                       "published": entry.get("published", True), "samples": len(observations),
                        "tokens_s": median(throughput) if throughput else None,
                        "tokens_s_range": [min(throughput), max(throughput)] if throughput else None,
                        "rss_gib": median(memory) if memory else None,

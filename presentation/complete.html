@@ -153,6 +153,20 @@ p {max-width:65ch}
 .use-case-glossary dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:.25rem 0 1rem}
 .use-case-glossary dt {font-weight:700}
 .use-case-glossary dd {margin-inline-start:0}
+.reader-start {margin-block:1.5rem;padding:clamp(1rem,2.7vw,1.7rem);border:1px solid var(--line);border-radius:.75rem;background:#101c24}
+.reader-start h3 {margin-bottom:.5rem}
+.reader-start ol {margin:0;padding-inline-start:1.45rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.95rem 1.7rem}
+.reader-start li {padding-inline-start:.2rem}
+.reader-start li::marker {font-family:var(--mono);color:var(--cyan)}
+.reader-start li span {display:block;color:#c9d7dd;font-size:.92rem}
+.reader-start a {color:var(--cyan);display:inline-flex;min-height:2.75rem;align-items:center;gap:.4rem;margin-top:.5rem}
+.reader-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem .9rem;margin-top:1.15rem}
+.reader-actions pre,.reader-actions a {margin:0}
+.reader-actions pre {padding:.65rem .8rem;max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:.45rem}
+.scope-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
+.scope-grid article {border-top:1px solid currentColor;padding:1rem .15rem}
+.scope-grid h3 {font-size:1.15rem}
+.scope-grid a {display:inline-flex;min-height:2.75rem;align-items:center}
 .mode-explainer {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:1.3rem;
   margin:clamp(1.4rem,3vw,2.75rem) 0;padding-block:1.2rem;border-block:1px solid currentColor;
@@ -250,6 +264,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .scene {min-height:18rem}
   .use-case-grid,.use-case-start {grid-template-columns:1fr}
   .use-case-glossary dl {grid-template-columns:1fr}
+  .reader-start ol {grid-template-columns:1fr}
   .mode-explainer {grid-template-columns:1fr}
   .mode-explainer article {padding-inline:0;border-inline:0}
   .hero-grid {padding-block:1.65rem 1.5rem}
@@ -437,7 +452,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           </div>
           <div class="hero-links">
             <a href="#use-cases">Choose a workflow</a>
-            <a href="../docs/QUICKSTART.en.md">Quick start</a>
+            <a href="../docs/USER-GUIDE.en.md">User guide</a>
             <a href="../README.md">GitHub</a>
             <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.3">v0.2.0-preview.3</a>
           </div>
@@ -476,27 +491,27 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         <article class="use-case">
           <span class="profile-name">Model Server</span>
           <h3>Connect your own model to OpenCode</h3>
-          <p>When your computer has limited video memory, run a model on the CPU in an Ubuntu VM and connect OpenCode over SSH. Import a GGUF model file, see how much memory is available, and switch between models you have saved.</p>
+          <p>For developers who want their own coding assistant. Run a model on a standard CPU, check how much memory it needs, and connect it to OpenCode.</p>
           <p class="case-proof">Verified locally in a VM with 32 GiB of RAM. See the Model Server section for measured speeds and model requirements.</p>
           <a href="#model-server">Import a model and configure OpenCode <span aria-hidden="true">↗</span></a>
         </article>
         <article class="use-case">
           <span class="profile-name">Ubuntu · MCP</span>
           <h3>Test a robot program before using hardware</h3>
-          <p>Test commands against a virtual camera and drive. An agent calls a skill over MCP, an interface for connecting tools. In the live run, the camera changed to 640×480 and the result survived a Robot X restart.</p>
+          <p>For people building robot software or connecting an agent. Try commands on a virtual camera and drive. In the demo, a command changes the camera mode and the result is read again after restart.</p>
           <a href="#workflow">Watch a skill run and its result survive a restart <span aria-hidden="true">↗</span></a>
         </article>
         <article class="use-case">
           <span class="profile-name">Training VM</span>
           <h3>Fine-tune a model for a specific task</h3>
-          <p>Train a small LoRA adapter for Qwen on the CPU in an Ubuntu VM. Provide examples of the responses you want, keep a separate test split, and load the prepared package in Studio.</p>
+          <p>For students or builders of local assistants. Give a model examples of good answers, fine-tune it on a CPU, and see what it learned on new examples.</p>
           <p class="case-proof">On the JSONL example, the fine-tuned model classified 10 of 12 held-out requests correctly. The original model got 3 of 12.</p>
           <a href="#training">Repeat the run and compare your result <span aria-hidden="true">↗</span></a>
         </article>
         <article class="use-case">
           <span class="profile-name">Robot X</span>
           <h3>Keep a robot's state between boots</h3>
-          <p>Robot X boots as a separate x86‑64 system. It stores the checklist, completed tasks, and notes on a virtual disk. Shut the VM down and boot from the same disk to pick up where you left off.</p>
+          <p>For people who want to verify that the system remembers its work. Boot Robot X, check off a task, and save a note. Reopen the same VM and find the task and note again.</p>
           <a href="#kernel">See how Robot X works and what it keeps on disk <span aria-hidden="true">↗</span></a>
         </article>
       </div>
@@ -504,13 +519,29 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         <div>
           <h3>Start with one workflow</h3>
           <p>A virtual machine is a separate computer running inside yours. You assign it memory, processors, and a disk. Studio shows it starting and displays the results in a browser. On your own PC, you need Linux x86‑64 and QEMU. The model and simulator workflows use KVM acceleration. Start with the short demo or open the Studio guide.</p>
-          <a href="../docs/STUDIO.en.md">Read the first-run guide <span aria-hidden="true">↗</span></a>
+          <a href="../docs/USER-GUIDE.en.md">Read the first-run guide <span aria-hidden="true">↗</span></a>
         </div>
         <div>
           <h3>Where it has been tested</h3>
           <p>The reports cover virtual devices and a local Ubuntu VM. Native VMware, physical robots, and independent cloud tests are listed on the roadmap. Each test links to measurements and setup details.</p>
           <a href="../docs/PUBLIC-ROADMAP.en.md">Read the roadmap <span aria-hidden="true">↗</span></a>
         </div>
+      </div>
+      <div class="reader-start" id="first-launch" aria-labelledby="first-launch-title">
+        <h3 id="first-launch-title">First steps in Studio</h3>
+        <ol>
+          <li><strong>Download the archive</strong><span>Open the current GitHub release and download both the ZIP and its checksum list.</span></li>
+          <li><strong>Open the dashboard</strong><span>Extract the ZIP, open a terminal in the Studio folder, and run <code>./start-studio.sh</code>.</span></li>
+          <li><strong>Choose a workflow</strong><span>Open Workspace and start a new Robot X session. A checklist appears when the guest is ready.</span></li>
+          <li><strong>Check the first result</strong><span>Add a note, end the session, and reopen it. If the note returns, you have verified recovery.</span></li>
+        </ol>
+        <div class="reader-actions">
+          <pre id="studio-start-command" tabindex="0"><code>./start-studio.sh</code></pre>
+          <button type="button" class="copy-command" data-copy="studio-start-command" data-feedback="first-copy-feedback" hidden>Copy the start command</button>
+          <a href="../docs/USER-GUIDE.en.md">Step-by-step user guide <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="caption" id="first-copy-feedback" role="status"></p>
+        <p class="caption">On your phone, watch the demo and save the setup guide for later. Start Studio on a Linux computer.</p>
       </div>
       <div class="use-case-connection">
         <h3>Why these workflows are in one project</h3>
@@ -525,8 +556,31 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <div><dt>OpenCode and SSH</dt><dd>OpenCode is a coding assistant. SSH provides an encrypted connection to your model server.</dd></div>
           <div><dt>MCP and skills</dt><dd>MCP gives an agent access to tools. A skill describes a particular action, such as reading or changing the mode of a virtual camera.</dd></div>
           <div><dt>ISO and booting</dt><dd>An ISO is an installation image. Attach it to a virtual machine as a disk to boot Robot X.</dd></div>
+          <div><dt>QEMU, KVM and TCG</dt><dd>QEMU runs a virtual computer. KVM uses the CPU's virtualization support on Linux. TCG emulates the computer in software.</dd></div>
+          <div><dt>UEFI, VirtIO and Ring 3</dt><dd>UEFI starts the boot. VirtIO connects a virtual disk. Ring 3 gives an ordinary guest program limited privileges.</dd></div>
+          <div><dt>Tokens per second and RSS</dt><dd>Tokens are pieces of text. Generation speed counts new pieces per second. RSS measures physical memory used by a process.</dd></div>
+          <div><dt>Context and KV cache</dt><dd>Context is how much text a model can consider for a request. The KV cache helps continue the answer and uses RAM.</dd></div>
         </dl>
       </details>
+      <details class="use-case-glossary">
+        <summary>If your first launch stops</summary>
+        <dl>
+          <div><dt>The launch button is disabled</dt><dd>Read the prerequisite beside the button. Studio shows missing software, virtualization access, available RAM, or the required Ubuntu image.</dd></div>
+          <div><dt>OpenCode does not respond</dt><dd>Check the active model, running SSH tunnel, and model ID shown in the dashboard. Prepare the connection again if the port changed.</dd></div>
+          <div><dt>The first visible text takes a long time</dt><dd>The model reads the request, instructions, and tool output before generating an answer. Measure time to first visible text and the subsequent generation speed separately.</dd></div>
+          <div><dt>You need to report an issue</dt><dd>Open the job log and download the run result if available. The guide lists the information that helps someone reproduce the problem.</dd></div>
+        </dl>
+      </details>
+    </section>
+    <section class="block light" id="verified-scope">
+      <div class="wrap">
+        <div class="section-head"><h2>Where you can try it</h2><p>This prerelease runs on Linux x86‑64 and QEMU. You can try the verified workflows on a PC without a separate GPU. You need KVM access for the model and simulator workflows.</p></div>
+        <div class="scope-grid">
+          <article><h3>On your own computer</h3><p>Start with Robot X to see a checklist and a note restored from disk. Training and Model Server also need Ubuntu and model files, which take extra time to download.</p><a href="#first-launch">Start with Robot X</a></article>
+          <article><h3>On another machine or a robot</h3><p>You can follow the rented VM guide and share your results. Independent provider, native VMware Workstation, and physical robot checks are still open.</p><a href="../docs/PUBLIC-ROADMAP.en.md">Verification and roadmap</a></article>
+          <article><h3>Terms of use</h3><p>The source is available for review and noncommercial use under the license. Business use requires permission from the owner.</p><a href="../LICENSE">Read the license</a></article>
+        </div>
+      </div>
     </section>
     <section class="block light demo" id="workflow" aria-labelledby="demo-title">
       <div class="wrap">
@@ -784,26 +838,12 @@ robot&gt; memory
         <article><h3>How to judge the result</h3><p>Compare the base model and the restored adapter on a separate test set. Check elapsed time and peak process memory. In this example, Qwen2.5‑0.5B improved from 14 to 24 out of 32. More VM RAM helps fit the weights and working data. Compare speed using the same task and thread count.</p><a href="#training-recovery">See training recover after interruption</a></article>
       </div>
       <section class="feature-measurements" id="own-corpus-results"><h3>What the custom data changed</h3><div class="split"><figure class="bench"><figcaption><strong>Exact answers on held-out requests</strong><small>Qwen2.5‑0.5B‑Instruct · 20 GiB · 4 vCPU</small></figcaption><div class="bench-row"><span>Base model</span><i aria-hidden="true" style="--value:0.25"></i><b>3 / 12</b></div><div class="bench-row"><span>Most common</span><i aria-hidden="true" style="--value:0.3333333333333333"></i><b>4 / 12</b></div><div class="bench-row"><span>With adapter</span><i aria-hidden="true" style="--value:0.8333333333333334"></i><b>10 / 12</b></div></figure><figure class="bench"><figcaption><strong>Forward and backward time</strong><small>Native CPU · one long batch · median of five pairs</small></figcaption><div class="bench-row"><span>All positions</span><i aria-hidden="true" style="--value:1"></i><b>11.42 s</b></div><div class="bench-row"><span>Answer only</span><i aria-hidden="true" style="--value:0.7260599704573983"></i><b>8.29 s</b></div></figure></div><p class="caption"><a href="../docs/SFT-RESULTS.json">Full run and recovery</a> · <a href="../docs/SFT-PROJECTION-RESULTS.json">Projection measurements</a></p></section>
-      <div class="split">
-        <figure class="bench" id="benchmark-result"><figcaption><strong>Fine-tuning time</strong><small> Stories260K · 4 vCPUs · 2 epochs</small></figcaption><div class="bench-row"><span>20 GiB</span><i aria-hidden="true" style="--value:0.7922"></i><b>7.922 s</b></div><div class="bench-row"><span>30 GiB</span><i aria-hidden="true" style="--value:0.8736"></i><b>8.736 s</b></div><div class="bench-row"><span>50 GiB</span><i aria-hidden="true" style="--value:0.8395"></i><b>8.395 s</b></div><p>One run per configuration. Trainer peak RSS around 41 MiB. All three VMs yielded the same new GGUF.</p></figure>
-        <ul class="flow">
-          <li><b>Time</b><span>From training start to the saved weights. VM boot time is excluded.</span></li>
-          <li><b>Result</b><span>A GGUF appears in the guest with a SHA‑256 differing from the original.</span></li>
-          <li><b>Cost</b><span>Run time multiplied by the compute rate, plus storage. Compare the same workload at the same quality.</span></li>
-        </ul>
-      </div>
       <div class="matrix exercise">
         <article class="card"><span class="label">Inference</span><h3>Run a pretrained model</h3><p>The model answers queries. This is a different work mode and memory consumption.</p></article>
         <article class="card"><span class="label">Adapters</span><h3>LoRA / PEFT</h3><p>LoRA updates small additional matrices while the base weights stay frozen. See the measured Qwen2.5 results below.</p></article>
         <article class="card"><span class="label">Full fine-tuning</span><h3>Weight Update</h3><p>The backward pass needs compute and memory for activations, gradients, and optimizer state. Choose a model and a runtime budget that fit the host.</p></article>
       </div>
-      <div class="cost-card" id="lora-results">
-        <div class="section-head"><span class="label">Qwen2.5 + LoRA</span><h3>Evaluation after training</h3>
-          <p class="caption">32 held-out commands, 4 vCPUs, and 4 epochs. The 0.5B model improved from 14 to 24 correct answers in the 20, 30, and 50 GiB guests. The saved adapters were loaded on fresh base models.</p>
-        </div>
-        <ul class="lora-results"><li><strong>0.5B · 20 GiB</strong><span>49.232 s · 173.1 tok./s · RSS 3.34 GiB</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 30 GiB</strong><span>57.422 s · 148.4 tok./s · RSS 3.28 GiB</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 50 GiB</strong><span>44.722 s · 190.5 tok./s · RSS 3.26 GiB</span><b>14/32 → 24/32</b></li><li><strong>1.5B · 50 GiB</strong><span>147.575 s · 57.7 tok./s · RSS 9.19 GiB</span><b>10/32 → 26/32</b></li></ul>
-        <p class="caption">The evaluation covers four classes of lab commands. Two Studio runs with 20 GiB took 49.668 and 59.860 seconds, both scoring 24/32. A beta run with updated libraries took 47.155 seconds and also scored 24/32. The runs do not isolate the effect of RAM on speed.</p>
-      </div>
+      <section class="cost-card" id="lora-results"><div class="section-head"><h3>How long the Qwen2.5 example took</h3><p class="caption">Each run used 4 vCPUs and tested the same 32 previously unseen commands. The arrow shows how many commands the model recognized before and after fine-tuning. RSS is the training process's peak memory.</p></div><ul class="lora-results"><li><strong>0.5B · 20 GiB</strong><span>47.156 s · RSS 4.17 GiB</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 30 GiB</strong><span>57.422 s · RSS 3.28 GiB</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 50 GiB</strong><span>44.722 s · RSS 3.26 GiB</span><b>14/32 → 24/32</b></li><li><strong>1.5B · 50 GiB</strong><span>147.575 s · RSS 9.19 GiB</span><b>10/32 → 26/32</b></li></ul><p class="caption">These individual observations help you choose a starting model size and RAM allocation. Compare speed with repeated runs under matching settings. · <a href="../docs/CPU-TRAINING-RESULTS.json">Raw runs and settings</a></p></section>
       <div class="cost-card" id="cloud-cost" data-cpu-rate="0.2646" data-gpu-rate="0.8048">
         <div><h3>Cost per run</h3>
         <p class="caption">Estimate from the December 1, 2026 AWS US East price list. Linux On-Demand rates are $0.2646/h for CPU and $0.8048/h for GPU. Enter the time for a comparable task, including VM startup.</p></div>
@@ -834,7 +874,10 @@ robot&gt; memory
         <div class="footer-links">
           <a href="../docs/README.ru.md" lang="ru" hreflang="ru">Документация на русском</a>
           <a href="../docs/README.md" lang="en" hreflang="en">English documentation</a>
+          <a href="../docs/USER-GUIDE.en.md">User guide</a>
           <a href="../README.md">Source on GitHub</a>
+          <a href="https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml">Report a problem</a>
+          <a href="../docs/SHOWCASE-REVIEW.md">Take the showcase review</a>
           <a href="../LICENSE">Noncommercial license</a>
         </div>
       </div>
@@ -1680,11 +1723,11 @@ robot&gt; memory
     choice.addEventListener("click", () => setRam(choice.dataset.ram));
   }
   setRam("30");
-  var copyFeedback = document.getElementById("copy-feedback");
   for (const button of document.querySelectorAll("[data-copy]")) {
     button.hidden = false;
     button.addEventListener("click", async () => {
       const snippet = document.getElementById(button.dataset.copy);
+      const copyFeedback = document.getElementById(button.dataset.feedback || "copy-feedback");
       try {
         await navigator.clipboard.writeText(snippet.textContent);
         copyFeedback.textContent = text.copied;

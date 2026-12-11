@@ -1,5 +1,5 @@
 name: Reproducible bug
-description: Report a problem in Robot X, the training VM, or robot simulation.
+description: Report a problem in Robot X, Studio, Model Server, training, or robot simulation.
 labels: [bug]
 body:
   - type: dropdown
@@ -10,6 +10,7 @@ body:
         - Robot X kernel
         - Viewfinder Studio or ISO installer
         - CPU training VM
+        - Model Server or OpenCode
         - Robot simulation and API
         - Presentation or documentation
     validations:

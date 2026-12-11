@@ -4,7 +4,14 @@
 
 [Documentation](README.md) · [Architecture](ARCHITECTURE.en.md) · [CPU Measurements](CPU-TRAINING.en.md)
 
-For a graphical launch, open [Viewfinder Studio](STUDIO.en.md). If you already have an ISO, use the [VM installation guide](ISO.en.md).
+These commands assume you are in the unpacked Robot-System folder on Linux x86‑64. For a first run from the browser, follow the [user guide](USER-GUIDE.en.md). If you already downloaded the Robot X ISO, use the [VM installation guide](ISO.en.md).
+
+| Task | CLI to start with | Where to verify |
+| --- | --- | --- |
+| Boot Robot X and recover a checklist | `python3 -B boot_kernel.py` | In `.runs/kernel-…/result.json`, check the three recovery fields described below. |
+| Use a CPU model from OpenCode | `python3 -B install.py model-server --ram-gib 32 --vcpus 4 --run --open` | Open the dashboard, activate a GGUF, and test the generated OpenCode connection. [Model Server](MODEL-SERVER.md) |
+| Check simulated devices | `python3 -B vm_smoke.py` | Check `camera_readback` and the device statuses in the report. [Simulator](ROBOT-SIMULATION.en.md) |
+| Prepare a CPU training guest | `python3 -B install.py training-vm --ram-gib 20 --vcpus 4` | Add `--lora-payload` and `--run` with a prepared ISO when you are ready to train. [CPU training](CPU-TRAINING.en.md) |
 
 ## Robot X
 
@@ -83,4 +90,4 @@ The installer prints the path to the run directory. Inside are VMDK, seed.iso, a
 To launch a ready offline LoRA package in QEMU, pass --lora-payload PATH --run. Assembling a package with a pinned model version, dependencies, and interpreting result.json are described in the [CPU training guide](CPU-TRAINING.en.md). The standard Ubuntu VMDK with SATA is verified in QEMU. Native verification depends on having VMware Workstation.
 ## Reproduce the MCP workflow
 
-In Studio, open the simulator check under **Утилиты и замеры** (Utilities and Benchmarks), enable the MCP and Robot X recovery option, and start the check. The result shows the task ID, camera readback, and checkpoint after a cold boot. With Huihui disabled, a fixed action replaces model selection. MCP and both guests still execute the workflow. [GIF and receipt](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+In Studio, open **Tools and measurements → Simulator check**, enable **Call a skill through MCP and recover the result in Robot X**, then select **Run the check**. The result shows the task ID, camera readback, and checkpoint after a cold boot. Keep Huihui unchecked to run the built-in action through MCP in the two guests. [GIF and receipt](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)

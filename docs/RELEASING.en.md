@@ -4,13 +4,21 @@
 
 [Changelog](../CHANGELOG.md) · [Roadmap](ROADMAP.en.md) · [GitHub Actions](https://github.com/ZoriyAI/Robot-System/actions) · [Releases](https://github.com/ZoriyAI/Robot-System/releases)
 
+## Version and release channel
+
+Use an annotated Git tag of the form `v0.2.0-preview.N` for a public engineering preview. Increase `N` for each new build and use a human-readable GitHub title such as “Robot-System 0.2.0 Preview 4.” Link directly to the published tag. Mark it **Pre-release** in GitHub.
+
+Use `v0.2.0-rc.N` once the announced stable scope is fixed, a fresh independent first run for that scope is documented, and the required recovery and release checks pass. A release candidate is suitable for the final validation round. Publish `v0.2.0` after acceptance of the same scope.
+
+SemVer orders `0.2.0-beta.6 < 0.2.0-preview.2 < 0.2.0-preview.10 < 0.2.0-rc.1 < 0.2.0`. The `v` belongs to the Git tag. The counter is numeric and GitHub's publication flags are separate. Preserve existing tags and assets. If a numbered draft fails verification, leave it unpublished and use the next number for the corrected commit. [SemVer 2.0.0](https://semver.org/#spec-item-9) · [.NET 11 release history](https://github.com/dotnet/core/blob/main/release-notes/11.0/README.md) · [GitHub releases](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
+
 ## Prerelease criteria
 
-- **Clear first launch.** The public Studio archive and a separate ISO are downloaded, verified against SHA256SUMS, and launched from a fresh catalog on Linux x86‑64. Studio specifies necessary dependencies.
+- **Clear first launch.** The public Studio archive and a separate ISO are downloaded, verified against SHA256SUMS, and launched from a newly extracted folder on Linux x86‑64. Studio specifies necessary dependencies.
 - **Cold recovery.** The same guest disk undergoes two separate launches. Saved marks, notes, and work context are re-read. UART and `result.json` are preserved.
 - **Data updates.** Confirmation of reading the old disk, creating a copy for migration, and reading the new checklist version. The previous release and its disks are kept for return.
 - **Measurements.** CPU-learning speed relates to a specific configuration and library version. The guest re-evaluates the saved adapter. CSV and JSON store the measurements.
-- **Integrations.** An authorized external task, a repeat with the same ID, a result after process restart, and a skill version call via MCP are checked. The drive and route in beta are virtual.
+- **Integrations.** An authorized external task, a repeat with the same ID, a result after process restart, and a skill version call via MCP are checked. The drive and route in this prerelease are virtual.
 
 ## Publication
 
@@ -23,7 +31,7 @@
 
 ## Return to the previous release
 
-Unpack the old ZIP into a separate catalog. For the older Robot X version, use the source disk of that version. Leave the disk with added entries of the new checklist version in the beta catalog and open it again with the new version. Preserve the release history and source data.
+Unpack the old ZIP into a separate folder. For the older Robot X version, use the source disk of that version. Leave the disk with added entries of the new checklist version in the new release folder and open it again with the new version. Preserve the release history and source data.
 
 Requests and priorities are tracked in [roadmap](ROADMAP.en.md) and [Issues](https://github.com/ZoriyAI/Robot-System/issues). Installation scenarios, questions, and reproduction reports can be discussed in [Discussions](https://github.com/ZoriyAI/Robot-System/discussions).
 

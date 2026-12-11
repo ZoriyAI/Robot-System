@@ -180,8 +180,12 @@
         <section class="card">
           <h3><span data-copy="hostStatus">Host prerequisites</span></h3>
           <p id="host-info"><span data-copy="hostChecking">Checking available resources…</span></p>
+          <p id="host-kvm" role="status" hidden></p>
           <ul id="host-tools" class="records"></ul>
-          <button id="check-host" class="secondary"><span data-copy="hostRecheck">Check again</span></button>
+          <div class="actions">
+            <button id="check-host" class="secondary" data-copy="hostRecheck">Check again</button>
+            <button id="download-host" class="secondary" data-copy="hostDownload" disabled>Save host report</button>
+          </div>
         </section>
         <section class="card">
           <h3><span data-copy="simCheck">Simulator check</span></h3>

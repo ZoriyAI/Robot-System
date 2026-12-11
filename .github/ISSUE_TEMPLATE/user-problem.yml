@@ -1,0 +1,51 @@
+name: User problem / Проблема пользователя
+description: Tell us what you tried, what stopped you, and what would help.
+labels: [user-problem]
+body:
+  - type: markdown
+    attributes:
+      value: English and Russian are welcome. Для отчёта подходят английский и русский. Share redacted output only.
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Affected workflow / Режим
+      options:
+        - Getting started or Studio
+        - Robot X
+        - CPU training
+        - Model Server or OpenCode
+        - Simulator, Skills or MCP
+        - Showcase or documentation
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to do? / Что вы хотели сделать?
+      description: Describe the smallest sequence another person can follow.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What stopped you? / Что помешало?
+      description: Include the expected result and the actual message or behavior.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Release and environment / Версия и окружение
+      description: Include OS, hypervisor and available RAM where relevant.
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact / Последствие
+      options:
+        - I cannot finish the task / Не могу закончить задачу
+        - I found a workaround / Нашёл обходной путь
+        - I am unsure what to do next / Неясен следующий шаг
+    validations:
+      required: true

@@ -4,11 +4,11 @@
 
 [Studio Installer](STUDIO.en.md) · [First Launch](QUICKSTART.en.md)
 
-Robot X is built into an ISO for x86‑64 UEFI. Inside the ISO lie the bootloader, a startup memory disk, and a compressed system disk. The image serves as a virtual installation medium for Robot X. A separate Ubuntu training profile is created in [Studio](STUDIO.en.md#fine-tuning).
+Use this ISO to try Robot X in a UEFI virtual machine and keep work on a separate writable disk. The ISO packages the bootloader, compressed system disk, and initial state disk. The tested host is Linux x86‑64 with QEMU. The CPU training workflow separately boots Ubuntu. [Compare the workflows](USER-GUIDE.en.md)
 
 ## Ready ISO and Build
 
-Download `Robot-X-x86_64.iso` from the [beta release](https://github.com/ZoriyAI/Robot-System/releases) and verify its SHA‑256 using the file from the same release. To build from source, you require GCC, binutils, qemu-img, Python 3.12+, and xorriso.
+Download `Robot-X-x86_64.iso` and `SHA256SUMS` from the same [release](https://github.com/ZoriyAI/Robot-System/releases). Put them together. From that folder, `sha256sum --check --ignore-missing SHA256SUMS` confirms the file matches. To build from source, install GCC, GNU binutils, qemu-img, Python 3.12+, and xorriso.
 
 ~~~bash
 python3 -B build_iso.py
@@ -18,7 +18,7 @@ The ready `Robot-X-x86_64.iso` and its SHA256SUMS appear under `.runs/iso-…`. 
 
 ## Installation from ISO
 
-In Studio, open **Install → Install Robot X from ISO**, provide the path to the ISO, and click **Install to Virtual Disks**. After verification, click **Launch Installed VM**.
+In Studio, open **Setup → Install Robot X from ISO**, enter the ISO path and choose **Install to virtual disks**. After verification, choose **Boot the installed VM**. When the workspace opens, add a note, end the session and reopen it from **Saved session**. The ISO creates fresh disks. To keep earlier work, reopen the previously saved disk.
 
 For console installation, execute the following command and copy the launch command from its output.
 

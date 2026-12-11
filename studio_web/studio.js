@@ -463,6 +463,13 @@ simulation.addEventListener("submit", (event) => {
 function renderHost(host) {
   text("host-info", t("hostDetail", { host: host.platform, cpu: host.cpus,
     ram: gib(host.available_bytes), disk: gib(host.free_disk_bytes) }));
+  const status = host.kvm_status || (host.kvm ? "available" : "unavailable");
+  const help = { available: "kvmAvailable", missing: "kvmMissing", permission_denied: "kvmDenied",
+    unavailable: "kvmUnavailable" }[status];
+  const kvm = byId("host-kvm");
+  kvm.textContent = help ? t(help) : "";
+  kvm.hidden = !help;
+  byId("download-host").disabled = false;
   const tools = byId("host-tools");
   tools.replaceChildren();
   for (const [name, found] of Object.entries({
@@ -490,6 +497,15 @@ async function diagnose() {
   }
 }
 byId("check-host").addEventListener("click", diagnose);
+byId("download-host").addEventListener("click", () => {
+  if (!latestHost) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(latestHost, null, 2) + "\n"], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "robot-system-host-report.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+});
 diagnose();
 tick();
 

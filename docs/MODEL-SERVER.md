@@ -4,6 +4,8 @@
 
 The **Model Server** profile uses Ubuntu 24.04 x86‑64 and the bundled installation recipe for the CPU build of llama.cpp. Start with **32 GiB of VM RAM**. Use 64 GiB when you want more room for larger weights and context. GGUF files stay on the virtual disk between runs. One model serves requests at a time. OpenCode runs its project tools on your computer.
 
+Choose this workflow when your model is already trained and you want it to answer requests. For an initial check, run a small model in QEMU and connect OpenCode. You can try a different model from the same library once that route works. [User guide](USER-GUIDE.en.md#model-server)
+
 [![Model Server checking disk space and estimated RAM before importing a split Hugging Face model](assets/model-server-import.png)](assets/model-server-import-preview.gif)
 
 ## Try it on your computer
@@ -14,7 +16,7 @@ The **Model Server** profile uses Ubuntu 24.04 x86‑64 and the bundled installa
 4. Select **Start Model Server**. The installer creates a new disk in `.runs/`, installs llama.cpp and its required libraries inside Ubuntu, and checks the guest SSH host key through the VM's boot channel.
 5. Select **Open model library** in the resulting job. This opens the dashboard through the local SSH tunnel. Keep the Studio job running during use. Resume the same saved VM to reuse its library.
 
-The terminal entry point starts the same service. QEMU/KVM, `qemu-img`, `xorriso`, and the OpenSSH client tools are required for the local VM.
+The terminal entry point starts the same service. The local route uses QEMU/KVM, `qemu-img`, `xorriso`, `gpgv` for the signed Ubuntu image, and the OpenSSH client tools.
 
 ```bash
 python3 -B install.py model-server --ram-gib 32 --vcpus 4 --disk-gib 96 --run --open
@@ -64,6 +66,15 @@ In five alternating QEMU/KVM trials on a 32 GiB, 4-vCPU VM, the median time to a
 
 ## Tune inference
 
+Start with the standard preset and a representative request. Keep the model, prompt, number of requested output tokens, and acceptance check fixed when adjusting one setting. Compare a short reply and a task like the one you actually use, because OpenCode may send a long instruction, file excerpt, or result from a tool before the model speaks.
+
+| Goal | First setting to check | What to compare |
+| --- | --- | --- |
+| Load a model that is close to the RAM limit | Context length and the lower-memory cache preset | Estimated and measured memory, then whether the task still fits. |
+| Reduce the pause before the first reply | Prompt-processing threads and the input length | Time to first visible text for the same prompt. |
+| Make a long reply arrive faster | Generation threads, then the applicable decoding preset | Output tokens per second and a check of the answer. |
+| Choose between a small and larger model | Use each model on the same task with the same expected result | Correctness, elapsed time, and memory on the same machine. |
+
 [Watch the Model Server setup GIF](assets/model-server-setup-preview.gif) · [Watch the measured N-gram comparison](assets/model-server-speed-preview.gif)
 
 Choose **Tool calls for reading and updating** to test two simulated camera actions. The model must read the specified camera and use the returned revision to request the exact new width. The dashboard reports reading and updating separately. Qwen3‑4B passed both actions in three release trials on the 32 GiB CPU VM. Use the recorded OpenCode task to assess a longer coding workflow. [Recorded checks and conditions](MODEL-SERVER-RESULTS.json)
@@ -93,9 +104,9 @@ For a thread sweep, keep the model, context, cache, decoding and repacking fixed
 
 ## Connect OpenCode
 
-1. In the dashboard, select OpenCode **1.x** or **2.x**, then **Prepare connection**.
+1. Check `opencode --version`. In the dashboard, select OpenCode **1.x** or **2.x**, then choose **Prepare connection**.
 2. Copy the `opencode.json` example. In a new project save it at the project root. In an existing project, merge the generated provider entry with your settings. The URL is your current loopback tunnel, and the selected ID is `robot-cpu/<model-id>`.
-3. Copy the API key separately. On Linux or macOS, launch OpenCode from a shell with the key in the environment. Paste the key at the hidden prompt. OpenCode's file tools run in the local project. Any prompt or project content passed to the selected model travels to the VM. [OpenCode v1 configuration](https://opencode.ai/v1/docs/providers/#llamacpp) · [OpenCode v2 configuration](https://opencode.ai/docs/providers/#custom)
+3. Copy the API key separately. In Bash, launch OpenCode with the key in its environment. Paste the key at the hidden prompt below. OpenCode's file tools run in the local project. Prompt and project content sent to the selected model travels to the VM. [OpenCode v1 configuration](https://opencode.ai/v1/docs/providers/#llamacpp) · [OpenCode v2 configuration](https://opencode.ai/docs/providers/#custom)
 
 ```bash
 read -rsp "Model Server API key: " ROBOT_MODEL_API_KEY

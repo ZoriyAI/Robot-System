@@ -31,27 +31,54 @@ def documentation_link(match):
     return f'href="{REPOSITORY}/blob/main/docs/{file}"'
 
 
-def performance_section():
+def performance_section(russian=False):
     history = release_history()
     maximum = max((row["tokens_s"] or 0 for row in history["releases"]), default=0) or 1
+    language = {
+        "title": "Производительность по версиям", "tokens": "входных ток./с", "range": "Диапазон",
+        "rss": "Медиана RSS", "gib": "ГиБ", "heldout": "на отложенных примерах",
+        "missing": "В этой версии замера нет",
+        "intro": "Qwen2.5-0.5B, 20 ГиБ, 4 vCPU, 32 шага и LoRA на CPU в FP32. Длина полосы показывает медианную скорость чтения входных токенов.",
+        "scope": "Исторические выборки малы. Условия различаются, поэтому по этим наблюдениям нельзя подтвердить ускорение. Версии без нового замера оставлены пустыми.",
+        "studio": "Отклик Studio · beta.4", "request": "Одна правка RAM отправляла семь запросов. После исправления тот же тест Chromium фиксирует один запрос.",
+        "how": "Как повторить", "index": "Замеры по версиям", "raw": "Исходные прогоны", "method": "Методика",
+    } if russian else {
+        "title": "Performance by release", "tokens": "input tok/s", "range": "Range",
+        "rss": "RSS median", "gib": "GiB", "heldout": "held-out",
+        "missing": "Not measured for this release",
+        "intro": "Qwen2.5-0.5B, 20 GiB, 4 vCPUs, 32 steps, and FP32 CPU LoRA. Bars show the median input throughput of new observations.",
+        "scope": "Historical samples are small and the conditions differ. No speedup is proven by these observations. Releases without a fresh measurement are empty.",
+        "studio": "Studio responsiveness · beta.4", "request": "One RAM edit sent seven prerequisite requests. In the same Chromium scenario, it now sends one.",
+        "how": "Reproduction", "index": "Release-to-receipt index", "raw": "Raw benchmark evidence", "method": "Methodology",
+    }
+
+    def display_number(value, digits):
+        number = f"{value:.{digits}f}"
+        return number.replace(".", ",") if russian else number
+
     rows = []
     for row in history["releases"]:
         tag = html.escape(row["tag"])
-        label = f'<a href="{REPOSITORY}/releases/tag/{tag}">{tag}</a>'
-        note = html.escape(row["note"])
+        target = "releases/tag" if row["published"] else "tree"
+        label = f'<a href="{REPOSITORY}/{target}/{tag}">{tag}</a>'
+        note = html.escape(row["note_ru"] if russian else row["note"])
         if row["samples"]:
             value = row["tokens_s"]
             low, high = row["tokens_s_range"]
+            rate = display_number(value, 1)
+            interval = f"{display_number(low, 1)}–{display_number(high, 1)}"
+            rss = display_number(row["rss_gib"], 2)
             values = (f'<meter min="0" max="{maximum:.6f}" value="{value:.6f}" '
-                      f'aria-label="{tag}: {value:.1f} input tokens per second"></meter>'
-                      f'<strong>{value:.1f}</strong> input tok/s'
-                      f'<small>Range {low:.1f}–{high:.1f}; n={row["samples"]}; '
-                      f'RSS median {row["rss_gib"]:.2f} GiB; held-out {html.escape(row["quality"])}</small>')
+                      f'aria-label="{tag}, {rate} {language["tokens"]}"></meter>'
+                      f'<strong>{rate}</strong> {language["tokens"]}'
+                      f'<small>{language["range"]} {interval} · n={row["samples"]} · '
+                      f'{language["rss"]} {rss} {language["gib"]} · {language["heldout"]} {html.escape(row["quality"])}</small>')
         else:
-            values = "<strong>Not measured for this release</strong>"
+            values = f'<strong>{language["missing"]}</strong>'
         rows.append(f'<article class="release-observation"><div>{label}</div>'
                     f'<div>{values}<small>{note}</small></div></article>')
-    scope = html.escape(history["scope"])
+    suffix = "" if russian else ".en"
+    review = "проверка-нового-интерфейса" if russian else "first-run-improvements"
     return (
         '<section id="release-performance" class="block wrap">'
         '<style>#release-performance .release-observation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);'
@@ -59,19 +86,13 @@ def performance_section():
         '#release-performance small,#release-performance meter{display:block}'
         '#release-performance meter{width:100%;height:1rem;margin:0 0 .4rem}'
         '@media(max-width:540px){#release-performance .release-observation{grid-template-columns:1fr}}</style>'
-        '<h2>Performance by release</h2>'
-        f'<p>{scope}. Qwen2.5-0.5B, 20 GiB, 4 vCPUs, 32 steps, FP32 CPU LoRA. '
-        'Bars show median input throughput of new observations, not an overall OS speed score.</p>'
-        '<p>Historical sample sizes are small and test conditions differ. No speedup is proven by these observations. '
-        'A missing measurement is not zero and is not carried forward from an earlier release.</p>'
+        f'<h2>{language["title"]}</h2><p>{language["intro"]}</p><p>{language["scope"]}</p>'
         + "".join(rows) +
-        '<h3>Studio responsiveness · beta.4</h3>'
-        '<p>One RAM edit: seven prerequisite requests reduced to one in the same Chromium scenario. '
-        'This is a request-count result, not a CPU speed measurement. '
-        f'<a href="{REPOSITORY}/blob/main/docs/STUDIO.en.md#first-run-improvements">Reproduction</a>.</p>'
-        f'<p><a href="{REPOSITORY}/blob/main/docs/RELEASE-PERFORMANCE.json">Release-to-receipt index</a> · '
-        f'<a href="{REPOSITORY}/blob/main/docs/CPU-TRAINING-RESULTS.json">Raw benchmark evidence</a> · '
-        f'<a href="{REPOSITORY}/blob/main/docs/BENCHMARKS.en.md">Methodology</a></p></section>'
+        f'<h3>{language["studio"]}</h3><p>{language["request"]} '
+        f'<a href="{REPOSITORY}/blob/main/docs/STUDIO{suffix}.md#{review}">{language["how"]}</a>.</p>'
+        f'<p><a href="{REPOSITORY}/blob/main/docs/RELEASE-PERFORMANCE.json">{language["index"]}</a> · '
+        f'<a href="{REPOSITORY}/blob/main/docs/CPU-TRAINING-RESULTS.json">{language["raw"]}</a> · '
+        f'<a href="{REPOSITORY}/blob/main/docs/BENCHMARKS{suffix}.md">{language["method"]}</a></p></section>'
     )
 
 
@@ -129,8 +150,7 @@ def build_language(destination, language):
         source, found = re.subn(pattern, lambda match: match[1] + relative + filename, source, count=1)
         if found != 1:
             raise ValueError(f"Missing embedded media: {element}")
-    if not russian:
-        source = source.replace("</main>", performance_section() + "</main>", 1)
+    source = source.replace("</main>", performance_section(russian) + "</main>", 1)
     (directory / "index.html").write_text(source, encoding="utf-8")
 
 

@@ -1,30 +1,29 @@
-# Release Audit and Tasks for Participants
+# Public roadmap
 
-[Русский](PUBLIC-ROADMAP.md) · [English documentation](README.md)
+[Русский](PUBLIC-ROADMAP.md) · [Choose a workflow](USER-GUIDE.en.md) · [How we choose fixes](PROBLEM-DRIVEN.md) · [Weekly status](../monitoring/status.md)
 
-[Release Map](ROADMAP.en.md) · [Change History](../CHANGELOG.md) · [Prerelease Criteria](RELEASING.en.md) · [Installer and Workspace](STUDIO.en.md) · [Measurements](BENCHMARKS.en.md)
+Robot-System is an engineering preview for Linux x86‑64 and QEMU. The current results describe actual guest runs and browser checks. The roadmap also shows where an independent operator can help confirm a first run or reproduce a result.
 
-The audit accounts for an independent review by local Huihui and a check of the source code, artifacts, and live Codex scenarios. The workflow is designed for a visitor opening the repository for the first time who wants to quickly see a working result.
+## What you can reproduce now
 
-| Priority | Gap Being Closed | Measurable Result |
+| Problem | Workflow and result | How to reproduce |
 | --- | --- | --- |
-| Ready for Beta | First launch and memory restoration | Public ZIP, installable ISO, and verification of two cold boots on each PR. |
-| Ready for Beta | Publication of measurements | Time, tokens per second, RSS, loss, and quality from guest receipts in Markdown, JSON, and CSV. Conditions and sample size are specified separately. |
-| Ready for Beta | Cancellation and launch requirements | Studio explains operation requirements and stops its own group of processes. |
-| Ready for Beta | Capabilities visible on the first screen | The site leads to Studio, ISO, Skills/MCP, and the release map. In both README versions, grounded examples with commands and real output are available. |
-| Verified in the source build | Studio first launch and checklist visibility | Present workspace, setup, and tools as separate entry points; show guest checklist progress across a cold boot; check only the edited form. |
-| Verified in beta.6 | Model library import and capacity | Import a split public GGUF and a local file in a 32 GiB QEMU guest, then check all four file hashes after a cold boot. [Receipt](MODEL-IMPORT-RESULTS.json) |
-| P1 | Model Server on a rented Ubuntu VM | The collector and checklist are ready. Independent provider evidence needs to cover SSH, RAM rejection, model switching, OpenCode, and library recovery. [Verification checklist](MODEL-SERVER.md#verify-on-a-rented-vm) |
-| P1 | Model Server through MCP | Call a simulator skill with a model served by Model Server, save the result in Robot X, and recover it after boot. |
-| Verified in the source build | Retry and original result | The Ubuntu simulator keeps a failure and gives one linked ID for a new attempt, including repeated requests. [Receipt](STUDIO-SKILLS-RESULTS.json) |
-| Verified in the source build | Studio languages and skills | The switch preserves the form and running guest. The Skills panel validates, publishes, and runs a specific version through the existing queue. [How to reproduce](STUDIO.en.md#language-and-skills) |
-| Measured on one host | Robot X responsiveness | Five paired boots with the same disk bytes, CPU affinity, and QEMU/KVM. [Raw samples](ROBOT-X-RESPONSE.json) |
-| In beta | Journal recovery and task cancellation | Checks for interrupted writes, middle damage, and legacy disks. Task cancellation, independent snapshots, and virtual drive limits. |
-| P1 | Independent tutorial launch | Studio checks official Ubuntu. The next goal is a simplified offline package preparation on another machine. |
-| P1 | Limited hypervisor and device compatibility | Native VMware Workstation launch, launch on a chosen motherboard, and confirmed work of specific sensors with a stop check. |
-| P1 | No verified Studio installation on Windows/macOS | A separate artifact and a check on each host, or an explicit instruction to launch a Linux guest with a supported hypervisor. |
-| P1 | Need for independent performance measurements | Repetitions on each configuration, median, and spread. Comparison with standard Ubuntu at the same CPU, core count, model, dataset, and RAM. |
-| P1 | Public showcase needs first external reproductions | A reproducible launch report on another machine with configuration, screenshot, and JSON. Task forms and Discussions give visitors room for reports and questions. |
-| P2 | For a live robot, skills, MCP, external tasks, and multimedia are needed | In Beta, tasks, MCP, and the virtual drive stop are checked. The next goal is independent scenarios for real devices, STT/TTS, video, and obstacle maps. |
+| A machine cannot start a live guest | Studio distinguishes missing KVM, access denied, and a driver that fails the API query. Preparing Robot X disks and ISO works without KVM. | [Host diagnostics](STUDIO.en.md#when-kvm-is-unavailable) |
+| Power off or slow storage interrupts saved work | Robot X restores committed records on cold boot. Nine TCG boots validate a slow append, a hung write, and recovery. | [Storage regression](ROBOT-X-STORAGE-RESULTS.json) |
+| A slow connection or lost session interrupts fine-tuning | The JSONL workflow resumes on the same Ubuntu guest disk. A test stopped at step 8 and recovered identical adapter and optimizer/RNG output. | [Recovered training run](SFT-RESULTS.json) · [Guide](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) |
+| Switching a model can leave a coding client disconnected | The 32 GiB local KVM test recovered the previous model and its provider connection after a failed switch. The panel estimates memory needs before starting a model. | [Switching test](MODEL-ACTIVATION-RESULTS.json) · [Model Server guide](MODEL-SERVER.md) |
+| Robot commands need a repeatable first check | Ubuntu serves a virtual camera, drive, Skills and an MCP tool. A guest test verifies the camera result and a separate Robot X boot reads the same task ID. | [Commands and recording](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result) |
+| A retry must preserve the original result | The simulated queue keeps the initial result and one linked retry ID. Studio shows both. | [QEMU and browser run](STUDIO-SKILLS-RESULTS.json) |
 
-For a first contribution, try another screen width, independently repeat a CPU run, or document a native VMware launch. The report collector records the release version, hypervisor, RAM, and vCPU count. Share a report with tokens and private information removed. [External verification](RELEASING.en.md#external-verification) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
+## Work that still needs evidence
+
+| Problem to close | Passing result | Where to follow |
+| --- | --- | --- |
+| Unclear first start on another computer | An independent reader finishes the Linux installation unaided and shares the release and outcome. Start with Ubuntu and Fedora. | [External verification](RELEASING.en.md#external-verification) |
+| An occasional Ubuntu TCG start stalls in CI | First compare control socket, guest readiness and API checks over repeated starts. Investigate the failing stage with a portable result. | [#37](https://github.com/ZoriyAI/Robot-System/issues/37) |
+| Model Server behavior on an independently rented VM | The operator verifies SSH, memory admission, switching, OpenCode and library recovery on the same VM. | [Provider verification](MODEL-SERVER.md#verify-on-a-rented-vm) |
+| Native VMware or physical robot | Verify the VMX and cold reopen in VMware Workstation. Physical devices need a specific board, adapter and a separately verified stop protocol. | [#33](https://github.com/ZoriyAI/Robot-System/issues/33) · [Compatibility roadmap](ROADMAP.en.md#verification-on-separate-test-systems) |
+| Users need a speed and memory estimate for their setup | Repeat each workload under matched hardware and settings. Keep sample sizes, failures, median, range and quality with the result. | [#22](https://github.com/ZoriyAI/Robot-System/issues/22) · [Benchmark guide](BENCHMARKS.en.md) |
+| Model commands cross tool and device boundaries | Keep the simulator operation allowlist explicit. Extend verified kernel fault containment and device checks against documented user problems. | [#54](https://github.com/ZoriyAI/Robot-System/issues/54) · [Virtual operation policy](ROBOT-AGENTS.en.md#model-operation-policy) |
+
+An external report with the release, system, steps, and observed outcome helps close one of these items. [Report an issue](https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml) · [Discuss your first run](https://github.com/ZoriyAI/Robot-System/discussions)
