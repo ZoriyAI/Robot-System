@@ -224,6 +224,13 @@
           <h3><span data-copy="simCheck">Simulator check</span></h3>
           <p><span data-copy="simSummary">Start a separate Ubuntu VM and check the virtual camera, drive limits, and API responses.</span></p>
           <form id="sim-form">
+            <label><span data-copy="simAcceleration">Virtualization</span>
+              <select name="accelerator" aria-describedby="sim-acceleration-help">
+                <option value="kvm" data-copy="simUseKvm">KVM · Hardware acceleration</option>
+                <option value="tcg" data-copy="simUseTcg">TCG · CPU emulation</option>
+              </select>
+            </label>
+            <small id="sim-acceleration-help" data-copy="simTcgHelp">TCG works without KVM and can take several minutes to start.</small>
             <label class="check"><input name="model" type="checkbox"> <span data-copy="useHuihui">Use the running local Huihui model</span></label>
             <label class="check"><input name="integrated" type="checkbox"> <span data-copy="integratedCheck">Call a skill through MCP and recover the result in Robot X</span></label>
             <small id="prereq-simulation" aria-live="polite"><span data-copy="checking">Checking requirements…</span></small>
@@ -246,6 +253,13 @@
         <button id="start-simulator" type="button" data-start data-preflight="skills" aria-describedby="skills-guest-status prereq-skills" data-copy="startSimulator">Start simulator</button>
         <button id="stop-simulator" type="button" class="secondary" hidden data-copy="stopSimulator">Stop simulator</button>
       </div>
+      <label id="skills-accelerator-field" for="skills-accelerator"><span data-copy="simAcceleration">Virtualization</span>
+        <select id="skills-accelerator" aria-describedby="skills-acceleration-help">
+          <option value="kvm" data-copy="simUseKvm">KVM · Hardware acceleration</option>
+          <option value="tcg" data-copy="simUseTcg">TCG · CPU emulation</option>
+        </select>
+        <small id="skills-acceleration-help" data-copy="simTcgHelp">TCG works without KVM and can take several minutes to start.</small>
+      </label>
       <p id="skills-guest-status" role="status" data-copy="simNotRunning">Start the simulator to run skills and see its task history.</p>
       <p id="prereq-skills" data-copy="checking">Checking requirements…</p>
       <div class="grid">
@@ -291,6 +305,7 @@
       <button id="open-model-server" type="button" hidden><span data-copy="openModels">Open model library</span></button>
       <button id="start-import" data-start data-preflight="prepared" type="button" hidden><span data-copy="startInstalled">Boot the installed VM</span></button>
       <p><a id="run-report" href="#" download="result.json" hidden><span data-copy="downloadRun">Download run results</span></a></p>
+      <p id="startup-report-link" hidden><a id="startup-report" href="#" download="startup.json" data-copy="downloadStartup">Download startup report</a></p>
       <details id="job-details"><summary><span data-copy="runLog">Run log</span></summary><pre id="job-log" tabindex="0" aria-label="Run log" data-copy-label="runLog"></pre></details>
     </section>
   </main>

@@ -25,7 +25,7 @@ from vm_smoke import FIRMWARE, IMAGE, ROOT
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
-    image_integrity, input_file, integer, preflight, training_package_options,
+    image_integrity, input_file, integer, preflight, simulation_accelerator, training_package_options,
 )
 
 ASSETS = ROOT / "studio_web"
@@ -171,6 +171,8 @@ def launch_spec(data, workdir):
         if any(type(option) is not bool for option in (local_model, integrated, live)) or live and (integrated or local_model):
             raise ValueError("Invalid simulation options")
         command += ["vm_smoke.py"]
+        if simulation_accelerator(data) == "tcg":
+            command.extend(("--accel", "tcg"))
         if live:
             command.append("--interactive")
         if local_model:
@@ -423,6 +425,13 @@ class Handler(BaseHTTPRequestHandler):
                     result = job.result_path()
                     if result:
                         return self.respond(200, result.read_bytes(), "application/json")
+        if self.path.startswith("/api/startup/"):
+            with workspace.lock:
+                job = workspace.job
+                if job and self.path == f"/api/startup/{job.workdir.name}":
+                    startup = job.simulation_startup()
+                    if startup:
+                        return self.json(200, startup)
         return self.json(404, {"error": "Unknown route"})
 
     def local_write(self):

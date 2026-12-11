@@ -331,6 +331,22 @@ test("Studio submits a simulator job with a journal checkpoint", async ({ page }
   expect((await request).postDataJSON()).toEqual({ kind: "simulation", model: true, integrated: true });
 });
 
+test("Studio lets the user start the simulator using TCG", async ({ page }) => {
+  await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
+  await page.route("**/api/jobs", route => route.fulfill({ json: {
+    id: "tcg-check", kind: "simulation", status: "running", output: "",
+    simulation_startup: { accelerator: "tcg", stage: "guest_ready_pending", serial_tail_markers: ["kernel"] },
+  } }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(studio + "/#tools");
+  const selector = page.locator('#sim-form select[name="accelerator"]');
+  await selector.selectOption("tcg");
+  await expect(page.locator("#sim-acceleration-help")).toContainText("works without KVM");
+  const request = page.waitForRequest("**/api/jobs");
+  await page.getByRole("button", { name: "Run the check", exact: true }).click();
+  expect((await request).postDataJSON()).toEqual({ kind: "simulation", model: false, integrated: false, accelerator: "tcg" });
+});
+
 
 test("copy uses the selected preset and command remains readable without JavaScript", async ({ page, context, browser }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: defaultSite });
@@ -632,6 +648,9 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(startup.locator(".bench-row")).toHaveCount(2);
     await expect(startup).toContainText(/111[.,]2/);
     await expect(startup.locator('a[href$="UBUNTU-SIMULATOR-STARTUP.json"]')).toBeVisible();
+    const studioStartup = page.locator("#studio-simulator-startup");
+    await expect(studioStartup).toContainText(/117[.,]24/);
+    await expect(studioStartup.locator('a[href$="HOSTED-SIMULATOR-STARTUP.json"]')).toBeVisible();
     expect(await pageSize(page)).toEqual([390, 390]);
   }
 });
