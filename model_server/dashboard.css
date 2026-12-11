@@ -57,6 +57,9 @@
 .shell .measurement-history { margin-top: 12px; }
 .shell .measurement-history summary { min-height: 44px; align-content: center; cursor: pointer; }
 .shell #comparison-rows { margin-block-end: 12px; }
+.prepared-profile { display: grid; gap: 8px; margin-block-end: 14px; padding: 12px 14px; border: 1px solid #2e666c; border-radius: 12px; }
+.prepared-profile button { justify-self: start; }
+#profile-prepared { margin: 0; }
 .shell #comparison-rows li { padding-block: 6px; }
 .shell .memory-glance { margin-inline-start: .6em; color: #aebdc8; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .shell .memory-readings { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr)); }

@@ -155,6 +155,7 @@
           </div>
           <div class="actions settings-footer">
             <button type="button" class="secondary" id="apply-settings" disabled data-ru="Применить к активной модели">Apply to active model</button>
+            <p id="profile-prepared" class="muted" role="status" hidden data-ru="Настройки подставлены. Нажмите «Применить к активной модели», когда будете готовы.">Settings filled in. Apply them when you are ready.</p>
           </div>
           <details class="settings-memory">
             <summary data-ru="Проверить, хватит ли RAM">Check if the model will fit in RAM</summary>
@@ -192,6 +193,11 @@
             <h3 data-ru="Сравнение настроек активной модели">Compare active model settings</h3>
             <p class="muted" id="comparison-scope"></p>
             <ul id="comparison-rows" class="list"></ul>
+            <div class="prepared-profile" id="measured-profile" hidden>
+              <strong id="measured-profile-title" data-ru="Лучшее время среди точных замеров">Fastest among matched runs</strong>
+              <span id="measured-profile-summary"></span>
+              <button type="button" id="load-measured-profile" class="secondary" data-ru="Подставить эти настройки">Load these settings</button>
+            </div>
           </div>
           <button type="button" class="secondary" id="export-measurements" data-ru="Скачать результаты JSON">Download results as JSON</button>
           <ul id="measurements" class="list"></ul>

@@ -8,7 +8,7 @@ let snapshot = null, cardSignature = "", secret = "", apiKey = "", connectedId =
 let sending = false, measuring = false, sequence = 0;
 let importSource = "catalog", importOptions = [], inspection = 0, inspecting = false;
 let importError = null, selectedVariant = "", catalogSignature = "", inspectedLink = "";
-let measurements = [], historyUnavailable = false;
+let measurements = [], historyUnavailable = false, measuredProfile = null;
 let planChoices = "", plan = null, planError = null, planGeneration = 0, planning = false;
 let trafficReport = null, trafficSignature = "", trafficLoading = false, trafficUnavailable = false;
 const t = (en, ru) => russian ? ru : en;
@@ -74,7 +74,7 @@ async function refresh() {
       (previousJob?.state !== "error" || previousJob.model !== next.job.model || previousJob.done !== next.job.done);
     snapshot = next;
     if (opening) void loadMeasurements();
-    else if (activeChanged) paintMeasurements();
+    else if (activeChanged || previousJob?.state !== next.job?.state) paintMeasurements();
     by("workspace").hidden = false;
     by("gate").hidden = true;
     for (const id of ["threads", "prompt-threads"]) {
@@ -388,20 +388,42 @@ function median(values) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+function sameMeasurementScope(first, second) {
+  return !!first && !!second && first.build === second.build && first.vcpus === second.vcpus &&
+    first.fixture_version === second.fixture_version;
+}
+
+function profileWithValidSettings(settings, threads) {
+  return [settings.threads, settings.prompt_threads].every(value => Number.isInteger(value) && value >= 1 && value <= threads) &&
+    ["off", "auto"].includes(settings.repack_preference) && ["standard", "ngram"].includes(settings.decoding) &&
+    ["f16", "q8_0"].includes(settings.kv_cache);
+}
+
 function paintComparison(format) {
   const active = snapshot?.active;
   const selected = by("workload").value;
+  const basis = snapshot?.profile_comparison;
   const groups = new Map();
   for (const row of measurements) {
-    if (!active || row.workload !== selected || row.settings.id !== active.id || row.settings.context !== active.context) continue;
-    const label = measurementSettings(row.settings, format);
-    if (!groups.has(label)) groups.set(label, []);
-    groups.get(label).push(row);
+    const settings = row.settings;
+    if (!active || row.workload !== selected || settings.id !== active.id || settings.context !== active.context) continue;
+    const key = JSON.stringify([settings.threads, settings.prompt_threads, settings.repack,
+      settings.repack_preference, settings.decoding, settings.kv_cache]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
   }
-  const rows = [...groups].map(([label, samples]) => {
+  const ranked = [];
+  const rows = [...groups.values()].map(samples => {
+    const {settings} = samples[0];
+    const comparable = samples.filter(sample => sameMeasurementScope(sample.profile_comparison, basis));
+    if (profileWithValidSettings(settings, snapshot.threads) && comparable.length >= 3 &&
+        comparable.every(sample => sample.exact && Number.isFinite(sample.wall_ms) && sample.wall_ms > 0)) {
+      ranked.push({settings, count: comparable.length, time: median(comparable.map(sample => sample.wall_ms))});
+    }
     const item = document.createElement("li");
     const profile = document.createElement("strong");
-    profile.textContent = label;
+    profile.textContent = measurementSettings(settings, format);
+    if (settings.repack_preference === "auto") profile.textContent += " · " + t("Auto", "Авто");
     const metrics = document.createElement("span");
     const correct = samples.filter(sample => sample.exact).length;
     const middleMs = median(samples.map(sample => sample.wall_ms));
@@ -411,10 +433,34 @@ function paintComparison(format) {
     item.append(profile, metrics);
     return item;
   });
+  ranked.sort((first, second) => first.time - second.time);
+  measuredProfile = ranked.length >= 2 && ranked[0].time < ranked[1].time ? ranked[0].settings : null;
+  by("measured-profile").hidden = !measuredProfile;
+  if (measuredProfile) {
+    assign("measured-profile-summary", measurementSettings(measuredProfile, format) + " · " +
+      format(ranked[0].time / 1000) + t(" s median · matched ", " с медиана · совпало ") +
+      ranked[0].count + "/" + ranked[0].count);
+  }
   by("benchmark-comparison").hidden = rows.length < 2;
   if (rows.length < 2) return;
   assign("comparison-scope", measurementLabel(selected) + " · " + active.id);
   by("comparison-rows").replaceChildren(...rows);
+}
+
+function loadMeasuredProfile() {
+  const settings = measuredProfile;
+  if (!settings || snapshot?.active?.id !== settings.id || snapshot.active.context !== settings.context ||
+      !profileWithValidSettings(settings, snapshot.threads)) return;
+  const fields = {
+    context: settings.context, threads: settings.threads, "prompt-threads": settings.prompt_threads,
+    decoding: settings.decoding, repack: settings.repack_preference, "kv-cache": settings.kv_cache,
+  };
+  for (const [id, value] of Object.entries(fields)) by(id).value = value;
+  by("preset").value = "custom";
+  resetMemoryPlan();
+  by("profile-prepared").hidden = false;
+  by("apply-settings").focus();
+  by("apply-settings").scrollIntoView({block: "center", behavior: "instant"});
 }
 
 async function loadMeasurements() {
@@ -702,11 +748,20 @@ by("gate").addEventListener("submit", async event => {
 });
 by("language").addEventListener("click", () => { russian = !russian; locale(); });
 by("stop").addEventListener("click", () => submit("stop", {}));
-by("preset").addEventListener("change", applyPreset);
-for (const id of settingIds) by(id).addEventListener("input", () => { by("preset").value = "custom"; });
+by("preset").addEventListener("change", () => {
+  by("profile-prepared").hidden = true;
+  applyPreset();
+});
+for (const id of settingIds) by(id).addEventListener("input", () => {
+  by("preset").value = "custom";
+  by("profile-prepared").hidden = true;
+});
 for (const id of ["context", "kv-cache", "memory-model"]) by(id).addEventListener("input", resetMemoryPlan);
 by("memory-planner").addEventListener("submit", checkMemoryPlan);
-by("apply-settings").addEventListener("click", () => submit("activate", activeSettings(snapshot.active.id)));
+by("apply-settings").addEventListener("click", () => {
+  by("profile-prepared").hidden = true;
+  submit("activate", activeSettings(snapshot.active.id));
+});
 by("measure").addEventListener("click", measure);
 by("version").addEventListener("change", connection);
 by("connect").addEventListener("click", async () => {
@@ -777,6 +832,7 @@ by("import-add").addEventListener("click", async () => {
   }
 });
 by("workload").addEventListener("change", paintMeasurements);
+by("load-measured-profile").addEventListener("click", loadMeasuredProfile);
 by("export-measurements").addEventListener("click", exportMeasurements);
 by("request-traffic").addEventListener("toggle", loadTraffic);
 by("export-traffic").addEventListener("click", () => {

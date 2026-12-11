@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 if __package__:
     from . import bench, hub_import as hub
-    from .common import CHUNK, DATA, DIGEST, HERE, Conflict, model_id
+    from .common import CHUNK, DATA, DIGEST, ENGINE_BUILD, HERE, Conflict, model_id
     from .engine import Engine, memory, memory_estimate, model_context, run_engine
     from .history import CAPACITY, History
     from .library import ModelLibrary
@@ -24,13 +24,14 @@ if __package__:
 else:
     import bench
     import hub_import as hub
-    from common import CHUNK, DATA, DIGEST, HERE, Conflict, model_id
+    from common import CHUNK, DATA, DIGEST, ENGINE_BUILD, HERE, Conflict, model_id
     from engine import Engine, memory, memory_estimate, model_context, run_engine
     from history import CAPACITY, History
     from library import ModelLibrary
     from traffic import CAPACITY as TRAFFIC_CAPACITY, ResponseMetrics, Traffic
 
 PORT = 8788
+MEASUREMENT_FIXTURE_VERSION = 1
 CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 ASSETS = {"/": ("dashboard.html", "text/html"), "/dashboard.css": ("dashboard.css", "text/css"),
           "/dashboard.js": ("dashboard.js", "text/javascript")}
@@ -49,6 +50,17 @@ class Controller:
         self.job = None
         self.switching = False
         self.engine_revision = 0
+        try:
+            build = (HERE / "engine").resolve(strict=True).name.removeprefix("engine-")
+        except (OSError, RuntimeError):
+            build = ""
+        self.engine_build = build if ENGINE_BUILD.fullmatch(build) else None
+
+    def measurement_scope(self, threads):
+        if self.engine_build:
+            return {"build": self.engine_build, "vcpus": threads,
+                    "fixture_version": MEASUREMENT_FIXTURE_VERSION}
+        return None
 
     def status(self):
         with self.state_lock:
@@ -69,11 +81,13 @@ class Controller:
             if switching:
                 active = usage = None
             job = self.job.copy() if self.job else None
+        threads = len(os.sched_getaffinity(0))
         return {"active": active, "engine_memory": usage, "job": job, "switching": switching,
+                "profile_comparison": self.measurement_scope(threads),
                 "models": models, "catalog": [{key: row[key] for key in ("id", "name", "bytes")}
                                                        for row in self.models.catalog.values()],
                 "memory": memory(), "disk_available": shutil.disk_usage(self.models.lib).free,
-                "threads": len(os.sched_getaffinity(0))}
+                "threads": threads}
 
     def update(self, **fields):
         with self.state_lock:
@@ -311,6 +325,7 @@ class Handler(BaseHTTPRequestHandler):
                                            "prompt_tokens": error.prompt_tokens, "context_tokens": error.context_tokens})
                 except (OSError, KeyError, IndexError, TypeError):
                     return self.json(502, {"error": "The engine did not complete the measurement."})
+                result["profile_comparison"] = self.control.measurement_scope(len(os.sched_getaffinity(0)))
                 try:
                     saved = self.control.history.append(result)
                 except (OSError, KeyError, ValueError, TypeError):

@@ -122,6 +122,20 @@ The fork improves prompt processing in these synthetic cases. Generation speed i
 
 On the Intel Core i5‑13400F lab, six interleaved pairs used the same Qwen3‑4B, 8,192-token context, 32 GiB QEMU VM, four generation threads, three prompt threads, F16 context cache, and weight repacking off. Standard decoding had a median of 13.66 generated tok/s (13.39–13.86). N‑gram reached 22.28 (21.63–22.65). Median whole-request time went from 9.67 to 6.75 s. All twelve repeated JSON replies matched. The camera tool check passed all three attempts and the real Chromium panel showed both steps passing. [Paired measurements](MODEL-SERVER-RESULTS.json) · [Watch the speed GIF](assets/model-server-speed-preview.gif)
 
+### CPU build and weight mapping
+
+Six alternating pairs compare the standard Ubuntu package of llama.cpp b13171, which selected its Alder Lake backend, with a static `GGML_NATIVE=ON` build from the same source tag. The compiler also changed, from GCC 11.4 to 13.3. Both used the same Qwen3‑4B Q4_K_M weights on a 32 GiB, four-vCPU QEMU/KVM guest. Median synthetic generation was **13.25 and 13.32 tokens/s**. Prompt processing on 256 tokens was **60.34 and 59.29 tokens/s**. The distributions overlap. Model Server continues to use the packaged build. [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
+
+We also compared three ways to load warm weights in the guest. All 24 answers were exact. The private tmpfs mount used Linux transparent huge pages, confirmed by 2,430,976 KiB in `ShmemPmdMapped`.
+
+| Weight access | Median engine ready | Repeated JSON | Registry lookup |
+| --- | ---: | ---: | ---: |
+| Disk file mapped with mmap | 1.00 s | 13.31 tok/s | 8.48 tok/s |
+| Disk file read into the heap | 2.02 s | 13.08 tok/s | 8.65 tok/s |
+| Private tmpfs mapping with huge pages | 1.01 s | 13.27 tok/s | 8.56 tok/s |
+
+The measured ready interval starts after the file is already warm or copied into tmpfs. Linux PSS in the JSON describes the test process and divides shared pages between processes. The warm mmap setup already shared its weight pages with the guest's idle service. The tmpfs and kernel settings were confined to the experiment in the guest. [Raw paired series](MODEL-CPU-MEMORY-MODES.json) · [Linux THP documentation](https://docs.kernel.org/admin-guide/mm/transhuge.html) · [Linux tmpfs documentation](https://docs.kernel.org/filesystems/tmpfs.html)
+
 ### The same task in Codex Luna and OpenCode
 
 [![Recorded Codex Luna and OpenCode comparison](assets/model-agent-comparison.png)](assets/model-agent-comparison.gif)

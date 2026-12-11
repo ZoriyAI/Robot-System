@@ -7,10 +7,10 @@ from uuid import UUID, uuid4
 
 if __package__:
     from .bench import measurement_number
-    from .common import atomic_json, model_id, read_json
+    from .common import ENGINE_BUILD, atomic_json, model_id, read_json
 else:
     from bench import measurement_number
-    from common import atomic_json, model_id, read_json
+    from common import ENGINE_BUILD, atomic_json, model_id, read_json
 
 
 CAPACITY = 24
@@ -34,6 +34,9 @@ def public_measurement(result):
     for name in ("context", "threads", "prompt_threads"):
         settings[name] = optional_count(raw_settings.get(name))
     settings["repack"] = raw_settings.get("repack") is True
+    requested_repack = raw_settings.get("repack_preference")
+    if requested_repack in ("auto", "off"):
+        settings["repack_preference"] = requested_repack
     settings["decoding"] = "ngram" if raw_settings.get("decoding") == "ngram" else "standard"
     settings["kv_cache"] = "q8_0" if raw_settings.get("kv_cache") == "q8_0" else "f16"
     row = {
@@ -41,6 +44,11 @@ def public_measurement(result):
         **{name: measurement_number(result.get(name)) for name in RATES},
         **{name: optional_count(result.get(name)) for name in COUNTS},
     }
+    basis = result.get("profile_comparison")
+    if isinstance(basis, dict):
+        build, cpus, version = (basis.get(key) for key in ("build", "vcpus", "fixture_version"))
+        if isinstance(build, str) and ENGINE_BUILD.fullmatch(build) and optional_count(cpus) and optional_count(version):
+            row["profile_comparison"] = {"build": build, "vcpus": cpus, "fixture_version": version}
     if workload == "registry-followup":
         row.update({
             "first_visible_ms": measurement_number(result.get("first_visible_ms")),
