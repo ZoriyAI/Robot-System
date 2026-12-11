@@ -25,7 +25,7 @@ Device capabilities return `task_timeout_seconds`. The simulation gives 5 second
 
 ## Versioned Skills
 
-A skill names a single action, its arguments, and the target device. Beta limits skills to an explicit set of virtual camera operations and diagnostics or virtual drive planning.
+A skill names a single action, its arguments, and the target device. The current preview limits skills to an explicit set of virtual camera operations and diagnostics or virtual drive planning.
 
 ### Model operation policy
 

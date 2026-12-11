@@ -4,7 +4,14 @@
 
 [Архитектура](ARCHITECTURE.md) · [Дообучение на CPU](CPU-TRAINING.md)
 
-Для запуска через браузер откройте [Studio](STUDIO.md). Если у вас уже есть ISO, воспользуйтесь [инструкцией по установке Robot X](ISO.md).
+Команды рассчитаны на Linux x86‑64 и выполняются в распакованной папке Robot-System. Для первого запуска через браузер откройте [руководство пользователя](USER-GUIDE.md). Если у вас уже есть ISO Robot X, воспользуйтесь [инструкцией по установке](ISO.md).
+
+| Задача | С какой команды начать | Где проверить результат |
+| --- | --- | --- |
+| Загрузить Robot X и проверить восстановление | `python3 -B boot_kernel.py` | В `.runs/kernel-…/result.json` найдите три поля восстановления, описанные ниже. |
+| Подключить модель к OpenCode | `python3 -B install.py model-server --ram-gib 32 --vcpus 4 --run --open` | Откройте панель, активируйте GGUF и проверьте сгенерированное подключение. [Model Server](MODEL-SERVER.ru.md) |
+| Проверить виртуальные устройства | `python3 -B vm_smoke.py` | Найдите `camera_readback` и ответы устройств в отчёте. [Симулятор](ROBOT-SIMULATION.md) |
+| Подготовить гостя для обучения на CPU | `python3 -B install.py training-vm --ram-gib 20 --vcpus 4` | Для запуска обучения передайте `--lora-payload` с подготовленным ISO и добавьте `--run`. [Дообучение](CPU-TRAINING.md) |
 
 ## Robot X
 
@@ -30,7 +37,7 @@ python3 -B boot_kernel.py
 python3 -B boot_kernel.py --interactive
 ~~~
 
-Чек-лист нового диска берётся из [BOOT_CHECKLIST.md](../BOOT_CHECKLIST.md). Чтобы использовать свой, передайте `--instructions PATH` с Markdown-файлом, где каждый пункт начинается с `- [ ]`.
+Для нового диска команда по умолчанию берёт [английский чек-лист](../BOOT_CHECKLIST.md). Русский вариант выбирается через `--instructions BOOT_CHECKLIST.ru.md`. Чтобы использовать свой, передайте `--instructions PATH` с Markdown-файлом, где каждый пункт начинается с `- [ ]`.
 
 | Команда | Действие |
 | --- | --- |

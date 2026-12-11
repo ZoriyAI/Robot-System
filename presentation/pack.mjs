@@ -18,6 +18,8 @@ const assets = await Promise.all([
   ["src", "studio-showcase.webp", "image/webp"],
   ["poster", "mcp-workflow-still.png", "image/png"],
   ["src", "mcp-workflow.mp4", "video/mp4"],
+  ["poster", "studio-first-launch.webp", "image/webp"],
+  ["src", "studio-first-launch.mp4", "video/mp4"],
 ].map(async ([attribute, filename, type]) => {
   const asset = await readFile(new URL(`../docs/assets/${filename}`, import.meta.url));
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
@@ -29,6 +31,7 @@ const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"
 const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
+const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
 const comparison = modelLab.comparison;
 
 
@@ -49,12 +52,14 @@ function englishPage(page) {
     .replace('width="370" height="244"', 'width="370" height="243"')
     .replace('width="370" height="1763"', 'width="370" height="1635"')
     .replace('href="../docs/CHANGELOG.ru.md"', 'href="../CHANGELOG.md"')
+    .replace('href="../docs/SHOWCASE-REVIEW.ru.md"', 'href="../docs/SHOWCASE-REVIEW.md"')
+    .replace('href="../docs/PROBLEM-DRIVEN.ru.md"', 'href="../docs/PROBLEM-DRIVEN.md"')
     .replace('href="../docs/model-server-preview.html?lang=ru"', 'href="../docs/model-server-preview.html"')
     .replace(/href="\.\.\/docs\/(MODEL-SERVER(?:-DESIGN)?)\.ru\.md"/g, 'href="../docs/$1.md"')
     .replace('href="../docs/README.ru.md" hreflang="ru"', 'href="../docs/README.ru.md" lang="ru" hreflang="ru"')
     .replace('href="complete.html" lang="en" hreflang="en" data-language-switch aria-label="English site">EN',
              'href="complete.ru.html" lang="ru" hreflang="ru" data-language-switch aria-label="Русская версия">RU')
-    .replace(/href="\.\.\/docs\/(CPU-TRAINING|BENCHMARKS|STUDIO|QUICKSTART|DEMONSTRATIONS|ISO|ROBOT-AGENTS|ROBOT-SIMULATION|PUBLIC-ROADMAP|RELEASING)\.md"/g,
+    .replace(/href="\.\.\/docs\/(CPU-TRAINING|BENCHMARKS|STUDIO|QUICKSTART|USER-GUIDE|DEMONSTRATIONS|ISO|ROBOT-AGENTS|ROBOT-SIMULATION|PUBLIC-ROADMAP|RELEASING)\.md"/g,
              'href="../docs/$1.en.md"');
 }
 
@@ -131,6 +136,33 @@ function ownCorpusResults(russian) {
   return `<section class="feature-measurements" id="own-corpus-results"><h3>${heading}</h3><div class="split">${quality}${projection}</div>` +
     `<p class="caption"><a href="../docs/SFT-RESULTS.json">${russian ? "Полный прогон и восстановление" : "Full run and recovery"}</a> · ` +
     `<a href="../docs/SFT-PROJECTION-RESULTS.json">${russian ? "Замеры оптимизации" : "Projection measurements"}</a></p></section>`;
+}
+
+function loraMeasurements(russian) {
+  const configurations = [["0.5B", 20], ["0.5B", 30], ["0.5B", 50], ["1.5B", 50]];
+  const rows = configurations.map(([size, ram]) => {
+    const run = training.lora.findLast(item => item.model.endsWith(size) && item.ram_gib === ram);
+    if (!run) throw new Error(`Missing LoRA measurement for ${size} / ${ram} GiB`);
+    return [size, ram, run];
+  });
+  const locale = russian ? "ru-RU" : "en-US";
+  const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+  const memory = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const gib = russian ? "ГиБ" : "GiB";
+  const heading = russian ? "Сколько занял пример с Qwen2.5" : "How long the Qwen2.5 example took";
+  const summary = russian
+    ? "В каждом прогоне — 4 vCPU и одинаковый тест на 32 ранее не показанных командах. Стрелка показывает, сколько команд модель распознала до и после дообучения. RSS — пик памяти процесса обучения."
+    : "Each run used 4 vCPUs and tested the same 32 previously unseen commands. The arrow shows how many commands the model recognized before and after fine-tuning. RSS is the training process's peak memory.";
+  const samples = rows.map(([size, ram, run]) => {
+    const quality = `${run.heldout_before.correct}/${run.heldout_before.examples} → ${run.heldout_after.correct}/${run.heldout_after.examples}`;
+    return `<li><strong>${size} · ${ram} ${gib}</strong><span>${seconds.format(run.elapsed_ms / 1000)} ${russian ? "с" : "s"} · RSS ${memory.format(run.peak_rss_kib / 1024 ** 2)} ${gib}</span><b>${quality}</b></li>`;
+  }).join("");
+  const evidence = russian ? "Исходные прогоны и параметры" : "Raw runs and settings";
+  const explanation = russian
+    ? "Это наблюдения отдельных прогонов. По ним можно выбрать стартовый размер модели и RAM. Сравнение скорости требует повторов с одинаковыми настройками."
+    : "These individual observations help you choose a starting model size and RAM allocation. Compare speed with repeated runs under matching settings.";
+  return `<section class="cost-card" id="lora-results"><div class="section-head"><h3>${heading}</h3><p class="caption">${summary}</p></div>` +
+    `<ul class="lora-results">${samples}</ul><p class="caption">${explanation} · <a href="../docs/CPU-TRAINING-RESULTS.json">${evidence}</a></p></section>`;
 }
 
 function modelActivationResults(russian) {
@@ -247,6 +279,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
+    .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")

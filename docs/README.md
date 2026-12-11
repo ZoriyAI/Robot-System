@@ -2,10 +2,11 @@
 
 [Документация на русском](README.ru.md) · [Project overview](../README.md) · [Showcase](https://zoriyai.github.io/Robot-System/) · [Workflow video](https://zoriyai.github.io/Robot-System/#workflow) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
 
-Start with the problem you want to solve. The [four workflow walkthroughs](https://zoriyai.github.io/Robot-System/#use-cases) show what each mode needs and what result you can verify. They include a plain-language glossary and links to the detailed guides below.
+Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the download to launching a workflow, inspecting its first result, and diagnosing common problems. The [four walkthroughs on the showcase](https://zoriyai.github.io/Robot-System/#use-cases) add an illustrated overview you can read on a phone.
 
 | Task | Guide |
 | --- | --- |
+| Choose a workflow, get Studio running, and check the result | [User guide](USER-GUIDE.en.md) |
 | Boot Robot X or create a training VM | [Quick start](QUICKSTART.en.md) |
 | Build, diagnose, and use a guest from the browser | [Viewfinder Studio](STUDIO.en.md) |
 | Build or install the UEFI ISO | [ISO installation](ISO.en.md) |
@@ -20,3 +21,5 @@ Start with the problem you want to solve. The [four workflow walkthroughs](https
 | Inspect and reproduce measurements | [Tables](BENCHMARKS.en.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
 | Check priorities and find work to contribute | [Roadmap](ROADMAP.en.md) · [Public audit](PUBLIC-ROADMAP.en.md) |
 | Verify artifacts and reproduce a release | [Release process](RELEASING.en.md) |
+
+[How we choose improvements](PROBLEM-DRIVEN.md) · [Verification status](../monitoring/status.md) · [Review the showcase](SHOWCASE-REVIEW.md)

@@ -39,7 +39,7 @@
           <label><span data-copy="startupChecklist">Startup checklist</span>
             <textarea name="instructions" rows="4" placeholder="One task per line" data-copy-placeholder="oneTaskPerLine" aria-describedby="robot-help"></textarea>
           </label>
-          <small id="robot-help"><span data-copy="startupHelp">Leave this empty to use BOOT_CHECKLIST.md.</span></small>
+          <small id="robot-help"><span data-copy="startupHelp">Leave this empty to use the English starter checklist.</span></small>
           <div class="actions"><button type="submit" data-start data-preflight="build" aria-describedby="prereq-robot"><span data-copy="prepareDisks">Prepare disks</span></button><button type="submit" class="secondary" data-start data-preflight="iso" value="iso" aria-describedby="prereq-robot"><span data-copy="buildIso">Build ISO</span></button></div>
           <small id="prereq-robot" aria-live="polite"><span data-copy="checking">Checking requirements…</span></small><a class="anchor" href="#workspace"><span data-copy="openWorkspace">Open workspace →</span></a>
         </form>
@@ -180,8 +180,12 @@
         <section class="card">
           <h3><span data-copy="hostStatus">Host prerequisites</span></h3>
           <p id="host-info"><span data-copy="hostChecking">Checking available resources…</span></p>
+          <p id="host-kvm" role="status" hidden></p>
           <ul id="host-tools" class="records"></ul>
-          <button id="check-host" class="secondary"><span data-copy="hostRecheck">Check again</span></button>
+          <div class="actions">
+            <button id="check-host" class="secondary" data-copy="hostRecheck">Check again</button>
+            <button id="download-host" class="secondary" data-copy="hostDownload" disabled>Save host report</button>
+          </div>
         </section>
         <section class="card">
           <h3><span data-copy="simCheck">Simulator check</span></h3>

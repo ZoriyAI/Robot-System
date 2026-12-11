@@ -1,5 +1,5 @@
-# Стартовый чек-лист робота
+# Robot X startup checklist
 
-- [ ] Посмотреть, какие устройства обнаружены.
-- [ ] Проверить, что журнал состояния доступен.
-- [ ] Прочитать последнюю сохранённую сессию.
+- [ ] Check which devices are available.
+- [ ] Verify that the state journal is available.
+- [ ] Read the last saved session.

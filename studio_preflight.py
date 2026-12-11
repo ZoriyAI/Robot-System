@@ -1,7 +1,10 @@
 """Studio host diagnostics and operation-specific prerequisites."""
 
+import errno
+import fcntl
 from functools import lru_cache
 from importlib.util import find_spec
+import json
 import os
 from pathlib import Path
 import platform
@@ -10,7 +13,6 @@ import shutil
 
 from install import VMWARE_IMAGE, checkpoint_payload, saved_training
 from model_server_vm import profile_dir, RUNS, PROFILE as MODEL_SERVER_PROFILE
-import json
 from ubuntu_image import UbuntuImageError, available_image, checked_image, metadata
 from vm_smoke import FIRMWARE, IMAGE, ROOT
 
@@ -20,6 +22,36 @@ UBUNTU_IMAGES = {
 }
 ROBOT_BUILD = ("gcc", "ld", "objcopy", "qemu-img")
 QEMU_RUN = ("qemu-system-x86_64", "nice")
+KVM_DEVICE = Path("/dev/kvm")
+KVM_GET_API_VERSION = 0xAE00
+KVM_API_VERSION = 12
+KVM_MESSAGES = {
+    "missing": ("Ускорение KVM недоступно: устройства /dev/kvm нет. Проверьте виртуализацию в UEFI или поддержку вложенной виртуализации у провайдера.",
+                "KVM acceleration is unavailable: /dev/kvm is missing. Check virtualization in UEFI or ask your VM provider about nested virtualization."),
+    "permission_denied": ("Устройство /dev/kvm найдено, но текущий сеанс не может его открыть. Проверьте права с помощью ls -l /dev/kvm и id. После выдачи доступа войдите заново и повторите проверку.",
+                          "/dev/kvm exists but this session cannot open it. Check access with ls -l /dev/kvm and id. Sign in again after access is granted, then recheck."),
+    "unavailable": ("Studio не получила ответ от KVM. Проверьте драйвер виртуализации на хосте или обратитесь к провайдеру VM.",
+                    "Studio could not query KVM. Check the host virtualization driver or ask your VM provider."),
+}
+
+
+def inspect_kvm(device=KVM_DEVICE):
+    """Query the documented Linux x86 KVM API without starting a guest."""
+    try:
+        fd = os.open(device, os.O_RDWR | os.O_CLOEXEC | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return "missing"
+    except PermissionError:
+        return "permission_denied"
+    except OSError:
+        return "unavailable"
+    try:
+        version = fcntl.ioctl(fd, KVM_GET_API_VERSION)
+    except OSError as error:
+        return "permission_denied" if error.errno in (errno.EACCES, errno.EPERM) else "unavailable"
+    finally:
+        os.close(fd)
+    return "available" if version == KVM_API_VERSION else "unavailable"
 
 
 def diagnostics():
@@ -30,15 +62,18 @@ def diagnostics():
         if match:
             available = int(match[1]) * 1024
     images = {name: available_image(path, RUNS) for name, (path, _) in UBUNTU_IMAGES.items()}
+    supported = platform.system() == "Linux" and platform.machine() == "x86_64"
+    kvm = inspect_kvm() if supported else "unsupported"
     return {
         "platform": f"{platform.system()} {platform.machine()}",
-        "supported": platform.system() == "Linux" and platform.machine() == "x86_64",
+        "supported": supported,
         "tools": {name: bool(shutil.which(name)) for name in (
             "gcc", "ld", "objcopy", "qemu-system-x86_64",
             "qemu-img", "xorriso", "nice", "uv", "ssh", "ssh-keygen", "ssh-keyscan", "gpgv",
         )},
         "firmware": all((FIRMWARE / name).is_file() for name in ("OVMF_CODE_4M.fd", "OVMF_VARS_4M.fd")),
-        "kvm": os.access("/dev/kvm", os.R_OK | os.W_OK),
+        "kvm": kvm == "available",
+        "kvm_status": kvm,
         "available_bytes": available,
         "free_disk_bytes": shutil.disk_usage(ROOT).free,
         "cpus": len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count(),
@@ -129,9 +164,9 @@ def preflight(data, host=None, recheck=False):
         if not model_server and not host["firmware"]:
             add("firmware", "Не найдена прошивка OVMF для запуска UEFI-гостя.",
                 "The OVMF firmware for the UEFI guest was not found.")
-        if not host["kvm"]:
-            add("kvm", "Нет доступа к /dev/kvm. Проверьте виртуализацию и права пользователя.",
-                "Studio cannot access /dev/kvm. Check virtualization and user permissions.")
+        if host["supported"] and not host["kvm"]:
+            status = host.get("kvm_status", "unavailable")
+            add("kvm", *KVM_MESSAGES.get(status, KVM_MESSAGES["unavailable"]))
         ram = 256 * 1024**2 if kind == "robot-workspace" else 1024**3
         if model_server:
             try:

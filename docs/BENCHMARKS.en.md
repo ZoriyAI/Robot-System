@@ -4,6 +4,12 @@
 
 [Methodology and Reproduction](CPU-TRAINING.en.md) · [CSV for Tables](CPU-LORA.csv) · [Raw JSON Figures](CPU-TRAINING-RESULTS.json) · [Interactive Presentation](https://zoriyai.github.io/Robot-System/#training)
 
+## How to read these numbers
+
+Use the chart for the job you want to improve. **Time to first response** includes processing the request before text appears. **Generation tokens per second** describes new text after that point. **Training input tokens per second** counts how much example text the optimizer processed. Tokens are model-specific text units, so word counts vary with language and tokenizer.
+
+For training, check **held-out accuracy or loss** with the timing. **Peak RSS** is the highest resident memory recorded for the trainer inside the guest. **Guest RAM** is the total you configured for the virtual machine. Compare runs on the same task and hardware before changing RAM, thread count, or model. [Choose your workflow](USER-GUIDE.en.md) · [Inference benchmarks](MODEL-SERVER-DESIGN.md)
+
 **Test environment.** Intel Core i5‑13400F, Ubuntu 24.04 x86‑64 in QEMU/KVM, 4 vCPUs, without a GPU. LoRA time covers the training loop. It excludes the Ubuntu boot, initial setup, evaluation, and adapter reload.
 
 ## Qwen2.5 · LoRA

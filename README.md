@@ -4,11 +4,22 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.4) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.5) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
-[Choose a workflow](https://zoriyai.github.io/Robot-System/#use-cases) · [Model Server and OpenCode](docs/MODEL-SERVER.md) · [Simulator and MCP](docs/ROBOT-SIMULATION.en.md) · [CPU training](docs/CPU-TRAINING.en.md) · [Boot Robot X](docs/QUICKSTART.en.md)
+[User guide](docs/USER-GUIDE.en.md) · [Choose a workflow](https://zoriyai.github.io/Robot-System/#use-cases) · [Model Server and OpenCode](docs/MODEL-SERVER.md) · [Simulator and MCP](docs/ROBOT-SIMULATION.en.md) · [CPU training](docs/CPU-TRAINING.en.md) · [Boot Robot X](docs/QUICKSTART.en.md)
+
+
+[How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 5
+
+- **Find your first useful result.** Choose one of four workflows, follow a short Studio setup, and watch Robot X recover a note after restart. Both guides have step-by-step setup and examples. [User guide](docs/USER-GUIDE.en.md) · [Live Studio tour](https://zoriyai.github.io/Robot-System/#first-launch)
+- **Check the computer before starting a VM.** Studio explains whether KVM is missing, unavailable or denied. Save a host report and use the steps for that condition. Fresh Robot X checklists match Studio's language. [First-launch results](docs/STUDIO-FIRST-LAUNCH-RESULTS.json) · [Troubleshooting](docs/STUDIO.en.md#when-kvm-is-unavailable)
+- **Report a task that blocked you.** The project asks for an observed outcome, the affected setup, and a small reproduction. [Report a user problem](https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml) · [Public verification status](monitoring/status.md)
+
+[![Actual Studio launch, checklist, and the note recovered after restarting a Robot X VM](docs/assets/studio-first-launch.gif)](docs/DEMONSTRATIONS.en.md#first-studio-launch-and-cold-reopen)
 
 ## What’s new in Preview 4
 
@@ -81,7 +92,7 @@ Switch between real Robot X and Model Server screens on the first page. At phone
 | Profile | Verified environment | What you can try |
 | --- | --- | --- |
 | **Robot X** | QEMU/UEFI over KVM or software TCG | A UEFI-booted kernel with a ring‑3 console. Add a checklist item or note, shut the VM down, and recover it from the same VirtIO state disk. |
-| **Training VM** | Ubuntu guest on QEMU/KVM, CPU-only | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with a fixed dataset, then reload the adapter and compare held-out accuracy. |
+| **Training VM** | Ubuntu guest on QEMU/KVM, CPU-only | An Ubuntu-based CPU-only LoRA lab. Choose RAM and vCPUs, fine-tune Qwen2.5 with the bundled examples or your JSONL, then reload the adapter and compare held-out accuracy. |
 | **Robot simulation** | A separate Ubuntu guest on QEMU/KVM | A separate Ubuntu guest with a local-model bridge. The model selected a new virtual camera resolution, the API returned the applied value, and an out-of-bounds movement request was rejected. |
 | **Model Server** | Ubuntu 24.04 on QEMU/KVM, 32 GiB and up | Build a GGUF library, run one model on the CPU, and connect OpenCode over SSH. [Model Server guide](docs/MODEL-SERVER.md) |
 
@@ -95,7 +106,7 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.4/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -105,7 +116,7 @@ Open **Workspace** and start a Robot X session. Add a checklist item, close the 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.4/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 

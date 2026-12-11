@@ -5,11 +5,21 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import studio
+from studio_preflight import inspect_kvm
 
 
 class StudioTest(TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(TemporaryDirectory()))
+
+    def test_choose_localized_checklist_for_new_disks(self):
+        selection = {"kind": "robot-workspace", "checklist_language": "ru"}
+        _, command = studio.launch_spec(selection, self.folder)
+        self.assertEqual(command[-2:], ["--instructions", str(studio.ROOT / "BOOT_CHECKLIST.ru.md")])
+        _, command = studio.launch_spec({**selection, "instructions": "An operator task"}, self.folder)
+        self.assertEqual(Path(command[-1]).read_text(), "- [ ] An operator task\n")
+        with self.assertRaises(ValueError):
+            studio.launch_spec({**selection, "checklist_language": "../arbitrary"}, self.folder)
 
     def test_build_only_and_bounded_training_arguments(self):
         kind, command = studio.launch_spec({"kind": "robot-install"}, self.folder)
@@ -145,6 +155,17 @@ class PreflightTest(TestCase):
 
     def codes(self, kind, **fields):
         return {x["code"] for x in studio.preflight({"kind": kind, **fields}, self.host, recheck=True)["problems"]}
+
+    def test_kvm_reports_missing_denied_and_non_kvm_devices(self):
+        self.assertEqual(inspect_kvm(self.folder / "missing"), "missing")
+        with patch("studio_preflight.os.open", side_effect=PermissionError):
+            self.assertEqual(inspect_kvm(), "permission_denied")
+        self.assertEqual(inspect_kvm(Path("/dev/null")), "unavailable")
+        self.host.update(kvm=False, kvm_status="permission_denied")
+        problem = studio.preflight({"kind": "robot-workspace"}, self.host)["problems"][0]
+        self.assertEqual(problem["code"], "kvm")
+        self.assertIn("Sign in again", problem["message_en"])
+        self.assertIn("войдите заново", problem["message_ru"])
 
     def test_build_requires_only_build_tools(self):
         self.host["kvm"] = self.host["firmware"] = False

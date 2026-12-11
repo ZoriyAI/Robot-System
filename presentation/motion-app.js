@@ -836,11 +836,11 @@
     choice.addEventListener("click", () => setRam(choice.dataset.ram));
   }
   setRam("30");
-  var copyFeedback = document.getElementById("copy-feedback");
   for (const button of document.querySelectorAll("[data-copy]")) {
     button.hidden = false;
     button.addEventListener("click", async () => {
       const snippet = document.getElementById(button.dataset.copy);
+      const copyFeedback = document.getElementById(button.dataset.feedback || "copy-feedback");
       try {
         await navigator.clipboard.writeText(snippet.textContent);
         copyFeedback.textContent = text.copied;

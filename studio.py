@@ -75,6 +75,9 @@ def launch_spec(data, workdir):
         session = data.get("session", "")
         instructions = data.get("instructions", "")
         prepared = data.get("prepared", "")
+        language = data.get("checklist_language", "en")
+        if language not in ("en", "ru"):
+            raise ValueError("Choose English or Russian for the startup checklist")
         if not all(isinstance(value, str) for value in (session, instructions, prepared)):
             raise ValueError("Invalid Robot X session or checklist")
         if session and (not interactive or instructions or not JOB_ID.fullmatch(session)):
@@ -92,6 +95,8 @@ def launch_spec(data, workdir):
             command += ["--prepared-vm", str(RUNS / prepared)]
         if instructions:
             command += ["--instructions", write_checklist(instructions, workdir)]
+        elif language == "ru" and not session and not prepared:
+            command += ["--instructions", str(ROOT / "BOOT_CHECKLIST.ru.md")]
     elif kind in ("robot-grow", "robot-checklist"):
         disk = saved_state(data.get("session"))
         command += ["boot_kernel.py"]

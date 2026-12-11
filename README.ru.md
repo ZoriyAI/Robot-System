@@ -4,9 +4,20 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.4) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.5) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
-[Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
+[Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
+
+
+[Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 5
+
+- **Первый результат по шагам.** Выберите один из четырёх режимов, откройте Studio и посмотрите, как Robot X возвращает заметку после выключения. В обеих инструкциях есть настройка и примеры для каждого режима. [Руководство](docs/USER-GUIDE.md) · [Запуск Studio на витрине](https://zoriyai.github.io/Robot-System/ru/#first-launch)
+- **Проверка компьютера до запуска.** Studio сообщает, нет ли устройства KVM, отвечает ли драйвер и хватает ли прав. Скачайте отчёт о компьютере. Новый чек-лист Robot X соответствует языку Studio. [Проверка первого запуска](docs/STUDIO-FIRST-LAUNCH-RESULTS.json) · [Что делать при ошибке](docs/STUDIO.md#если-недоступен-kvm)
+- **Обратная связь по реальной задаче.** Форма собирает результат, окружение и короткие шаги воспроизведения. [Сообщить о проблеме](https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml) · [Статус проверок](monitoring/status.ru.md)
+
+[![Реальный запуск Studio и заметка, восстановленная после перезапуска Robot X](docs/assets/studio-first-launch.gif)](docs/DEMONSTRATIONS.md#первый-запуск-studio-и-восстановление-после-выключения)
 
 ## Что нового в Preview 4
 
@@ -95,7 +106,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.4/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -105,7 +116,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.4/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.5/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 
@@ -152,4 +163,4 @@ python3 -B boot_kernel.py
 
 Сопровождение проекта ведёт [ZoriyAI](https://github.com/ZoriyAI). Если вам интересны эксперименты с загрузкой ОС и обучением на CPU, поставьте звезду, чтобы сохранить проект. [Лицензия](LICENSE) требует предварительного письменного разрешения правообладателя на коммерческое использование, включая внутреннюю работу в бизнесе. [Сторонние компоненты](NOTICE.md)
 
-[Динамика производительности по версиям (английский)](https://zoriyai.github.io/Robot-System/#release-performance) · [Привязка результатов к релизам](docs/RELEASE-PERFORMANCE.json)
+[Динамика производительности по версиям](https://zoriyai.github.io/Robot-System/ru/#release-performance) · [Привязка результатов к релизам](docs/RELEASE-PERFORMANCE.json)

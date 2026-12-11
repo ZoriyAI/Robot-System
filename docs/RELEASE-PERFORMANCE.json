@@ -20,7 +20,8 @@
       "receipts": [
         "8e1d7bb1b633e7d80db10076d58db22a6539906767cb962d7d3304857605e0d0"
       ],
-      "note": "Original CLI observation; one run."
+      "note": "Original CLI observation; one run.",
+      "note_ru": "Один исходный прогон из терминала."
     },
     {
       "tag": "v0.1.0-alpha.2",
@@ -28,61 +29,79 @@
         "35e6aa1e82b83bac374ea4d4a5dad56aad4f74b6203fed57e527d43ed081b77f",
         "ed3c2cfe9fc3be0712fd125aaf1f3b62b4e7e2e39fdb0b0bbfec55796cd4fde8"
       ],
-      "note": "Two additional Studio observations; one had background workload."
+      "note": "Two additional Studio observations; one had background workload.",
+      "note_ru": "Два дополнительных прогона из Studio. Один выполнялся при фоновой нагрузке."
     },
     {
       "tag": "v0.2.0-beta.1",
       "receipts": [
         "9a5fdba494f353d52a4576e215307a0616c4ceebe4f3a8fd4089bcbbcec11604"
       ],
-      "note": "Updated dependencies; one run."
+      "note": "Updated dependencies; one run.",
+      "note_ru": "Один прогон на обновлённых зависимостях."
     },
     {
       "tag": "v0.2.0-beta.2",
       "receipts": [],
-      "note": "No new matched CPU LoRA observation."
+      "note": "No new matched CPU LoRA observation.",
+      "note_ru": "Сопоставимого нового прогона LoRA на CPU нет."
     },
     {
       "tag": "v0.2.0-beta.3",
       "receipts": [],
-      "note": "No new matched CPU LoRA observation."
+      "note": "No new matched CPU LoRA observation.",
+      "note_ru": "Сопоставимого нового прогона LoRA на CPU нет."
     },
     {
       "tag": "v0.2.0-beta.4",
       "receipts": [],
-      "note": "No new matched CPU LoRA observation; separate Studio improvement below."
+      "note": "No new matched CPU LoRA observation; separate Studio improvement below.",
+      "note_ru": "Нового замера LoRA на CPU нет. Ниже отдельный замер Studio."
     },
     {
       "tag": "v0.2.0-beta.5",
       "receipts": [
         "b0f8ca5c01eea93dcc7ed407c41ba4371bba48bd735eec2654b35e618de854ff"
       ],
-      "note": "One fresh CPU LoRA observation. Model Server speed and correctness have their own benchmark."
+      "note": "One fresh CPU LoRA observation. Model Server speed and correctness have their own benchmark.",
+      "note_ru": "Один новый прогон LoRA на CPU. Скорость и качество Model Server измерены отдельно."
     },
     {
       "tag": "v0.2.0-beta.6",
       "receipts": [],
-      "note": "This release verifies model import and resource checks. No new matched CPU LoRA observation."
+      "note": "This release verifies model import and resource checks. No new matched CPU LoRA observation.",
+      "note_ru": "Проверены импорт модели и требования к ресурсам. LoRA в этом выпуске не замерялась."
     },
     {
       "tag": "v0.2.0-preview.1",
       "receipts": [],
-      "note": "This prerelease adds measured Robot X responsiveness. See ROBOT-X-RESPONSE.json. No new matched CPU LoRA observation."
+      "note": "This prerelease adds measured Robot X responsiveness. See ROBOT-X-RESPONSE.json. No new matched CPU LoRA observation.",
+      "note_ru": "Отклик Robot X измерен отдельно. Сопоставимого прогона LoRA нет."
     },
     {
       "tag": "v0.2.0-preview.2",
       "receipts": [],
-      "note": "Checkpoint durability and paired Robot X latency were measured separately from the CPU LoRA throughput series."
+      "note": "Checkpoint durability and paired Robot X latency were measured separately from the CPU LoRA throughput series.",
+      "note_ru": "Восстановление обучения и отклик Robot X измерены отдельно."
     },
     {
       "tag": "v0.2.0-preview.3",
       "receipts": [],
-      "note": "Draft candidate. JSONL instruction tuning and repeated engine settings were measured on separate workloads and shipped in preview.4."
+      "note": "Draft candidate. JSONL instruction tuning and repeated engine settings were measured on separate workloads and shipped in preview.4.",
+      "note_ru": "Черновик. Замеры обучения на JSONL и применения настроек модели опубликованы в Preview 4.",
+      "published": false
     },
     {
       "tag": "v0.2.0-preview.4",
       "receipts": [],
-      "note": "Robot X slow-storage recovery and the preview.3 candidate improvements. No new matched CPU LoRA observation."
+      "note": "Robot X slow-storage recovery and the preview.3 candidate improvements. No new matched CPU LoRA observation.",
+      "note_ru": "Проверены медленная запись Robot X и возможности черновика Preview 3. Сопоставимого нового прогона LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-preview.5",
+      "receipts": [],
+      "note": "First-run guidance and diagnostics. No new matched CPU LoRA observation.",
+      "note_ru": "Инструкции и диагностика первого запуска. Сопоставимого нового прогона LoRA нет."
     }
   ]
 }

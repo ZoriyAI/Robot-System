@@ -15,8 +15,8 @@
 | CPU Model Server | GGUF library, public Hub and local imports, one active model, OpenCode over SSH | Repeat installation and connection on a rented Ubuntu VM, then verify an MCP skill call. [External verification checklist](MODEL-SERVER.md#verify-on-a-rented-vm) |
 | VMDK and VMware-profile | Standard Ubuntu boots via AHCI in QEMU | Launch the same VMX in VMware Workstation |
 | Virtual Camera and Actuator | API and live local Huihui verified in Ubuntu | Physical device adapter and safe stop verification |
-| Tasks from external systems | SQLite queue, cancellation, cooperative deadlines, and result retrieval after restart | Retry an interrupted task from Studio and test long-running operations |
-| Agent Skills and MCP | JSON-skill versions, stdio MCP, and live call of a simulated device | Skill management from UI, review, and equipment profile testing |
+| Tasks from external systems | SQLite queue, cancellation, cooperative deadlines, and result retrieval after restart | Repeat long-running operations and recovery in an independent environment |
+| Agent Skills and MCP | JSON-skill versions, stdio MCP, and live call of a simulated device | Verify real device profiles separately. Studio already validates, publishes and runs skill versions in the simulator. |
 | Space and media | Virtual position, straight-line planning, 0–8 m workspace, and latched stop | Maps, obstacles, video, STT, and TTS via device profiles |
 
 ## Verification on separate test systems

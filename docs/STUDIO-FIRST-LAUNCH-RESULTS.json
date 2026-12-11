@@ -1,0 +1,41 @@
+{
+  "environment": "Chromium, Viewfinder Studio, Robot X on QEMU/KVM",
+  "viewport": [
+    1120,
+    784
+  ],
+  "reused_saved_session": true,
+  "separate_jobs": true,
+  "restored_task": true,
+  "restored_note": true,
+  "restored_checkpoint": true,
+  "default_seed_english": true,
+  "fresh_russian_seed": true,
+  "stages": [
+    {
+      "name": "host",
+      "caption": "Check KVM before launching Robot X"
+    },
+    {
+      "name": "boot",
+      "caption": "Start a new Robot X session"
+    },
+    {
+      "name": "saved",
+      "caption": "Mark the task and save a note and checkpoint"
+    },
+    {
+      "name": "reopen",
+      "caption": "End the guest and select the same saved session"
+    },
+    {
+      "name": "recovered",
+      "caption": "Read the old task and note after a new boot"
+    }
+  ],
+  "schema": "studio-first-launch/v1",
+  "date": "2026-12-11",
+  "clip_seconds": 20,
+  "media": "docs/assets/studio-first-launch.mp4",
+  "measurement_scope": "The edited tour shows real screenshots from the interaction. Its duration is not elapsed setup time."
+}
