@@ -1,0 +1,195 @@
+"""Lifecycle of the single memory-capped CPU engine."""
+
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import subprocess
+import threading
+import time
+from urllib.request import Request, urlopen
+
+if __package__:
+    from .bench import select_repack
+    from .common import DATA, GIB, HERE, Conflict, atomic_json, model_id, read_json
+else:
+    from bench import select_repack
+    from common import DATA, GIB, HERE, Conflict, atomic_json, model_id, read_json
+
+UNIT = "robot-model-engine.service"
+ENGINE = "http://127.0.0.1:18081"
+
+
+def memory():
+    names = {"MemTotal", "MemAvailable"}
+    return {key: int(value.split()[0]) * 1024
+            for key, _, value in (row.partition(":") for row in Path("/proc/meminfo").read_text().splitlines())
+            if key in names}
+
+
+def memory_estimate(weight_bytes, context):
+    # Conservative reserve for context, backend buffers and graph memory.
+    return weight_bytes + 3 * GIB + context * 512 * 1024
+
+
+def memory_budget(cap, available):
+    return max(0, min(cap, available - 2 * GIB))
+
+
+def choose_memory(weight_bytes, context, cap, available):
+    base = memory_estimate(weight_bytes, context)
+    ceiling = memory_budget(cap, available)
+    if base > ceiling:
+        raise ValueError(f"Model and context need an estimated {base / GIB:.1f} GiB. "
+                         f"Current engine budget is {max(0, ceiling) / GIB:.1f} GiB.")
+    return base + weight_bytes <= ceiling
+
+
+def model_context(value):
+    if type(value) is not int or not 1024 <= value <= 32768:
+        raise ValueError("Choose a context between 1024 and 32768 tokens.")
+    return value
+
+
+class Engine:
+    def __init__(self, data, library, update):
+        self.data = data
+        self.lib = library
+        self.update = update
+        self.engine_key = (data / "engine.key").read_text().strip()
+        self.request = threading.Lock()
+
+    def engine_json(self, path, body=None, timeout=2):
+        headers = {"Authorization": f"Bearer {self.engine_key}", "Content-Type": "application/json"}
+        request = Request(ENGINE + path, headers=headers,
+                          data=None if body is None else json.dumps(body).encode())
+        return urlopen(request, timeout=timeout)
+
+    def current(self):
+        try:
+            active = read_json(self.data / "active.json")
+            if not active:
+                return None
+            with self.engine_json("/v1/models", timeout=0.8) as source:
+                return active if [entry["id"] for entry in json.load(source)["data"]] == [active["id"]] else None
+        except (OSError, KeyError, ValueError, TypeError):
+            return None
+
+    def engine_cap(self, stats):
+        limit = self.show_unit("EffectiveMemoryMax")
+        return int(limit) if limit.isdecimal() else stats["MemTotal"] * 85 // 100
+
+    def systemd(self, action):
+        subprocess.run(["sudo", "-n", "/usr/bin/systemctl", action, UNIT], check=True, timeout=35)
+
+    def show_unit(self, prop):
+        return subprocess.check_output(["/usr/bin/systemctl", "show", "--value", f"--property={prop}", UNIT],
+                                       text=True, timeout=5).strip()
+
+    def stop_engine(self):
+        self.update(phase="stop")
+        cgroup = self.show_unit("ControlGroup")
+        self.systemd("stop")
+        events = Path("/sys/fs/cgroup") / cgroup.lstrip("/") / "cgroup.events" if cgroup else None
+        if self.show_unit("ActiveState") not in ("inactive", "failed"):
+            raise RuntimeError("The previous model service did not stop.")
+        if events:
+            try:
+                populated = "populated 0" not in events.read_text().splitlines()
+            except FileNotFoundError:
+                populated = False
+            if populated:
+                raise RuntimeError("The previous model service still owns running processes.")
+        atomic_json(self.data / "active.json", None)
+
+    @contextmanager
+    def drained(self):
+        self.update(phase="drain")
+        if not self.request.acquire(timeout=20):
+            raise Conflict("A request is still running. Retry after it finishes.")
+        try:
+            yield
+        finally:
+            self.request.release()
+
+    def stop(self):
+        with self.drained():
+            self.stop_engine()
+
+    def launch(self, model, context, performance):
+        active = {"id": model["id"], "name": model["name"], "context": context, **performance}
+        first_file = self.lib / model["id"] / model["files"][0]["name"]
+        atomic_json(self.data / "launch.json", {**active, "file": str(first_file)})
+        self.update(phase="load")
+        self.systemd("start")
+        end = time.monotonic() + 240
+        while time.monotonic() < end:
+            try:
+                with self.engine_json("/v1/models") as source:
+                    if [entry["id"] for entry in json.load(source)["data"]] == [model["id"]]:
+                        break
+            except OSError:
+                pass
+            if self.show_unit("ActiveState") in ("failed", "inactive"):
+                raise RuntimeError("llama.cpp stopped during load. Check the engine journal and GGUF compatibility.")
+            time.sleep(1)
+        else:
+            raise RuntimeError("llama.cpp did not advertise the selected model before the load deadline.")
+        self.update(phase="warm")
+        request = {"model": model["id"], "messages": [{"role": "user", "content": "Say READY."}],
+                   "max_tokens": 12, "temperature": 0, "stream": True,
+                   "chat_template_kwargs": {"enable_thinking": False}}
+        seen = False
+        with self.engine_json("/v1/chat/completions", request, timeout=85) as source:
+            for line in source:
+                if line.strip() == b"data: [DONE]":
+                    if seen:
+                        atomic_json(self.data / "active.json", active)
+                        return
+                    break
+                if line.startswith(b"data: "):
+                    data = json.loads(line[6:])
+                    choices = data.get("choices", [])
+                    seen |= any(bool(choice.get("delta", {}).get("content")) for choice in choices)
+        raise RuntimeError("The model loaded but the warm-up did not return visible output.")
+
+    def activate(self, model, context, performance):
+        stats = memory()
+        # The unit has an independent cgroup limit. Avoid stopping a running model for an obviously impossible preset.
+        limit = self.engine_cap(stats)
+        choose_memory(model["bytes"], context, limit, stats["MemTotal"])
+        with self.drained():
+            self.stop_engine()
+            self.update(phase="memory")
+            memory_allows_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"])
+            cpu_description = Path("/proc/cpuinfo").read_text()
+            repack = select_repack(model, performance["threads"], memory_allows_repack,
+                                   performance["repack"], cpu_description)
+            try:
+                self.launch(model, context, {**performance, "repack": repack,
+                                             "repack_preference": performance["repack"]})
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError):
+                self.stop_engine()
+                raise
+
+
+def engine_arguments(binary, cfg):
+    args = [str(binary), "-m", cfg["file"], "-c", str(cfg["context"]), "-t", str(cfg["threads"]),
+            "-tb", str(cfg.get("prompt_threads", cfg["threads"])), "-np", "1", "-ngl", "0",
+            "--host", "127.0.0.1", "--port", "18081",
+            "--alias", model_id(cfg["id"]), "--no-webui", "--api-key-file", str(DATA / "engine.key"),
+            "--load-mode", "mmap", "--lazy-mode", "off"]
+    if not cfg["repack"]:
+        args.append("--no-repack")
+    if cfg.get("decoding") == "ngram":
+        args += ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "4",
+                 "--spec-ngram-simple-size-m", "12"]
+    if cfg.get("kv_cache") == "q8_0":
+        args += ["--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+    return args
+
+
+def run_engine():
+    cfg = read_json(DATA / "launch.json")
+    binary = HERE / "engine" / "llama-server"
+    os.execve(binary, engine_arguments(binary, cfg), {**os.environ, "LD_LIBRARY_PATH": str(binary.parent)})

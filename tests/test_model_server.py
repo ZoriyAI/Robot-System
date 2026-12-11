@@ -5,10 +5,15 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+from unittest.mock import Mock
+from urllib.error import HTTPError
 
-from model_server.runtime import (Conflict, Controller, GIB, QWEN3_4B_SHA256, choose_memory, copy_weight,
-                                  camera_tool_measurement, engine_arguments, gguf_architecture, matching_call,
-                                  select_repack, timing_fixture, timing_result)
+from model_server.bench import (BenchmarkContextError, QWEN3_4B_SHA256, camera_tool_measurement, matching_call,
+                                read_completion, select_repack, timing_fixture, timing_result)
+from model_server.common import Conflict, GIB
+from model_server.engine import choose_memory, engine_arguments
+from model_server.library import copy_weight, gguf_architecture
+from model_server.runtime import Controller
 from studio import launch_spec
 from vm_smoke import camera_prompt_registry
 
@@ -78,6 +83,17 @@ class ModelServerTests(unittest.TestCase):
         self.assertFalse(timing_result(completion, timing_fixture("registry")[1])["exact"])
         with self.assertRaises(ValueError):
             timing_fixture("unknown")
+
+    def test_measurement_preserves_the_models_actual_context_limit(self):
+        engine = Mock()
+        details = {"type": "exceed_context_size_error", "n_prompt_tokens": 158, "n_ctx": 128}
+        engine.engine_json.side_effect = HTTPError(
+            "http://127.0.0.1", 400, "bad request", {},
+            io.BytesIO(json.dumps({"error": details}).encode()),
+        )
+        with self.assertRaises(BenchmarkContextError) as refusal:
+            read_completion(engine, {}, timeout=1)
+        self.assertEqual((refusal.exception.prompt_tokens, refusal.exception.context_tokens), (158, 128))
 
     def test_camera_tools_check_carries_the_read_revision_and_weights_native_timing(self):
         requests = []
