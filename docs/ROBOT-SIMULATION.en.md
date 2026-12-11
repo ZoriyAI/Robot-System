@@ -48,6 +48,8 @@ Start with KVM if the host or virtual machine gives you access to hardware virtu
 
 The local QEMU control socket can open while Ubuntu is still starting. Wait for the guest's ready message and the subsequent API check. The QEMU control socket has its own deadline of around ten seconds. After connecting, the test waits up to 120 seconds in KVM or 240 seconds in TCG for the guest to report ready. After a timeout, inspect `.runs/<run>/startup.json`. The `stage` field tells you whether QEMU accepted the control connection. The fixed console markers show which parts of Ubuntu startup appeared in the last 256 KiB of console output. They give a starting point for investigation. An empty marker list means the scan found none in that tail.
 
+The `outcome` field tells you whether the whole check passed. If `stage` is `ready` and `outcome` is `failed`, `verification_phase` identifies what happened after Ubuntu started. The negative fixture supplied a deliberately incorrect expected API result. The real KVM guest shut down, then the report recorded `check_contract` and `failed` while retaining the readiness time. The two earlier hosted failures only printed `timed out`. Five new local pairs on the same signed image produced 5/5 valid API checks in each accelerator. Median time to guest readiness was 11.744 s in KVM and 123.554 s in TCG, with ranges of 11.194–12.228 s and 118.667–125.249 s. The existing limits stay in place while we look for a failing hosted receipt. [New and historical evidence](UBUNTU-STARTUP-PHASE-RESULTS.json)
+
 | Accelerator | Boots and API checks | Guest ready, median | Range |
 | --- | ---: | ---: | ---: |
 | KVM | 5 / 5 | 10.201 s | 9.436–10.536 s |

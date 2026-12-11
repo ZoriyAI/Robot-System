@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "historical_ci_intermittent_timeouts": [
+    {
+      "workflow_run": 48719305594,
+      "attempt": 1,
+      "step": "Compare actual HTTP results with the published contract",
+      "message": "timed out",
+      "failure_phase": "unknown"
+    },
+    {
+      "workflow_run": 48720231079,
+      "attempt": 1,
+      "step": "Compare actual HTTP results with the published contract",
+      "message": "timed out",
+      "failure_phase": "unknown"
+    }
+  ],
+  "local_same_image_series": {
+    "source_commit": "dd601dc9439bb2c06b89dd27caa3ed333bd35f4a",
+    "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "repetitions": 5,
+    "guest_ram_mib": 1024,
+    "guest_vcpus": 1,
+    "trials": [
+      {
+        "pair": 1,
+        "accelerator": "kvm",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 11.744,
+          "readiness_timeout_seconds": 120,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 1,
+        "accelerator": "tcg",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 123.554,
+          "readiness_timeout_seconds": 240,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 2,
+        "accelerator": "tcg",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 118.667,
+          "readiness_timeout_seconds": 240,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 2,
+        "accelerator": "kvm",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 11.203,
+          "readiness_timeout_seconds": 120,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 3,
+        "accelerator": "kvm",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 11.194,
+          "readiness_timeout_seconds": 120,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 3,
+        "accelerator": "tcg",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 125.173,
+          "readiness_timeout_seconds": 240,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 4,
+        "accelerator": "tcg",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.101,
+          "ready_seconds": 125.249,
+          "readiness_timeout_seconds": 240,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 4,
+        "accelerator": "kvm",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 11.879,
+          "readiness_timeout_seconds": 120,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 5,
+        "accelerator": "kvm",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 12.228,
+          "readiness_timeout_seconds": 120,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      },
+      {
+        "pair": 5,
+        "accelerator": "tcg",
+        "outcome": "passed",
+        "startup": {
+          "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+          "stage": "ready",
+          "socket_seconds": 0.1,
+          "ready_seconds": 121.689,
+          "readiness_timeout_seconds": 240,
+          "failure": null,
+          "serial_tail_markers": [
+            "kernel",
+            "cloud_init_local",
+            "cloud_init_network",
+            "cloud_init_config",
+            "cloud_init_final",
+            "cloud_init_finished"
+          ]
+        }
+      }
+    ],
+    "summary": {
+      "kvm": {
+        "attempts": 5,
+        "api_checks_passed": 5,
+        "image_hashes": [
+          "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60"
+        ],
+        "socket_seconds": {
+          "samples": 5,
+          "median": 0.1,
+          "min": 0.1,
+          "max": 0.1
+        },
+        "ready_seconds": {
+          "samples": 5,
+          "median": 11.744,
+          "min": 11.194,
+          "max": 12.228
+        }
+      },
+      "tcg": {
+        "attempts": 5,
+        "api_checks_passed": 5,
+        "image_hashes": [
+          "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60"
+        ],
+        "socket_seconds": {
+          "samples": 5,
+          "median": 0.1,
+          "min": 0.1,
+          "max": 0.101
+        },
+        "ready_seconds": {
+          "samples": 5,
+          "median": 123.554,
+          "min": 118.667,
+          "max": 125.249
+        }
+      }
+    }
+  },
+  "post_readiness_local_negative_control": {
+    "scope": "Normal KVM guest and API, intentionally incorrect expected validation receipt",
+    "startup": {
+      "schema_version": 1,
+      "accelerator": "kvm",
+      "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+      "stage": "ready",
+      "verification_phase": "check_contract",
+      "outcome": "failed",
+      "readiness_timeout_seconds": 120,
+      "socket_seconds": 0.101,
+      "ready_seconds": 12.27,
+      "failure": "protocol_or_io_error",
+      "run_elapsed_seconds": 23.069,
+      "qemu_exit_code": 0,
+      "serial_tail_markers": [
+        "kernel",
+        "cloud_init_local",
+        "cloud_init_network",
+        "cloud_init_config",
+        "cloud_init_final",
+        "cloud_init_finished"
+      ]
+    }
+  },
+  "decision": "Keep the existing 120 second KVM and 240 second TCG guest readiness limits. Collect labeled failure evidence from an affected hosted run."
+}
