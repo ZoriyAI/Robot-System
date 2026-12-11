@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.13 · 2026-12-11
+
+- **Exercise Robot X journal recovery over SATA.** A QEMU-only q35 lab image accepts an explicitly tagged journal on the emulated ICH9 controller with the expected sector size and header. Both KVM and TCG recovered the same state and refused the wrong disks without changing them. The production ISO uses VirtIO. [Design](docs/ARCHITECTURE.en.md#qemu-sata-journal-experiment) · [Recorded results](docs/ROBOT-X-SATA-RESULTS.json)
+
 ## 0.2.0-preview.12 · 2026-12-11
 
 - **Benchmark a follow-up in Model Server.** The built-in registry task runs two streamed requests with an identical prefix. It reports both first-text times, both total times, reused input tokens and reference accuracy. The result is saved and exported with the other measurements. [QEMU/KVM measurements](docs/MODEL-WARM-PREFIX-RESULTS.json)

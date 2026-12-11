@@ -26,7 +26,7 @@ FIRMWARE = Path("/usr/share/OVMF")
 GUEST_MEMORY_MIB = 256
 KERNEL_SOURCES = (
     "arch.c", "arch.h", "block.c", "block.h", "boot.h", "entry.S", "kernel.c", "memory.c", "memory.h",
-    "traps.S", "uart.c", "uefi.c", "user_abi.h", "user_blob.S",
+    "traps.S", "uart.c", "uefi.c", "user_abi.h", "user_blob.S", "pci.h",
 )
 USER_SOURCES = ("user/console.c", "user/console.ld.S")
 COMPILE_FLAGS = (
@@ -72,7 +72,7 @@ def grow_state(old_path, new_path):
     write_disk(new_path, [raw for _, _, raw in load_records(source)])
 
 
-def build(run, build_id, *, user_fault_fixture=False):
+def build(run, build_id, *, user_fault_fixture=False, qemu_ahci=False):
     esp = run / "esp"
     image = esp / "EFI/BOOT/BOOTX64.EFI"
     image.parent.mkdir(parents=True)
@@ -90,12 +90,15 @@ def build(run, build_id, *, user_fault_fixture=False):
                    "-o", "console.elf", "console.o"])
         run_build(["objcopy", "-O", "binary", "console.elf", "console.bin"])
         objects = []
-        for name in KERNEL_SOURCES:
+        sources = KERNEL_SOURCES + (("block_ahci.c",) if qemu_ahci else ())
+        for name in sources:
             source = SOURCE / name
             if source.suffix not in (".c", ".S"):
                 continue
             output = run / (source.stem + ".o")
             flags = COMPILE_FLAGS if source.suffix == ".c" else ()
+            if qemu_ahci:
+                flags = (*flags, "-DROBOT_QEMU_AHCI")
             run_build(["gcc", *flags, f'-DROBOT_BUILD_ID="{build_id}"',
                        "-c", str(source), "-o", str(output)])
             objects.append(str(output))
@@ -302,12 +305,16 @@ def verify_console(run, connection, process, received, restored, journal_entries
 
 
 def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm", journal_entries=None, timings=None,
-         *, verify_user_fault=False):
+         *, verify_user_fault=False, sata_serial=None):
     vars_copy = run / "vars.fd"
     shutil.copyfile(FIRMWARE / "OVMF_VARS_4M.fd", vars_copy)
     monitor = run / "qmp.sock"
     signal_mode = "on" if interactive else "off"
     frontend = f"stdio,id=console,signal={signal_mode},logfile=serial.log"
+    if sata_serial is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,20}", sata_serial):
+        raise ValueError("Invalid virtual SATA serial")
+    state_device = ("virtio-blk-pci,drive=state_disk,disable-modern=on" if sata_serial is None else
+                    f"ide-hd,drive=state_disk,bus=ide.0,serial={sata_serial},logical_block_size=512")
     command = [
         "nice", "-n", "10", "qemu-system-x86_64", "-nodefaults",
         "-machine", f"q35,accel={accel}", "-cpu", "host" if accel == "kvm" else "max",
@@ -321,7 +328,7 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm
         "-drive", f"file={disk},if=none,id=boot_disk,format=raw,readonly=on",
         "-device", "virtio-blk-pci,drive=boot_disk,disable-legacy=on,bootindex=1",
         "-drive", f"file={str(state_disk).replace(',', ',,')},if=none,id=state_disk,format=raw,cache=writeback",
-        "-device", "virtio-blk-pci,drive=state_disk,disable-modern=on",
+        "-device", state_device,
         "-nic", "none",
     ]
     (run / "qemu-command.json").write_text(json.dumps(command, indent=2) + "\n")

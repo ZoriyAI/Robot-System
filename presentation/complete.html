@@ -344,6 +344,15 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .robot-paired { margin: 0 0 2.4rem; }
 .robot-paired .bench { margin-block: .8rem; }
 .robot-paired .bench-row { grid-template-columns: 5.1rem minmax(2rem,1fr) 5.8rem; }
+.sata-results { width: 100%; max-width: 52rem; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; font-size: .92rem; }
+.sata-results :is(th, td) { padding: .72rem .38rem; text-align: left; border-bottom: 1px solid #416062; }
+.sata-results th[scope="col"]:first-child { width: 50%; }
+.sata-results th[scope="row"] { font-weight: 550; overflow-wrap: anywhere; }
+.sata-results td { color: var(--cyan); }
+@media (max-width: 370px) {
+  .sata-results { font-size: .86rem; }
+  .sata-results :is(th, td) { padding-inline: .28rem; }
+}
 .robot-paired .before i::after { background: var(--muted); }
 .robot-paired .before b { color: var(--paper); }
 @media (max-width: 47rem) {
@@ -454,14 +463,14 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <p class="hero-lead">Run AI on CPUs. Test robot software before connecting hardware.</p>
           <p class="hero-description">Connect a model to OpenCode, try CPU fine-tuning, or test robot commands in a virtual machine.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Viewfinder-Studio-linux-x86_64.zip" class="cta">Download Studio for Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.13/Viewfinder-Studio-linux-x86_64.zip" class="cta">Download Studio for Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Watch the demo</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Choose a workflow</a>
             <a href="../docs/USER-GUIDE.en.md">User guide</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.12">v0.2.0-preview.12</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.13">v0.2.0-preview.13</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -689,6 +698,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         </figure>
       </div>
       <section class="robot-paired" id="kernel-paired-results"><h3>Robot X response with 96 tasks</h3><p>5 repetitions per version, median · QEMU/KVM · 1 vCPU · 256 MiB · <a href="../docs/ROBOT-X-PAIRED-RESPONSE.json">Raw results and ranges</a></p><div class="split"><figure class="bench"><figcaption><strong>First boot · Console ready</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>984.7 ms</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.928728407616132"></i><b>914.5 ms</b></div></figure><figure class="bench"><figcaption><strong>First boot · Journal reply</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>330.6 ms</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.6807770965883689"></i><b>225.1 ms</b></div></figure></div><div class="split"><figure class="bench"><figcaption><strong>Cold reopen · Console ready</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>1,035.3 ms</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.8970318221494452"></i><b>928.7 ms</b></div></figure><figure class="bench"><figcaption><strong>Cold reopen · Journal reply</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>361.5 ms</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.8309156408428556"></i><b>300.4 ms</b></div></figure></div><details><summary>Standard checklist measurements</summary><div class="split"><figure class="bench"><figcaption><strong>First boot · Console ready</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>1,366.2 ms</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.918126109516383"></i><b>1,254.3 ms</b></div></figure><figure class="bench"><figcaption><strong>First boot · Journal reply</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:0.723489315023749"></i><b>129 ms</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:1"></i><b>178.3 ms</b></div></figure></div><div class="split"><figure class="bench"><figcaption><strong>Cold reopen · Console ready</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:0.980332612866965"></i><b>1,314.2 ms</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:1"></i><b>1,340.6 ms</b></div></figure><figure class="bench"><figcaption><strong>Cold reopen · Journal reply</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>98.5 ms</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.9667825819473105"></i><b>95.2 ms</b></div></figure></div></details></section>
+      <section class="feature-measurements" id="robot-x-sata-results" aria-labelledby="robot-x-sata-title"><h3 id="robot-x-sata-title">The Robot X journal on another virtual disk</h3><p>A separate Robot X build exercised the journal on an emulated SATA disk. The standard QEMU installer uses VirtIO.</p><table class="sata-results"><thead><tr><th scope="col">Check</th><th scope="col">KVM</th><th scope="col">TCG</th></tr></thead><tbody><tr><th scope="row">Checklist, note and session after power-off</th><td>Passed</td><td>Passed</td></tr><tr><th scope="row">Unexpected disk serial</th><td>Passed</td><td>Passed</td></tr><tr><th scope="row">Unexpected journal format</th><td>Passed</td><td>Passed</td></tr></tbody></table><p class="caption">Both rejected disk images remained byte-for-byte unchanged. VMware and physical disks require separate checks. <a href="../docs/ROBOT-X-SATA-RESULTS.json">Recorded results and exact profile</a> · <a href="../docs/ARCHITECTURE.en.md#qemu-sata-journal-experiment">How the driver works</a></p></section>
       <div class="fixes-update">
         <div>
           <ul class="flow">
@@ -798,7 +808,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Build verified</span><h3>Robot X</h3><p>UEFI boot disk, custom kernel, and separate state disk, verified in QEMU. Physical device support depends on the board and storage controller.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Robot X build command">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Copy Robot X command</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Robot-X-x86_64.iso">Download the ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.13/Robot-X-x86_64.iso">Download the ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Training VM</h3><p>Choose RAM and vCPUs. The installer creates a VMDK and NoCloud seed. The VMware profile generates a VMX for standard Ubuntu with SATA. Validation runs use QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Guest memory" hidden>

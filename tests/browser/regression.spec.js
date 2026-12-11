@@ -608,6 +608,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await warmImage.scrollIntoViewIfNeeded();
     await expect.poll(() => warmImage.evaluate(img => img.naturalWidth)).toBe(324);
     const recovery = page.locator("#robot-x-recovery-replay");
+    const sata = page.locator("#robot-x-sata-results");
+    await expect(sata.getByRole("row")).toHaveCount(4);
+    await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);
+    await expect(sata.locator('a[href$="ROBOT-X-SATA-RESULTS.json"]')).toBeVisible();
     await expect(recovery).toHaveAttribute("preload", "none");
     await expect(recovery).toHaveAttribute("controls", "");
     await expect(page.locator("#robot-x-recovery-replay-source")).toHaveAttribute("src", /robot-x-console-recovery\.mp4$/);

@@ -45,6 +45,7 @@ const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en
 const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages] = await Promise.all(
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
+const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
 
 
@@ -118,6 +119,39 @@ function pairedRobotMeasurements(russian) {
   return `<section class="robot-paired" id="kernel-paired-results"><h3>${title}</h3><p>${method} · ` +
     `<a href="../docs/ROBOT-X-PAIRED-RESPONSE.json">${raw}</a></p>${plots("populated")}` +
     `<details><summary>${details}</summary>${plots("standard")}</details></section>`;
+}
+
+function sataLabResults(russian) {
+  const kvm = sataLab.checks.findLast(result => result.accelerator === "kvm");
+  const tcg = sataLab.checks.findLast(result => result.accelerator === "tcg");
+  const scope = russian
+    ? "В отдельной сборке Robot X проверили, как журнал ведёт себя на эмулированном диске SATA. Обычный установщик QEMU использует VirtIO."
+    : "A separate Robot X build exercised the journal on an emulated SATA disk. The standard QEMU installer uses VirtIO.";
+  const rows = [
+    [russian ? "Чек-лист, заметка и сеанс после выключения" : "Checklist, note and session after power-off",
+      result => Object.values(result.cold_disk_recovery).every(Boolean) && result.unchanged_on_reopen],
+    [russian ? "Чужой серийный номер" : "Unexpected disk serial",
+      result => result.refused_untagged_disk && result.untagged_disk_unchanged],
+    [russian ? "Неподходящий формат журнала" : "Unexpected journal format",
+      result => result.refused_wrong_format && result.wrong_format_unchanged],
+  ];
+  const pass = russian ? "Пройдено" : "Passed";
+  const failed = russian ? "Сбой" : "Failed";
+  const table = rows.map(([label, check]) => `<tr><th scope="row">${label}</th>` +
+    [kvm, tcg].map(result => `<td>${check(result) ? pass : failed}</td>`).join("") + "</tr>").join("");
+  const raw = russian ? "Файлы проверки и точный профиль" : "Recorded results and exact profile";
+  const design = russian ? "Что делает драйвер" : "How the driver works";
+  const guide = russian ? "ARCHITECTURE.md#проверка-диска-sata-в-qemu" : "ARCHITECTURE.en.md#qemu-sata-journal-experiment";
+  const heading = russian ? "Журнал Robot X на другом виртуальном диске" : "The Robot X journal on another virtual disk";
+  const boundary = russian
+    ? "Оба неподходящих образа остались побайтно неизменными. VMware и физические диски требуют отдельных проверок."
+    : "Both rejected disk images remained byte-for-byte unchanged. VMware and physical disks require separate checks.";
+  return `<section class="feature-measurements" id="robot-x-sata-results" aria-labelledby="robot-x-sata-title">` +
+    `<h3 id="robot-x-sata-title">${heading}</h3><p>${scope}</p>` +
+    `<table class="sata-results"><thead><tr><th scope="col">${russian ? "Проверка" : "Check"}</th>` +
+    "<th scope=\"col\">KVM</th><th scope=\"col\">TCG</th></tr></thead>" +
+    `<tbody>${table}</tbody></table><p class="caption">${boundary} ` +
+    `<a href="../docs/ROBOT-X-SATA-RESULTS.json">${raw}</a> · <a href="../docs/${guide}">${design}</a></p></section>`;
 }
 
 function featurePlot(title, subtitle, rows, maximum) {
@@ -436,6 +470,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('<div data-robot-paired></div>', () => pairedRobotMeasurements(russian))
+    .replace('<div data-robot-sata></div>', () => sataLabResults(russian))
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
