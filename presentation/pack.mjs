@@ -33,6 +33,7 @@ const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"
 const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
 const sftBatch = JSON.parse(await read("../docs/SFT-BATCHED-EVAL-RESULTS.json"));
+const trainingLive = JSON.parse(await read("../docs/STUDIO-TRAINING-LIVE-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
 const studioTraining = JSON.parse(await read("../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"));
@@ -58,6 +59,11 @@ const studioBootImages = await localizedCapture("studio-boot-stage");
 const trafficImages = await localizedCapture("model-traffic-phone");
 const resumeImages = await localizedCapture("model-download-resume");
 const measuredProfileImages = await localizedCapture("model-profile-phone");
+const trainingLiveImages = await localizedCapture("studio-training-live");
+const trainingLiveMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const movie = await readFile(new URL(`../docs/assets/studio-training-live.${language}.mp4`, import.meta.url));
+  return [language, movie.toString("base64")];
+})));
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
 
@@ -544,6 +550,32 @@ function measuredProfileResults(russian) {
     `<a href="../docs/MODEL-CPU-MEMORY-MODES.json">${russian ? "Замеры сборки и памяти" : "Build and memory data"}</a></p>${image}</div></section>`;
 }
 
+function trainingLiveResults(russian) {
+  const language = russian ? "ru" : "en";
+  const fmt = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const report = trainingLive.trainer_report;
+  const seconds = value => fmt.format(value / 1000) + (russian ? " с" : " s");
+  const samples = [...trainingLive.live_counts].sort((a, b) => a.optimizer_steps - b.optimizer_steps);
+  const stamps = [samples[0], samples[Math.floor(samples.length / 2)], samples.at(-1)];
+  const chart = featurePlot(russian ? "Время оптимизатора по шагам" : "Optimizer time by training step",
+    "Qwen2.5‑0.5B · 20 GiB · 4 vCPU", stamps.map(row => [
+      (russian ? "Шаг " : "Step ") + row.optimizer_steps, row.optimizer_elapsed_ms, seconds(row.optimizer_elapsed_ms),
+    ]), report.elapsed_ms);
+  const heading = russian ? "Следите за дообучением в Studio" : "Follow LoRA training in Studio";
+  const caption = russian ? "Этапы обучения из реального прогона" : "Recorded stages from the live training run";
+  const text = russian
+    ? `В гостевой VM обработано ${fmt.format(report.input_tokens)} входных токена за ${report.steps} шага. До обучения модель дала 3 точных ответа из 12, после загрузки адаптера — 10. Кадры показывают реальные этапы с сокращёнными паузами.`
+    : `The guest processed ${fmt.format(report.input_tokens)} input tokens in ${report.steps} steps. Exact held-out answers went from 3 of 12 before training to 10 after the adapter reloaded. The replay shortens the wait between recorded screens.`;
+  const guide = russian ? "CPU-TRAINING.md#следите-за-шагами-обучения-в-studio" : "CPU-TRAINING.en.md#follow-the-optimizer-in-studio";
+  const movie = `<figure class="fixes-preview"><video id="studio-training-live-replay" preload="none" controls playsinline ` +
+    `width="352" height="188" aria-label="${caption}" poster="data:image/png;base64,${trainingLiveImages[language]}">` +
+    `<source id="studio-training-live-replay-source" type="video/mp4" src="data:video/mp4;base64,${trainingLiveMovies[language]}"></video>` +
+    `<figcaption>${caption} · <a href="../docs/assets/studio-training-live.${language}.gif">GIF</a></figcaption></figure>`;
+  return `<section class="feature-measurements" id="studio-training-live"><h3>${heading}</h3><div class="fixes-update">` +
+    `<div>${chart}<p class="caption">${text} <a href="../docs/${guide}">${russian ? "Как повторить" : "Repeat the run"}</a> · ` +
+    `<a href="../docs/STUDIO-TRAINING-LIVE-RESULTS.json">${russian ? "Данные прогона" : "Run receipt"}</a></p></div>${movie}</div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -655,6 +687,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
+    .replace('<div data-training-live></div>', () => trainingLiveResults(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
     .replace('<div data-model-memory></div>', () => modelMemoryResults(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))

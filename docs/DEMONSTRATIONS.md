@@ -40,6 +40,8 @@ memory: Заметка 40156092
 
 ## CPU LoRA · Обучить и повторно загрузить адаптер
 
+Актуальная запись Viewfinder Studio показывает этапы из реального запуска в Training VM с 20 ГиБ. Счётчики в браузере и выгрузке совпали: 24 шага и 5 544 входных токена. Паузы между кадрами сокращены. [Новая GIF](assets/studio-training-live.ru.gif) · [MP4](assets/studio-training-live.ru.mp4) · [Отчёт](STUDIO-TRAINING-LIVE-RESULTS.json)
+
 Подготовьте ISO с Qwen2.5‑0.5B по [руководству по дообучению](CPU-TRAINING.md). Запустите виртуальную машину с 20 ГиБ памяти и четырьмя vCPU.
 
 ~~~bash

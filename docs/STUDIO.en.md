@@ -75,6 +75,8 @@ Select **Setup → CPU fine-tuning**. Select 20, 30, or 50 GiB, or enter a custo
 
 Select **Prepare training VM**. The run directory contains the VMDK and `seed.iso`. The VMware Workstation profile adds `training.vmx`. To launch LoRA via QEMU, add the prepared ISO and enable **Start training after setup**. After the guest finishes, a link to `result.json` appears under the run status. [Prepare the offline package](CPU-TRAINING.en.md)
 
+Follow optimizer steps and input tokens per second in **Latest run**. Studio also shows preparation, evaluation and adapter reload. [Live recording and report](CPU-TRAINING.en.md#follow-the-optimizer-in-studio)
+
 Choose **Training recovery** and enter a checkpoint interval, then start training. When you cancel after a saved step, Studio lists the original disk under **Continue CPU training**. Select the run to continue. [Recovery steps and CLI commands](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training)
 
 ## First-run improvements

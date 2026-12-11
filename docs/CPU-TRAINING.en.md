@@ -86,6 +86,14 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 --run \
 
 Alpha runs used the previous set of libraries. Current `training/lora-requirements.txt` is fixed for beta. To reproduce historical strings, take the source and dependencies from the alpha.2 tag.
 
+### Follow the optimizer in Studio
+
+Choose **Start training after setup** in the CPU fine-tuning form. In **Latest run**, watch Studio check the package, evaluate the base model, train the adapter, evaluate the held-out examples, and reload the saved adapter. The step count comes from the Ubuntu guest process.
+
+The input rate counts tokens without padding over the completed optimizer time, including checkpoint writes. The baseline evaluation and adapter reload have their own stages. Save **Download run results** when the job is complete.
+
+The 20 GiB QEMU/KVM check with four vCPUs processed 5,544 input tokens in 29.162 seconds over 24 steps, about 190.1 input tokens/s. The starting model matched 3 of 12 held-out targets and the reloaded adapter matched 10. A separate job was stopped after saving step 8. **Continue CPU training** reopened the same disk, restored the progress count and produced an adapter with the same SHA‑256. [Actual Studio replay](assets/studio-training-live.en.gif) · [Run and resume receipt](STUDIO-TRAINING-LIVE-RESULTS.json)
+
 ### Read the held-out evaluation time
 
 Training VM generates answers in groups of up to four. It keeps each example's output limit and uses individual requests when padding would exceed the chosen sequence length. In a 32 GiB QEMU/KVM guest with four vCPUs, four paired repeats per phase produced identical texts. Median answer-generation evaluation went from **4.68 to 3.08 s** before training and **3.24 to 1.99 s** after training. The optimizer has its own separate timing in the report.

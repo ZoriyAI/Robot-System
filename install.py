@@ -76,8 +76,10 @@ def saved_training(identifier):
 
 def checkpoint_payload(path):
     """Identify an offline ISO that contains the checkpoint-aware trainer."""
+    if not path or not Path(path).is_file():
+        return False
     try:
-        result = subprocess.run(["xorriso", "-report_about", "FAILURE", "-indev", str(path),
+        result = subprocess.run(["xorriso", "-report_about", "FAILURE", "-indev", f"stdio:{path}",
                                  "-find", "/lora_checkpoint.py", "-type", "f", "-exec", "echo", "--"],
                                 capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired):

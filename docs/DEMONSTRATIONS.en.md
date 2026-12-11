@@ -40,6 +40,8 @@ memory: Заметка 40156092
 
 ## CPU LoRA · Train and Reload an Adapter
 
+The current Viewfinder Studio replay shows the stages captured in Chromium from a 20 GiB Training VM. The final counters of 24 steps and 5,544 input tokens also appear in its downloaded report. The clip joins recorded screens and shortens the wait. [Current GIF](assets/studio-training-live.en.gif) · [MP4](assets/studio-training-live.en.mp4) · [Run receipt](STUDIO-TRAINING-LIVE-RESULTS.json)
+
 Prepare an ISO with Qwen2.5‑0.5B following the [training guide](CPU-TRAINING.en.md). Boot the guest with 20 GiB of RAM and four vCPUs.
 
 ~~~bash

@@ -655,6 +655,12 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(measuredProfile.locator('a[href$="MODEL-CPU-MEMORY-MODES.json"]')).toBeVisible();
     await measuredProfile.locator("img").scrollIntoViewIfNeeded();
     await expect.poll(() => measuredProfile.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
+    const trainingLive = page.locator("#studio-training-live");
+    await expect(trainingLive.locator(".bench-row")).toHaveCount(3);
+    await expect(trainingLive).toContainText(/29[.,]16/);
+    await expect(trainingLive.locator("video")).toHaveAttribute("preload", "none");
+    await expect(trainingLive.locator("source")).toHaveAttribute("src", /studio-training-live\.(en|ru)\.mp4$/);
+    await expect(trainingLive.locator('a[href$=".gif"]')).toBeVisible();
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);

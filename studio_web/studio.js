@@ -187,7 +187,22 @@ function renderJob(job) {
   text("artifacts", job ? t("artifactPaths", { files: job.artifacts, log: job.log }) : "");
   const progress = job?.progress;
   const updates = [];
-  if (progress?.epoch !== undefined) {
+  const trainingStage = { preparation: "trainerPreparation", baseline: "trainerBaseline", optimizing: "trainerOptimizing",
+    evaluation: "trainerEvaluation", reload: "trainerReload", complete: "trainerComplete" };
+  const progressMeter = byId("training-step-progress");
+  progressMeter.hidden = !progress?.total_steps;
+  if (progress?.phase) updates.push(t(trainingStage[progress.phase]));
+  else if (job?.kind === "training" && job.status === "running" && !progress) updates.push(t("trainerWaiting"));
+  if (progress?.total_steps) {
+    if (progressMeter.max !== progress.total_steps) progressMeter.max = progress.total_steps;
+    if (progressMeter.value !== progress.optimizer_steps) progressMeter.value = progress.optimizer_steps;
+    updates.push(t("trainingStepCount", {done: progress.optimizer_steps, total: progress.total_steps}));
+    if (progress.epoch !== undefined) updates.push(t("trainingLoss", {epoch: progress.epoch, loss: number(progress.loss, 6)}));
+    if (progress.optimizer_elapsed_ms > 0) {
+      const rate = progress.input_tokens * 1000 / progress.optimizer_elapsed_ms;
+      updates.push(t("trainingTokenRate", {value: number(rate, 1)}));
+    }
+  } else if (progress?.epoch !== undefined) {
     updates.push(t("trainingProgress", {
       epoch: progress.epoch, steps: progress.steps, loss: number(progress.loss, 6),
     }));

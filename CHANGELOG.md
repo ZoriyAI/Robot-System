@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.21 · 2026-12-11
+
+- **Show CPU LoRA progress as it runs.** The dashboard tracks training stages, the optimizer count and the input rate from the live VM. It preserves checkpoint and loss readings and links the final report. [Live QEMU and phone verification](docs/STUDIO-TRAINING-LIVE-RESULTS.json)
+- **Read checkpoint ISO files from RAM-backed directories.** Studio previously refused checkpointing for an ISO in `/dev/shm`. The probe opens the selected regular file as filesystem input and accepts the path format used by both the dashboard and CLI.
+
 ## 0.2.0-preview.20 · 2026-12-11
 
 - **Load settings from matched benchmarks.** With the same model, context, workload, llama.cpp build and vCPU count, the dashboard can highlight the lowest median among two or more profiles with at least three exact runs each. Loading the result fills the settings form, with a separate button to apply it. [Actual guest and browser checks](docs/MODEL-PROFILE-COMPARISON-RESULTS.json)
