@@ -35,7 +35,7 @@ The project CI also checks the entire MCP workflow in TCG with a fixed action se
 
 [![Qwen2.5 CPU fine-tuning recording shows launch command, four epochs, 45.958 seconds, and 24 of 32 held-out examples correct](docs/assets/cpu-lora-preview.gif)](docs/DEMONSTRATIONS.en.md#cpu-lora--train-and-reload-an-adapter)
 
-[Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
+[Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Performance by release](https://zoriyai.github.io/Robot-System/#release-performance) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
 The [showcase](https://zoriyai.github.io/Robot-System/) opens with the actual Studio workspace, a direct Linux ZIP link, and a short [MCP → Robot X video](https://zoriyai.github.io/Robot-System/#workflow) with playback controls and the matching JSON receipt. The EN/RU switch keeps the current section. [MCP walkthrough and commands](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 

@@ -26,3 +26,9 @@
 Unpack the old ZIP into a separate catalog. For the older Robot X version, use the source disk of that version. Leave the disk with added entries of the new checklist version in the beta catalog and open it again with the new version. Preserve the release history and source data.
 
 Requests and priorities are tracked in [roadmap](ROADMAP.en.md) and [Issues](https://github.com/ZoriyAI/Robot-System/issues). Installation scenarios, questions, and reproduction reports can be discussed in [Discussions](https://github.com/ZoriyAI/Robot-System/discussions).
+
+## Performance release gate
+
+Every planned feature or performance release must demonstrate at least one measured user-facing improvement on a defined workload without an unapproved regression in correctness, recovery, safety or quality. Urgent corrective releases must state honestly if no speedup was measured. Do not invent an overall score. Compare CPU throughput, peak RSS, elapsed time, Robot X boot/recovery latency and Studio request count as separate metrics. For promoted CPU/kernel timing or memory claims, use five or more controlled, interleaved repetitions per version (#22, #44), record model/dataset/host/CPU affinity, runtime versions and settings, and publish median and range with raw receipts. GPU-assisted results must be separate from CPU-only. A changed workload or hardware starts a new series. Do not claim a speedup within measurement noise.
+
+Update `docs/RELEASE-PERFORMANCE.json` with each published release and only its new matching receipts. Existing receipts remain historical; missing values are explicitly displayed as not measured. Update both READMEs, release notes and the English showcase. Local agents perform matched runs; an independent reviewer checks the evidence and exact release commit.
