@@ -572,6 +572,9 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const url of [defaultSite + "/", site]) {
     await page.goto(url);
+    const studioPackage = page.locator("#studio-training-package");
+    await expect(studioPackage.locator(".bench-row")).toHaveCount(2);
+    await expect(studioPackage.locator('a[href$="TRAINING-STUDIO-PACKAGER-RESULTS.json"]')).toBeVisible();
     const training = page.locator("#own-corpus-results");
     await expect(training.locator(".bench")).toHaveCount(2);
     await expect(training).toContainText("3 / 12");

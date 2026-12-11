@@ -14,6 +14,8 @@ on:
       - "docs/MODEL-CPU-PRESET-RESULTS.json"
       - "docs/MODEL-BENCHMARK-HISTORY-RESULTS.json"
       - "docs/assets/model-compare.*.png"
+      - "docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"
+      - "docs/assets/studio-training-package.*.png"
       - "docs/assets/model-memory.*.png"
       - "docs/CPU-TRAINING-RESULTS.json"
       - "training/benchmark_table.py"

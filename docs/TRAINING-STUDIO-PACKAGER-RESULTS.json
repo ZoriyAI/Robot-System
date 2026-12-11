@@ -52,6 +52,7 @@
     "browser": "Chromium, 390px, English and Russian"
   },
   "example_model": "Qwen2.5-0.5B-Instruct",
-  "input_stored_on_host_only": true,
-  "acceptance": "Built a private offline ISO in a live Studio session, then selected it after a refresh. An Ubuntu guest ran the selected package and reloaded the adapter for scoring."
+  "acceptance": "Built a private offline ISO in a live Studio session, then selected it after a refresh. An Ubuntu guest ran the selected package and reloaded the adapter for scoring.",
+  "local_workflow": true,
+  "source_commit": "adbc383"
 }
