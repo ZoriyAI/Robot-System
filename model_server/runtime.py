@@ -17,12 +17,14 @@ if __package__:
     from . import bench, hub_import as hub
     from .common import CHUNK, DATA, DIGEST, HERE, Conflict, model_id
     from .engine import Engine, memory, memory_estimate, model_context, run_engine
+    from .history import CAPACITY, History
     from .library import ModelLibrary
 else:
     import bench
     import hub_import as hub
     from common import CHUNK, DATA, DIGEST, HERE, Conflict, model_id
     from engine import Engine, memory, memory_estimate, model_context, run_engine
+    from history import CAPACITY, History
     from library import ModelLibrary
 
 PORT = 8788
@@ -37,6 +39,7 @@ class Controller:
         self.admin_key = (data / "admin.key").read_text().strip()
         self.client_key = (data / "client.key").read_text().strip()
         self.engine = Engine(data, self.models.lib, self.update)
+        self.history = History(data / "measurements.json")
         self.operation = threading.Lock()
         self.state_lock = threading.Lock()
         self.job = None
@@ -185,6 +188,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.wfile.write(body)
         if path == "/health":
             return self.json(200, {"status": "ok"})
+        if path == "/manage/measurements" and self.authorized(admin=True):
+            try:
+                return self.json(200, {"schema_version": 1, "capacity": CAPACITY,
+                                       "records": self.control.history.recent()})
+            except (OSError, KeyError, ValueError, TypeError):
+                return self.json(503, {"error": "Saved measurements are unavailable.", "code": "history_unavailable"})
         if path in ("/manage/status", "/manage/connect") and self.authorized(admin=True):
             if path == "/manage/status":
                 return self.json(200, self.control.status())
@@ -270,12 +279,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.proxy_chat(body)
             if self.path == "/manage/measure":
                 try:
-                    return self.json(200, bench.measure(self.control.engine, body.get("workload"), self.control.is_switching))
+                    result = bench.measure(self.control.engine, body.get("workload"), self.control.is_switching)
                 except bench.BenchmarkContextError as error:
                     return self.json(422, {"error": str(error), "code": "measurement_context",
                                            "prompt_tokens": error.prompt_tokens, "context_tokens": error.context_tokens})
                 except (OSError, KeyError, IndexError, TypeError):
                     return self.json(502, {"error": "The engine did not complete the measurement."})
+                try:
+                    saved = self.control.history.append(result)
+                except (OSError, KeyError, ValueError, TypeError):
+                    return self.json(200, {**result, "saved": False})
+                return self.json(200, {**saved, "saved": True})
             if self.path == "/manage/import/inspect":
                 return self.json(200, self.control.models.preview(body, self.control.engine.engine_cap))
             if self.path == "/manage/download":
