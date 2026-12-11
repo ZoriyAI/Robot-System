@@ -6,6 +6,7 @@
   <meta name="description" content="Robot-System: ядро Robot X, восстановление состояния и CPU-дообучение моделей в виртуальной машине.">
   <title>Видоискатель — Robot-System</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="favicon.ico">
   <script defer src="motion-app.js"></script>
 </head>
 <body>
@@ -112,17 +113,22 @@ robot&gt; memory
       <div class="wrap">
         <div class="section-head"><span class="label">Установщик x86-64</span><h2>Два профиля одной системы</h2><p>Выберите, что подготовить. Robot X собирает устройству загрузочные диски. Учебный профиль выдаёт VM с Ubuntu и отдельно подключаемым набором для CPU-обучения.</p></div>
         <div class="profile-grid">
-          <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p><pre>python3 -B install.py robot-x</pre></article>
+          <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
+            <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
+            <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
+          </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
               <button type="button" class="chip" data-ram="20">20 ГиБ</button><button type="button" class="chip" data-ram="30">30 ГиБ</button><button type="button" class="chip" data-ram="50">50 ГиБ</button>
             </div>
-            <pre id="training-command" aria-live="polite">python3 -B install.py training-vm --ram-gib 30 --vcpus 4</pre>
+            <pre id="training-command" tabindex="0" role="region" aria-label="Команда подготовки учебной VM" aria-live="polite">python3 -B install.py training-vm --ram-gib 30 --vcpus 4</pre>
+            <button type="button" class="copy-command" data-copy="training-command" hidden>Скопировать команду обучения</button>
           </article>
         </div>
         <p class="test">В CLI задаётся и другой целый объём от 2 ГиБ. Для локального запуска установщик проверяет запас свободной памяти. Файлы VM сохраняются в каталоге прогона.</p>
       </div>
     </section>
+    <p id="copy-feedback" class="wrap" role="status"></p>
     <section class="block wrap" id="training">
       <div class="section-head"><span class="label">Обучение без GPU</span><h2>Что даст CPU и память</h2><p>Учебный профиль предназначен для прикладных экспериментов с доступными моделями. Для сравнения берём одинаковые веса, текст, число проходов и vCPU в трёх отдельных VM.</p></div>
       <div class="split">

@@ -712,6 +712,7 @@
     document.body.classList.toggle("reduce-motion", reduced);
     toggle.setAttribute("aria-pressed", String(reduced));
     toggle.disabled = motionPreference.matches;
+    toggle.textContent = motionPreference.matches ? "\u0410\u043D\u0438\u043C\u0430\u0446\u0438\u044F \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430 \u0441\u0438\u0441\u0442\u0435\u043C\u043E\u0439" : optOut ? "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u044E" : "\u0411\u0435\u0437 \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u0438";
     if (reduced) sceneAnimation?.cancel();
   }
   function showScene(index, userAction) {
@@ -763,6 +764,25 @@
     choice.addEventListener("click", () => setRam(choice.dataset.ram));
   }
   setRam("30");
+  var copyFeedback = document.getElementById("copy-feedback");
+  for (const button of document.querySelectorAll("[data-copy]")) {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const snippet = document.getElementById(button.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(snippet.textContent);
+        copyFeedback.textContent = "\u041A\u043E\u043C\u0430\u043D\u0434\u0430 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u0430.";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(snippet);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        snippet.focus();
+        copyFeedback.textContent = "\u041A\u043E\u043C\u0430\u043D\u0434\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0430. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 Ctrl+C \u0438\u043B\u0438 \u2318C.";
+      }
+    });
+  }
   var scheduled = false;
   function updateProgress() {
     scheduled = false;

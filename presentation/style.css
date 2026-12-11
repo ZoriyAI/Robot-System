@@ -88,7 +88,7 @@ section.block {padding-block:clamp(3.4rem,8vw,7.8rem)}
 .boot {background:#0e1920;border-block:1px solid var(--line)}
 .boot-grid {display:grid;grid-template-columns:minmax(10.5rem,1fr) 2.7fr;gap:1.3rem}
 .boot-nav {display:grid;gap:.38rem;align-content:start}
-.step {display:flex;text-align:left;align-items:center;justify-content:space-between;gap:.4rem;border:1px solid var(--line);border-radius:.25rem;background:none;color:#c5d5da;min-height:2.75rem;padding:.45rem .65rem}
+.step {display:flex;min-width:0;text-align:left;align-items:center;justify-content:space-between;gap:.4rem;border:1px solid var(--line);border-radius:.25rem;background:none;color:#c5d5da;min-height:2.75rem;padding:.45rem .65rem}
 .step span {font:600 .65rem var(--mono);color:var(--muted)}
 .step[aria-pressed="true"] {background:#183b39;color:#e8fffa;border-color:#79d6c4}
 .step[aria-pressed="true"] span {color:var(--cyan)}
@@ -107,6 +107,8 @@ section.block {padding-block:clamp(3.4rem,8vw,7.8rem)}
 .profile {padding:1.5rem;border-top:2px solid #277a69;background:#dde8df;display:grid;gap:.8rem;align-content:start}
 .profile:nth-child(2) {background:#d6e8e3}
 .profile pre {margin:0;overflow:auto;font-size:.83rem;padding:.65rem;background:#f5faf6;color:#183d35}
+.copy-command {min-height:2.75rem;margin-top:.5rem;padding:.42rem .65rem;border:1px solid #53756e;border-radius:.3rem;background:transparent;color:#214f45}
+#copy-feedback:empty {margin-block:0}
 .preset {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
 .preset .chip {border-color:#8aada0;color:#1c4741;background:#f5faf6}
 .preset .chip[aria-pressed="true"] {background:#205348;color:#fff;border-color:#205348}
@@ -141,6 +143,10 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .band dl div+div {padding-left:.55rem}
   .band dt {font-size:.7rem}
   .hero-copy h1 {font-size:clamp(2rem,9.6vw,4.3rem)}
+}
+@media (max-width:23rem) {
+  .boot-nav {grid-template-columns:1fr}
+  .step {min-height:3rem}
 }
 @media print {
   header, .cta, .boot-nav, .preset, .optic {display:none!important}

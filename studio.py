@@ -41,6 +41,7 @@ FILES = {
     "/": (ASSETS / "index.html", "text/html; charset=utf-8"),
     "/studio.css": (ASSETS / "studio.css", "text/css; charset=utf-8"),
     "/studio.js": (ASSETS / "studio.js", "text/javascript; charset=utf-8"),
+    "/favicon.ico": (ROOT / "presentation" / "favicon.ico", "image/x-icon"),
     "/benchmarks.json": (ROOT / "docs" / "CPU-TRAINING-RESULTS.json", "application/json"),
     "/benchmarks.csv": (ROOT / "docs" / "CPU-LORA.csv", "text/csv; charset=utf-8"),
 }

@@ -3,6 +3,7 @@
 import argparse
 import html
 from pathlib import Path
+import re
 import shutil
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,11 +27,12 @@ def build(destination):
         source = source.replace(f'href="{local}"', f'href="{REPOSITORY}/{github}"')
     metadata = {
         "og:type": "website",
-        "og:title": "Robot-System · Viewfinder",
-        "og:description": "An x86-64 robot OS and a CPU-only language-model training lab.",
+        "og:title": "Robot-System · Видоискатель",
+        "og:description": "Учебная лаборатория с ядром Robot X, симулятором и дообучением моделей на CPU.",
+        "og:locale": "ru_RU",
         "og:url": PUBLIC_URL,
         "og:image": PUBLIC_URL + "robot-system.png",
-        "og:image:alt": "Robot-System Viewfinder interface with an optical mark",
+        "og:image:alt": "Интерфейс Robot-System «Видоискатель» с оптическим знаком",
         "og:image:width": "1280",
         "og:image:height": "640",
     }
@@ -39,8 +41,10 @@ def build(destination):
     tags.extend([f'  <link rel="canonical" href="{PUBLIC_URL}">',
                  '  <meta name="twitter:card" content="summary_large_image">'])
     source = source.replace("</head>", "\n".join(tags) + "\n</head>", 1)
+    source = re.sub(r'href="data:image/x-icon;base64,[^"]+"', 'href="favicon.ico"', source, count=1)
     (destination / "index.html").write_text(source, encoding="utf-8")
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
+    shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")
 
 
 def main():

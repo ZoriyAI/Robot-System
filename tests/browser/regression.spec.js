@@ -7,7 +7,6 @@ function pageSize(page) {
 
 for (const width of [320, 390, 768, 1440]) {
   test(`presentation fits a ${width}px viewport`, async ({ page }) => {
-    test.fail(width === 320, "P0-04: narrow scene navigation can overflow");
     await page.setViewportSize({ width, height: 900 });
     await page.goto(site);
     await expect(page.locator(".boot-nav")).toBeVisible();
@@ -38,6 +37,10 @@ test("all scenes, keyboard, RAM presets, cost and reduced motion", async ({ page
   await expect(page.locator("#gpu-cost")).toHaveText("$0.1341");
   await page.locator("#cpu-minutes").fill("");
   await expect(page.locator("#cpu-cost")).toHaveText("—");
+  await page.getByRole("button", { name: "Без анимации" }).click();
+  await expect(page.getByRole("button", { name: "Включить анимацию" })).toBeEnabled();
+  await page.getByRole("button", { name: "Включить анимацию" }).click();
+  await expect(page.getByRole("button", { name: "Без анимации" })).toBeEnabled();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".motion-toggle")).toBeDisabled();
   await steps.nth(1).click();
@@ -46,7 +49,6 @@ test("all scenes, keyboard, RAM presets, cost and reduced motion", async ({ page
 });
 
 test("training snippet is focusable and labelled", async ({ page }) => {
-  test.fail(true, "P0-04: scrollable command lacks keyboard entry");
   await page.goto(site);
   const command = page.locator("#training-command");
   await expect(command).toHaveAttribute("tabindex", "0", { timeout: 500 });
@@ -57,7 +59,6 @@ test("training snippet is focusable and labelled", async ({ page }) => {
 
 for (const [title, origin] of [["presentation", site], ["Studio", studio]]) {
   test(`${title} serves its favicon`, async ({ page, request }) => {
-    test.fail(true, "P0-04: missing favicon");
     await page.goto(origin);
     const icon = await page.locator('link[rel="icon"]').first().getAttribute("href", { timeout: 300 });
     expect((await request.get(new URL(icon, origin).href)).ok()).toBe(true);
@@ -100,4 +101,23 @@ test("Studio explains missing KVM and leaves disk build available", async ({ pag
   await expect(page.locator("#new-guest")).toBeDisabled();
   await page.locator('nav a[href="#setup"]').click();
   await expect(page.getByRole("button", { name: "Подготовить диски" })).toBeEnabled();
+});
+
+
+test("copy uses the selected preset and command remains readable without JavaScript", async ({ page, context, browser }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: site });
+  await page.goto(site);
+  await page.locator('[data-ram="50"]').click();
+  await page.getByRole("button", { name: "Скопировать команду обучения" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Команда скопирована." })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("--ram-gib 50");
+  const noScript = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const fallback = await noScript.newPage();
+    await fallback.goto(site);
+    await expect(fallback.locator("#training-command")).toContainText("--ram-gib 30");
+    await expect(fallback.locator('[data-copy="training-command"]')).toBeHidden();
+  } finally {
+    await noScript.close();
+  }
 });

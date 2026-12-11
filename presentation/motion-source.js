@@ -17,6 +17,8 @@ function applyMotionPreference() {
   document.body.classList.toggle("reduce-motion", reduced);
   toggle.setAttribute("aria-pressed", String(reduced));
   toggle.disabled = motionPreference.matches;
+  toggle.textContent = motionPreference.matches ? "Анимация отключена системой" :
+    optOut ? "Включить анимацию" : "Без анимации";
   if (reduced) sceneAnimation?.cancel();
 }
 
@@ -73,6 +75,26 @@ for (const choice of ramChoices) {
   choice.addEventListener("click", () => setRam(choice.dataset.ram));
 }
 setRam("30");
+
+const copyFeedback = document.getElementById("copy-feedback");
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    const snippet = document.getElementById(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(snippet.textContent);
+      copyFeedback.textContent = "Команда скопирована.";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(snippet);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      snippet.focus();
+      copyFeedback.textContent = "Команда выделена. Нажмите Ctrl+C или ⌘C.";
+    }
+  });
+}
 
 let scheduled = false;
 function updateProgress() {
