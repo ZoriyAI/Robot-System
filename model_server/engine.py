@@ -18,6 +18,13 @@ else:
 
 UNIT = "robot-model-engine.service"
 ENGINE = "http://127.0.0.1:18081"
+ENGINE_ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError, TypeError)
+
+
+class ActivationFailure(RuntimeError):
+    def __init__(self, code, message):
+        self.code = code
+        super().__init__(message)
 
 
 def memory():
@@ -49,6 +56,13 @@ def model_context(value):
     if type(value) is not int or not 1024 <= value <= 32768:
         raise ValueError("Choose a context between 1024 and 32768 tokens.")
     return value
+
+
+def same_activation(active, model, context, performance):
+    if not active or active.get("id") != model["id"] or active.get("context") != context:
+        return False
+    return all(active.get("repack_preference" if name == "repack" else name) == value
+               for name, value in performance.items())
 
 
 class Engine:
@@ -154,23 +168,49 @@ class Engine:
         raise RuntimeError("The model loaded but the warm-up did not return visible output.")
 
     def activate(self, model, context, performance):
+        previous = self.current()
+        if same_activation(previous, model, context, performance):
+            self.update(reused=True)
+            return
         stats = memory()
         # The unit has an independent cgroup limit. Avoid stopping a running model for an obviously impossible preset.
         limit = self.engine_cap(stats)
         choose_memory(model["bytes"], context, limit, stats["MemTotal"])
         with self.drained():
             self.stop_engine()
-            self.update(phase="memory")
-            memory_allows_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"])
-            cpu_description = Path("/proc/cpuinfo").read_text()
-            repack = select_repack(model, performance["threads"], memory_allows_repack,
-                                   performance["repack"], cpu_description)
             try:
+                self.update(phase="memory")
+                memory_allows_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"])
+                cpu_description = Path("/proc/cpuinfo").read_text()
+                repack = select_repack(model, performance["threads"], memory_allows_repack,
+                                       performance["repack"], cpu_description)
                 self.launch(model, context, {**performance, "repack": repack,
                                              "repack_preference": performance["repack"]})
-            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError):
+            except ENGINE_ERRORS as error:
                 self.stop_engine()
-                raise
+                if not previous:
+                    raise
+                self.update(recovering=True)
+                try:
+                    self.restore_previous(previous, limit)
+                except ENGINE_ERRORS as recovery_error:
+                    self.stop_engine()
+                    raise ActivationFailure("activation_restore_failed",
+                                            f"Activation failed: {error}. Restoring the previous model failed: {recovery_error}") from recovery_error
+                raise ActivationFailure("activation_restored",
+                                        f"Activation failed: {error}. The previous model is active again.") from error
+
+    def restore_previous(self, previous, limit):
+        ident = model_id(previous["id"])
+        model = read_json(self.lib / ident / "manifest.json")
+        if not model or model.get("id") != ident:
+            raise ValueError("The previous model is missing from the library.")
+        context = previous["context"]
+        room_for_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"])
+        if previous.get("repack") and not room_for_repack:
+            raise ValueError("Free RAM is below the previous model's repack requirements.")
+        settings = {name: value for name, value in previous.items() if name not in ("id", "name", "context")}
+        self.launch(model, context, settings)
 
 
 def engine_arguments(binary, cfg):

@@ -54,6 +54,14 @@ Hugging Face links support public repositories and their `tree`, `blob`, and `re
 
 To update an existing Model Server VM, transfer the beta.6 source into that guest. From the new release directory **inside the VM**, stop the two guest services with `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`, then rerun `sudo python3 -B install.py model-server --guest-install`. Reopen the panel through the same SSH tunnel. The model library and access keys stay under `/var/lib/robot-model-server`.
 
+### Keep the current model through setting changes
+
+Applying the same model, context, cache, and thread settings keeps the running engine. The dashboard confirms when the settings are already active. Use **Stop model** followed by **Activate** when you want a fresh load.
+
+If a different model fails to load, Model Server tries the previous library entry and its saved settings within the guest memory limit. Once the dashboard shows it active, the existing OpenCode configuration can send requests again. The dashboard keeps the failed switch visible for diagnosis.
+
+In five alternating QEMU/KVM trials on a 32 GiB, 4-vCPU VM, the median time to apply unchanged settings went from **1,411.4 ms to 4.8 ms**. The candidate kept the same engine process in every separate process-ID check. With a missing file in the next library entry, it restored the old model and the same client credentials streamed a response. [Measurements and recovery evidence](MODEL-ACTIVATION-RESULTS.json)
+
 ## Tune inference
 
 [Watch the Model Server setup GIF](assets/model-server-setup-preview.gif) · [Watch the measured N-gram comparison](assets/model-server-speed-preview.gif)

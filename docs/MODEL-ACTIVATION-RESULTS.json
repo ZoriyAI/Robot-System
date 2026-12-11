@@ -1,0 +1,169 @@
+{
+  "schema": "robot-system/model-activation-paired/v1",
+  "environment": "QEMU/KVM Ubuntu 32 GiB 4 vCPU; 12-15 CPU affinity; same GGUF",
+  "settings": {
+    "id": "qa-old",
+    "context": 1024,
+    "threads": 4,
+    "prompt_threads": 4,
+    "repack": "off",
+    "decoding": "standard",
+    "kv_cache": "f16"
+  },
+  "samples": {
+    "before": [
+      {
+        "elapsed_ms": 1420.8526680013165,
+        "reused": false
+      },
+      {
+        "elapsed_ms": 1411.3613259978592,
+        "reused": false
+      },
+      {
+        "elapsed_ms": 1425.875999033451,
+        "reused": false
+      },
+      {
+        "elapsed_ms": 1387.6059260219336,
+        "reused": false
+      },
+      {
+        "elapsed_ms": 1387.7071460010484,
+        "reused": false
+      }
+    ],
+    "after": [
+      {
+        "elapsed_ms": 4.435801994986832,
+        "reused": true
+      },
+      {
+        "elapsed_ms": 3.786179004237056,
+        "reused": true
+      },
+      {
+        "elapsed_ms": 4.941552993841469,
+        "reused": true
+      },
+      {
+        "elapsed_ms": 4.945135908201337,
+        "reused": true
+      },
+      {
+        "elapsed_ms": 4.754064022563398,
+        "reused": true
+      }
+    ]
+  },
+  "summary": {
+    "before": {
+      "median_ms": 1411.3613259978592,
+      "min_ms": 1387.6059260219336,
+      "max_ms": 1425.875999033451
+    },
+    "after": {
+      "median_ms": 4.754064022563398,
+      "min_ms": 3.786179004237056,
+      "max_ms": 4.945135908201337
+    }
+  },
+  "before_engine_and_recovery": {
+    "mode": "before",
+    "environment": "QEMU/KVM Ubuntu, 32 GiB, 4 vCPU",
+    "model_bytes": 639446688,
+    "model_sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+    "settings": {
+      "context": 1024,
+      "threads": 4,
+      "prompt_threads": 4,
+      "repack": "off",
+      "decoding": "standard",
+      "kv_cache": "f16"
+    },
+    "initial_activation_ms": 1359.73,
+    "repeat_same_settings": [
+      {
+        "elapsed_ms": 1535.55,
+        "same_engine_pid": false,
+        "reused": false
+      },
+      {
+        "elapsed_ms": 1382.88,
+        "same_engine_pid": false,
+        "reused": false
+      },
+      {
+        "elapsed_ms": 1407.58,
+        "same_engine_pid": false,
+        "reused": false
+      },
+      {
+        "elapsed_ms": 1403.77,
+        "same_engine_pid": false,
+        "reused": false
+      },
+      {
+        "elapsed_ms": 1363.35,
+        "same_engine_pid": false,
+        "reused": false
+      }
+    ],
+    "failed_switch": {
+      "elapsed_ms": 1241.38,
+      "state": "error",
+      "typed_code": null,
+      "previous_available": false,
+      "old_provider_credential_streams": false
+    }
+  },
+  "after_engine_and_recovery": {
+    "mode": "after",
+    "environment": "QEMU/KVM Ubuntu, 32 GiB, 4 vCPU",
+    "model_bytes": 639446688,
+    "model_sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+    "settings": {
+      "context": 1024,
+      "threads": 4,
+      "prompt_threads": 4,
+      "repack": "off",
+      "decoding": "standard",
+      "kv_cache": "f16"
+    },
+    "initial_activation_ms": 1386.7,
+    "repeat_same_settings": [
+      {
+        "elapsed_ms": 4.91,
+        "same_engine_pid": true,
+        "reused": true
+      },
+      {
+        "elapsed_ms": 6.06,
+        "same_engine_pid": true,
+        "reused": true
+      },
+      {
+        "elapsed_ms": 4.75,
+        "same_engine_pid": true,
+        "reused": true
+      },
+      {
+        "elapsed_ms": 5.68,
+        "same_engine_pid": true,
+        "reused": true
+      },
+      {
+        "elapsed_ms": 4.72,
+        "same_engine_pid": true,
+        "reused": true
+      }
+    ],
+    "failed_switch": {
+      "elapsed_ms": 2509.97,
+      "state": "error",
+      "typed_code": "activation_restored",
+      "previous_available": true,
+      "old_provider_credential_streams": true
+    }
+  }
+}
