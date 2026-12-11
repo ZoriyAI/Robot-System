@@ -48,7 +48,7 @@ Open **Рабочее место** (Workspace) and start a Robot X session. Add 
 
 The presentation turns seven UART boot and recovery stages into screens you can explore. It supports keyboard navigation and reduced motion. [Open the boot screens](https://zoriyai.github.io/Robot-System/#boot)
 
-[![Boot screen explorer with seven selectable stages and the journal recovery screen](docs/assets/boot-flow.png)](https://zoriyai.github.io/Robot-System/#boot)
+[![Boot screen explorer with seven selectable stages and the journal recovery screen](docs/assets/boot-flow.en.png)](https://zoriyai.github.io/Robot-System/#boot)
 
 ## Run Robot X from the terminal
 

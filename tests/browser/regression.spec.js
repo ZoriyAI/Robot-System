@@ -19,6 +19,7 @@ for (const width of [320, 390, 768, 1440]) {
     await page.goto(defaultSite);
     await expect(page.getByRole("heading", { level: 1, name: "Viewfinder", exact: true })).toBeVisible();
     expect(await pageSize(page)).toEqual([width, width]);
+    expect(await page.locator(".bar nav").evaluate(nav => nav.scrollWidth <= nav.clientWidth)).toBe(true);
   });
 }
 

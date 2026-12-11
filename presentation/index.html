@@ -35,6 +35,7 @@
           <div class="hero-links">
             <a href="../docs/QUICKSTART.md">Быстрый старт</a>
             <a href="../docs/DEMONSTRATIONS.md">Записи прогонов</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.2/Robot-X-x86_64.iso">Скачать ISO</a>
             <a href="#profiles">Профили установки</a>
             <a href="../LICENSE">Некоммерческая лицензия</a>
           </div>
@@ -105,9 +106,9 @@ robot&gt; memory
             <ul class="flow">
               <li><b>Чек-лист</b><span><code>checklist</code>, <code>task-add</code>, <code>done</code></span></li>
               <li><b>Память</b><span><code>remember</code>, <code>memory</code>, <code>checkpoint</code>, <code>resume</code></span></li>
-              <li><b>Ошибки</b><span>Повреждённый журнал обнаруживается, запись блокируется.</span></li>
+              <li><b>Восстановление журнала</b><span>Оборванный хвост можно восстановить. При повреждении середины запись блокируется.</span></li>
             </ul>
-            <p class="test">Новый журнал вмещает 1024 события, принимает копию старого диска и хранит версии чек-листа. Studio после перезапуска открывает последнюю панель.</p>
+            <p class="test">RBTLOG02 хранит до 1024 событий в двух копиях, принимает миграцию RBTLOG01 на новый диск и позволяет продолжить с компактного снимка. Studio после перезапуска открывает последнюю панель.</p>
           </div>
         </div>
       </div>
@@ -131,7 +132,7 @@ robot&gt; memory
             <article class="scene" id="scene-memory" tabindex="0"><div><span class="label">Память</span><h3>Сессия восстановлена</h3><p>Диск открыт, последовательность событий проверена. Консоль вывела последнее описание сессии и сохранила доступ к заметкам.</p><div class="scene-status">› Сессия 11416017</div></div></article>
             <article class="scene" id="scene-check" tabindex="0"><div><span class="label">Стартовые инструкции</span><h3>Чек-лист загружен</h3><p>Список показывает пункты, которые ещё ждут отметки, и выполненные задачи.</p><div class="scene-status">[x] #4 Проверка 11416017</div></div></article>
             <article class="scene" id="scene-ready" tabindex="0"><div><span class="label">Готовность</span><h3>Ожидаю команду</h3><p>Управляйте списком, добавляйте заметки, сохраняйте сессию или открывайте справку.</p><div class="scene-status">robot&gt; help</div></div></article>
-            <article class="scene recovery" id="scene-recovery" tabindex="0"><div><span class="label">Режим восстановления</span><h3>Журнал нечитаем</h3><p>Контрольная сумма не совпала. Запись заблокирована. Для разбора можно открыть отдельную копию диска.</p><div class="scene-status">! Изменения отключены</div></div></article>
+            <article class="scene recovery" id="scene-recovery" tabindex="0"><div><span class="label">Режим восстановления</span><h3>Журнал после обрыва записи</h3><p>Сохранённые записи восстановлены. Гость может дописать событие. При повреждении середины запись блокируется.</p><div class="scene-status">› ROBOT_STATE_TAIL_RECOVERED</div></div></article>
             <article class="scene" id="scene-off" tabindex="0"><div><span class="label">Завершение</span><h3>Консоль завершена</h3><p>Показан статус выхода команды. Проверка завершает процесс виртуальной машины через QMP.</p><div class="scene-status">› ROBOT_USER_EXIT status=0</div></div></article>
           </div>
         </div>
@@ -197,8 +198,8 @@ robot&gt; memory
         <div class="section-head"><span class="label">Развитие системы</span><h2>Модель и устройства</h2><p>На отдельном Ubuntu-стенде Huihui выбрал операцию камеры, гостевой API применил её и подтвердил результат. Собственное ядро пока проверено на консоли и диске.</p></div>
         <div class="matrix">
           <article class="card"><span class="label">Проверено в симуляторе</span><h3>Навыки и MCP</h3><p>Версии навыков, проверка и живой вызов камеры через MCP. Команды <code>skill check</code> и <code>mcp tools</code>.</p></article>
-          <article class="card"><span class="label">Проверено в симуляторе</span><h3>Задачи по API</h3><p>Задание получает ID, статус и результат в SQLite. Завершённую запись можно прочитать после перезапуска API. OpenAPI отражает текущие устройства.</p></article>
-          <article class="card"><span class="label">Проект</span><h3>Карта и медиа</h3><p>Виртуальный привод строит прямолинейный маршрут и поддерживает аварийный останов. Карта с препятствиями, видео и речь остаются следующими задачами.</p></article>
+          <article class="card"><span class="label">Проверено в симуляторе</span><h3>Задачи по API</h3><p>Очередь сохраняет ID и результат в SQLite. Задание можно отменить до фиксации изменения. Результат доступен после перезапуска API.</p></article>
+          <article class="card"><span class="label">Проверено в симуляторе</span><h3>Виртуальный аварийный останов</h3><p>Привод сохраняет позицию после команды остановки. Следующая команда движения отклоняется, пока оператор явно не сбросит останов.</p></article>
         </div>
       </div>
     </section>

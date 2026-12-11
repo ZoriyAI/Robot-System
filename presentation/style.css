@@ -143,9 +143,10 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .matrix {grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:44rem) {
+  html {scroll-padding-top:9rem}
   .wrap {width:calc(100% - 2rem)}
   .bar {flex-wrap:wrap;padding:.45rem 0;gap:.1rem .5rem}
-  nav {order:3;width:100%;justify-content:space-between;gap:.45rem;overflow:auto;padding:.3rem .1rem}
+  nav {order:3;width:100%;flex-wrap:wrap;gap:.35rem .8rem;padding:.3rem .1rem}
   .split,.boot-grid,.profile-grid,.matrix {grid-template-columns:1fr}
   .boot-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
   .scene {min-height:18rem}

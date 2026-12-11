@@ -9,11 +9,11 @@ const ramChoices = Array.from(document.querySelectorAll("[data-ram]"));
 const command = document.getElementById("training-command");
 const russian = document.documentElement.lang === "ru";
 const text = russian
-  ? { systemMotion: "Анимация отключена системой", enableMotion: "Включить анимацию",
+  ? { systemMotion: "Без анимации (система)", enableMotion: "Включить анимацию",
       disableMotion: "Без анимации", copied: "Команда скопирована.",
       copyFallback: "Команда выделена. Нажмите Ctrl+C или ⌘C.",
       scene: (index, count) => `Экран ${index} из ${count}` }
-  : { systemMotion: "Motion disabled by system preference", enableMotion: "Enable animation",
+  : { systemMotion: "Motion off (system)", enableMotion: "Enable animation",
       disableMotion: "Disable animation", copied: "Command copied.",
       copyFallback: "Command selected. Press Ctrl+C or ⌘C to copy.",
       scene: (index, count) => `Screen ${index} of ${count}` };
