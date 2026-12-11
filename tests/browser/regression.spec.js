@@ -660,3 +660,19 @@ test("release performance separates fresh measurements from missing runs", async
   for (const { tag } of releaseHistory.releases) await expect(performance.getByRole("link", { name: tag, exact: true })).toBeVisible();
   expect(await pageSize(page)).toEqual([390, 390]);
 });
+
+test("Studio copies a selected training example file through its local route", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(studio + "/#setup");
+  await page.locator("#training-package > summary").click();
+  await expect(page.locator("#prereq-training-package")).not.toHaveText("Checking requirements…");
+  await page.getByLabel("Training JSONL file", { exact: true }).setInputFiles({
+    name: "studio-browser-example.jsonl", mimeType: "application/octet-stream",
+    buffer: Buffer.from('{"instruction":"A fixture","response":"An answer"}\n'),
+  });
+  await expect(page.locator("#train-file-status")).toHaveText("Selected: studio-browser-example.jsonl");
+  await expect(page.locator('input[name="train_jsonl"]')).toHaveValue(/training-inputs\/examples-[^/]+\/examples\.jsonl$/);
+  await page.locator('[data-language="ru"]').click();
+  await expect(page.locator("#train-file-status")).toContainText("Выбран файл");
+  expect(await pageSize(page)).toEqual([390, 390]);
+});

@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.11 · 2026-12-11
+
+- **Choose two JSONL files in Studio.** Users previously entered both paths. The file picker now copies each split through an authenticated loopback route, reports incomplete transfers, and passes the saved copies to the existing offline package builder. Manual paths are available under the form. A Chromium run in both languages verified the selected data hashes and the new ISO hash. [Result](docs/STUDIO-TRAINING-FILE-RESULTS.json)
+
 ## 0.2.0-preview.10 · 2026-12-11
 
 - **Recover a faulted Robot X console.** An invalid instruction in the ring‑3 console previously stopped the guest. The first such exception now clears the user stack and reenters the immutable console, which reopens the existing state disk. A second exception stops the console. KVM and TCG both reproduced the recovery and confirmed that the saved note and checklist remained readable, a new command worked, and the recovery limit was enforced. The ordinary production boot still performs cold disk recovery. [Checks](docs/ROBOT-X-CONSOLE-RECOVERY-RESULTS.json) · [Design](docs/ARCHITECTURE.en.md#console-exception-recovery)

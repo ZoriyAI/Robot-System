@@ -1,0 +1,30 @@
+{
+  "authenticated_route": true,
+  "empty_file_rejected": true,
+  "en_ru": true,
+  "width": 390,
+  "approved_files": 2,
+  "train_sha256_match": true,
+  "heldout_sha256_match": true,
+  "actual_iso": {
+    "schema_version": 1,
+    "iso": "lora-cpu.iso",
+    "sha256": "83d3de3396cf04614268ffbcf206f94020cb280483925bfb854aa530f7bf2403",
+    "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "examples": {
+      "train": 24,
+      "heldout": 12
+    },
+    "training": {
+      "mode": "instruction-sft",
+      "max_sequence_length": 96,
+      "epochs": 4
+    }
+  },
+  "iso_hash_verified": true,
+  "schema_version": 1,
+  "measure_date": "2026-12-11",
+  "source_commit": "454c6ad",
+  "browser": "Chromium",
+  "scope": "Bounded local file selection, authenticated loopback transfer, full offline package build and SHA-256 readback."
+}
