@@ -11,11 +11,11 @@ The GIFs from December 11, 2026, were edited from the output of real QEMU/KVM gu
 Click **Start New Session** in [Studio](STUDIO.en.md) or open the guest console with command `python3 -B boot_kernel.py --interactive`. Below is a abridged transcript of the first recording.
 
 ~~~text
-robot> task-add Verify camera
+robot> task-add Проверка 40156092
 saved #4
-robot> remember Virtual camera checked
+robot> remember Заметка 40156092
 saved #5
-robot> checkpoint Resume camera checks
+robot> checkpoint Сессия 40156092
 saved #6
 robot> done 4
 saved #7
@@ -24,10 +24,10 @@ saved #7
 Re-open the same disk via Studio or by passing `--state-disk .runs/<run>/state.img`. After a cold boot, the completed item and saved session appear. Command `memory` returned the same note.
 
 ~~~text
-[x] #4 Verify camera
-resume: Resume camera checks
+[x] #4 Проверка 40156092
+resume: Сессия 40156092
 robot> memory
-memory: Virtual camera checked
+memory: Заметка 40156092
 ~~~
 
 [Cold Boot and Restoration in GitHub Actions](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
@@ -41,18 +41,18 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 \
   --run --lora-payload /path/to/lora-cpu.iso
 ~~~
 
-The recording shows four actual epochs and 32 steps. Training time was **45.958 s**, with a speed of **185.4 input tokens/s**. After loading the saved adapter, accuracy reached **24 out of 32** versus **14 out of 32** before training. Parameters and hashes of this demo are published in JSON. The main series of measurements describes its conditions and repeats separately. [Measurements and Methodology](BENCHMARKS.en.md)
+The recording shows four actual epochs and 32 steps. Training time was **47.156 s**, with a speed of **180.7 input tokens/s**. After loading the saved adapter, accuracy reached **24 out of 32** versus **14 out of 32** before training. Parameters and hashes of this demo are published in JSON. The main series of measurements describes its conditions and repeats separately. [Measurements and Methodology](BENCHMARKS.en.md)
 ## MCP and Robot X · Recover a task result
 
 [![MCP camera action, virtual emergency stop, and cold recovery of the same Robot X task](assets/mcp-workflow-preview.gif)](WORKFLOW-RESULTS.json)
 
-Open Studio from beta.3 and select **Утилиты и замеры → Проверка симулятора** (Utilities and Benchmarks → Simulator check). Enable **Вызвать навык по MCP и восстановить итог в Robot X** (Run a skill over MCP and recover its result in Robot X). Select the local Huihui checkbox to use the model. The workflow needs a verified Ubuntu image, QEMU/KVM, and the Python MCP SDK. Studio can use an installed SDK or fetch the dependencies through `uv` for this run.
+Open Studio from beta.5 and select **Утилиты и замеры → Проверка симулятора** (Utilities and Benchmarks → Simulator check). Enable **Вызвать навык по MCP и восстановить итог в Robot X** (Run a skill over MCP and recover its result in Robot X). Select the local Huihui checkbox to use the model. The workflow needs a verified Ubuntu image, QEMU/KVM, and the Python MCP SDK. Studio can use an installed SDK or fetch the dependencies through `uv` for this run.
 
 ~~~bash
 python3 -B vm_smoke.py --integrated --ollama
 ~~~
 
-Studio called `camera-640x480.r1` over MCP and verified the change from 320×240 to 640×480. The virtual drive generated a plan for 1.2 m. After the operator engaged the stop, the drive stayed at 0 m and rejected a movement request with HTTP 409. Robot X recorded the task ID and result. A cold boot from the same disk recovered the checklist, note, and checkpoint. [Studio receipt](WORKFLOW-RESULTS.json)
+The beta.5 QEMU run called `camera-640x480.r1` over MCP and verified the change from 320×240 to 640×480. The virtual drive generated a plan for 1.2 m. After the operator engaged the stop, the drive stayed at 0 m and rejected a movement request with HTTP 409. Robot X recorded the task ID and result. A cold boot from the same disk recovered the checklist, note, and checkpoint. [Workflow receipt](WORKFLOW-RESULTS.json)
 
 Run the same workflow with a fixed action from a current checkout. CI checks the results and publishes `workflow-evidence`.
 
@@ -60,3 +60,7 @@ Run the same workflow with a fixed action from a current checkout. CI checks the
 python3 -B vm_smoke.py --integrated --accel tcg \
   --check-workflow docs/WORKFLOW-RESULTS.json --workflow-output .runs/workflow-evidence.json
 ~~~
+
+## Model Server · Configure and compare
+
+[Walk through the live panel](assets/model-server-setup-preview.gif) · [Compare the N‑gram settings](assets/model-server-speed-preview.gif) · [Watch the parallel agent task](assets/model-agent-comparison.gif) · [Read the results](MODEL-SERVER-DESIGN.md)

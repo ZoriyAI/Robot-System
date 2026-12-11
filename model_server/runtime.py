@@ -108,13 +108,83 @@ def timing_result(completion, expected):
     except ValueError:
         exact = False
     timings = completion.get("timings", {})
-    metrics = {}
-    for key in ("prompt_per_second", "predicted_per_second", "prompt_ms", "predicted_ms"):
-        value = timings.get(key)
-        metrics[key] = value if type(value) in (int, float) and math.isfinite(value) and value >= 0 else None
+    metrics = {key: measurement_number(timings.get(key)) for key in
+               ("prompt_per_second", "predicted_per_second", "prompt_ms", "predicted_ms")}
     usage = completion.get("usage", {})
     return {**metrics, "exact": exact, "input_tokens": usage.get("prompt_tokens"),
             "output_tokens": usage.get("completion_tokens")}
+
+
+def measurement_number(value):
+    return value if type(value) in (int, float) and math.isfinite(value) and value >= 0 else None
+
+
+def sum_measurements(records, key):
+    values = [measurement_number(record.get(key)) for record in records]
+    return sum(values) if all(value is not None for value in values) else None
+
+
+def matching_call(message, name, expected):
+    calls = message.get("tool_calls")
+    if not isinstance(calls, list) or len(calls) != 1 or not isinstance(calls[0], dict):
+        return None
+    call = calls[0]
+    function = call.get("function")
+    call_id = call.get("id")
+    if (call.get("type") != "function" or not isinstance(call_id, str) or not call_id
+            or not isinstance(function, dict) or function.get("name") != name):
+        return None
+    try:
+        args = json.loads(function.get("arguments"))
+    except (TypeError, ValueError):
+        return None
+    if args == expected and all(type(args[key]) is type(value) for key, value in expected.items()):
+        return call
+    return None
+
+
+def camera_tool_measurement(complete):
+    # Tool calls are scored against a synthetic fixture and never dispatched to a robot.
+    fixture = {"camera_id": "front-camera", "width": 640, "revision": "mount-83a"}
+    target = {**fixture, "width": fixture["width"] + 160}
+    read_name, update_name = "get_camera_mode", "set_camera_width"
+    tools = [
+        {"type": "function", "function": {"name": name, "description": description,
+         "parameters": {"type": "object", "properties": {key: {"type": kind} for key, kind in fields.items()},
+                        "required": list(fields), "additionalProperties": False}}}
+        for name, description, fields in (
+            (read_name, "Read the camera width and its current configuration revision.", {"camera_id": "string"}),
+            (update_name, "Update the width using the configuration revision from the read.",
+             {"camera_id": "string", "width": "integer", "revision": "string"}),
+        )
+    ]
+    messages = [{"role": "user", "content": "Call get_camera_mode using the exact camera_id 'front-camera'. "
+                 "After receiving the result, call set_camera_width with the same camera_id, its current width "
+                 "plus 160 pixels, and the exact revision from the read."}]
+    first = complete(messages, tools=tools)
+    call = matching_call(first["choices"][0]["message"], read_name, {"camera_id": fixture["camera_id"]})
+    completions = [first]
+    checks = {"read": call is not None, "update": None}
+    if call:
+        messages = [*messages, {"role": "assistant", "content": "", "tool_calls": [call]},
+                    {"role": "tool", "tool_call_id": call["id"], "content": json.dumps(fixture)}]
+        second = complete(messages, tools=tools)
+        update = matching_call(second["choices"][0]["message"], update_name, target)
+        checks["update"] = update is not None and update["id"] != call["id"]
+        completions.append(second)
+
+    timings = [item.get("timings", {}) for item in completions]
+    usage = [item.get("usage", {}) for item in completions]
+    result = {"checks": checks, "exact": all(checks.values()),
+              "input_tokens": sum_measurements(usage, "prompt_tokens"),
+              "output_tokens": sum_measurements(usage, "completion_tokens")}
+    for phase in ("prompt", "predicted"):
+        duration = sum_measurements(timings, phase + "_ms")
+        tokens = sum_measurements(timings, phase + "_n")
+        result[phase + "_ms"] = duration
+        result[phase + "_per_second"] = tokens * 1000 / duration if tokens is not None and duration else None
+    return result
+
 
 def gguf_architecture(path, allow_metadata_only=False):
     with path.open("rb") as source:
@@ -417,7 +487,9 @@ class Controller:
                 raise
 
     def measure(self, workload):
-        prompt, expected = timing_fixture(workload)
+        tools_workload = workload == "camera-tools"
+        if not tools_workload:
+            prompt, expected = timing_fixture(workload)
         if self.switching or not self.request.acquire(blocking=False):
             raise Conflict("Model busy. Retry shortly.")
         try:
@@ -425,13 +497,24 @@ class Controller:
                 raise Conflict("Activate a model before measuring it.")
             if workload == "registry" and active["context"] < 3072:
                 raise ValueError("The registry test needs at least 3072 context tokens.")
-            body = {"model": active["id"], "messages": [{"role": "user", "content": prompt}],
+            body = {"model": active["id"],
                     "temperature": 0, "seed": 42, "max_tokens": 192, "cache_prompt": False,
                     "chat_template_kwargs": {"enable_thinking": False}}
             start = time.monotonic()
-            with self.engine_json("/v1/chat/completions", body, timeout=260) as response:
-                completion = json.load(response)
-            return {**timing_result(completion, expected), "workload": workload, "settings": active,
+
+            def complete(messages, **options):
+                timeout = 260 - (time.monotonic() - start)
+                if timeout <= 0:
+                    raise TimeoutError("The measurement reached its time limit.")
+                request = {**body, "messages": messages, **options}
+                with self.engine_json("/v1/chat/completions", request, timeout=timeout) as response:
+                    return json.load(response)
+
+            if tools_workload:
+                result = camera_tool_measurement(complete)
+            else:
+                result = timing_result(complete([{"role": "user", "content": prompt}]), expected)
+            return {**result, "workload": workload, "settings": active,
                     "wall_ms": round(1000 * (time.monotonic() - start), 1)}
         finally:
             self.request.release()

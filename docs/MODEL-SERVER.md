@@ -8,7 +8,7 @@ The **Model Server** profile uses Ubuntu 24.04 x86‑64 and the bundled installa
 
 ## Try it on your computer
 
-1. Open Viewfinder Studio **from this source checkout** using `./start-studio.sh`.
+1. Open Viewfinder Studio from the [beta.5 ZIP](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.5) or an equivalent source checkout using `./start-studio.sh`.
 2. In **Installation → Model Server**, select a new VM and set the RAM, vCPU count, and virtual disk capacity. A first run can use 32 GiB, 4 vCPUs and a 96 GiB sparse disk. The computer needs the VM RAM plus an 8 GiB reserve. Leave room on the physical disk for the files you will actually store.
 3. Use **Get and verify Ubuntu** under the training VM settings or supply an Ubuntu 24.04 minimal amd64 cloud image with the matching `SHA256SUMS` alongside it.
 4. Select **Start Model Server**. The installer creates a new disk in `.runs/`, installs llama.cpp and its required libraries inside Ubuntu, and checks the guest SSH host key through the VM's boot channel.
@@ -50,9 +50,13 @@ ssh -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -NT \
 
 ## Tune inference
 
+[Watch the Model Server setup GIF](assets/model-server-setup-preview.gif) · [Watch the measured N-gram comparison](assets/model-server-speed-preview.gif)
+
+Choose **Tool calls for reading and updating** to test two simulated camera actions. The model must read the specified camera and use the returned revision to request the exact new width. The dashboard reports reading and updating separately. Qwen3‑4B passed both actions in three release trials on the 32 GiB CPU VM. Use the recorded OpenCode task to assess a longer coding workflow. [Recorded checks and conditions](MODEL-SERVER-RESULTS.json)
+
 [![The live dashboard compares generation settings and reference checks](assets/model-server-speed-panel.png)](assets/model-server-speed-panel.png)
 
-1. Activate a model, choose **Measure speed → Repeated JSON**, then select **Measure active model**. Record the reference result with **General use**. It uses standard decoding, the F16 context cache and automatic weight repacking.
+1. Activate a model, choose **Speed and accuracy → Repeated JSON**, then select **Measure active model**. Record the reference result with **General use**. It uses standard decoding, the F16 context cache and automatic weight repacking.
 2. Try **Repeated JSON and code** under **Settings preset**. On four vCPUs this selects four generation threads and three prompt threads. It enables N‑gram decoding and disables weight repacking. Click **Apply to active model**, wait for activation, and measure the same task again. You can also choose the settings manually.
 3. Use **Find a registry record** to measure a longer prompt. Choose a context of at least 3,072 tokens. With a memory-constrained model, compare **Lower RAM** with **General use**. The Q8 cache trades prompt performance for a smaller working set on the measured CPU.
 4. Run each setting at least three times. The most recent six results stay in the tab with the exact settings, prompt and decode rates, whole request time, generated tokens, and the reference check. For an interactive task, prefer the lower whole request time among settings with correct answers. Measure a representative task in OpenCode before using the setting daily.
@@ -61,12 +65,12 @@ For a thread sweep, keep the model, context, cache, decoding and repacking fixed
 
 - **Generation threads** and **Prompt threads** control separate llama.cpp thread pools. Start with the defaults and compare both the first visible answer and generation speed on a representative prompt.
 - **Weight repacking** defaults to **Auto**. When the engine has enough headroom it normally repacks the weights for CPU use. Auto skips repacking on the measured i5‑13400F, Qwen3‑4B GGUF and eight-thread combination. **Off** is available for comparison.
-- Choose **N‑gram speculative decoding** for repeated outputs such as structured JSON and repeated code. On the measured Qwen3‑4B task, median generation rose from 13.36 to 21.66 tokens/s with identical decoded JSON in all trials. Keep the standard setting for general use until you compare your own workloads. Both settings use one model.
+- Choose **N‑gram speculative decoding** for repeated outputs such as structured JSON and repeated code. On the measured Qwen3‑4B task, median generation rose from 13.66 to 22.28 tokens/s with identical decoded JSON in all trials. Keep the standard setting for general use until you compare your own workloads. Both settings use one model.
 - **Context cache → Lower RAM · Q8** is available for memory-constrained inference. In a 1,781-token input test, the Qwen3‑4B process used 537 MiB less resident memory and both variants returned the expected data. The whole request took longer with Q8 on this CPU. Use **Standard · F16** for general use.
 
 | What to maximize | A setting to try | Best observed rate in this test |
 | --- | --- | ---: |
-| Correct repeated JSON, Qwen3‑4B | 32 GiB, 4 vCPUs, 4 generation / 3 prompt threads, repacking off, N‑gram | 21.66 decode tok/s, median |
+| Correct repeated JSON, Qwen3‑4B | 32 GiB, 4 vCPUs, 4 generation / 3 prompt threads, repacking off, N‑gram | 22.28 decode tok/s, median |
 | Standard decode, Qwen3‑4B | 64 GiB, 8 vCPUs and 8 threads, repacking off | 16.50 decode tok/s, short synthetic test |
 | Short connectivity check | Qwen3‑0.6B Q8_0, 32 GiB and 4 vCPUs | 53.21 decode tok/s, short synthetic test |
 | Larger model in 64 GiB | Nemotron 3.5 Bolt 74B‑A9B, 8 vCPUs and 8 threads | 5.51 decode tok/s, short synthetic test |

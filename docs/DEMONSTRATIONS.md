@@ -11,11 +11,11 @@ GIF от 11 декабря 2026 года смонтированы по выво�
 Нажмите **Запустить новую сессию** в [Studio](STUDIO.md) или откройте гостевую консоль командой `python3 -B boot_kernel.py --interactive`. Ниже сокращённая расшифровка первой записи.
 
 ~~~text
-robot> task-add Verify camera
+robot> task-add Проверка 40156092
 saved #4
-robot> remember Virtual camera checked
+robot> remember Заметка 40156092
 saved #5
-robot> checkpoint Resume camera checks
+robot> checkpoint Сессия 40156092
 saved #6
 robot> done 4
 saved #7
@@ -24,10 +24,10 @@ saved #7
 Повторно откройте тот же диск через Studio или передачей `--state-disk .runs/<run>/state.img`. После холодной загрузки видны отметка и контекст. Команда `memory` вернула ту же заметку.
 
 ~~~text
-[x] #4 Verify camera
-resume: Resume camera checks
+[x] #4 Проверка 40156092
+resume: Сессия 40156092
 robot> memory
-memory: Virtual camera checked
+memory: Заметка 40156092
 ~~~
 
 [Холодная загрузка и восстановление в GitHub Actions](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
@@ -41,12 +41,12 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 \
   --run --lora-payload /path/to/lora-cpu.iso
 ~~~
 
-В записи четыре фактические эпохи и 32 шага. Время обучения **45,958 с**, скорость **185,4 входных токена/с**. После загрузки сохранённого адаптера точность составила **24 из 32** против **14 из 32** до обучения. Параметры и хеши этой демонстрации опубликованы в JSON. Основная серия замеров описывает свои условия и повторы отдельно. [Замеры и методика](BENCHMARKS.md)
+В записи четыре фактические эпохи и 32 шага. Время обучения **47,156 с**, скорость **180,7 входных токена/с**. После загрузки сохранённого адаптера точность составила **24 из 32** против **14 из 32** до обучения. Параметры и хеши этой демонстрации опубликованы в JSON. Основная серия замеров описывает свои условия и повторы отдельно. [Замеры и методика](BENCHMARKS.md)
 ## MCP и Robot X · Восстановить итог задания
 
 [![Вызов камеры через MCP, виртуальный останов и холодное восстановление задания Robot X](assets/mcp-workflow-preview.gif)](WORKFLOW-RESULTS.json)
 
-В Studio из beta.3 откройте **Утилиты и замеры → Проверка симулятора**. Выберите **Вызвать навык по MCP и восстановить итог в Robot X**. Для запуска с локальным Huihui включите его флажок. Нужны Ubuntu-образ, QEMU/KVM и Python SDK MCP. Studio использует установленный SDK или загружает зависимости через `uv` для этого прогона.
+В Studio из beta.5 откройте **Утилиты и замеры → Проверка симулятора**. Выберите **Вызвать навык по MCP и восстановить итог в Robot X**. Для запуска с локальным Huihui включите его флажок. Нужны Ubuntu-образ, QEMU/KVM и Python SDK MCP. Studio использует установленный SDK или загружает зависимости через `uv` для этого прогона.
 
 ~~~bash
 python3 -B vm_smoke.py --integrated --ollama
@@ -60,3 +60,7 @@ python3 -B vm_smoke.py --integrated --ollama
 python3 -B vm_smoke.py --integrated --accel tcg \
   --check-workflow docs/WORKFLOW-RESULTS.json --workflow-output .runs/workflow-evidence.json
 ~~~
+
+## Model Server · Настройка и сравнение
+
+[Настройка живой панели](assets/model-server-setup-preview.gif) · [Сравнение режимов N‑gram](assets/model-server-speed-preview.gif) · [Парный прогон агентов](assets/model-agent-comparison.gif) · [Результаты](MODEL-SERVER-DESIGN.ru.md)

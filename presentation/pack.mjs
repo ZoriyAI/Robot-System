@@ -87,7 +87,7 @@ function modelBenchmarks(russian) {
       : `In the OpenCode test, processing ${format.format(trial.server_prompt_tokens)} input tokens took ${format.format(trial.server_prefill_s)} s. The file-editing task reached its ${limit} s limit.`;
     agent = `<p class="model-server-note">${statement}</p>`;
   }
-  const repeated = modelLab.runtime_tuning.repeated_json.summary;
+  const repeated = modelLab.beta_5.repeated_json.summary;
   const variants = [
     [russian ? "Обычная генерация" : "Standard decoding", repeated.standard],
     [russian ? "Генерация N-gram" : "N-gram decoding", repeated.ngram],
@@ -108,11 +108,35 @@ function modelBenchmarks(russian) {
   return `<div class="model-server-plots">${plots}</div><p class="model-server-note">${context}</p>${speedPlot}${timing}${agent}`;
 }
 
+function agentResults(russian) {
+  const local = modelLab.agent_comparison;
+  const paired = local.runs.find(run => run.id === local.shown_in_gif);
+  const cpu = local.runs.find(run => run.id === "qemu_cpu_ngram").agents.find(agent => agent.name === "opencode");
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const rows = [
+    ["Codex Luna", paired.agents.find(agent => agent.name === "luna")],
+    ["OpenCode · Qwen3.5‑9B GPU", paired.agents.find(agent => agent.name === "opencode")],
+    ["OpenCode · Qwen3‑4B CPU", cpu],
+  ].map(([name, agent]) => {
+    const time = format.format(agent.seconds) + (russian ? " с" : " s");
+    const result = agent.timed_out ? (russian ? `Лимит ${time}` : `${time} limit`) : time;
+    return `<li><strong>${name}</strong><span>${result}</span><b>${agent.hidden_pass}/${Object.keys(agent.hidden_cases).length}</b></li>`;
+  }).join("");
+  const title = russian ? "Сложная задача с инструментами" : "A coding task with tools";
+  const info = russian ? "Независимые проверки и время. CPU‑прогон проведён отдельно." : "Independent checks and elapsed time. The CPU run was measured separately.";
+  const probe = modelLab.beta_5.camera_tools;
+  const toolResult = russian
+    ? `Быстрый тест панели. Qwen3‑4B прошла чтение и обновление в ${probe.passed} из ${probe.trials.length} прогонов.`
+    : `Short dashboard test. Qwen3‑4B passed both reading and updating in ${probe.passed} of ${probe.trials.length} runs.`;
+  return `<section class="agent-results" aria-labelledby="agent-results-title"><h3 id="agent-results-title">${title}</h3><p>${info}</p><ul>${rows}</ul><p>${toolResult}</p></section>`;
+}
+
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {
   const withMedia = assets.reduce((html, [asset, media]) => html.replace(asset, media), page);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
+    .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")
     .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);

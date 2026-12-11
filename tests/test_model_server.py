@@ -7,7 +7,8 @@ import tempfile
 import unittest
 
 from model_server.runtime import (Conflict, Controller, GIB, QWEN3_4B_SHA256, choose_memory, copy_weight,
-                                  engine_arguments, gguf_architecture, select_repack, timing_fixture, timing_result)
+                                  camera_tool_measurement, engine_arguments, gguf_architecture, matching_call,
+                                  select_repack, timing_fixture, timing_result)
 from studio import launch_spec
 from vm_smoke import camera_prompt_registry
 
@@ -77,6 +78,50 @@ class ModelServerTests(unittest.TestCase):
         self.assertFalse(timing_result(completion, timing_fixture("registry")[1])["exact"])
         with self.assertRaises(ValueError):
             timing_fixture("unknown")
+
+    def test_camera_tools_check_carries_the_read_revision_and_weights_native_timing(self):
+        requests = []
+
+        def complete(messages, *, tools):
+            requests.append((messages, tools))
+            step = len(requests)
+            name = "get_camera_mode" if step == 1 else "set_camera_width"
+            args = {"camera_id": "front-camera"}
+            if step == 2:
+                fixture = json.loads(messages[-1]["content"])
+                args.update(width=fixture["width"] + 160, revision=fixture["revision"])
+            call = {"type": "function", "id": f"tool-{step}",
+                    "function": {"name": name, "arguments": json.dumps(args)}}
+            return {"choices": [{"message": {"tool_calls": [call]}}],
+                    "usage": {"prompt_tokens": step * 20, "completion_tokens": step * 5 + 1},
+                    "timings": {"prompt_n": step * 20, "prompt_ms": step * 100,
+                                "predicted_n": step * 5, "predicted_ms": 100}}
+
+        result = camera_tool_measurement(complete)
+        self.assertEqual(result["checks"], {"read": True, "update": True})
+        self.assertTrue(result["exact"])
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(requests[1][0][-1]["tool_call_id"], "tool-1")
+        self.assertEqual(result["input_tokens"], 60)
+        self.assertEqual(result["output_tokens"], 17)
+        self.assertEqual(result["predicted_per_second"], 75)
+
+    def test_camera_tools_skip_update_on_invalid_read_and_keep_missing_timing_unknown(self):
+        calls = []
+
+        def complete(messages, *, tools):
+            calls.append(messages)
+            return {"choices": [{"message": {"content": "Let me check."}}]}
+
+        result = camera_tool_measurement(complete)
+        self.assertEqual(result["checks"], {"read": False, "update": None})
+        self.assertFalse(result["exact"])
+        self.assertEqual(len(calls), 1)
+        self.assertIsNone(result["predicted_per_second"])
+
+        update = {"type": "function", "id": "updated", "function": {
+            "name": "set_camera_width", "arguments": '{"width":800.0,"revision":"old"}'}}
+        self.assertIsNone(matching_call({"tool_calls": [update]}, "set_camera_width", {"width": 800, "revision": "old"}))
 
     def test_gguf_header_and_digest(self):
         data = gguf("qwen3")

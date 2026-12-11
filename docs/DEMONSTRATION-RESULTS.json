@@ -1,18 +1,19 @@
 {
   "robot": {
     "terminal": {
-      "task-add Verify camera": "saved #4",
-      "remember Virtual camera checked": "saved #5",
-      "checkpoint Resume camera checks": "saved #6",
+      "task-add Проверка 40156092": "saved #4",
+      "remember Заметка 40156092": "saved #5",
+      "checkpoint Сессия 40156092": "saved #6",
       "done 4": "saved #7"
     },
     "restored": [
-      "[x] #4 Verify camera",
-      "resume: Resume camera checks",
-      "memory: Virtual camera checked"
+      "[x] #4 Проверка 40156092",
+      "resume: Сессия 40156092",
+      "memory: Заметка 40156092"
     ],
     "qemu": "KVM",
-    "state_sha256": "1025457988c6b8232c76bf36b3632251a35d58e9fdda1a4a2952fae81ee9d9e9"
+    "build_id": "870be548c8836c37",
+    "state_sha256": "da09954140f64ae9a6c3a6e54d0199de40daeea89cb84c9af47d148411f0c60a"
   },
   "training": {
     "command": "python3 -B install.py training-vm --ram-gib 20 --vcpus 4 \\\n  --run --lora-payload /path/to/lora-cpu.iso",
@@ -24,11 +25,11 @@
     ],
     "heldout_before": 14,
     "heldout_after": 24,
-    "elapsed_ms": 45958,
-    "peak_rss_kib": 4344012,
-    "tokens_per_second": 185.4,
+    "elapsed_ms": 47156,
+    "peak_rss_kib": 4369656,
+    "tokens_per_second": 180.7,
     "adapter_reloaded": true,
-    "receipt_sha256": "4cd533805bb275c59990e8a2e8fe58dab17f7afa1768328975ee1bdbb2bbc406",
+    "receipt_sha256": "b0f8ca5c01eea93dcc7ed407c41ba4371bba48bd735eec2654b35e618de854ff",
     "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
     "adapter_sha256": "38b029f46a9f192083e5a5dc8f6a8e6c07ea34485d0ece20242ad41a42ea7894"
   },

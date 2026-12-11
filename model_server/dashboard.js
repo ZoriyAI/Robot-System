@@ -145,7 +145,10 @@ function paintMeasurements() {
   const rows = measurements.map(result => {
     const li = document.createElement("li");
     const subject = document.createElement("strong");
-    const method = result.workload === "registry" ? t("Registry lookup", "Поиск по реестру") : t("Repeated JSON", "Повторяющийся JSON");
+    const methods = { registry: t("Registry lookup", "Поиск по реестру"),
+      "camera-tools": t("Camera tool calls", "Вызовы инструментов камеры"),
+      "repeated-json": t("Repeated JSON", "Повторяющийся JSON") };
+    const method = methods[result.workload];
     subject.textContent = result.settings.name + " · " + method;
     const settings = document.createElement("span");
     const profile = result.settings.decoding === "ngram" ? "N-gram" : t("Standard", "Обычная");
@@ -162,8 +165,15 @@ function paintMeasurements() {
       number(result.input_tokens) + " → " + number(result.output_tokens) + t(" tokens", " ток.")].join(" · ");
     const quality = document.createElement("span");
     quality.className = result.exact ? "teal-accent" : "warm-accent";
-    quality.textContent = result.exact ? t("Matched the expected answer", "Совпало с эталоном")
-      : t("Answer differed from the reference", "Ответ отличается от эталона");
+    if (result.checks) {
+      const checked = passed => passed === null ? t("skipped", "пропущено")
+        : passed ? t("matched", "верно") : t("mismatch", "ошибка");
+      quality.textContent = [t("Read ", "Чтение ") + checked(result.checks.read),
+        t("Update ", "Обновление ") + checked(result.checks.update)].join(" · ");
+    } else {
+      quality.textContent = result.exact ? t("Matched the expected answer", "Совпало с эталоном")
+        : t("Answer differed from the reference", "Ответ отличается от эталона");
+    }
     li.append(subject, settings, rates, quality);
     return li;
   });

@@ -1,18 +1,13 @@
 {
-  "origin": "Viewfinder Studio",
-  "submitted": {
-    "kind": "simulation",
-    "model": true,
-    "integrated": true
-  },
-  "model": "huihui_ai/qwen3.5-abliterated:9b",
+  "accelerator": "kvm",
+  "selection": "local-model",
   "workflow": {
-    "correlation_id": "219e5d97-8a73-4eac-b50c-88a081c432de",
+    "correlation_id": "a3361b36-e352-49b3-8b7a-1a7e2867e0e9",
     "skill": {
       "name": "camera-640x480",
       "version": 1
     },
-    "snapshot_id": "9ce3166b-c6bc-4256-a003-de803309aa11",
+    "snapshot_id": "769ed496-a59c-4d77-977f-cebf64baa8af",
     "generation": 2,
     "arguments": {
       "mode": "640x480"
@@ -21,10 +16,10 @@
       "mode": "320x240"
     },
     "task": {
-      "id": "219e5d97-8a73-4eac-b50c-88a081c432de",
+      "id": "a3361b36-e352-49b3-8b7a-1a7e2867e0e9",
       "status": "succeeded",
-      "created": "2026-12-11T05:08:26.315782+00:00",
-      "updated": "2026-12-11T05:08:26.349489+00:00",
+      "created": "2026-12-11T10:15:07.655483+00:00",
+      "updated": "2026-12-11T10:15:07.719051+00:00",
       "response": {
         "result": {
           "mode": "640x480"
@@ -35,12 +30,12 @@
       "camera": {
         "mode": "640x480"
       },
-      "position_m": 0,
+      "position_m": 0.0,
       "stop_latched": true,
       "plan": {
         "pose": {
-          "x_m": 0,
-          "y_m": 0
+          "x_m": 0.0,
+          "y_m": 0.0
         },
         "target_x_m": 1.2,
         "distances_m": [
@@ -53,12 +48,12 @@
     },
     "robot_x": {
       "accelerator": "kvm",
-      "checkpoint": "MCP 219e5d97-8a73-4eac-b50c-88a081c432de camera=640x480 stop=latched x=0m",
-      "checklist_line": "[x] #4 Camera workflow 219e5d97-8a73-4eac-b50c-88a081c432de",
+      "checkpoint": "MCP a3361b36-e352-49b3-8b7a-1a7e2867e0e9 camera=640x480 stop=latched x=0m",
+      "checklist_line": "[x] #4 Camera workflow a3361b36-e352-49b3-8b7a-1a7e2867e0e9",
       "state_sha256": {
         "before": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
-        "saved": "17e29e4c4d3544409427e3a080c39b45e41df3ede1080b946d734e742868c11c",
-        "after_cold_read": "17e29e4c4d3544409427e3a080c39b45e41df3ede1080b946d734e742868c11c"
+        "saved": "6f8f0397182eaa0232bb4b988eb4ba5bd960a364e153ec20260459375aa46244",
+        "after_cold_read": "6f8f0397182eaa0232bb4b988eb4ba5bd960a364e153ec20260459375aa46244"
       },
       "recovery": {
         "startup_checklist": true,
@@ -67,5 +62,6 @@
       }
     }
   },
-  "source_commit": "be879e186143c977f0ec1c819f7dbda37fd68441"
+  "origin": "Integrated QEMU/KVM release verification",
+  "robot_x_build_id": "870be548c8836c37"
 }

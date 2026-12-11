@@ -218,5 +218,7 @@
   "Скачать исходники": "Download source",
   "Итоги одной задачи в двух панелях Codex Luna и OpenCode": "Results of one task in side-by-side Codex Luna and OpenCode panels",
   "Одна задача по восстановлению журнала камеры. Два агента запущены параллельно, результат проверен одинаковыми тестами.": "Two agents recover the same camera journal in parallel. The same independent tests verify each result.",
-  "Смотреть параллельный прогон в GIF": "Watch the side-by-side GIF"
+  "Смотреть параллельный прогон в GIF": "Watch the side-by-side GIF",
+  "Как настроить сервер в панели": "Watch the Model Server setup GIF",
+  "Сравнение скорости в GIF": "Watch the speed comparison GIF"
 }

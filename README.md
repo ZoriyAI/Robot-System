@@ -2,13 +2,19 @@
 
 **A Linux x86-64/QEMU lab for booting Robot X, testing virtual robot devices, and fine-tuning language models on CPUs.**
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.4) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.5) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
 [Boot the kernel](docs/QUICKSTART.en.md) · [Call a robot skill over MCP](docs/ROBOT-AGENTS.en.md) · [Repeat a CPU training run](docs/CPU-TRAINING.en.md)
 
-## What's new in beta.4
+## What's new in beta.5
+
+- **Run an offline model server.** Install Qwen3‑4B on a 32 GiB Ubuntu VM, choose a performance preset in Viewfinder, and use it from OpenCode over SSH. [Setup and panel walkthrough](docs/MODEL-SERVER.md)
+- **Check tool calls before relying on an agent.** The dashboard shows whether a model reads the expected camera and uses the returned revision in the update. [Measurements](docs/MODEL-SERVER-DESIGN.md)
+- **Watch the verified runs.** The refreshed demonstrations cover Robot X recovery, CPU LoRA, MCP, parallel agents and Model Server tuning. [Demonstrations](docs/DEMONSTRATIONS.en.md)
+
+### Earlier beta.4 changes
 
 - **Resume your checklist.** Robot X reports completed and total tasks, including after a cold boot from the same state disk. Studio shows the count in its Workspace. [Workspace guide](docs/STUDIO.en.md#first-run-improvements)
 - **Faster setup checks.** Studio has separate Workspace, Installation, and Utilities entry points. Pick 20, 30, or 50 GiB or enter your own value. In Chromium, a single RAM edit now sends one preflight request, down from seven. [How to reproduce the checks](docs/STUDIO.en.md#first-run-improvements)
@@ -51,13 +57,13 @@ Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and traini
 
 ### CPU Model Server
 
-Run the Model Server installation profile from this source checkout in Viewfinder Studio. Choose a QEMU VM from 32 GiB, build a GGUF library, activate one model, and export a local OpenCode connection through SSH. On a 4-vCPU, 32 GiB VM, Qwen3‑4B generated **21.66 tokens/s** in the repeated JSON test with N‑gram decoding, up from **13.36 tokens/s**. All eight replies matched. In the separate 64 GiB lab, Nemotron 3.5 Bolt 74B‑A9B reached 5.51 tokens/s on the short CPU test. [Installation and OpenCode](docs/MODEL-SERVER.md) · [Charts and Linux measurements](docs/MODEL-SERVER-DESIGN.md)
+Run the Model Server installation profile from the beta.5 Studio release. Choose a QEMU VM from 32 GiB, build a GGUF library, activate one model, and export a local OpenCode connection through SSH. On a 4-vCPU, 32 GiB VM, Qwen3‑4B generated **22.28 tokens/s** in the repeated JSON test with N‑gram decoding, up from **13.66 tokens/s**. All twelve replies matched. In the separate 64 GiB lab, Nemotron 3.5 Bolt 74B‑A9B reached 5.51 tokens/s on the short CPU test. [Installation and OpenCode](docs/MODEL-SERVER.md) · [Charts and Linux measurements](docs/MODEL-SERVER-DESIGN.md)
 
 Codex Luna and OpenCode with a resident local GPU model each received the same camera-journal repair. The recorded run shows file reads, edits, and test results. Luna passed **10/10** independent checks, and the local OpenCode run passed **9/10**. [Watch the side-by-side GIF](docs/assets/model-agent-comparison.gif) · [Benchmark conditions and CPU result](docs/MODEL-SERVER-DESIGN.md#the-same-task-in-codex-luna-and-opencode)
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.5/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -67,7 +73,7 @@ Open **Рабочее место** (Workspace) and start a Robot X session. Add 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.5/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 

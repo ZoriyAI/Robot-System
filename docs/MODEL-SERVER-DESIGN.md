@@ -118,6 +118,10 @@ In the same 32 GiB, four-vCPU Ubuntu guest, a four-thread copy test with two 512
 
 The fork improves prompt processing in these synthetic cases. Generation speed is close to the pinned engine and the Model Server keeps b13171 for its verified client workflow. The Qwen3‑0.6B fixture is used for transport and performance checks. [Fork revision](https://github.com/ikawrakow/ik_llama.cpp/tree/40d4ad0bf0febae50bf9893b9ea82cbe8799402d) · [Full parameters and samples](MODEL-SERVER-RESULTS.json)
 
+### Beta.5 performance and tool checks
+
+On the Intel Core i5‑13400F lab, six interleaved pairs used the same Qwen3‑4B, 8,192-token context, 32 GiB QEMU VM, four generation threads, three prompt threads, F16 context cache, and weight repacking off. Standard decoding had a median of 13.66 generated tok/s (13.39–13.86). N‑gram reached 22.28 (21.63–22.65). Median whole-request time went from 9.67 to 6.75 s. All twelve repeated JSON replies matched. The camera tool check passed all three attempts and the real Chromium panel showed both steps passing. [Paired measurements](MODEL-SERVER-RESULTS.json) · [Watch the speed GIF](assets/model-server-speed-preview.gif)
+
 ### The same task in Codex Luna and OpenCode
 
 [![Recorded Codex Luna and OpenCode comparison](assets/model-agent-comparison.png)](assets/model-agent-comparison.gif)
@@ -126,11 +130,11 @@ The two clients started together from identical files. The task was to fix a cam
 
 | Run | Whole task | Visible suite | Independent checks |
 | --- | ---: | --- | ---: |
-| Codex Luna, medium, final paired run | 33.29 s | Passed | 10/10 |
-| OpenCode, resident Qwen3.5‑9B on GPU, warm prompt, 2,048-token limit, thinking off | 48.37 s | Passed | 9/10 |
+| Codex Luna, medium, final paired run | 38.97 s | Passed | 10/10 |
+| OpenCode, resident Qwen3.5‑9B on GPU, warm prompt, 4,096-token limit, thinking off | 50.66 s | Passed | 9/10 |
 | OpenCode, Qwen3‑4B in the 32 GiB CPU guest, N‑gram and 4/3 threads | 350.12 s deadline | Failed | 4/10 |
 
-The GPU run lets a malformed camera event claim its sequence number before it validates the camera ID. That prevents the next valid event at the same number from being replayed. Its earlier 768-token trial hit the output limit before editing. On the CPU guest, the first OpenCode turn spent 79.85 s processing 3,099 input tokens. The repeated JSON speed test has a different prompt and workload. [Fixture hashes, earlier trials, and recorded events](MODEL-SERVER-RESULTS.json) · [Watch the GIF](assets/model-agent-comparison.gif)
+The GPU run missed the independent case with frames that are not dictionaries. Its beta.5 trial with a 2,048-token budget hit that limit before editing. On the CPU guest, the first OpenCode turn spent 79.85 s processing 3,099 input tokens. The repeated JSON speed test has a different prompt and workload. [Fixture hashes, earlier trials, and recorded events](MODEL-SERVER-RESULTS.json) · [Watch the GIF](assets/model-agent-comparison.gif)
 
 ### Other execution profiles and GPU reference
 

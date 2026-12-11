@@ -1425,7 +1425,7 @@
     "fixture_sha256": "850923a5f721f4784da3f04ade360fd711560bc24b988689b11a3abbb7036e49",
     "visible_test_sha256": "3d765074251cf23016abfbb486fd8b663eadbd56c0f1c60ef87d069f4600ce79",
     "method": "Concurrent from two independent copies of the same source. Four visible tests, ten independent edge cases, and an unchanged test file. Per-run wall times are not token throughput.",
-    "shown_in_gif": "resident_gpu_warm_2048_no_thinking",
+    "shown_in_gif": "beta_5_resident_gpu_4096_no_thinking",
     "runs": [
       {
         "id": "qemu_cpu_ngram",
@@ -1632,6 +1632,146 @@
             "passed": false
           }
         ]
+      },
+      {
+        "id": "beta_5_resident_gpu_2048_no_thinking",
+        "luna": {
+          "model": "gpt-6-luna",
+          "reasoning_effort": "medium"
+        },
+        "local": {
+          "model": "Huihui Qwen3.5-9B",
+          "hardware": "resident NVIDIA GPU via Ollama",
+          "decoding": "standard",
+          "generation_threads": null,
+          "prompt_threads": null,
+          "kv_cache": null,
+          "repack": null,
+          "resident_vram_bytes": 6207119030,
+          "reasoning_effort": "none",
+          "output_budget": 2048,
+          "ollama_id": "huihui_ai/qwen3.5-abliterated:9b"
+        },
+        "agents": [
+          {
+            "name": "luna",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 32.887,
+            "timeline_end": 32.887,
+            "visible_ok": true,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": true,
+              "reset_and_late_retry": true,
+              "keep_first_valid_duplicate": true,
+              "exact_ids_sorted": true,
+              "non_dict_frames": true,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": true,
+              "bad_camera_types": true,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 10,
+            "test_fingerprint_unchanged": true,
+            "source_changed": true,
+            "passed": true
+          },
+          {
+            "name": "opencode",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 72.375,
+            "timeline_end": 72.375,
+            "visible_ok": false,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": false,
+              "reset_and_late_retry": false,
+              "keep_first_valid_duplicate": false,
+              "exact_ids_sorted": true,
+              "non_dict_frames": false,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": false,
+              "bad_camera_types": false,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 4,
+            "test_fingerprint_unchanged": true,
+            "source_changed": false,
+            "passed": false
+          }
+        ]
+      },
+      {
+        "id": "beta_5_resident_gpu_4096_no_thinking",
+        "luna": {
+          "model": "gpt-6-luna",
+          "reasoning_effort": "medium"
+        },
+        "local": {
+          "model": "Huihui Qwen3.5-9B",
+          "hardware": "resident NVIDIA GPU via Ollama",
+          "decoding": "standard",
+          "generation_threads": null,
+          "prompt_threads": null,
+          "kv_cache": null,
+          "repack": null,
+          "resident_vram_bytes": 6207119030,
+          "reasoning_effort": "none",
+          "output_budget": 4096,
+          "ollama_id": "huihui_ai/qwen3.5-abliterated:9b"
+        },
+        "agents": [
+          {
+            "name": "luna",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 38.966,
+            "timeline_end": 38.966,
+            "visible_ok": true,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": true,
+              "reset_and_late_retry": true,
+              "keep_first_valid_duplicate": true,
+              "exact_ids_sorted": true,
+              "non_dict_frames": true,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": true,
+              "bad_camera_types": true,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 10,
+            "test_fingerprint_unchanged": true,
+            "source_changed": true,
+            "passed": true
+          },
+          {
+            "name": "opencode",
+            "exit": 0,
+            "timed_out": false,
+            "seconds": 50.661,
+            "timeline_end": 50.661,
+            "visible_ok": true,
+            "hidden_cases": {
+              "empty": true,
+              "sequence_order": true,
+              "reset_and_late_retry": true,
+              "keep_first_valid_duplicate": true,
+              "exact_ids_sorted": true,
+              "non_dict_frames": false,
+              "unknown_or_missing_fields": true,
+              "bad_sequence_types": true,
+              "bad_camera_types": true,
+              "mutated_input_guard": true
+            },
+            "hidden_pass": 9,
+            "test_fingerprint_unchanged": true,
+            "source_changed": true,
+            "passed": false
+          }
+        ]
       }
     ],
     "notes": {
@@ -1642,8 +1782,9 @@
         "decode_ms": 22796.82
       },
       "resident_gpu_768_finish_reason": "length",
-      "shown_open_code_first_request_cache_tokens": 2564,
-      "shown_open_code_failed_case": "An invalid camera event claimed the sequence and prevented the later valid event from being applied."
+      "shown_open_code_first_request_cache_tokens": 2572,
+      "shown_open_code_failed_case": "non_dict_frames",
+      "beta_5_resident_gpu_2048_finish_reason": "length"
     },
     "replay": {
       "luna": [
@@ -1653,27 +1794,32 @@
           "type": "START"
         },
         {
-          "at": 7.999,
+          "at": 9.062,
           "label": "Outline the repair",
           "type": "PLAN"
         },
         {
-          "at": 9.418,
+          "at": 10.644,
           "label": "Locate the task files",
           "type": "SCAN"
         },
         {
-          "at": 23.145,
+          "at": 17.057,
+          "label": "Inspect reducer and tests",
+          "type": "READ"
+        },
+        {
+          "at": 29.757,
           "label": "Patch telemetry.py",
           "type": "EDIT"
         },
         {
-          "at": 26.152,
+          "at": 32.97,
           "label": "Run camera journal tests",
           "type": "TEST"
         },
         {
-          "at": 33.29,
+          "at": 38.966,
           "label": "All checks passed",
           "type": "DONE"
         }
@@ -1685,27 +1831,27 @@
           "type": "START"
         },
         {
-          "at": 6.164,
+          "at": 7.112,
           "label": "Inspect telemetry.py",
           "type": "READ"
         },
         {
-          "at": 7.184,
+          "at": 7.605,
           "label": "Inspect test_telemetry.py",
           "type": "READ"
         },
         {
-          "at": 33.855,
+          "at": 36.457,
           "label": "Patch telemetry.py",
           "type": "EDIT"
         },
         {
-          "at": 37.935,
+          "at": 39.45,
           "label": "Run camera journal tests",
           "type": "TEST"
         },
         {
-          "at": 48.366,
+          "at": 50.661,
           "label": "Checks failed",
           "type": "DONE"
         }
@@ -1715,8 +1861,489 @@
       "file": "assets/model-agent-comparison.gif",
       "width": 1000,
       "height": 550,
-      "frames": 76,
-      "seconds": 11.5
+      "frames": 81,
+      "seconds": 12.0
+    }
+  },
+  "beta_5": {
+    "environment": {
+      "ram_gib": 32,
+      "vcpus": 4,
+      "generation_threads": 4,
+      "prompt_threads": 3,
+      "repack": false,
+      "engine": "llama.cpp b13171",
+      "model": "Qwen3-4B Q4_K_M",
+      "model_sha256": "85e4a5b7b8ef0e48af0e8658f5aaab9c2324c76c1641493f4d1e25fce54b18b9",
+      "cpu": "Intel Core i5-13400F",
+      "hypervisor": "QEMU/KVM",
+      "guest_kernel": "Ubuntu Linux 6.8.0-151-generic",
+      "affinity": "Default process placement across the four assigned vCPUs",
+      "context": 8192,
+      "kv_cache": "f16"
+    },
+    "repeated_json": {
+      "summary": {
+        "standard": {
+          "trials": 6,
+          "exact_count": 6,
+          "managed_generation_tps_median": 13.660797798248378,
+          "managed_generation_tps_range": [
+            13.393125603276602,
+            13.862530826802926
+          ],
+          "whole_request_ms_median": 9672.9,
+          "whole_request_ms_range": [
+            9449.0,
+            10103.2
+          ]
+        },
+        "ngram": {
+          "trials": 6,
+          "exact_count": 6,
+          "managed_generation_tps_median": 22.282721034523107,
+          "managed_generation_tps_range": [
+            21.632103252624677,
+            22.64717379124107
+          ],
+          "whole_request_ms_median": 6753.75,
+          "whole_request_ms_range": [
+            6658.9,
+            7069.0
+          ]
+        }
+      },
+      "trials": [
+        {
+          "pair": 1,
+          "mode": "standard",
+          "result": {
+            "prompt_per_second": 54.65919773311822,
+            "predicted_per_second": 13.437096383217389,
+            "prompt_ms": 2305.193,
+            "predicted_ms": 7442.084,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "standard",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 9772.8
+          }
+        },
+        {
+          "pair": 1,
+          "mode": "ngram",
+          "result": {
+            "prompt_per_second": 51.55238131087068,
+            "predicted_per_second": 21.632103252624677,
+            "prompt_ms": 2444.116,
+            "predicted_ms": 4622.759,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "ngram",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 7069.0
+          }
+        },
+        {
+          "pair": 2,
+          "mode": "ngram",
+          "result": {
+            "prompt_per_second": 56.3156932618273,
+            "predicted_per_second": 22.301675658702294,
+            "prompt_ms": 2237.387,
+            "predicted_ms": 4483.968,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "ngram",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 6722.8
+          }
+        },
+        {
+          "pair": 2,
+          "mode": "standard",
+          "result": {
+            "prompt_per_second": 56.4214557362485,
+            "predicted_per_second": 13.862530826802926,
+            "prompt_ms": 2233.193,
+            "predicted_ms": 7213.69,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "standard",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 9449.0
+          }
+        },
+        {
+          "pair": 3,
+          "mode": "standard",
+          "result": {
+            "prompt_per_second": 56.124896603241076,
+            "predicted_per_second": 13.84226353122787,
+            "prompt_ms": 2244.993,
+            "predicted_ms": 7224.252,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "standard",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 9470.9
+          }
+        },
+        {
+          "pair": 3,
+          "mode": "ngram",
+          "result": {
+            "prompt_per_second": 54.257537276219956,
+            "predicted_per_second": 22.250287251208416,
+            "prompt_ms": 2322.258,
+            "predicted_ms": 4494.324,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "ngram",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 6819.6
+          }
+        },
+        {
+          "pair": 4,
+          "mode": "ngram",
+          "result": {
+            "prompt_per_second": 56.2059636311729,
+            "predicted_per_second": 22.64717379124107,
+            "prompt_ms": 2241.755,
+            "predicted_ms": 4415.562,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "ngram",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 6658.9
+          }
+        },
+        {
+          "pair": 4,
+          "mode": "standard",
+          "result": {
+            "prompt_per_second": 51.817498769334414,
+            "predicted_per_second": 13.58889330829897,
+            "prompt_ms": 2431.611,
+            "predicted_ms": 7358.951,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "standard",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 9792.7
+          }
+        },
+        {
+          "pair": 5,
+          "mode": "standard",
+          "result": {
+            "prompt_per_second": 47.815786267989274,
+            "predicted_per_second": 13.393125603276602,
+            "prompt_ms": 2635.113,
+            "predicted_ms": 7466.517,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "standard",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 10103.2
+          }
+        },
+        {
+          "pair": 5,
+          "mode": "ngram",
+          "result": {
+            "prompt_per_second": 55.92446468969245,
+            "predicted_per_second": 22.263766410343923,
+            "prompt_ms": 2253.039,
+            "predicted_ms": 4491.603,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "ngram",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 6747.1
+          }
+        },
+        {
+          "pair": 6,
+          "mode": "ngram",
+          "result": {
+            "prompt_per_second": 55.07811475481497,
+            "predicted_per_second": 22.370123536770222,
+            "prompt_ms": 2287.66,
+            "predicted_ms": 4470.248,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "ngram",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 6760.4
+          }
+        },
+        {
+          "pair": 6,
+          "mode": "standard",
+          "result": {
+            "prompt_per_second": 55.0886139704725,
+            "predicted_per_second": 13.732702288197787,
+            "prompt_ms": 2287.224,
+            "predicted_ms": 7281.888,
+            "exact": true,
+            "input_tokens": 126,
+            "output_tokens": 101,
+            "workload": "repeated-json",
+            "settings": {
+              "id": "workspace-model",
+              "name": "workspace-model",
+              "context": 8192,
+              "threads": 4,
+              "prompt_threads": 3,
+              "repack": false,
+              "decoding": "standard",
+              "kv_cache": "f16",
+              "repack_preference": "off"
+            },
+            "wall_ms": 9573.0
+          }
+        }
+      ],
+      "method": "Six interleaved pairs, cache reuse disabled, single model, identical prompt and quality check."
+    },
+    "camera_tools": {
+      "passed": 3,
+      "trials": [
+        {
+          "checks": {
+            "read": true,
+            "update": true
+          },
+          "exact": true,
+          "input_tokens": 655,
+          "output_tokens": 64,
+          "prompt_ms": 13301.384999999998,
+          "prompt_per_second": 49.24299236508079,
+          "predicted_ms": 4767.44,
+          "predicted_per_second": 13.42439548269092,
+          "workload": "camera-tools",
+          "settings": {
+            "id": "workspace-model",
+            "name": "workspace-model",
+            "context": 8192,
+            "threads": 4,
+            "prompt_threads": 3,
+            "repack": false,
+            "decoding": "standard",
+            "kv_cache": "f16",
+            "repack_preference": "off"
+          },
+          "wall_ms": 18087.0
+        },
+        {
+          "checks": {
+            "read": true,
+            "update": true
+          },
+          "exact": true,
+          "input_tokens": 655,
+          "output_tokens": 64,
+          "prompt_ms": 12922.369999999999,
+          "prompt_per_second": 50.68729652532779,
+          "predicted_ms": 4862.414,
+          "predicted_per_second": 13.162186518877249,
+          "workload": "camera-tools",
+          "settings": {
+            "id": "workspace-model",
+            "name": "workspace-model",
+            "context": 8192,
+            "threads": 4,
+            "prompt_threads": 3,
+            "repack": false,
+            "decoding": "standard",
+            "kv_cache": "f16",
+            "repack_preference": "off"
+          },
+          "wall_ms": 17790.3
+        },
+        {
+          "checks": {
+            "read": true,
+            "update": true
+          },
+          "exact": true,
+          "input_tokens": 655,
+          "output_tokens": 64,
+          "prompt_ms": 12937.155999999999,
+          "prompt_per_second": 50.62936552670464,
+          "predicted_ms": 4734.26,
+          "predicted_per_second": 13.518480184865217,
+          "workload": "camera-tools",
+          "settings": {
+            "id": "workspace-model",
+            "name": "workspace-model",
+            "context": 8192,
+            "threads": 4,
+            "prompt_threads": 3,
+            "repack": false,
+            "decoding": "standard",
+            "kv_cache": "f16",
+            "repack_preference": "off"
+          },
+          "wall_ms": 17678.2
+        }
+      ],
+      "task": "Read simulated camera width, then add 160 pixels with the exact revision from the read.",
+      "browser": {
+        "result": {
+          "checks": {
+            "read": true,
+            "update": true
+          },
+          "exact": true,
+          "input_tokens": 655,
+          "output_tokens": 64,
+          "prompt_ms": 10303.734,
+          "prompt_per_second": 63.56918763624915,
+          "predicted_ms": 5366.832,
+          "predicted_per_second": 11.925098456594132,
+          "workload": "camera-tools",
+          "settings": {
+            "id": "workspace-model",
+            "name": "workspace-model",
+            "context": 8192,
+            "threads": 4,
+            "prompt_threads": 4,
+            "repack": true,
+            "decoding": "standard",
+            "kv_cache": "f16",
+            "repack_preference": "auto"
+          },
+          "wall_ms": 15679
+        },
+        "viewports": [
+          1440,
+          390
+        ]
+      }
     }
   }
 }
