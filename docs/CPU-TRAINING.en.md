@@ -71,7 +71,7 @@ Four epochs are fixed, a batch of 4, 4 vCPUs, seed 142, and AdamW with an initia
 Run Python 3.12 in Linux x86-64 and install fixed CPU dependencies into a separate directory. Download files from a fixed model revision. You need config.json, tokenizer.json, tokenizer_config.json, and model.safetensors. The packager bundles them into a read-only ISO and writes hashes to manifest.json. At QEMU check, DHCP remains available to the guest, while routes to the host and the external network are blocked by QEMU restrict=on. [QEMU Behavior](https://www.qemu.org/docs/master/system/invocation.html)
 
 ~~~bash
-uv pip install --python python3.12 --target /path/to/cpu-packages --only-binary :all: \
+uv pip install --python python3.12 --target /path/to/cpu-packages --require-hashes --only-binary :all: \
   -r training/lora-requirements.txt
 
 python3 -B training/prepare_lora.py \

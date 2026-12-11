@@ -1,5 +1,6 @@
 {
   "name": "robot-system-browser-tests",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": { "test": "playwright test" },

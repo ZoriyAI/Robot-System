@@ -50,10 +50,13 @@ For a new version, copy the example to a draft, increase `version`, and edit the
 
 ## MCP for a Model or External Agent
 
-Sitting atop the guest HTTP API is a stdio server on the official Python SDK. Install dependencies in a separate environment or run via uv.
+Sitting atop the guest HTTP API is a stdio server on the official Python SDK. On Linux x86-64, install the CPython 3.12 wheel lock in a separate environment. GitHub Actions uses the same lock.
 
 ~~~bash
-uv run --no-project --python 3.12 --with-requirements requirements-mcp.txt   python -B robot_agent.py mcp serve   --api-url-file /path/to/run/api-url --api-token-file /path/to/run/api-token
+python3.12 -m venv .venv-robot
+.venv-robot/bin/python -m pip install --require-hashes --only-binary :all: -r requirements-mcp-linux-x86_64.lock
+.venv-robot/bin/python -B robot_agent.py mcp serve \
+  --api-url-file /path/to/run/api-url --api-token-file /path/to/run/api-token
 ~~~
 
 Specify the same command in the MCP-client settings. `devices` reads the guest's capabilities, `skills` shows current versions, `submit_skill` queues the selected version, and `task_status` returns the saved response. In the test, the official SDK client called `camera-status.r1` via the MCP process, read the final status, and obtained the camera mode from the Ubuntu VM.

@@ -50,10 +50,13 @@ python3 -B robot_agent.py mcp tools
 
 ## MCP для модели или внешнего агента
 
-MCP-сервер работает через stdio на официальном Python SDK и обращается к HTTP API виртуальной машины. Установите зависимости в отдельное окружение или запустите сервер через `uv`.
+MCP-сервер работает через stdio на официальном Python SDK и обращается к HTTP API виртуальной машины. На Linux x86-64 установите зависимости CPython 3.12 с проверкой SHA‑256 в отдельное окружение. Тот же файл используется в GitHub Actions.
 
 ~~~bash
-uv run --no-project --python 3.12 --with-requirements requirements-mcp.txt   python -B robot_agent.py mcp serve   --api-url-file /path/to/run/api-url --api-token-file /path/to/run/api-token
+python3.12 -m venv .venv-robot
+.venv-robot/bin/python -m pip install --require-hashes --only-binary :all: -r requirements-mcp-linux-x86_64.lock
+.venv-robot/bin/python -B robot_agent.py mcp serve \
+  --api-url-file /path/to/run/api-url --api-token-file /path/to/run/api-token
 ~~~
 
 Укажите ту же команду в настройках MCP-клиента. `devices` читает возможности гостя, `skills` показывает текущие версии, `submit_skill` ставит выбранную версию в очередь, `task_status` возвращает сохранённый ответ. В тесте официальный SDK-клиент вызвал `camera-status.r1` через процесс MCP, прочитал окончательный статус и получил режим камеры из Ubuntu VM.

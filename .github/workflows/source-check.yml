@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Validate installer and guest scripts
         run: |
-          python3 -B -m compileall -q -b benchmark_robot_x.py benchmark_ubuntu_startup.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py ubuntu_image.py verify_robot_x_recovery.py verify_robot_x_sata.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
+          python3 -B -m compileall -q -b build_release_sbom.py benchmark_robot_x.py benchmark_ubuntu_startup.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py ubuntu_image.py verify_robot_x_recovery.py verify_robot_x_sata.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
           python3 -B install.py --help
           python3 -B build_iso.py --help
           python3 -B studio.py --doctor
@@ -31,6 +31,7 @@ jobs:
         run: |
           npm --prefix presentation ci --ignore-scripts --no-audit --no-fund
           npm --prefix presentation run build
+          python3 -B build_release_sbom.py --tag v0.0.0-ci --output "$RUNNER_TEMP/Robot-System.cdx.json"
           git diff --exit-code -- presentation/motion-app.js presentation/complete.html presentation/complete.ru.html
   browser:
     name: Run browser regressions
@@ -117,8 +118,8 @@ jobs:
           path: .runs/device-validation.json
       - name: Verify MCP task recovery without a model server
         run: |
-          python3 -m venv "$RUNNER_TEMP/viewfinder-mcp"
-          "$RUNNER_TEMP/viewfinder-mcp/bin/pip" install -r requirements-mcp.txt
+          python3.12 -m venv "$RUNNER_TEMP/viewfinder-mcp"
+          "$RUNNER_TEMP/viewfinder-mcp/bin/pip" install --require-hashes --only-binary :all: -r requirements-mcp-linux-x86_64.lock
           "$RUNNER_TEMP/viewfinder-mcp/bin/python" -B vm_smoke.py --integrated --accel tcg \
             --check-workflow docs/WORKFLOW-RESULTS.json --workflow-output .runs/workflow-evidence.json
       - name: Upload the workflow receipt
