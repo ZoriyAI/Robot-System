@@ -14,6 +14,8 @@
 - **Faster setup checks.** Studio has separate Workspace, Installation, and Utilities entry points. Pick 20, 30, or 50 GiB or enter your own value. In Chromium, a single RAM edit now sends one preflight request, down from seven. [How to reproduce the checks](docs/STUDIO.en.md#first-run-improvements)
 - **See the workflow on a phone.** The EN/RU showcase opens with a real Studio screenshot, direct downloads, and a [short MCP → Robot X recording](https://zoriyai.github.io/Robot-System/#workflow).
 
+Studio can also launch and close Robot X from deeply nested installation folders. [First launch guide](docs/STUDIO.en.md#first-launch)
+
 ## What's new in beta.3
 
 - **One task across Studio, MCP, and Robot X.** Studio verifies the virtual camera mode and saves the task ID and result. Robot X reads them back after a cold boot. [Workflow on the showcase](https://zoriyai.github.io/Robot-System/#workflow) · [Recording and receipt](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)

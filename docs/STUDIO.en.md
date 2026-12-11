@@ -14,6 +14,8 @@
 
 Studio launches from a regular user, listens on `127.0.0.1`, and creates output files in `.runs`. The web interface works through the existing CLI. Stopping the server finishes the process running from it. Previously recorded disks and logs remain accessible. Only one active launch is allowed at a time.
 
+Robot X launches from deeply nested installation folders. The QEMU monitor socket stays inside the run directory.
+
 ### Packages for Ubuntu 24.04 x86‑64
 
 To assemble and launch both profiles, use the package manager. The command can be run manually with admin privileges.
