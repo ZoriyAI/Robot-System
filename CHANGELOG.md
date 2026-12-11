@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Discard temporary GGUF files on failed uploads or catalog downloads, including all staged shards. Keep registered models unchanged; no automatic resume after an abrupt guest shutdown.
+
 - Added the CPU Model Server installation profile for Ubuntu x86-64 guests, with local QEMU setup and a guest installer for rented VMs.
 - Added a verified GGUF library, one active engine with a cgroup memory limit, and OpenCode provider settings over SSH.
 - Verified a cold Studio resume and a local OpenCode read-and-edit task. Published bilingual setup instructions and CPU benchmark charts.

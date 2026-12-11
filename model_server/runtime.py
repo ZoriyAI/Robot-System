@@ -279,6 +279,7 @@ class Controller:
         with self.state_lock:
             self.job["done"] += size
 
+    @contextmanager
     def stage(self, ident, size):
         if (self.lib / ident).exists():
             raise Conflict("This model ID is already stored. Use a different ID.")
@@ -286,8 +287,15 @@ class Controller:
             raise ValueError("The guest disk does not have space for this GGUF.")
         stage = self.lib / f".incoming-{ident}-{uuid.uuid4().hex}"
         stage.mkdir(mode=0o700)
-        self.update(phase="transfer")
-        return stage
+        try:
+            self.update(phase="transfer")
+            yield stage
+        finally:
+            # Registration renames the complete stage into the library. On any
+            # other exit, discard only this operation's temporary directory.
+            # Surface cleanup failures rather than silently leaking disk space.
+            if stage.exists():
+                shutil.rmtree(stage)
 
     def register(self, stage, item, files):
         self.update(phase="verify")
@@ -301,26 +309,26 @@ class Controller:
 
     def download(self, ident):
         item = self.catalog[ident]
-        stage = self.stage(ident, item["bytes"])
-        files = []
-        for entry in item["files"]:
-            name = Path(entry["path"]).name
-            if item.get("source") == "ollama":
-                url = f"https://registry.ollama.ai/v2/{item['repo']}/blobs/sha256:{entry['sha256']}"
-            else:
-                url = f"https://huggingface.co/{item['repo']}/resolve/{item['revision']}/{quote(entry['path'])}"
-            with urlopen(url, timeout=45) as source:
-                sha = copy_weight(source, stage / name, entry["bytes"], self.progress, entry["sha256"])
-                if source.read(1):
-                    raise ValueError("The model registry returned extra data beyond the GGUF manifest.")
-            files.append({"name": name, "bytes": entry["bytes"], "sha256": sha})
-        self.register(stage, item, files)
+        with self.stage(ident, item["bytes"]) as stage:
+            files = []
+            for entry in item["files"]:
+                name = Path(entry["path"]).name
+                if item.get("source") == "ollama":
+                    url = f"https://registry.ollama.ai/v2/{item['repo']}/blobs/sha256:{entry['sha256']}"
+                else:
+                    url = f"https://huggingface.co/{item['repo']}/resolve/{item['revision']}/{quote(entry['path'])}"
+                with urlopen(url, timeout=45) as source:
+                    sha = copy_weight(source, stage / name, entry["bytes"], self.progress, entry["sha256"])
+                    if source.read(1):
+                        raise ValueError("The model registry returned extra data beyond the GGUF manifest.")
+                files.append({"name": name, "bytes": entry["bytes"], "sha256": sha})
+            self.register(stage, item, files)
 
     def upload(self, ident, source, size, expected):
-        stage = self.stage(ident, size)
-        sha = copy_weight(source, stage / "model.gguf", size, self.progress, expected)
-        self.register(stage, {"id": ident, "name": ident, "bytes": size},
-                      [{"name": "model.gguf", "bytes": size, "sha256": sha}])
+        with self.stage(ident, size) as stage:
+            sha = copy_weight(source, stage / "model.gguf", size, self.progress, expected)
+            self.register(stage, {"id": ident, "name": ident, "bytes": size},
+                          [{"name": "model.gguf", "bytes": size, "sha256": sha}])
 
     def systemd(self, action):
         subprocess.run(["sudo", "-n", "/usr/bin/systemctl", action, UNIT], check=True, timeout=35)

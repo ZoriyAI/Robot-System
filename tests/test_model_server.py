@@ -5,6 +5,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from model_server.runtime import (Conflict, Controller, GIB, QWEN3_4B_SHA256, choose_memory, copy_weight,
                                   engine_arguments, gguf_architecture, select_repack, timing_fixture, timing_result)
@@ -98,6 +99,70 @@ class ModelServerTests(unittest.TestCase):
             part.write_bytes(gguf("glm4moelite"))
             with self.assertRaisesRegex(ValueError, "cannot load"):
                 gguf_architecture(part)
+
+    def test_failed_upload_reclaims_stage_and_allows_retry(self):
+        data = gguf("qwen3")
+        digest = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for key in ("admin.key", "client.key", "engine.key"):
+                (root / key).write_text("test")
+            controller = Controller(root)
+            controller.new_job("upload", "saved", len(data))
+            controller.upload("saved", io.BytesIO(data), len(data), digest)
+            controller.finish()
+            saved = controller.lib / "saved" / "model.gguf"
+            # Never sweep directories from an unrelated or previous operation.
+            unrelated = controller.lib / ".incoming-other-previous"
+            unrelated.mkdir()
+            for payload, size, expected, error in (
+                (data[:-1], len(data), digest, "ended before"),
+                (data, len(data), "0" * 64, "SHA-256"),
+                (b"invalid", 7, None, "Expected a GGUF"),
+            ):
+                with self.subTest(error=error):
+                    controller.new_job("upload", "retry", size)
+                    with self.assertRaisesRegex(ValueError, error):
+                        controller.upload("retry", io.BytesIO(payload), size, expected)
+                    controller.finish("failed")
+                    self.assertEqual(set(controller.lib.iterdir()), {saved.parent, unrelated})
+                    self.assertEqual(saved.read_bytes(), data)
+                    self.assertEqual([item["id"] for item in controller.library()], ["saved"])
+            controller.new_job("upload", "retry", len(data))
+            controller.upload("retry", io.BytesIO(data), len(data), digest)
+            controller.finish()
+            self.assertEqual(controller.installed("retry")["files"][0]["sha256"], digest)
+            self.assertEqual(set(controller.lib.iterdir()), {saved.parent, unrelated, controller.lib / "retry"})
+
+    def test_failed_catalog_shard_reclaims_all_staged_files(self):
+        data = gguf("qwen3")
+        digest = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for key in ("admin.key", "client.key", "engine.key"):
+                (root / key).write_text("test")
+            controller = Controller(root)
+            controller.catalog["test-model"] = {
+                "id": "test-model", "name": "Test model", "bytes": 2 * len(data),
+                "repo": "example/model", "revision": "a" * 40,
+                "files": [{"path": name, "bytes": len(data), "sha256": digest}
+                          for name in ("part-1.gguf", "part-2.gguf")],
+            }
+            for second, error in ((data[:-1], "ended before"), (data + b"x", "extra data")):
+                with self.subTest(error=error):
+                    controller.new_job("download", "test-model", 2 * len(data))
+                    with patch("model_server.runtime.urlopen", side_effect=[io.BytesIO(data), io.BytesIO(second)]):
+                        with self.assertRaisesRegex(ValueError, error):
+                            controller.download("test-model")
+                    controller.finish("failed")
+                    self.assertEqual(list(controller.lib.iterdir()), [])
+                    self.assertEqual(controller.library(), [])
+            controller.new_job("download", "test-model", 2 * len(data))
+            with patch("model_server.runtime.urlopen", side_effect=[io.BytesIO(data), io.BytesIO(data)]):
+                controller.download("test-model")
+            controller.finish()
+            self.assertEqual(len(controller.installed("test-model")["files"]), 2)
+            self.assertEqual(list(controller.lib.iterdir()), [controller.lib / "test-model"])
 
     def test_single_operation_and_reset(self):
         with tempfile.TemporaryDirectory() as directory:
