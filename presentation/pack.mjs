@@ -38,6 +38,7 @@ const studioTraining = JSON.parse(await read("../docs/TRAINING-STUDIO-PACKAGER-R
 const cpuPresets = JSON.parse(await read("../docs/MODEL-CPU-PRESET-RESULTS.json"));
 const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
 const warmPrefix = JSON.parse(await read("../docs/MODEL-WARM-PREFIX-RESULTS.json"));
+const repackLab = JSON.parse(await read("../docs/MODEL-CPU-REPACK-RESULTS.json"));
 const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
@@ -370,6 +371,26 @@ function warmPrefixResults(russian) {
     `<a href="../docs/MODEL-WARM-PREFIX-RESULTS.json">${docs[2]}</a></p>${panel}</div></section>`;
 }
 
+function repackResults(russian) {
+  const { repack, standard } = repackLab.summary;
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const seconds = value => format.format(value / 1000) + (russian ? " с" : " s");
+  const labels = russian ? ["С переупаковкой", "Без переупаковки"] : ["Repacking on", "Repacking off"];
+  const method = russian ? "Qwen3‑4B · 4 vCPU · контекст 4096" : "Qwen3‑4B · 4 vCPU · 4096 context";
+  const tasks = russian ? ["Повторяющийся JSON", "Поиск в реестре"] : ["Repeated JSON", "Registry lookup"];
+  const charts = ["repeated-json", "registry"].map((task, index) => {
+    const timings = [repack[task].wall_ms.median, standard[task].wall_ms.median];
+    return featurePlot(tasks[index], method, timings.map((value, ii) => [labels[ii], value, seconds(value)]),
+      Math.max(...timings));
+  }).join("");
+  const heading = russian ? "Когда переупаковка весов мешает скорости" : "When repacking weights adds latency";
+  const text = russian
+    ? "На i5-13400F отключение переупаковки сократило время в обеих задачах. Всего пять настроек, по четыре повтора на задачу. Все 40 ответов совпали с эталоном. Дополнительная модель для чернового вывода замедлила эти запросы."
+    : "Turning off repacking shortened both tasks on i5-13400F. Five profiles ran four repetitions per task. All 40 answers matched. A second model used to draft tokens took longer on these requests.";
+  return `<section class="feature-measurements" id="model-repack-results"><h3>${heading}</h3><div class="preset-charts">${charts}</div>` +
+    `<p class="caption">${text} <a href="../docs/MODEL-CPU-REPACK-RESULTS.json">${russian ? "Все замеры" : "All measurements"}</a></p></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -466,6 +487,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
+    .replace('<div data-model-repack></div>', () => repackResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
