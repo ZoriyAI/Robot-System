@@ -89,6 +89,8 @@ The smoke test starts two guests and reads the same state disk back after a cold
 
 ## CPU-only benchmark
 
+For controlled development comparisons, see the [matched CPU receipt tool](docs/BENCHMARKS.en.md#matched-cpu-comparison-development-tool). Historical observations are not release speedup claims.
+
 Four vCPUs, 32 training steps, 32 held-out intent examples. Timings cover training, while memory shows peak trainer RSS inside the guest. [Full numeric tables](docs/BENCHMARKS.en.md) · [CSV](docs/CPU-LORA.csv) · [JSON](docs/CPU-TRAINING-RESULTS.json)
 
 | Model | VM RAM | Training time | Peak RSS | Held-out correct |
