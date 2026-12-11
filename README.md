@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.12) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.14) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -12,6 +12,14 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 
 [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 14
+
+- **Use the faster Qwen3‑4B weight layout on the tested CPU.** Model Server leaves repacking off automatically for the same GGUF on an i5‑13400F with four generation threads, four prompt threads and a 4096-token context. In the paired tests, repeated JSON fell from **10.83 to 9.31 s** and the registry lookup from **40.27 to 36.21 s**. All 40 answers matched. An additional model for token drafts was slower on this setup. [Charts](https://zoriyai.github.io/Robot-System/#model-repack-results) · [Settings and evidence](docs/MODEL-SERVER.md#compare-weight-repacking-at-4096-context)
+
+## What’s new in Preview 13
+
+- **Check the Robot X journal on QEMU SATA.** A separate q35 build saved and reopened its checklist, session and note in both KVM and TCG. It refused a disk with the wrong serial and a disk with an unrecognized header. Both rejected images stayed byte-for-byte identical. The release ISO uses VirtIO. [Showcase](https://zoriyai.github.io/Robot-System/#robot-x-sata-results) · [Reproduce the SATA lab](docs/ARCHITECTURE.en.md#qemu-sata-journal-experiment)
 
 ## What’s new in Preview 12
 
@@ -137,7 +145,7 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.14/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -147,7 +155,7 @@ Open **Workspace** and start a Robot X session. Add a checklist item, close the 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.14/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 

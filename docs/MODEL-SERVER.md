@@ -124,6 +124,12 @@ On the measured 32 GiB, four-vCPU CPU guest with Qwen3‑4B, five cold/warm pair
 
 In a separate CPU placement test, moving the owned QEMU process to six physical P cores reduced the repeated-JSON median from 9.789 s to 9.518 s, while the long registry median rose from 35.663 s to 36.043 s. All 20 responses matched. The ordinary launcher uses the system scheduler. [CPU placement samples](MODEL-CPU-AFFINITY-RESULTS.json)
 
+### Compare weight repacking at 4096 context
+
+Weight repacking changes how the engine arranges the stored weights for CPU computation. It can help on some processors and needs additional memory while loading. In **Performance settings**, choose an active Qwen3‑4B, a context of 4096, four generation threads and four prompt threads. The **Auto** setting chooses the measured layout for the tested GGUF and CPU. The **Off** setting lets you check the original layout on another CPU.
+
+In the 32 GiB QEMU/KVM test on an i5‑13400F, repacking raised the median time for repeated JSON from 9.309 to 10.826 s and the registry task from 36.210 to 40.268 s. The repeated JSON generated 13.51 tokens/s with repacking off and 11.95 with it on. Forced F16 flash attention and a 1024-token physical batch showed no consistent advantage in these two tasks. A draft Qwen3‑0.6B produced 81 accepted proposals out of 95 on repeated JSON, yet its full response took 10.036 s. Prepare a matched test for your own tasks before using these results to choose settings. [All 40 scored requests](MODEL-CPU-REPACK-RESULTS.json)
+
 ## Connect OpenCode
 
 1. Check `opencode --version`. In the dashboard, select OpenCode **1.x** or **2.x**, then choose **Prepare connection**.

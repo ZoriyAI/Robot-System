@@ -213,7 +213,8 @@ class Engine:
                 memory_allows_repack = choose_memory(model["bytes"], context, limit, memory()["MemAvailable"], **options)
                 cpu_description = Path("/proc/cpuinfo").read_text()
                 repack = select_repack(model, performance["threads"], memory_allows_repack,
-                                       performance["repack"], cpu_description)
+                                       performance["repack"], cpu_description, context=context,
+                                       prompt_threads=performance.get("prompt_threads", performance["threads"]))
                 self.launch(model, context, {**performance, "repack": repack,
                                              "repack_preference": performance["repack"]})
             except ENGINE_ERRORS as error:

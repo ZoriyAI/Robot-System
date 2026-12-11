@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "measured_at_utc": "2026-12-11",
+  "scope": "Robot X experimental AHCI path in disposable QEMU q35. Public installer uses the standard VirtIO profile.",
+  "startup": "The driver received the port signature after DMA buffers were installed and the virtual SATA link was reset.",
+  "checks": [
+    {
+      "source_build_id": "261a4e584da92bd4",
+      "sata_test_build_id": "737d903d8bcca40a",
+      "accelerator": "kvm",
+      "journal_transport": "AHCI/SATA",
+      "board": "QEMU q35",
+      "cold_disk_recovery": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      },
+      "unchanged_on_reopen": true,
+      "refused_untagged_disk": true,
+      "untagged_disk_unchanged": true,
+      "refused_wrong_format": true,
+      "wrong_format_unchanged": true
+    },
+    {
+      "source_build_id": "261a4e584da92bd4",
+      "sata_test_build_id": "b45c359489c62581",
+      "accelerator": "kvm",
+      "journal_transport": "AHCI/SATA",
+      "board": "QEMU q35",
+      "cold_disk_recovery": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      },
+      "unchanged_on_reopen": true,
+      "refused_untagged_disk": true,
+      "untagged_disk_unchanged": true,
+      "refused_wrong_format": true,
+      "wrong_format_unchanged": true
+    },
+    {
+      "source_build_id": "261a4e584da92bd4",
+      "sata_test_build_id": "737d903d8bcca40a",
+      "accelerator": "tcg",
+      "journal_transport": "AHCI/SATA",
+      "board": "QEMU q35",
+      "cold_disk_recovery": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      },
+      "unchanged_on_reopen": true,
+      "refused_untagged_disk": true,
+      "untagged_disk_unchanged": true,
+      "refused_wrong_format": true,
+      "wrong_format_unchanged": true
+    },
+    {
+      "source_build_id": "261a4e584da92bd4",
+      "sata_test_build_id": "b45c359489c62581",
+      "accelerator": "tcg",
+      "journal_transport": "AHCI/SATA",
+      "board": "QEMU q35",
+      "cold_disk_recovery": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      },
+      "unchanged_on_reopen": true,
+      "refused_untagged_disk": true,
+      "untagged_disk_unchanged": true,
+      "refused_wrong_format": true,
+      "wrong_format_unchanged": true
+    }
+  ]
+}
