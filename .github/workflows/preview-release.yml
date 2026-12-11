@@ -7,6 +7,7 @@ on:
       - .github/workflows/preview-release.yml
       - .github/scripts/build-preview.py
       - .github/scripts/publish-preview.sh
+      - .github/scripts/publish-preview-oci.sh
   workflow_dispatch:
 
 permissions:
@@ -135,3 +136,28 @@ jobs:
           else
             echo 'Pages dispatch skipped because main moved after this release was built.' >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  distribution:
+    name: Verify anonymous extraction from GHCR
+    needs: [build, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ROBOT_PREVIEW_TAG: ${{ needs.build.outputs.tag }}
+      ROBOT_PREVIEW_COMMIT: ${{ needs.build.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - name: Publish and verify the distribution image
+        run: bash .github/scripts/publish-preview-oci.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: preview-oci-verification
+          path: ${{ runner.temp }}/preview-oci-verification.json
+          if-no-files-found: error
