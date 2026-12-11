@@ -4,6 +4,7 @@ source_dir=$1
 work_dir=/var/lib/robot-training
 install -d -m 0700 "$work_dir" "$work_dir/python"
 awk '/^MemTotal:/{print "ROBOT_CPU_RAM_KIB=" $2}' /proc/meminfo
+printf '%s\n' 'ROBOT_LORA_PHASE prepare_runtime'
 python3 - "$source_dir" "$work_dir/python" <<'PY'
 import hashlib
 import json

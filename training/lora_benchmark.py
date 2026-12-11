@@ -66,14 +66,23 @@ def choice_logits(model, inputs, choices):
 
 def evaluate(model, example_batches, choices):
     model.eval()
-    losses, correct, total = [], 0, 0
-    with torch.inference_mode():
-        for inputs, targets in example_batches:
-            logits = choice_logits(model, inputs, choices)
-            losses.extend(torch.nn.functional.cross_entropy(logits, targets, reduction="none").tolist())
-            correct += int((logits.argmax(dim=-1) == targets).sum())
-            total += len(targets)
-    return {"examples": total, "correct": correct, "loss": round(mean(losses), 6)}
+    correct, total = 0, 0
+
+    def losses():
+        nonlocal correct, total
+        with torch.inference_mode():
+            for inputs, targets in example_batches:
+                logits = choice_logits(model, inputs, choices)
+                correct += int((logits.argmax(dim=-1) == targets).sum())
+                total += len(targets)
+                yield from torch.nn.functional.cross_entropy(logits, targets, reduction="none").tolist()
+
+    average = mean(losses())
+    return {"examples": total, "correct": correct, "loss": round(average, 6)}
+
+
+def report_phase(name):
+    print(f"ROBOT_LORA_PHASE {name}", flush=True)
 
 
 def train(model, tokenizer, train_rows, choices):
@@ -81,6 +90,7 @@ def train(model, tokenizer, train_rows, choices):
                                   lr=LEARNING_RATE)
     rng = random.Random(SEED)
     step_count = token_count = 0
+    total_steps = EPOCHS * ((len(train_rows) + BATCH - 1) // BATCH)
     model.train()
     start = monotonic()
     for epoch in range(1, EPOCHS + 1):
@@ -92,6 +102,8 @@ def train(model, tokenizer, train_rows, choices):
             optimizer.step()
             token_count += int(inputs["attention_mask"].sum())
             step_count += 1
+            print(f"ROBOT_LORA_STEP epoch={epoch} steps={step_count} total_steps={total_steps} last_loss={loss.item():.6f}",
+                  flush=True)
         print(f"ROBOT_LORA_EPOCH epoch={epoch} steps={step_count} last_loss={loss.item():.6f}", flush=True)
     return {"elapsed_ms": round((monotonic() - start) * 1000), "steps": step_count,
             "input_tokens": token_count}
@@ -102,11 +114,13 @@ def main():
     parser.add_argument("payload", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    report_phase("verify_payload")
     manifest = json.loads((args.payload / "manifest.json").read_text())
     for name, wanted in manifest["sha256"].items():
         path = args.payload / name
         if sha256(path) != wanted:
             raise ValueError(f"Payload checksum mismatch: {name}")
+    report_phase("prepare_data")
     corpus_path = args.payload / "intents.json"
     train_rows, heldout_rows = load_corpus(corpus_path)
     args.output.mkdir(parents=True, exist_ok=False)
@@ -122,7 +136,11 @@ def main():
     if any(len(items) != 1 for items in encoded_classes):
         raise ValueError("Every output label must be one token")
     choices = torch.tensor([items[0] for items in encoded_classes])
-    heldout = list(batches(heldout_rows, tokenizer))
+    # Re-tokenize one evaluation batch at a time instead of retaining all tensors.
+    def heldout_batches():
+        return batches(heldout_rows, tokenizer)
+
+    report_phase("load_model")
     base = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.float32, local_files_only=True)
     model = get_peft_model(base, LoraConfig(r=8, lora_alpha=16, lora_dropout=0,
                                              target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"))
@@ -130,16 +148,22 @@ def main():
     total = sum(p.numel() for p in model.parameters())
     if not 0 < trainable < total:
         raise ValueError("Expected the base model to be frozen and the adapter trainable")
-    before = evaluate(model, heldout, choices)
+    report_phase("evaluate_before")
+    before = evaluate(model, heldout_batches(), choices)
+    report_phase("training")
     timings = train(model, tokenizer, train_rows, choices)
-    after = evaluate(model, heldout, choices)
+    report_phase("evaluate_after")
+    after = evaluate(model, heldout_batches(), choices)
+    report_phase("save_adapter")
     adapter = args.output / "adapter"
     model.save_pretrained(adapter)
     del model, base
     gc.collect()
+    report_phase("reload_adapter")
     fresh_base = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.float32, local_files_only=True)
     restored = PeftModel.from_pretrained(fresh_base, adapter, local_files_only=True)
-    if evaluate(restored, heldout, choices) != after:
+    report_phase("verify_adapter")
+    if evaluate(restored, heldout_batches(), choices) != after:
         raise RuntimeError("Reloaded adapter differs on the held-out evaluation")
     model_file = model_path / "model.safetensors"
     if sha256(model_file) != manifest["sha256"]["model/model.safetensors"]:

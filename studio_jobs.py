@@ -3,6 +3,7 @@
 from collections import deque
 import codecs
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -253,12 +254,34 @@ class Job:
             serial = self.artifacts / "training-result.log"
             if serial.is_file():
                 with serial.open("rb") as stream:
-                    stream.seek(max(0, serial.stat().st_size - 16384))
-                    matches = re.findall(rb"^ROBOT_LORA_EPOCH epoch=(\d+) steps=(\d+) last_loss=([.\d]+)$",
-                                         stream.read().replace(b"\r", b""), re.M)
-                if matches:
-                    epoch, step, loss = matches[-1]
-                    return {"epoch": int(epoch), "steps": int(step), "loss": float(loss)}
+                    offset = max(0, serial.stat().st_size - 16384)
+                    stream.seek(offset)
+                    if offset:
+                        stream.readline()
+                    data = stream.read().replace(b"\r", b"")
+                # Only complete lines are safe while QEMU is appending the log.
+                lines = data.rpartition(b"\n")[0].splitlines()
+                legacy = None
+                for line in reversed(lines):
+                    phase = re.fullmatch(
+                        rb"ROBOT_LORA_PHASE (prepare_runtime|verify_payload|prepare_data|load_model|"
+                        rb"evaluate_before|training|evaluate_after|save_adapter|reload_adapter|verify_adapter)", line)
+                    if phase:
+                        return {"phase": phase[1].decode("ascii")}
+                    step = re.fullmatch(
+                        rb"ROBOT_LORA_STEP epoch=(\d{1,9}) steps=(\d{1,9}) total_steps=(\d{1,9}) "
+                        rb"last_loss=(-?\d+(?:\.\d+)?|nan|-?inf)", line)
+                    if step:
+                        epoch, done, total = map(int, step.groups()[:3])
+                        if 0 < epoch and 0 < done <= total:
+                            loss = float(step[4])
+                            return {"phase": "training", "epoch": epoch, "steps": done,
+                                    "total_steps": total, "loss": loss if math.isfinite(loss) else None}
+                    if legacy is None:
+                        old = re.fullmatch(rb"ROBOT_LORA_EPOCH epoch=(\d{1,9}) steps=(\d{1,9}) last_loss=(\d+(?:\.\d+)?)", line)
+                        if old and math.isfinite(float(old[3])):
+                            legacy = {"epoch": int(old[1]), "steps": int(old[2]), "loss": float(old[3])}
+                return legacy
         return None
 
     def result_path(self):

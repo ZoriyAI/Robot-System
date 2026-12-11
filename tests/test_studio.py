@@ -33,6 +33,30 @@ class StudioTest(TestCase):
         with self.assertRaises(ValueError):
             studio.launch_spec({"kind": "robot-import", "image": str(self.folder)}, self.folder)
 
+    def test_training_progress_phases_steps_and_legacy_logs(self):
+        job = studio.Job.__new__(studio.Job)
+        job.kind = "training"
+        job.artifacts = self.folder
+        serial = self.folder / "training-result.log"
+        self.assertIsNone(job.progress())
+        serial.write_bytes(b"ROBOT_LORA_PHASE load_model\n")
+        self.assertEqual(job.progress(), {"phase": "load_model"})
+        with serial.open("ab") as stream:
+            stream.write(b"ROBOT_LORA_PHASE training\nROBOT_LORA_STEP epoch=1 steps=1 total_steps=32 last_loss=1.250000\n")
+            stream.write(b"ROBOT_LORA_EPOCH epoch=1 steps=1 last_loss=1.250000\n")
+            stream.write(b"ROBOT_LORA_STEP epoch=1 steps=2 total_steps=32 last_loss=0.")
+        self.assertEqual(job.progress(), {"phase": "training", "epoch": 1, "steps": 1,
+                                         "total_steps": 32, "loss": 1.25})
+        with serial.open("ab") as stream:
+            stream.write(b"500000\nROBOT_LORA_STEP epoch=1 steps=3 total_steps=32 last_loss=nan\n")
+        self.assertEqual(job.progress(), {"phase": "training", "epoch": 1, "steps": 3,
+                                         "total_steps": 32, "loss": None})
+        with serial.open("ab") as stream:
+            stream.write(b"ROBOT_LORA_PHASE verify_adapter\n")
+        self.assertEqual(job.progress(), {"phase": "verify_adapter"})
+        serial.write_bytes(b"ROBOT_LORA_EPOCH epoch=2 steps=16 last_loss=0.750000\r\n")
+        self.assertEqual(job.progress(), {"epoch": 2, "steps": 16, "loss": 0.75})
+
     def test_fake_job_keeps_log_and_exit_status(self):
         job = studio.Job(self.folder, "training", [sys.executable, "-u", "-c", "print('sandbox task'); raise SystemExit(7)"])
         job.reader.join(timeout=4)

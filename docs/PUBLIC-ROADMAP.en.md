@@ -26,3 +26,16 @@ The audit accounts for an independent review by local Huihui and a check of the 
 | P2 | For a live robot, skills, MCP, external tasks, and multimedia are needed | In Beta, tasks, MCP, and the virtual drive stop are checked. The next goal is independent scenarios for real devices, STT/TTS, video, and obstacle maps. |
 
 For a first contribution, a translation of the interface to English, a screen check on another width, an independent repeat of one CPU run, and documentation of a native VMware launch are suitable. Specify the release version, hypervisor, RAM, and number of vCPUs. The public report should not contain tokens, local paths, journals with personal notes, or the names of your devices. [Contribution to the Project](../CONTRIBUTING.md) · [Discussions](https://github.com/ZoriyAI/Robot-System/discussions)
+
+## Community problem research — CPU/RAM training and robot reliability
+
+These are source-linked external reports, not confirmed Robot-System defects. Use the existing trainer, Studio, task queue and local review; no new bridges.
+
+| External report | What to reproduce here | Acceptance evidence |
+| --- | --- | --- |
+| [LLaMA-Factory #8982: CPU-only LoRA appears stuck](https://github.com/hiyouga/LlamaFactory/issues/8982) | Confirm FP32 and actual CPU thread count; distinguish runtime setup, loading, first step, evaluation and adapter reload. | Real QEMU/KVM run showing stage and step output before the first epoch; no regression in held-out result. |
+| [LLaMA-Factory #9531: CPU RAM grows during tokenization](https://github.com/hiyouga/LlamaFactory/issues/9531) | Our Qwen text corpus is different; check cached evaluation tensors and large text corpus preprocessing separately. | Compare peak RSS and quality on identical input; no claim of Video-VQA support. Study bounded preprocessing of larger datasets before adding it. |
+| [LLaMA-Factory #10935: training throughput metrics](https://github.com/hiyouga/LlamaFactory/issues/10935) | Extend the existing benchmark experiment in [#22](https://github.com/ZoriyAI/Robot-System/issues/22), not a second benchmark harness. | Repeated native CPU vs VM measurements, dtype, RAM/RSS, input tokens/s and held-out quality. |
+| [Nav2 #6426: cancellation before acknowledgement](https://github.com/ros-navigation/navigation2/issues/6426) | Test loss of reply, cancellation and same-ID replay on our simulator only. Coordinate with [#42](https://github.com/ZoriyAI/Robot-System/issues/42). | Deterministic race tests and durable outcomes; no new claims about physical robot safety. |
+
+Local agent handoff: run the existing source checks and a real CPU LoRA guest with a freshly prepared offline payload. Reproduce the old and new behavior, preserve raw receipts under the existing run paths, measure the memory effect rather than assuming it, and update both root READMEs only when verified. A source change, mocked UI test or external issue does not prove a guest result.
