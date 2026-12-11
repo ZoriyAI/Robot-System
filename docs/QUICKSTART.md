@@ -37,7 +37,7 @@ python3 -B boot_kernel.py
 python3 -B boot_kernel.py --interactive
 ~~~
 
-Чек-лист нового диска берётся из [BOOT_CHECKLIST.md](../BOOT_CHECKLIST.md). Чтобы использовать свой, передайте `--instructions PATH` с Markdown-файлом, где каждый пункт начинается с `- [ ]`.
+Для нового диска команда по умолчанию берёт [английский чек-лист](../BOOT_CHECKLIST.md). Русский вариант выбирается через `--instructions BOOT_CHECKLIST.ru.md`. Чтобы использовать свой, передайте `--instructions PATH` с Markdown-файлом, где каждый пункт начинается с `- [ ]`.
 
 | Команда | Действие |
 | --- | --- |

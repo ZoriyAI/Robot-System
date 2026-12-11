@@ -2,6 +2,14 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.5 · 2026-12-11
+
+- **First launch and recovery.** The overview explains which of four workflows solves a visitor's task. The 20-second Studio tour shows an actual KVM run, checklist, and cold reopen. The guides explain current buttons and link directly to their evidence. [Guide](docs/USER-GUIDE.en.md) · [Tour and verification](docs/DEMONSTRATIONS.en.md#first-studio-launch-and-cold-reopen)
+- **Host readiness.** Studio used to give the same KVM error for a missing device and a device that the current session could not open. The doctor now probes the API and reports the reason. The browser saves a JSON of the host checks. [Troubleshooting](docs/STUDIO.en.md#when-kvm-is-unavailable)
+- **Bilingual seed checklists.** An actual Studio run showed Russian starter tasks with the English UI. Fresh disks now select the current Studio language. The console default is English and the Russian example can be selected explicitly. The live run checked both languages and reopened a saved disk. [Verification](docs/STUDIO-FIRST-LAUNCH-RESULTS.json)
+- **Public downloads and figures.** Historical tooling linked a draft as a release and surfaced the older Stories260K experiment before current Qwen results. The showcase now links the draft to its tagged source, waits for both public installer assets, and builds the Qwen table from its evidence. Corrected a broken Russian heading link and the browser test's ambiguous glossary selector when the troubleshooting panel was added. A long Russian chart heading widened the 320 px layout and a redundant changelog link made the target ambiguous. Both were corrected and the rendered pages are checked together.
+- **Issue intake and local monitoring.** Added a user-problem form and a small proposal template. The local review reads public issue and discussion metadata and keeps metrics without denominators unknown. [Process](docs/PROBLEM-DRIVEN.md) · [Weekly status](monitoring/status.md)
+
 ## 0.2.0-preview.4 · 2026-12-11
 
 - **Robot X slow-storage recovery.** The previous draft sometimes reported an uncertain journal append after recovering an interrupted write. The same symptom was reproduced with QEMU write throttling. The driver now uses a bounded guest timer deadline. Delayed writes and both durability flushes must complete before acknowledgement. A longer stall remains unacknowledged and blocks further writes in that session. Nine TCG boots verify cold recovery, slow completion, and the stalled path. [Evidence and procedure](docs/ROBOT-X-STORAGE-RESULTS.json)

@@ -12,7 +12,7 @@ Start here to install Studio, prepare a virtual machine, or reopen a previous ru
 2. Open a terminal in the unpacked folder and launch `./start-studio.sh`. The browser will open the local address. To open manually, copy the address from the terminal.
 3. Open **Tools and measurements → Host prerequisites**. Typical local requirements are Linux x86‑64, Python 3.12+, GCC, GNU binutils, QEMU, OVMF, `xorriso`, and `gpgv` for Ubuntu image verification. Studio checks whether the current user can access `/dev/kvm` to start accelerated guests. You can see the same check with `python3 -B studio.py --doctor`.
 4. Check the message beside the operation you want. A build can be ready while a guest launch still needs KVM or a signed Ubuntu image. For building the Robot X disk or ISO, Studio can work without KVM.
-5. Open **Workspace → Start a new session** to try Robot X. In **Setup**, you can replace the startup checklist. The default list comes from [BOOT_CHECKLIST.md](../BOOT_CHECKLIST.md).
+5. Open **Workspace → Start a new session** to try Robot X. In **Setup**, you can replace the startup checklist. New sessions use the current Studio language. See the [English](../BOOT_CHECKLIST.md) and [Russian](../BOOT_CHECKLIST.ru.md) starter lists.
 
 Studio launches from a regular user, listens on `127.0.0.1`, and creates output files in `.runs`. The web interface works through the existing CLI. Stopping the server finishes the process running from it. Previously recorded disks and logs remain accessible. Only one active launch is allowed at a time.
 

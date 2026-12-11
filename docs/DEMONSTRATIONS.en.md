@@ -6,6 +6,12 @@
 
 The GIFs from December 11, 2026, were edited from the output of real QEMU/KVM guests. Pauses are shortened and local paths replaced with examples. The checksums and measurements come from the recorded runs.
 
+## First Studio launch and cold reopen
+
+The short tour follows actual Chromium screens on Linux. Studio checked KVM, launched Robot X, and saved a completed task, note and session text. A second VM read the same data from the saved disk. A separate fresh session verified the Russian starter checklist. The clip is edited to 20 seconds. Installation and boot have their own durations.
+
+[GIF](assets/studio-first-launch.gif) · [MP4](assets/studio-first-launch.mp4) · [JSON](STUDIO-FIRST-LAUNCH-RESULTS.json)
+
 ## Robot X · Preserve Work and Restore It
 
 Click **Start New Session** in [Studio](STUDIO.en.md) or open the guest console with command `python3 -B boot_kernel.py --interactive`. Below is a abridged transcript of the first recording.

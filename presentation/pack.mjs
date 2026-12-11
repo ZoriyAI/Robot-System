@@ -18,6 +18,8 @@ const assets = await Promise.all([
   ["src", "studio-showcase.webp", "image/webp"],
   ["poster", "mcp-workflow-still.png", "image/png"],
   ["src", "mcp-workflow.mp4", "video/mp4"],
+  ["poster", "studio-first-launch.webp", "image/webp"],
+  ["src", "studio-first-launch.mp4", "video/mp4"],
 ].map(async ([attribute, filename, type]) => {
   const asset = await readFile(new URL(`../docs/assets/${filename}`, import.meta.url));
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
@@ -51,6 +53,7 @@ function englishPage(page) {
     .replace('width="370" height="1763"', 'width="370" height="1635"')
     .replace('href="../docs/CHANGELOG.ru.md"', 'href="../CHANGELOG.md"')
     .replace('href="../docs/SHOWCASE-REVIEW.ru.md"', 'href="../docs/SHOWCASE-REVIEW.md"')
+    .replace('href="../docs/PROBLEM-DRIVEN.ru.md"', 'href="../docs/PROBLEM-DRIVEN.md"')
     .replace('href="../docs/model-server-preview.html?lang=ru"', 'href="../docs/model-server-preview.html"')
     .replace(/href="\.\.\/docs\/(MODEL-SERVER(?:-DESIGN)?)\.ru\.md"/g, 'href="../docs/$1.md"')
     .replace('href="../docs/README.ru.md" hreflang="ru"', 'href="../docs/README.ru.md" lang="ru" hreflang="ru"')

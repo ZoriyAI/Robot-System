@@ -563,6 +563,8 @@ test("phone visitors can copy the first command and verify where each mode runs"
     await expect(page.locator("#verified-scope article")).toHaveCount(3);
     await expect(page.locator("#lora-results li")).toHaveCount(4);
     await expect(page.locator("#lora-results a")).toHaveAttribute("href", /CPU-TRAINING-RESULTS\.json$/);
+    await expect(page.locator("#studio-first-demo")).toHaveAttribute("controls", "");
+    await expect(page.locator("#studio-first-demo-source")).toHaveAttribute("src", /studio-first-launch\.mp4$/);
   }
 });
 

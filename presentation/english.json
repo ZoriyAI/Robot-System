@@ -399,7 +399,6 @@
   "Для арендуемой VM есть инструкция и способ прислать результаты. Проверки у независимого провайдера, в VMware Workstation и на конкретном физическом роботе ещё впереди.": "You can follow the rented VM guide and share your results. Independent provider, native VMware Workstation, and physical robot checks are still open.",
   "Статус проверок и планы": "Verification and roadmap",
   "Условия использования": "Terms of use",
-  "Исходники открыты для ознакомления и некоммерческого использования по условиям лицензии. Для использования в бизнесе требуется разрешение владельца.": "The source is available for review and noncommercial use under the license. Business use requires permission from the owner.",
   "Прочитать лицензию": "Read the license",
   "UEFI начинает загрузку. Через VirtIO система видит виртуальный диск. Ring 3 ограничивает права обычной программы внутри гостя.": "UEFI starts the boot. VirtIO connects a virtual disk. Ring 3 gives an ordinary guest program limited privileges.",
   "Токены — фрагменты текста. Скорость генерации показывает, сколько новых фрагментов появляется за секунду. RSS — объём физической памяти, занятой процессом.": "Tokens are pieces of text. Generation speed counts new pieces per second. RSS measures physical memory used by a process.",
@@ -410,5 +409,18 @@
   "Контекст и KV-кэш": "Context and KV cache",
   "Сообщить о проблеме": "Report a problem",
   "Оценить понятность витрины": "Take the showcase review",
-  "QEMU запускает виртуальный компьютер. KVM использует аппаратную виртуализацию процессора в Linux. TCG выполняет программную эмуляцию.": "QEMU runs a virtual computer. KVM uses the CPU's virtualization support on Linux. TCG emulates the computer in software."
+  "QEMU запускает виртуальный компьютер. KVM использует аппаратную виртуализацию процессора в Linux. TCG выполняет программную эмуляцию.": "QEMU runs a virtual computer. KVM uses the CPU's virtualization support on Linux. TCG emulates the computer in software.",
+  "Исходники доступны для ознакомления и некоммерческого использования по условиям лицензии. Для использования в бизнесе требуется предварительное письменное разрешение владельца.": "The source is available for review and noncommercial use under its license. Business use requires prior written permission from the owner.",
+  "Первый запуск Studio и восстановление Robot X": "First Studio launch and Robot X recovery",
+  "На реальных экранах видно проверку компьютера, запуск Robot X и возвращение заметки с того же диска. Видео собрано из этапов прогона.": "Actual Studio screens show the host check, a Robot X launch, and the same note read from disk again. The short video follows the tested steps.",
+  "Открыть результаты проверки": "Open the verification results",
+  "Первый запуск ведёт к результату": "A first launch with a clear result",
+  "Теперь видно, какой режим выбрать и что должно появиться после запуска. Тур показывает, как Robot X возвращает сохранённую заметку.": "See which mode to choose and what to look for on first launch. The tour shows Robot X reading the saved note again.",
+  "Открыть тур Studio": "Open the Studio tour",
+  "Причина проблемы с KVM": "Find the reason for a KVM problem",
+  "Studio отличает отсутствие устройства, ошибку прав и отсутствие ответа драйвера. Отчёт можно сохранить из браузера.": "Studio distinguishes a missing device, an access problem and a driver that cannot answer. Save the report from the browser.",
+  "Открыть инструкцию по проверке": "Read the diagnostics guide",
+  "Передача обратной связи": "Report what stopped your work",
+  "Форма собирает задачу, окружение и фактический результат. Опубликованные числа связаны с исходными замерами.": "The form captures your task, environment, and actual result. Published measurements link to the data behind them.",
+  "Как мы разбираем проблемы": "How we review issues"
 }

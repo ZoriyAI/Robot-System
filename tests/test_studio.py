@@ -12,6 +12,15 @@ class StudioTest(TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(TemporaryDirectory()))
 
+    def test_choose_localized_checklist_for_new_disks(self):
+        selection = {"kind": "robot-workspace", "checklist_language": "ru"}
+        _, command = studio.launch_spec(selection, self.folder)
+        self.assertEqual(command[-2:], ["--instructions", str(studio.ROOT / "BOOT_CHECKLIST.ru.md")])
+        _, command = studio.launch_spec({**selection, "instructions": "An operator task"}, self.folder)
+        self.assertEqual(Path(command[-1]).read_text(), "- [ ] An operator task\n")
+        with self.assertRaises(ValueError):
+            studio.launch_spec({**selection, "checklist_language": "../arbitrary"}, self.folder)
+
     def test_build_only_and_bounded_training_arguments(self):
         kind, command = studio.launch_spec({"kind": "robot-install"}, self.folder)
         self.assertEqual((kind, command[-2:]), ("robot-install", ["install.py", "robot-x"]))

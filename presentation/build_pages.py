@@ -20,6 +20,8 @@ MEDIA = {
     "model-agent-comparison": ("src", "model-agent-comparison.png"),
     "mcp-demo": ("poster", "mcp-workflow-still.png"),
     "mcp-demo-source": ("src", "mcp-workflow.mp4"),
+    "studio-first-demo": ("poster", "studio-first-launch.webp"),
+    "studio-first-demo-source": ("src", "studio-first-launch.mp4"),
 }
 
 
@@ -35,7 +37,7 @@ def performance_section(russian=False):
     history = release_history()
     maximum = max((row["tokens_s"] or 0 for row in history["releases"]), default=0) or 1
     language = {
-        "title": "Производительность по версиям", "tokens": "входных ток./с", "range": "Диапазон",
+        "title": "Скорость по версиям", "tokens": "входных ток./с", "range": "Диапазон",
         "rss": "Медиана RSS", "gib": "ГиБ", "heldout": "на отложенных примерах",
         "missing": "В этой версии замера нет",
         "intro": "Qwen2.5-0.5B, 20 ГиБ, 4 vCPU, 32 шага и LoRA на CPU в FP32. Длина полосы показывает медианную скорость чтения входных токенов.",
@@ -159,6 +161,7 @@ def build(destination):
         build_language(destination, language)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
+    shutil.copyfile(ROOT / "docs/assets/studio-first-launch.gif", destination / "studio-first-launch.gif")
     prototype = destination / "model-server"
     prototype.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "docs/model-server-preview.html", prototype / "index.html")

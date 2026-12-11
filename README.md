@@ -13,6 +13,14 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
 
+## What’s new in Preview 5
+
+- **Find your first useful result.** Choose one of four workflows, follow a short Studio setup, and watch Robot X recover a note after restart. Both guides have step-by-step setup and examples. [User guide](docs/USER-GUIDE.en.md) · [Live Studio tour](https://zoriyai.github.io/Robot-System/#first-launch)
+- **Check the computer before starting a VM.** Studio explains whether KVM is missing, unavailable or denied. Save a host report and use the steps for that condition. Fresh Robot X checklists match Studio's language. [First-launch results](docs/STUDIO-FIRST-LAUNCH-RESULTS.json) · [Troubleshooting](docs/STUDIO.en.md#when-kvm-is-unavailable)
+- **Report a task that blocked you.** The project asks for an observed outcome, the affected setup, and a small reproduction. [Report a user problem](https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml) · [Public verification status](monitoring/status.md)
+
+[![Actual Studio launch, checklist, and the note recovered after restarting a Robot X VM](docs/assets/studio-first-launch.gif)](docs/DEMONSTRATIONS.en.md#first-studio-launch-and-cold-reopen)
+
 ## What’s new in Preview 4
 
 Robot X can acknowledge a journal append on a slow virtual disk after verifying its writes. Nine TCG boots check recovery and confirm that a stalled operation leaves the last committed work readable. This release includes the JSONL training, Ubuntu signature verification, and Model Server recovery tested in the Preview 3 draft. [Storage evidence](docs/ROBOT-X-STORAGE-RESULTS.json) · [Changes and fixes](CHANGELOG.md#020-preview4--2026-12-11)

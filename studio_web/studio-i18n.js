@@ -16,7 +16,7 @@ const studioCopy = {
   robotSummary: ["Build a bootable UEFI image and a separate disk for workspace state.", "Создаёт загрузочный UEFI-образ и отдельный диск с рабочим состоянием."],
   startupChecklist: ["Startup checklist", "Начальный чек-лист"],
   oneTaskPerLine: ["One task per line", "Одна задача на строку"],
-  startupHelp: ["Leave this empty to use BOOT_CHECKLIST.md.", "Оставьте поле пустым, чтобы взять список из BOOT_CHECKLIST.md."],
+  startupHelp: ["Leave this empty to use the English starter checklist.", "Оставьте поле пустым, чтобы взять начальный чек-лист на русском."],
   prepareDisks: ["Prepare disks", "Подготовить диски"],
   buildIso: ["Build ISO", "Собрать ISO"],
   checking: ["Checking requirements…", "Проверяем готовность…"],

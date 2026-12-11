@@ -27,7 +27,8 @@ SemVer orders `0.2.0-beta.6 < 0.2.0-preview.2 < 0.2.0-preview.10 < 0.2.0-rc.1 < 
 3. Update README, CHANGELOG, roadmap, and the public demo if the user scenario changed.
 4. Assemble the source package and ISO from the release commit. Attach SHA256SUMS and only agreed-upon public measurement data.
 5. Create a tag and prerelease. Verify the tag SHA, all downloads without login, and the documentation page availability.
-6. Record version limits and known issues. VMware, Windows/macOS, and real controllers require separate verification on the respective platform.
+6. After publishing, run `gh workflow run pages.yml --ref main`. Pages checks for the public ZIP and ISO before deploying. Verify both languages and the public hashes.
+7. Record version limits and known issues. VMware, Windows/macOS, and real controllers require separate verification on the respective platform.
 
 ## Return to the previous release
 

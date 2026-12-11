@@ -255,6 +255,7 @@ byId("robot-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start(event.submitter?.value === "iso" ? "robot-iso" : "robot-install", {
     instructions: event.currentTarget.elements.instructions.value,
+    checklist_language: studioLanguage,
   });
 });
 byId("import-iso").addEventListener("submit", (event) => {
@@ -265,7 +266,10 @@ byId("start-import").addEventListener("click", () => {
   location.hash = "workspace";
   start("robot-workspace", { prepared: active.prepared });
 });
-byId("new-guest").addEventListener("click", () => start("robot-workspace", { instructions: byId("robot-form").elements.instructions.value }));
+byId("new-guest").addEventListener("click", () => start("robot-workspace", {
+  instructions: byId("robot-form").elements.instructions.value,
+  checklist_language: studioLanguage,
+}));
 byId("stop-guest").addEventListener("click", () => send("stop"));
 byId("cancel-job").addEventListener("click", () => {
   submit("/api/jobs/cancel", { id: active.id }, "jobCancelRequested");

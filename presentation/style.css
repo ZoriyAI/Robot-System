@@ -155,6 +155,10 @@ p {max-width:65ch}
 .reader-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem .9rem;margin-top:1.15rem}
 .reader-actions pre,.reader-actions a {margin:0}
 .reader-actions pre {padding:.65rem .8rem;max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:.45rem}
+.first-tour {display:grid;gap:.35rem;max-width:46rem;margin:1.4rem 0 0}
+.first-tour video {width:100%;height:auto;border:1px solid var(--line);border-radius:.6rem;display:block}
+.first-tour figcaption {color:#c9d7dd;font-size:.94rem}
+.first-tour a {justify-self:start}
 .scope-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
 .scope-grid article {border-top:1px solid currentColor;padding:1rem .15rem}
 .scope-grid h3 {font-size:1.15rem}
