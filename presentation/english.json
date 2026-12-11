@@ -422,5 +422,8 @@
   "Открыть инструкцию по проверке": "Read the diagnostics guide",
   "Передача обратной связи": "Report what stopped your work",
   "Форма собирает задачу, окружение и фактический результат. Опубликованные числа связаны с исходными замерами.": "The form captures your task, environment, and actual result. Published measurements link to the data behind them.",
-  "Как мы разбираем проблемы": "How we review issues"
+  "Как мы разбираем проблемы": "How we review issues",
+  "Этап загрузки Ubuntu виден в отчёте": "See which stage Ubuntu reached",
+  "По отчёту можно понять, появился ли сокет QEMU и сообщил ли гость о готовности. Время ожидания зависит от режима виртуализации.": "The report records the QEMU control socket and the guest's ready message. The accelerator affects how long the guest takes to start.",
+  "Сравнить KVM и TCG": "Compare KVM and TCG"
 }

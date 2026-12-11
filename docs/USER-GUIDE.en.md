@@ -62,6 +62,8 @@ Use this when you need to verify commands before operating a real device. The si
 
 **What success looks like.** The camera returns 640×480 for the set-mode skill. In the extended workflow, the result retains the same ID when read from Robot X after a cold boot. A stale device snapshot can be rejected. The original failure stays visible in the queue. For an eligible task, **Retry** creates one linked attempt. A virtual stop and the virtual work-zone limit can be checked separately. Physical-device validation needs its own hardware and adapter.
 
+If this is your first launch, check KVM before restarting the simulator. The KVM and TCG test both passed, with medians of about 10 seconds and 1 minute 51 seconds to the guest's ready message on the measured host. [See what to do while Ubuntu loads](ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting)
+
 ## Robot X and saved work
 
 Use this when you want to boot Robot X itself and test instructions, the console, and recovery. Robot X is the project's x86‑64 kernel and guest console. Its workspace is stored on a separate virtual disk. The simulator and model workflows use Ubuntu. [Architecture](ARCHITECTURE.en.md) · [Installable ISO guide](ISO.en.md)
