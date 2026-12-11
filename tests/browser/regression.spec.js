@@ -413,9 +413,10 @@ test("release performance separates fresh measurements from missing runs", async
   await page.goto(defaultSite + "/#release-performance");
   const performance = page.locator("#release-performance");
   await expect(performance.getByRole("heading", { name: "Performance by release" })).toBeVisible();
-  await expect(performance.locator("meter")).toHaveCount(3);
+  await expect(performance.locator("meter")).toHaveCount(4);
   await expect(performance.getByText("Not measured for this release")).toHaveCount(3);
   await expect(performance.getByText("No speedup is proven", { exact: false })).toBeVisible();
   await expect(performance.getByRole("link", { name: "v0.2.0-beta.4" })).toBeVisible();
+  await expect(performance.getByRole("link", { name: "v0.2.0-beta.5" })).toBeVisible();
   expect(await pageSize(page)).toEqual([390, 390]);
 });
