@@ -1,0 +1,106 @@
+name: Publish verified release package
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published Robot-System release tag
+        required: true
+        default: v0.2.0-beta.4
+  push:
+    branches: [delivery/verified-release-package]
+    paths: ['.github/workflows/release-package.yml']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  package:
+    if: github.repository == 'ZoriyAI/Robot-System'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag || 'v0.2.0-beta.4' }}
+      IMAGE: ghcr.io/zoriyai/robot-system
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch and verify published release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          mkdir dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern Viewfinder-Studio-linux-x86_64.zip \
+            --pattern Robot-X-x86_64.iso \
+            --pattern SHA256SUMS \
+            --pattern BETA-VALIDATION.json \
+            --pattern CPU-LORA.csv \
+            --pattern CPU-TRAINING-RESULTS.json
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          release = json.loads(Path("release.json").read_text())
+          if release["draft"] or release["tag_name"] != os.environ["TAG"]:
+              raise SystemExit("Not the requested published release")
+          expected = {asset["name"]: asset["digest"] for asset in release["assets"]}
+          root = Path("dist")
+          names = ("Viewfinder-Studio-linux-x86_64.zip", "Robot-X-x86_64.iso",
+                   "BETA-VALIDATION.json", "CPU-LORA.csv", "CPU-TRAINING-RESULTS.json")
+          original = root / "SHA256SUMS"
+          checksums = {}
+          for line in original.read_text().splitlines():
+              if line.strip():
+                  digest, name = line.split(maxsplit=1)
+                  checksums[name.lstrip("*").removeprefix("./")] = digest
+          for name in (*names, "SHA256SUMS"):
+              with (root / name).open("rb") as stream:
+                  digest = hashlib.file_digest(stream, "sha256").hexdigest()
+              if expected.get(name) != f"sha256:{digest}":
+                  raise SystemExit(f"Release asset digest mismatch: {name}")
+              if name != "SHA256SUMS" and checksums.get(name) != digest:
+                  raise SystemExit(f"Release checksum mismatch: {name}")
+          original.rename(root / "RELEASE-SHA256SUMS")
+          (root / "SHA256SUMS").write_text("".join(f"{checksums[n]}  {n}\n" for n in names))
+          PY
+          (cd dist && sha256sum -c SHA256SUMS)
+          revision="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "REVISION=$revision" >> "$GITHUB_ENV"
+      - name: Publish an OCI distribution image
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          printf 'FROM scratch\nCOPY dist/ /release/\n' > Dockerfile
+          docker build --network none \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.url=https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" \
+            --label "org.opencontainers.image.version=$TAG" \
+            --label "org.opencontainers.image.revision=$REVISION" \
+            --label "org.opencontainers.image.title=Robot-System release distribution" \
+            --label "org.opencontainers.image.description=Verified Linux x86-64 Studio ZIP, bootable Robot X ISO and benchmark receipts; distribution only, not a runnable container" \
+            --label "org.opencontainers.image.licenses=LicenseRef-Robot-System-Noncommercial" \
+            --tag "$IMAGE:$TAG" .
+          verify_image() {
+            local id
+            id="$(docker create --entrypoint /not-executed "$IMAGE:$TAG")"
+            mkdir -p extracted
+            docker cp "$id:/release/." extracted/
+            docker rm "$id" >/dev/null
+            (cd extracted && sha256sum -c SHA256SUMS)
+            diff -r dist extracted
+          }
+          verify_image
+          docker push "$IMAGE:$TAG"
+          docker image rm "$IMAGE:$TAG"
+          docker pull "$IMAGE:$TAG"
+          verify_image
+          docker image inspect "$IMAGE:$TAG" --format '{{index .RepoDigests 0}}'
+          docker logout ghcr.io
