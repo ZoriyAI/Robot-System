@@ -4,11 +4,11 @@
 
 The **Model Server** profile uses Ubuntu 24.04 x86‑64 and the bundled installation recipe for the CPU build of llama.cpp. Start with **32 GiB of VM RAM**. Use 64 GiB when you want more room for larger weights and context. GGUF files stay on the virtual disk between runs. One model serves requests at a time. OpenCode runs its project tools on your computer.
 
-[![Verified Model Server dashboard with two uploaded models and one active inference service](assets/model-server-dashboard.png)](assets/model-server-dashboard.png)
+[![Model Server checking disk space and estimated RAM before importing a split Hugging Face model](assets/model-server-import.png)](assets/model-server-import-preview.gif)
 
 ## Try it on your computer
 
-1. Open Viewfinder Studio from the [beta.5 ZIP](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.5) or an equivalent source checkout using `./start-studio.sh`.
+1. Open Viewfinder Studio from the [beta.6 ZIP](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6) or an equivalent source checkout using `./start-studio.sh`.
 2. In **Installation → Model Server**, select a new VM and set the RAM, vCPU count, and virtual disk capacity. A first run can use 32 GiB, 4 vCPUs and a 96 GiB sparse disk. The computer needs the VM RAM plus an 8 GiB reserve. Leave room on the physical disk for the files you will actually store.
 3. Use **Get and verify Ubuntu** under the training VM settings or supply an Ubuntu 24.04 minimal amd64 cloud image with the matching `SHA256SUMS` alongside it.
 4. Select **Start Model Server**. The installer creates a new disk in `.runs/`, installs llama.cpp and its required libraries inside Ubuntu, and checks the guest SSH host key through the VM's boot channel.
@@ -43,10 +43,16 @@ ssh -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -NT \
 
 ## Store and activate a GGUF
 
-- In **GGUF catalog**, use **Download**. The guest fetches exact files from the catalog registry, checks their sizes and SHA‑256 digests, and lists the model after processing every shard. **Qwen3 0.6B · connection check** is the smallest verified download. **Qwen3 4B Instruct** is the build used in the local OpenCode tool test.
-- To add a single GGUF from your computer, use **Upload a GGUF file**, provide a stable model ID such as `my-model`, and optionally enter the publisher's SHA‑256. The VM records the observed checksum. Use the pinned catalog to import catalog models with multiple shards.
-- Choose context and CPU threads under **On this VM**. Select **Activate** next to the model. The dashboard shows the current operation and the active model. The controller drains the previous request, stops the engine unit, checks memory and waits for a visible streaming answer. Choose a smaller model or shorter context if admission fails.
-- **Stop model** frees the engine's active working memory. To stop the VM itself, close the Studio job or shut down the rented VM through your provider. Restarting the VM preserves the library. Activate a stored model to resume inference.
+1. Open **Add a model**. In **Catalog**, choose a pinned GGUF such as **Qwen3 4B Instruct**. In **Paste a link**, paste a public Hugging Face model page or the link to a GGUF file and select **Check link**. Pick a quantization if several are listed. The dashboard groups all parts of a split model. In **Upload a file**, choose a single GGUF on your computer. You can edit its API model ID and supply a SHA‑256 from its publisher.
+2. Read **Before adding**. Disk space includes the full download plus a 256 MiB margin. The RAM estimate uses the context under **Performance settings** and shows the runtime budget available at the time of the check. The guest can store a larger model for later when disk space is sufficient. Select **Add to library** to start the transfer.
+3. Open **Model library** after import and choose **Activate**. The VM checks RAM again, stops the previous engine after its in-flight request, and verifies a visible streaming answer before advertising the new model. Use **Prepare connection** to export the active model to OpenCode.
+4. **Stop model** frees the engine's active working memory. Close the Studio job or shut down the rented VM to end the session. Restart the same VM to reuse the library.
+
+Hugging Face links support public repositories and their `tree`, `blob`, and `resolve` pages. For a split model, paste a link to any of its parts. The server resolves the link to a commit, checks the exact size and SHA‑256 for every file, and commits the full entry to the library. For a restricted model, download an authorized standalone GGUF through your account and upload that file. A stopped or interrupted transfer can be retried from the panel.
+
+[Live import recording](assets/model-server-import-preview.gif) · [Mobile view](assets/model-server-import-mobile.png) · [32 GiB QEMU/KVM test receipt](MODEL-IMPORT-RESULTS.json)
+
+To update an existing Model Server VM, transfer the beta.6 source into that guest. From the new release directory **inside the VM**, stop the two guest services with `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`, then rerun `sudo python3 -B install.py model-server --guest-install`. Reopen the panel through the same SSH tunnel. The model library and access keys stay under `/var/lib/robot-model-server`.
 
 ## Tune inference
 

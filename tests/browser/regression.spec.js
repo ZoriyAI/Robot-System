@@ -25,6 +25,7 @@ for (const width of [320, 390, 768, 1440]) {
 }
 
 const modelServerLab = JSON.parse(readFileSync(new URL("../../docs/MODEL-SERVER-RESULTS.json", import.meta.url), "utf8"));
+const releaseHistory = JSON.parse(readFileSync(new URL("../../docs/RELEASE-PERFORMANCE.json", import.meta.url), "utf8"));
 
 for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]) {
   test(`Model Server showcase charts and prototype work in ${lang}`, async ({ page }) => {
@@ -60,6 +61,11 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     await expect(section.locator(".agent-results")).toContainText("4/10");
     await expect(section.locator('a[href$="model-server-setup-preview.gif"]')).toBeVisible();
     await expect(section.locator('a[href$="model-server-speed-preview.gif"]')).toBeVisible();
+    await expect(section.getByRole("link", { name: lang === "en" ? "Watch the model import GIF" : "Смотреть добавление модели в GIF" }))
+      .toHaveAttribute("href", /model-server-import-preview\.gif$/);
+    const importPanel = section.locator("#model-server-dashboard");
+    await importPanel.scrollIntoViewIfNeeded();
+    await expect.poll(() => importPanel.evaluate(img => img.naturalWidth)).toBe(1200);
     const poster = section.locator("#model-agent-comparison");
     await poster.scrollIntoViewIfNeeded();
     await expect.poll(() => poster.evaluate(img => img.naturalWidth)).toBe(1000);
@@ -171,7 +177,7 @@ test("presentation links beta downloads, Studio, ISO and agent documentation", a
     await expect(link).toHaveAttribute("hreflang", language);
   }
   await expect(page.getByRole("link", { name: "Скачать Studio для Linux" }))
-    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.5/Viewfinder-Studio-linux-x86_64.zip");
+    .toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/releases/download/${releaseHistory.releases.at(-1).tag}/Viewfinder-Studio-linux-x86_64.zip`);
   const studioSection = page.locator("#studio");
   for (const [label, file] of [["Studio", "STUDIO"], ["Robot X ISO", "ISO"],
                               ["Skills и MCP", "ROBOT-AGENTS"], ["Дорожная карта", "PUBLIC-ROADMAP"]]) {
@@ -413,10 +419,10 @@ test("release performance separates fresh measurements from missing runs", async
   await page.goto(defaultSite + "/#release-performance");
   const performance = page.locator("#release-performance");
   await expect(performance.getByRole("heading", { name: "Performance by release" })).toBeVisible();
-  await expect(performance.locator("meter")).toHaveCount(4);
-  await expect(performance.getByText("Not measured for this release")).toHaveCount(3);
+  const measured = releaseHistory.releases.filter(release => release.receipts.length).length;
+  await expect(performance.locator("meter")).toHaveCount(measured);
+  await expect(performance.getByText("Not measured for this release")).toHaveCount(releaseHistory.releases.length - measured);
   await expect(performance.getByText("No speedup is proven", { exact: false })).toBeVisible();
-  await expect(performance.getByRole("link", { name: "v0.2.0-beta.4" })).toBeVisible();
-  await expect(performance.getByRole("link", { name: "v0.2.0-beta.5" })).toBeVisible();
+  for (const { tag } of releaseHistory.releases) await expect(performance.getByRole("link", { name: tag, exact: true })).toBeVisible();
   expect(await pageSize(page)).toEqual([390, 390]);
 });

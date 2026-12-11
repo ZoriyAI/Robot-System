@@ -13,6 +13,7 @@ The audit accounts for an independent review by local Huihui and a check of the 
 | Ready for Beta | Cancellation and launch requirements | Studio explains operation requirements and stops its own group of processes. |
 | Ready for Beta | Capabilities visible on the first screen | The site leads to Studio, ISO, Skills/MCP, and the release map. In both README versions, grounded examples with commands and real output are available. |
 | Verified in the source build | Studio first launch and checklist visibility | Present workspace, setup, and tools as separate entry points; show guest checklist progress across a cold boot; check only the edited form. |
+| Verified in beta.6 | Model library import and capacity | Import a split public GGUF and a local file in a 32 GiB QEMU guest, then check all four file hashes after a cold boot. [Receipt](MODEL-IMPORT-RESULTS.json) |
 | P1 | Interrupted-task recovery | Show the previous result, explain that the user is starting a fresh attempt, then carry forward the original inputs with a new request ID. A repeated click must not enqueue twice. |
 | P1 | Studio languages and skills | Switch English and Russian without losing a filled form or the current guest view. Then add skill version browsing and validation with a live call via the existing queue. |
 | P1 | Profile guest responsiveness | Measure boot-to-console and journal status with the same disk contents and fixed RAM, QEMU accelerator, and CPU allocation. Keep CPU training separate and publish the raw repetitions. |

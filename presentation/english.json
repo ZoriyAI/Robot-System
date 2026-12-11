@@ -220,5 +220,13 @@
   "Одна задача по восстановлению журнала камеры. Два агента запущены параллельно, результат проверен одинаковыми тестами.": "Two agents recover the same camera journal in parallel. The same independent tests verify each result.",
   "Смотреть параллельный прогон в GIF": "Watch the side-by-side GIF",
   "Как настроить сервер в панели": "Watch the Model Server setup GIF",
-  "Сравнение скорости в GIF": "Watch the speed comparison GIF"
+  "Сравнение скорости в GIF": "Watch the speed comparison GIF",
+  "Добавьте модель": "Add a model",
+  "Выберите каталог, ссылку Hugging Face или файл. Панель покажет, сколько нужно диска и RAM.": "Choose the catalog, a Hugging Face link, or a file. The panel checks disk space and estimates RAM.",
+  "Запустите GGUF": "Start the GGUF model",
+  "Откройте библиотеку и активируйте модель, когда она понадобится.": "Open the library and activate the model when you need it.",
+  "Панель импорта GGUF показывает размер файлов, свободный диск и оценку RAM": "The GGUF import panel shows file size, free disk space and estimated RAM",
+  "Реальный импорт трёх частей GGUF в QEMU/KVM на 32 ГиБ. Текущая модель работает, пока VM проверяет и добавляет новую.": "Three GGUF parts imported on a 32 GiB QEMU/KVM guest. The current model keeps running while the VM verifies and adds the new one.",
+  "Смотреть добавление модели в GIF": "Watch the model import GIF",
+  "Проверка импорта в JSON": "Import verification in JSON"
 }

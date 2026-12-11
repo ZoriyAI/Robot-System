@@ -33,13 +33,13 @@
           <p class="hero-lead">Лаборатория робототехники в виртуальной машине</p>
           <p class="hero-description">Загрузите Robot X, вызовите навык через MCP или дообучите языковую модель на CPU.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.5/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="../docs/QUICKSTART.md">Быстрый старт</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.5">v0.2.0-beta.5</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6">v0.2.0-beta.6</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -188,7 +188,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.5/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -216,13 +216,14 @@ robot&gt; memory
         <p>Модель работает на Ubuntu VM с CPU и RAM. OpenCode открывает проект на вашем компьютере. Веса хранятся на диске VM, а одновременно активна одна модель.</p>
       </div>
       <ol class="model-server-flow">
-        <li><strong>Подключите Ubuntu VM</strong><span>Проверьте SSH, инструкции CPU и свободную RAM.</span></li>
-        <li><strong>Активируйте GGUF</strong><span>Выберите модель в библиотеке и дождитесь проверочного ответа.</span></li>
+        <li><strong>Добавьте модель</strong><span>Выберите каталог, ссылку Hugging Face или файл. Панель покажет, сколько нужно диска и RAM.</span></li>
+        <li><strong>Запустите GGUF</strong><span>Откройте библиотеку и активируйте модель, когда она понадобится.</span></li>
         <li><strong>Откройте OpenCode</strong><span>Подключитесь к выбранной модели через SSH-туннель.</span></li>
       </ol>
       <figure class="studio-preview model-server-preview">
-        <img id="model-server-dashboard" src="../docs/assets/model-server-dashboard.png" width="1440" height="1024" loading="lazy" alt="Рабочая панель Model Server с активной моделью, библиотекой GGUF и загрузкой файлов">
-        <figcaption>Панель реальной QEMU‑виртуалки на 32 ГиБ. В библиотеке два GGUF, активна одна модель.</figcaption>
+        <img id="model-server-dashboard" src="../docs/assets/model-server-import.png" width="1200" height="840" loading="lazy" alt="Панель импорта GGUF показывает размер файлов, свободный диск и оценку RAM">
+        <figcaption>Реальный импорт трёх частей GGUF в QEMU/KVM на 32 ГиБ. Текущая модель работает, пока VM проверяет и добавляет новую.</figcaption>
+        <a class="copy-command" href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-server-import-preview.gif">Смотреть добавление модели в GIF</a>
       </figure>
       <div data-model-benchmark></div>
       <div data-agent-results></div>
@@ -239,6 +240,7 @@ robot&gt; memory
         <a href="../docs/model-server-preview.html?lang=ru">Открыть макет установки</a>
         <a href="../docs/MODEL-SERVER-DESIGN.ru.md">Замеры и модели</a>
         <a href="../docs/MODEL-SERVER-RESULTS.json">Замеры в JSON</a>
+        <a href="../docs/MODEL-IMPORT-RESULTS.json">Проверка импорта в JSON</a>
       </div>
     </section>
     <section class="block wrap" id="training">

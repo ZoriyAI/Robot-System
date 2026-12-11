@@ -34,11 +34,76 @@
         <p id="operation" role="status" class="muted"></p>
         <progress id="progress" hidden aria-label="Model transfer" data-ru-label="Передача модели"></progress>
       </section>
+      <section class="panel import-panel" aria-labelledby="import-heading">
+        <h2 id="import-heading" data-ru="Добавить модель">Add a model</h2>
+        <p class="muted" data-ru="Сначала проверьте место и память. Запустить модель можно после добавления.">Check storage and memory first. Start the model when you're ready.</p>
+        <div class="import-grid">
+          <div class="import-sources">
+            <fieldset id="import-sources" class="import-tabs">
+              <legend data-ru="Источник модели">Model source</legend>
+              <label><input type="radio" name="model-source" value="catalog" checked><span data-ru="Каталог">Catalog</span></label>
+              <label><input type="radio" name="model-source" value="hub"><span data-ru="Ссылка">Paste a link</span></label>
+              <label><input type="radio" name="model-source" value="file"><span data-ru="Файл">Upload a file</span></label>
+            </fieldset>
+            <div id="source-catalog" class="import-input">
+              <label><span data-ru="Модель из каталога">Catalog model</span><select id="catalog"></select></label>
+            </div>
+            <div id="source-hub" class="import-input" hidden>
+              <form id="hub-link">
+                <label><span data-ru="Ссылка Hugging Face">Hugging Face link</span>
+                  <input name="url" type="url" required autocomplete="off" spellcheck="false" maxlength="2048"
+                    placeholder="https://huggingface.co/owner/model" aria-describedby="link-hint">
+                </label>
+                <p class="muted" id="link-hint" data-ru="Вставьте ссылку на публичную модель или файл GGUF.">Paste a public model page or a GGUF file link.</p>
+                <button type="submit" class="secondary" data-ru="Проверить ссылку">Check link</button>
+              </form>
+              <label id="variant-field" hidden><span data-ru="Вариант модели">Model variant</span><select id="model-variant"></select></label>
+            </div>
+            <div id="source-file" class="import-input" hidden>
+              <form id="upload">
+                <label><span data-ru="Файл модели GGUF">GGUF model file</span><input name="file" type="file" accept=".gguf" required></label>
+                <p class="muted" data-ru="Выберите один GGUF. Для модели из нескольких частей используйте ссылку Hugging Face.">Choose one GGUF file. Use a Hugging Face link for a model split across files.</p>
+                <details>
+                  <summary data-ru="Имя в API и контрольная сумма">API model ID and checksum</summary>
+                  <label><span data-ru="ID модели">Model ID</span><input name="slug" pattern="[a-z0-9][a-z0-9\-]{0,55}" required value="model"></label>
+                  <label><span data-ru="Ожидаемый SHA-256">Expected SHA-256</span><input name="sha" autocomplete="off" pattern="[a-f0-9]{64}"></label>
+                </details>
+              </form>
+            </div>
+            <p id="import-notice" role="status" class="muted"></p>
+          </div>
+          <div class="capacity" aria-labelledby="capacity-heading">
+            <h3 id="capacity-heading" data-ru="Проверка перед загрузкой">Before adding</h3>
+            <p id="capacity-empty" class="muted" data-ru="Выберите модель, чтобы сравнить её требования с ресурсами VM.">Select a model to compare its requirements with this VM.</p>
+            <div id="capacity-result" hidden>
+              <p id="import-name" class="import-name"></p>
+              <p id="import-file-size" class="muted import-files"></p>
+              <div class="capacity-track">
+                <div class="capacity-line"><strong data-ru="Диск">Disk</strong><span id="import-disk-text"></span></div>
+                <meter id="import-disk" aria-label="Disk space required" data-ru-label="Требуется места на диске" min="0" max="1" value="0"></meter>
+              </div>
+              <div class="capacity-track">
+                <div class="capacity-line"><strong data-ru="Оценка RAM">Estimated RAM</strong><span id="import-ram-text"></span></div>
+                <meter id="import-ram" aria-label="Estimated runtime memory" data-ru-label="Оценка памяти для запуска" min="0" max="1" value="0"></meter>
+              </div>
+              <p id="import-fit" class="muted"></p>
+              <details id="import-details" hidden>
+                <summary data-ru="Источник и ревизия">Source and revision</summary>
+                <p id="import-provenance" class="muted"></p>
+              </details>
+              <button id="import-add" type="button" disabled data-ru="Добавить в библиотеку">Add to library</button>
+              <a id="import-library" href="#library-heading" hidden data-ru="Открыть библиотеку">Open library</a>
+            </div>
+          </div>
+        </div>
+      </section>
       <div class="grid">
         <section class="panel" aria-labelledby="library-heading">
-          <h2 id="library-heading" data-ru="На диске VM">On this VM</h2>
+          <h2 id="library-heading" tabindex="-1" data-ru="Библиотека моделей">Model library</h2>
           <ul id="library" class="list"></ul>
-          <h3 data-ru="Настройка скорости">Performance settings</h3>
+        </section>
+        <section class="panel" aria-labelledby="settings-heading">
+          <h2 id="settings-heading" data-ru="Настройка скорости">Performance settings</h2>
           <label class="preset"><span data-ru="Профиль настроек">Settings preset</span>
             <select id="preset">
               <option value="custom" data-ru="Вручную">Custom</option>
@@ -79,25 +144,6 @@
           <div class="actions settings-footer">
             <button type="button" class="secondary" id="apply-settings" disabled data-ru="Применить к активной модели">Apply to active model</button>
           </div>
-          <form id="upload">
-            <h3 data-ru="Загрузить файл GGUF">Upload a GGUF file</h3>
-            <label><span data-ru="Модель">Model file</span><input name="file" type="file" accept=".gguf" required></label>
-            <label><span data-ru="ID модели">Model ID</span>
-              <input name="slug" pattern="[a-z0-9][a-z0-9\-]{0,55}" required placeholder="my-model">
-            </label>
-            <details>
-              <summary data-ru="Указать ожидаемый SHA-256">Set expected SHA-256</summary>
-              <label><span data-ru="Контрольная сумма">Digest</span>
-                <input name="sha" autocomplete="off" pattern="[a-f0-9]{64}">
-              </label>
-            </details>
-            <button data-ru="Загрузить на VM" type="submit">Upload to VM</button>
-          </form>
-        </section>
-        <section class="panel" aria-labelledby="catalog-heading">
-          <h2 id="catalog-heading" data-ru="Каталог GGUF">GGUF catalog</h2>
-          <p class="muted" data-ru="VM скачает GGUF из каталога и проверит SHA-256.">The VM downloads GGUF files and verifies their pinned SHA-256.</p>
-          <ul id="catalog" class="list"></ul>
         </section>
       </div>
       <section class="panel" aria-labelledby="measure-heading">

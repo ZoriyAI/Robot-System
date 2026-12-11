@@ -6,12 +6,17 @@ const labels = new Map([...document.querySelectorAll("[data-ru-label]")].map(nod
 let russian = navigator.language.toLowerCase().startsWith("ru");
 let snapshot = null, cardSignature = "", secret = "", apiKey = "", connectedId = "";
 let sending = false, measuring = false, sequence = 0;
+let importSource = "catalog", importOptions = [], inspection = 0, inspecting = false;
+let importError = null, selectedVariant = "", catalogSignature = "", inspectedLink = "";
 const measurements = [];
 const t = (en, ru) => russian ? ru : en;
 const show = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const gib = n => Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 1 }).format(n / 2**30)
   + t(" GiB", " ГиБ");
 const assign = (id, message) => show(by(id), message);
+const capacitySize = n => n < 2**30
+  ? Intl.NumberFormat(t("en", "ru"), { maximumFractionDigits: 1 }).format(n / 2**20) + t(" MiB", " МиБ")
+  : gib(n);
 
 try {
   secret = new URLSearchParams(location.hash.slice(1)).get("access") || sessionStorage.getItem("robot-model-access") || "";
@@ -24,7 +29,7 @@ try {
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { "X-Model-Token": secret, ...options.headers } });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message || data.error || response.statusText);
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || data.error || response.statusText), { code: data.code });
   return data;
 }
 
@@ -36,6 +41,7 @@ function locale() {
   for (const [node, original] of labels) node.setAttribute("aria-label", russian ? node.dataset.ruLabel : original);
   by("tuning-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
     t("MODEL-SERVER.md#tune-inference", "MODEL-SERVER.ru.md#настройка-скорости");
+  paintVariants();
   paintMeasurements();
   paint();
 }
@@ -82,7 +88,7 @@ function entry(item, action, title, disabled, key) {
   name.textContent = item.name;
   const size = document.createElement("div");
   size.className = "muted";
-  size.textContent = gib(item.bytes) + (item.architecture ? " · " + item.architecture : "");
+  size.textContent = capacitySize(item.bytes) + (item.architecture ? " · " + item.architecture : "");
   text.append(name, size);
   const button = document.createElement("button");
   button.type = "button";
@@ -96,8 +102,16 @@ function entry(item, action, title, disabled, key) {
 }
 
 function cards(status, locked) {
-  const stored = new Set(status.models.map(item => item.id));
-  const key = JSON.stringify([russian, status.models, status.catalog, status.active?.id, locked]);
+  const catalogKey = JSON.stringify([russian, status.catalog]);
+  if (catalogKey !== catalogSignature) {
+    catalogSignature = catalogKey;
+    const catalog = by("catalog");
+    const selected = catalog.value;
+    catalog.replaceChildren(new Option(t("Choose a model", "Выберите модель"), ""),
+      ...status.catalog.map(item => new Option(item.name + " · " + capacitySize(item.bytes), item.id)));
+    catalog.value = status.catalog.some(item => item.id === selected) ? selected : "";
+  }
+  const key = JSON.stringify([russian, status.models, status.active?.id, locked]);
   if (key === cardSignature) return;
   cardSignature = key;
   const library = status.models.map(item => {
@@ -108,15 +122,10 @@ function cards(status, locked) {
   if (!library.length) {
     const empty = document.createElement("li");
     empty.className = "muted";
-    empty.textContent = t("Choose a model from the catalog or upload a file.", "Выберите модель из каталога или загрузите GGUF.");
+    empty.textContent = t("Models appear here after you add them above.", "Добавленные модели появятся здесь.");
     library.push(empty);
   }
   by("library").replaceChildren(...library);
-  by("catalog").replaceChildren(...status.catalog.map(item => {
-    const installed = stored.has(item.id);
-    return entry(item, "download", installed ? t("On disk", "На диске") : t("Download", "Скачать"),
-      installed || locked, () => ({ id: item.id }));
-  }));
 }
 
 const settingIds = ["context", "threads", "prompt-threads", "repack", "decoding", "kv-cache"];
@@ -137,6 +146,130 @@ function applyPreset() {
   by("repack").value = preset === "repeat" ? "off" : "auto";
   by("decoding").value = preset === "repeat" ? "ngram" : "standard";
   by("kv-cache").value = preset === "ram" ? "q8_0" : "f16";
+  refreshInspection();
+}
+
+function importMessage(error) {
+  if (!error || !russian) return error?.message || "";
+  return {
+    hub_link: "Вставьте ссылку на публичную модель или GGUF на Hugging Face.",
+    hub_public: "Модель недоступна публично. Если файл у вас уже есть, выберите его через «Файл».",
+    hub_unavailable: "Hugging Face не отвечает. Проверьте интернет в VM и повторите проверку.",
+    hub_metadata: "Не удалось получить точные размеры и контрольные суммы. Попробуйте ссылку на конкретный GGUF.",
+    hub_no_gguf: "Ни у одной полной модели не нашлось точных размеров и контрольных сумм GGUF.",
+    hub_destination: "Hugging Face перенаправил загрузку на неподдерживаемый адрес.",
+    hub_transfer: "Hugging Face не отдал файл. Проверьте интернет в VM и повторите загрузку.",
+    hub_changed: "Выбранный вариант изменился. Снова проверьте ссылку и выберите модель.",
+    gguf_model: "Выберите GGUF языковой модели.",
+    gguf_split_upload: "Для GGUF из нескольких частей вставьте ссылку Hugging Face.",
+    gguf_parts: "Заголовки частей GGUF не совпали. Выберите полный комплект файлов.",
+    gguf_digest: "Контрольная сумма не совпала. Проверьте исходный файл и повторите загрузку.",
+    gguf_incomplete: "Передача прервалась. Повторите загрузку.",
+    file_size: "Выберите файл GGUF размером до 1 ТиБ.",
+    already_stored: "Модель уже есть в библиотеке.",
+    disk_space: "Места на диске VM мало. Освободите место или выберите меньшую модель.",
+    memory_unavailable: "Сервер пока не может проверить лимит RAM. Повторите проверку.",
+  }[error.code] || error.message;
+}
+
+function paintVariants() {
+  const variants = by("model-variant");
+  by("variant-field").hidden = importSource !== "hub" || importOptions.length < 2;
+  variants.replaceChildren(...importOptions.map(item => {
+    const label = item.file ? item.file.replace(/-0{4}1-of-\d{5}\.gguf$/i, ".gguf") : item.name;
+    return new Option(label + " · " + capacitySize(item.bytes), item.id);
+  }));
+  variants.value = selectedVariant;
+}
+
+function resetInspection() {
+  inspection++;
+  importOptions = [];
+  importError = null;
+  inspecting = false;
+  paintVariants();
+  if (snapshot) paint();
+}
+
+async function inspectImport(values) {
+  const previous = selectedVariant;
+  resetInspection();
+  const ticket = inspection;
+  inspecting = true;
+  paint();
+  try {
+    const result = await api("/manage/import/inspect", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: importSource, context: +by("context").value, ...values }) });
+    if (ticket !== inspection) return;
+    importOptions = result.variants;
+    selectedVariant = importOptions.some(item => item.id === previous) ? previous : importOptions[0].id;
+    if (importSource === "hub") inspectedLink = values.url;
+    paintVariants();
+  } catch (error) {
+    if (ticket === inspection) importError = error;
+  } finally {
+    if (ticket === inspection) { inspecting = false; paint(); }
+  }
+}
+
+function refreshInspection() {
+  const context = by("context");
+  if (!snapshot || +context.value < +context.min || +context.value > +context.max) {
+    resetInspection();
+    return;
+  }
+  if (importSource === "catalog" && by("catalog").value) {
+    inspectImport({ id: by("catalog").value });
+  } else if (importSource === "file" && upload.elements.file.files[0] && upload.elements.slug.checkValidity()) {
+    const file = upload.elements.file.files[0];
+    inspectImport({ name: file.name, bytes: file.size, id: upload.elements.slug.value });
+  } else if (importSource === "hub" && inspectedLink && inspectedLink === linkForm.elements.url.value.trim()) {
+    inspectImport({ url: inspectedLink });
+  } else resetInspection();
+}
+
+function paintImport(locked) {
+  const item = importOptions.find(option => option.id === selectedVariant);
+  by("capacity-empty").hidden = !!item;
+  by("capacity-result").hidden = !item;
+  by("hub-link").querySelector("button").disabled = inspecting;
+  const job = snapshot.job;
+  const failed = item && job?.model === item.id && job.state === "error" && ["import", "download", "upload"].includes(job.kind);
+  const error = importError || (failed ? { message: job.message, code: job.code } : null);
+  assign("import-notice", inspecting ? t("Checking the selected source…", "Проверяем выбранный источник…") : importMessage(error));
+  by("import-notice").classList.toggle("warn", !!error);
+  if (!item) return;
+  const { disk, ram } = item;
+  const stored = snapshot.models.some(model => model.id === item.id);
+  const diskAvailable = locked ? disk.available : snapshot.disk_available ?? disk.available;
+  const diskFits = disk.required <= diskAvailable;
+  const name = item.name;
+  assign("import-name", name);
+  assign("import-file-size", capacitySize(item.bytes) + " · " + item.parts +
+    t(item.parts === 1 ? " GGUF file" : " GGUF files", " · GGUF"));
+  assign("import-disk-text", capacitySize(disk.required) + t(" needed / ", " нужно / ") + capacitySize(diskAvailable) + t(" free", " свободно"));
+  assign("import-ram-text", capacitySize(ram.estimated) + t(" estimated / ", " оценка / ") + capacitySize(ram.budget) + t(" budget now", " лимит сейчас"));
+  for (const [id, required, available, fit] of [["import-disk", disk.required, diskAvailable, diskFits],
+    ["import-ram", ram.estimated, ram.budget, ram.fit === "ready"]]) {
+    const meter = by(id);
+    meter.value = Math.min(1, required / Math.max(1, available));
+    meter.dataset.fit = fit ? "ready" : "short";
+    meter.setAttribute("aria-valuetext", by(id + "-text").textContent);
+  }
+  const context = new Intl.NumberFormat(t("en", "ru")).format(ram.context);
+  const fit = {
+    ready: t("RAM looks sufficient at ", "Предварительно RAM хватает при контексте ") + context + t(" context tokens. The server checks again on start.", " токенов. Сервер проверит память ещё раз при запуске."),
+    recheck: t("RAM is tight at ", "Сейчас мало RAM при контексте ") + context + t(" context tokens. Stop the active model or lower the context before starting.", " токенов. Остановите активную модель или уменьшите контекст перед запуском."),
+    short: t("This needs more RAM at ", "Модель требует больше RAM при контексте ") + context + t(" context tokens. Choose a smaller model or lower the context.", " токенов. Выберите меньшую модель или уменьшите контекст."),
+  }[ram.fit];
+  assign("import-fit", stored ? t("Added to the library. Open it to start the model.", "Модель в библиотеке. Откройте её для запуска.")
+    : diskFits ? fit : t("The guest disk needs more free space to add this model.", "Освободите место на диске VM, чтобы добавить эту модель."));
+  by("import-fit").classList.toggle("warn", !stored && (!diskFits || ram.fit !== "ready"));
+  by("import-details").hidden = !item.repo;
+  assign("import-provenance", item.repo ? item.repo + " · " + item.revision : "");
+  by("import-add").hidden = stored;
+  by("import-add").disabled = locked || inspecting || !diskFits;
+  by("import-library").hidden = !stored;
 }
 
 function paintMeasurements() {
@@ -183,10 +316,14 @@ function paintMeasurements() {
 
 function jobText(job) {
   if (!job) return "";
-  if (job.state === "error") return job.message;
+  if (job.state === "error") return importMessage(job);
+  if (job.state === "done" && ["import", "download", "upload"].includes(job.kind)) {
+    return t("Model added to the library.", "Модель добавлена в библиотеку.");
+  }
   if (job.state === "done") return t("Operation completed.", "Операция завершена.");
   return {
     queued: t("Starting…", "Запускаем…"),
+    inspect: t("Checking the pinned model revision…", "Проверяем закреплённую ревизию модели…"),
     transfer: t("Transferring and hashing GGUF files…", "Переносим и проверяем файлы GGUF…"),
     verify: t("Checking GGUF format…", "Проверяем формат GGUF…"),
     drain: t("Waiting for the active request…", "Ожидаем завершения текущего запроса…"),
@@ -214,12 +351,12 @@ function paint() {
   by("apply-settings").disabled = locked || !active;
   by("measure").disabled = locked || !active;
   by("workload").disabled = locked;
-  by("upload").querySelector('button[type="submit"]').disabled = locked;
   if (connectedId !== active?.id) {
     apiKey = "";
     by("connection").hidden = true;
   }
   cards(snapshot, locked);
+  paintImport(locked);
 }
 
 async function measure() {
@@ -252,7 +389,7 @@ async function submit(action, values) {
       body: JSON.stringify(values) });
     await refresh();
   } catch (error) {
-    assign("message", error.message);
+    assign("message", importMessage(error));
   } finally {
     sending = false;
     paint();
@@ -313,24 +450,55 @@ by("connect").addEventListener("click", async () => {
 by("copy-config").addEventListener("click", () => copy(by("config").textContent));
 by("copy-key").addEventListener("click", () => copy(apiKey));
 const upload = by("upload");
-upload.elements.file.addEventListener("change", () => {
-  if (!upload.elements.slug.value && upload.elements.file.files.length) {
-    upload.elements.slug.value = upload.elements.file.files[0].name.replace(/\.gguf$/i, "").toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 56);
-  }
+const linkForm = by("hub-link");
+by("import-sources").addEventListener("change", event => {
+  if (event.target.name !== "model-source") return;
+  importSource = event.target.value;
+  for (const sourceName of ["catalog", "hub", "file"]) by("source-" + sourceName).hidden = sourceName !== importSource;
+  refreshInspection();
 });
-upload.addEventListener("submit", async event => {
+by("catalog").addEventListener("change", refreshInspection);
+by("context").addEventListener("change", refreshInspection);
+linkForm.elements.url.addEventListener("input", () => { inspectedLink = ""; resetInspection(); });
+linkForm.addEventListener("submit", event => {
   event.preventDefault();
-  if (sending || !upload.elements.file.files.length) return;
+  inspectImport({ url: linkForm.elements.url.value.trim() });
+});
+by("model-variant").addEventListener("change", event => { selectedVariant = event.target.value; paint(); });
+upload.elements.file.addEventListener("change", () => {
+  const file = upload.elements.file.files[0];
+  upload.elements.slug.value = file?.name.replace(/\.gguf$/i, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 56) || "model";
+  upload.elements.sha.value = "";
+  refreshInspection();
+});
+upload.elements.slug.addEventListener("change", refreshInspection);
+upload.addEventListener("submit", event => {
+  event.preventDefault();
+  by("import-add").click();
+});
+by("import-library").addEventListener("click", () => by("library-heading").focus({ preventScroll: true }));
+by("import-add").addEventListener("click", async () => {
+  const item = importOptions.find(option => option.id === selectedVariant);
+  if (!item || sending) return;
+  importError = null;
+  if (importSource === "catalog") return submit("download", { id: item.id });
+  if (importSource === "hub") return submit("import/hub", { id: item.id, url: item.url });
+  if (!upload.checkValidity()) {
+    upload.querySelector("details").open = true;
+    upload.reportValidity();
+    return;
+  }
   sending = true;
   paint();
   try {
+    const file = upload.elements.file.files[0];
     const sha = upload.elements.sha.value;
-    await api("/manage/upload/" + encodeURIComponent(upload.elements.slug.value),
-      { method: "PUT", body: upload.elements.file.files[0], headers: sha ? { "X-GGUF-SHA256": sha } : {} });
-    upload.reset();
+    const headers = { "X-GGUF-Name": encodeURIComponent(file.name) };
+    if (sha) headers["X-GGUF-SHA256"] = sha;
+    await api("/manage/upload/" + encodeURIComponent(item.id), { method: "PUT", body: file, headers });
   } catch (error) {
-    assign("message", error.message);
+    importError = error;
   } finally {
     sending = false;
     await refresh();

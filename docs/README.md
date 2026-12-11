@@ -13,6 +13,7 @@
 | Submit a task or call a skill over MCP | [Tasks, Skills, and MCP](ROBOT-AGENTS.en.md) |
 | Fine-tune a model on a CPU | [CPU training guide](CPU-TRAINING.en.md) |
 | Run a CPU model for OpenCode on a separate VM | [Model Server guide](MODEL-SERVER.md) · [Measurements](MODEL-SERVER-DESIGN.md) |
+| Add models by catalog, Hugging Face link, or GGUF file | [Import and capacity checks](MODEL-SERVER.md#store-and-activate-a-gguf) · [Real import GIF](assets/model-server-import-preview.gif) |
 | Inspect and reproduce measurements | [Tables](BENCHMARKS.en.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
 | Check priorities and find work to contribute | [Roadmap](ROADMAP.en.md) · [Public audit](PUBLIC-ROADMAP.en.md) |
 | Verify artifacts and reproduce a release | [Release process](RELEASING.en.md) |

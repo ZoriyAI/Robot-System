@@ -2,11 +2,16 @@
 
 **Лаборатория Linux x86‑64 и QEMU для запуска ядра Robot X, проверки виртуального робота и дообучения моделей на CPU.**
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.5) · [Демо](https://zoriyai.github.io/Robot-System/ru/#workflow) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6) · [Демо](https://zoriyai.github.io/Robot-System/ru/#workflow) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Загрузить ядро](docs/QUICKSTART.md) · [Вызвать навык через MCP](docs/ROBOT-AGENTS.md) · [Повторить обучение на CPU](docs/CPU-TRAINING.md)
 
-## Что нового в beta.5
+## Что нового в beta.6
+
+- **Добавление моделей из панели.** Выберите модель в каталоге, вставьте публичную ссылку Hugging Face или загрузите GGUF. Панель до импорта проверит диск и оценит RAM для выбранного контекста. [Пошаговая инструкция](docs/MODEL-SERVER.ru.md#загрузка-и-запуск-моделей)
+- **Библиотека пополняется, пока текущая модель работает.** Сервер закрепляет ревизию и проверяет все части GGUF. Модель можно запустить отдельно и подготовить подключение OpenCode. [Запись реального импорта](docs/assets/model-server-import-preview.gif)
+
+### Ранее в beta.5
 
 - **Локальный сервер моделей.** Запустите Qwen3‑4B в Ubuntu VM на 32 ГиБ, настройте скорость в Viewfinder и подключите OpenCode по SSH. [Настройка и пошаговая GIF](docs/MODEL-SERVER.ru.md)
 - **Проверка инструментов в панели.** Видно, прочитала ли модель нужную камеру и использовала ли полученную ревизию при обновлении. [Замеры](docs/MODEL-SERVER-DESIGN.ru.md)
@@ -57,13 +62,13 @@ Studio запускает и завершает Robot X из глубоко вл
 
 ### Сервер моделей
 
-Режим входит в выпуск Viewfinder Studio beta.5. Выберите QEMU‑виртуалку от 32 ГиБ, загрузите GGUF, активируйте одну модель и подготовьте подключение локального OpenCode через SSH. На VM с 32 ГиБ и 4 vCPU Qwen3‑4B ускорилась с **13,66 до 22,28 токена/с** на повторяющемся JSON с N‑gram. Все двенадцать ответов совпали с эталоном. В отдельной лабораторной VM с 64 ГиБ Nemotron 3.5 Bolt 74B‑A9B выдала 5,51 токена/с на коротком CPU‑тесте. [Установка и OpenCode](docs/MODEL-SERVER.ru.md) · [Графики и замеры Linux](docs/MODEL-SERVER-DESIGN.ru.md)
+Выберите профиль сервера моделей в Viewfinder Studio и QEMU‑виртуалку от 32 ГиБ. В замерах beta.5 на 32 ГиБ и 4 vCPU Qwen3‑4B ускорилась с **13,66 до 22,28 токена/с** на повторяющемся JSON с N‑gram. Все двенадцать ответов совпали с эталоном. В отдельной лабораторной VM с 64 ГиБ Nemotron 3.5 Bolt 74B‑A9B выдала 5,51 токена/с на коротком CPU‑тесте. [Установка и OpenCode](docs/MODEL-SERVER.ru.md) · [Графики и замеры Linux](docs/MODEL-SERVER-DESIGN.ru.md)
 
 Codex Luna и OpenCode с локальной GPU‑моделью получили одинаковую задачу по восстановлению журнала камеры. В записи видны чтение файлов, правка и проверки. Luna прошла **10/10** независимых проверок, локальный OpenCode — **9/10**. [Параллельный прогон в GIF](docs/assets/model-agent-comparison.gif) · [Условия и результат CPU‑прогона](docs/MODEL-SERVER-DESIGN.ru.md#одна-задача-в-codex-luna-и-opencode)
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.5/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -73,7 +78,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Видоискатель Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.5/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 

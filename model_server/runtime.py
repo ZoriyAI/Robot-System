@@ -1,10 +1,11 @@
 """Guest controller for a single, memory-capped llama.cpp engine."""
 
 from contextlib import contextmanager
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 import argparse
 import hashlib
@@ -16,9 +17,15 @@ import secrets
 import shutil
 import struct
 import subprocess
+from tempfile import TemporaryDirectory
 import threading
 import time
 import uuid
+
+if __package__:
+    from . import hub_import as hub
+else:
+    import hub_import as hub
 
 HERE = Path(__file__).resolve().parent
 DATA = Path("/var/lib/robot-model-server")
@@ -27,6 +34,7 @@ ENGINE = "http://127.0.0.1:18081"
 PORT = 8788
 GIB = 1024**3
 CHUNK = 1024**2
+DISK_RESERVE = 256 * CHUNK
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,55}")
 DIGEST = re.compile(r"[a-f0-9]{64}")
 KNOWN_INCOMPATIBLE = {"glm4moelite"}
@@ -67,14 +75,28 @@ def memory():
             if key in names}
 
 
-def choose_memory(weight_bytes, context, cap, available):
+def memory_estimate(weight_bytes, context):
     # Conservative reserve for context, backend buffers and graph memory.
-    base = weight_bytes + 3 * GIB + context * 512 * 1024
-    ceiling = min(cap, available - 2 * GIB)
+    return weight_bytes + 3 * GIB + context * 512 * 1024
+
+
+def memory_budget(cap, available):
+    return max(0, min(cap, available - 2 * GIB))
+
+
+def choose_memory(weight_bytes, context, cap, available):
+    base = memory_estimate(weight_bytes, context)
+    ceiling = memory_budget(cap, available)
     if base > ceiling:
         raise ValueError(f"Model and context need an estimated {base / GIB:.1f} GiB. "
                          f"Current engine budget is {max(0, ceiling) / GIB:.1f} GiB.")
     return base + weight_bytes <= ceiling
+
+
+def model_context(value):
+    if type(value) is not int or not 1024 <= value <= 32768:
+        raise ValueError("Choose a context between 1024 and 32768 tokens.")
+    return value
 
 
 def select_repack(model, threads, memory_allows_repack, preference, cpu_description):
@@ -186,7 +208,7 @@ def camera_tool_measurement(complete):
     return result
 
 
-def gguf_architecture(path, allow_metadata_only=False):
+def gguf_architecture(path, allow_metadata_only=False, expected_part=None):
     with path.open("rb") as source:
         size = path.stat().st_size
 
@@ -234,6 +256,8 @@ def gguf_architecture(path, allow_metadata_only=False):
         tensors, entries = number("Q"), number("Q")
         if entries > 65_536 or (tensors == 0 and not allow_metadata_only):
             raise ValueError("Invalid GGUF header.")
+        arch = None
+        split = {}
         for _ in range(entries):
             key, kind = string(1024), number("I")
             if key == "general.architecture" and kind == 8:
@@ -242,9 +266,23 @@ def gguf_architecture(path, allow_metadata_only=False):
                     raise ValueError("Invalid GGUF architecture.")
                 if arch in KNOWN_INCOMPATIBLE:
                     raise ValueError(f"This llama.cpp build cannot load {arch}. Use a llama.cpp GGUF export.")
-                return arch
-            discard(kind)
-    raise ValueError("GGUF architecture is missing.")
+                if expected_part is None:
+                    return arch
+            elif expected_part is not None and key in ("split.no", "split.count") and kind in (2, 4):
+                split[key] = number("H" if kind == 2 else "I")
+            else:
+                discard(kind)
+        if not arch and (expected_part is None or expected_part[0] == 0):
+            raise ValueError("GGUF architecture is missing.")
+        if arch and arch.lower() == "clip":
+            raise hub.ImportIssue("gguf_model", "Choose a language model instead of a vision projector.")
+        index, count = expected_part
+        defaults = {"split.no": 0, "split.count": 1} if count == 1 else {}
+        if (split.get("split.no", defaults.get("split.no")), split.get("split.count", defaults.get("split.count"))) != (index, count):
+            raise hub.ImportIssue("gguf_parts", "The GGUF header does not match the complete model parts. Select the full model.")
+        if tensors:
+            read(24)  # A nonempty GGUF must contain a tensor table after its metadata.
+        return arch
 
 
 def copy_weight(source, target, size, advance, expected=None):
@@ -254,7 +292,7 @@ def copy_weight(source, target, size, advance, expected=None):
         while remaining:
             chunk = source.read(min(remaining, CHUNK))
             if not chunk:
-                raise ValueError("GGUF transfer ended before the declared file size.")
+                raise hub.ImportIssue("gguf_incomplete", "GGUF transfer ended before the declared file size. Retry the transfer.")
             output.write(chunk)
             hasher.update(chunk)
             remaining -= len(chunk)
@@ -263,7 +301,7 @@ def copy_weight(source, target, size, advance, expected=None):
         os.fsync(output.fileno())
     actual = hasher.hexdigest()
     if expected and actual != expected:
-        raise ValueError("GGUF SHA-256 does not match the expected file.")
+        raise hub.ImportIssue("gguf_digest", "GGUF SHA-256 does not match the expected file.")
     return actual
 
 
@@ -315,7 +353,8 @@ class Controller:
         return {"active": None if switching else self.current(), "job": job, "switching": switching,
                 "models": self.library(), "catalog": [{key: row[key] for key in ("id", "name", "bytes")}
                                                        for row in self.catalog.values()],
-                "memory": memory(), "threads": len(os.sched_getaffinity(0))}
+                "memory": memory(), "disk_available": shutil.disk_usage(self.lib).free,
+                "threads": len(os.sched_getaffinity(0))}
 
     def update(self, **fields):
         with self.state_lock:
@@ -331,7 +370,8 @@ class Controller:
 
     def finish(self, error=None):
         with self.state_lock:
-            self.job.update(state="error" if error else "done", message=error or "", phase="complete")
+            self.job.update(state="error" if error else "done", message=str(error) if error else "", phase="complete",
+                            code=getattr(error, "code", None))
             self.switching = False
         self.operation.release()
 
@@ -339,8 +379,8 @@ class Controller:
         def execute():
             try:
                 action(*args)
-            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError) as error:
-                self.finish(str(error))
+            except (OSError, ValueError, RuntimeError, HTTPException, subprocess.SubprocessError, KeyError) as error:
+                self.finish(error)
             else:
                 self.finish()
         threading.Thread(target=execute, daemon=True).start()
@@ -349,48 +389,119 @@ class Controller:
         with self.state_lock:
             self.job["done"] += size
 
+    def resources(self, size, context, sample):
+        stats, cap, disk = sample
+        estimate = memory_estimate(size, context)
+        budget = memory_budget(cap, stats["MemAvailable"])
+        max_budget = memory_budget(cap, stats["MemTotal"])
+        return {"disk": {"required": size + DISK_RESERVE, "available": disk, "fits": size + DISK_RESERVE <= disk},
+                "ram": {"estimated": estimate, "available": stats["MemAvailable"], "budget": budget,
+                        "cap": max_budget, "context": context,
+                        "fit": "ready" if estimate <= budget else "recheck" if estimate <= max_budget else "short"}}
+
+    def engine_cap(self, stats):
+        limit = self.show_unit("EffectiveMemoryMax")
+        return int(limit) if limit.isdecimal() else stats["MemTotal"] * 85 // 100
+
+    def preview(self, body):
+        context = model_context(body.get("context", 8192))
+        source = body.get("source")
+        if source == "hub":
+            items = hub.inspect_link(body.get("url"))
+        elif source == "catalog":
+            ident = model_id(body.get("id"))
+            if ident not in self.catalog:
+                raise ValueError("Choose a model from the pinned catalog.")
+            items = [self.catalog[ident]]
+        elif source == "file":
+            name = hub.upload_identity(body.get("name"))
+            size = body.get("bytes")
+            if type(size) is not int or not 24 < size <= hub.MAX_WEIGHT_BYTES:
+                raise hub.ImportIssue("file_size", "Choose a nonempty GGUF model file up to 1 TiB.")
+            items = [{"id": model_id(body.get("id")), "name": name, "bytes": size, "parts": 1}]
+        else:
+            raise ValueError("Choose the catalog, a model link or a GGUF file.")
+        stats = memory()
+        sample = stats, self.engine_cap(stats), shutil.disk_usage(self.lib).free
+        existing = {model["id"] for model in self.library()}
+        variants = []
+        for item in items:
+            label = {key: item[key] for key in ("id", "name", "bytes", "repo", "revision", "url", "file") if key in item}
+            label.update(parts=item.get("parts", len(item.get("files", ()))), stored=item["id"] in existing,
+                         **self.resources(item["bytes"], context, sample))
+            variants.append(label)
+        return {"variants": variants}
+
+    @contextmanager
     def stage(self, ident, size):
         if (self.lib / ident).exists():
-            raise Conflict("This model ID is already stored. Use a different ID.")
-        if size + 256 * CHUNK > shutil.disk_usage(self.lib).free:
-            raise ValueError("The guest disk does not have space for this GGUF.")
-        stage = self.lib / f".incoming-{ident}-{uuid.uuid4().hex}"
-        stage.mkdir(mode=0o700)
-        self.update(phase="transfer")
-        return stage
+            raise hub.ImportIssue("already_stored", "This model is already in the library.")
+        if size + DISK_RESERVE > shutil.disk_usage(self.lib).free:
+            raise hub.ImportIssue("disk_space", "The guest disk has too little free space. Free space or choose a smaller GGUF.")
+        with TemporaryDirectory(prefix=f".incoming-{ident}-", dir=self.lib) as stage:
+            self.update(phase="transfer")
+            yield Path(stage)
 
     def register(self, stage, item, files):
         self.update(phase="verify")
-        arch = gguf_architecture(stage / files[0]["name"], allow_metadata_only=len(files) > 1)
+        if item.get("source") in ("hub", "file"):
+            types = {gguf_architecture(stage / file["name"], allow_metadata_only=len(files) > 1,
+                                       expected_part=(index, len(files))) for index, file in enumerate(files)}
+            types.discard(None)  # llama.cpp stores architecture metadata in the first shard only.
+            if len(types) != 1:
+                raise hub.ImportIssue("gguf_parts", "The GGUF parts describe different model architectures.")
+            arch = types.pop()
+        else:
+            arch = gguf_architecture(stage / files[0]["name"], allow_metadata_only=len(files) > 1)
         manifest = {key: item[key] for key in ("id", "name", "bytes")}
         manifest.update(files=files, architecture=arch)
-        if "revision" in item:
-            manifest.update(repo=item["repo"], revision=item["revision"])
+        manifest.update({key: item[key] for key in ("repo", "revision", "source") if key in item})
         atomic_json(stage / "manifest.json", manifest)
+        self.sync_directory(stage)
         stage.rename(self.lib / item["id"])
+        self.sync_directory(self.lib)
+
+    @staticmethod
+    def sync_directory(directory):
+        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+    def download_item(self, item):
+        with self.stage(item["id"], item["bytes"]) as stage:
+            files = []
+            for entry in item["files"]:
+                name = Path(entry["path"]).name
+                if item.get("source") == "ollama":
+                    url = f"https://registry.ollama.ai/v2/{item['repo']}/blobs/sha256:{entry['sha256']}"
+                    response = urlopen(url, timeout=45)
+                else:
+                    response = hub.open_weight(item["repo"], item["revision"], entry["path"])
+                with response as source:
+                    sha = copy_weight(source, stage / name, entry["bytes"], self.progress, entry["sha256"])
+                    if source.read(1):
+                        raise ValueError("The model registry returned extra data beyond the GGUF manifest.")
+                files.append({"name": name, "bytes": entry["bytes"], "sha256": sha})
+            self.register(stage, item, files)
 
     def download(self, ident):
-        item = self.catalog[ident]
-        stage = self.stage(ident, item["bytes"])
-        files = []
-        for entry in item["files"]:
-            name = Path(entry["path"]).name
-            if item.get("source") == "ollama":
-                url = f"https://registry.ollama.ai/v2/{item['repo']}/blobs/sha256:{entry['sha256']}"
-            else:
-                url = f"https://huggingface.co/{item['repo']}/resolve/{item['revision']}/{quote(entry['path'])}"
-            with urlopen(url, timeout=45) as source:
-                sha = copy_weight(source, stage / name, entry["bytes"], self.progress, entry["sha256"])
-                if source.read(1):
-                    raise ValueError("The model registry returned extra data beyond the GGUF manifest.")
-            files.append({"name": name, "bytes": entry["bytes"], "sha256": sha})
-        self.register(stage, item, files)
+        self.download_item(self.catalog[ident])
 
-    def upload(self, ident, source, size, expected):
-        stage = self.stage(ident, size)
-        sha = copy_weight(source, stage / "model.gguf", size, self.progress, expected)
-        self.register(stage, {"id": ident, "name": ident, "bytes": size},
-                      [{"name": "model.gguf", "bytes": size, "sha256": sha}])
+    def download_link(self, url, ident):
+        self.update(phase="inspect")
+        item, = hub.inspect_link(url)
+        if item["id"] != ident:
+            raise hub.ImportIssue("hub_changed", "The selected model changed. Check the link again before adding it.")
+        self.update(total=item["bytes"])
+        self.download_item(item)
+
+    def upload(self, ident, source, size, expected, name=None):
+        with self.stage(ident, size) as stage:
+            sha = copy_weight(source, stage / "model.gguf", size, self.progress, expected)
+            item = {"id": ident, "name": name or ident, "bytes": size, "source": "file"}
+            self.register(stage, item, [{"name": "model.gguf", "bytes": size, "sha256": sha}])
 
     def systemd(self, action):
         subprocess.run(["sudo", "-n", "/usr/bin/systemctl", action, UNIT], check=True, timeout=35)
@@ -469,8 +580,7 @@ class Controller:
     def activate(self, model, context, performance):
         stats = memory()
         # The unit has an independent cgroup limit. Avoid stopping a running model for an obviously impossible preset.
-        limit_text = self.show_unit("EffectiveMemoryMax")
-        limit = int(limit_text) if limit_text.isdecimal() else stats["MemTotal"] * 85 // 100
+        limit = self.engine_cap(stats)
         choose_memory(model["bytes"], context, limit, stats["MemTotal"])
         with self.drained():
             self.stop_engine()
@@ -623,20 +733,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(404, {"error": "Unknown upload route."})
         try:
             ident = model_id(match[1])
-            size = self.length(1024 * GIB)
+            size = self.length(hub.MAX_WEIGHT_BYTES)
             expected = self.headers.get("X-GGUF-SHA256") or None
             if expected and not DIGEST.fullmatch(expected):
                 raise ValueError("Expected a lowercase SHA-256 digest.")
+            filename = self.headers.get("X-GGUF-Name")
+            name = hub.upload_identity(unquote(filename, errors="strict")) if filename else None
             self.control.new_job("upload", ident, size)
             try:
-                self.control.upload(ident, self.rfile, size, expected)
+                self.control.upload(ident, self.rfile, size, expected, name)
             except (OSError, ValueError, RuntimeError) as error:
-                self.control.finish(str(error))
+                self.control.finish(error)
                 raise
             self.control.finish()
             return self.json(201, {"id": ident})
         except Conflict as error:
             return self.json(409, {"error": str(error)})
+        except hub.ImportIssue as error:
+            return self.json(409 if error.code == "already_stored" else 400, {"error": str(error), "code": error.code})
         except (OSError, ValueError, RuntimeError) as error:
             return self.json(400, {"error": str(error)})
 
@@ -686,23 +800,31 @@ class Handler(BaseHTTPRequestHandler):
                     return self.json(200, self.control.measure(body.get("workload")))
                 except (OSError, KeyError, IndexError, TypeError):
                     return self.json(502, {"error": "The engine did not complete the measurement."})
+            if self.path == "/manage/import/inspect":
+                return self.json(200, self.control.preview(body))
             if self.path == "/manage/download":
                 ident = model_id(body.get("id"))
                 if ident not in self.control.catalog:
                     raise ValueError("Choose a model from the pinned catalog.")
                 self.control.new_job("download", ident, self.control.catalog[ident]["bytes"])
                 self.control.background(self.control.download, ident)
+            elif self.path == "/manage/import/hub":
+                url = body.get("url")
+                _, revision, file, _ = hub.parse_link(url)
+                if not hub.COMMIT.fullmatch(revision) or not file:
+                    raise hub.ImportIssue("hub_changed", "Check the link first and select a model variant.")
+                ident = model_id(body.get("id"))
+                self.control.new_job("import", ident)
+                self.control.background(self.control.download_link, url, ident)
             elif self.path == "/manage/activate":
                 item = self.control.installed(body.get("id"))
-                context = body.get("context", 8192)
+                context = model_context(body.get("context", 8192))
                 max_threads = len(os.sched_getaffinity(0))
                 threads = body.get("threads", max_threads)
                 prompt_threads = body.get("prompt_threads", threads)
                 repack_preference = body.get("repack", "auto")
                 decoding = body.get("decoding", "standard")
                 kv_cache = body.get("kv_cache", "f16")
-                if type(context) is not int or not 1024 <= context <= 32768:
-                    raise ValueError("Choose a context between 1024 and 32768 tokens.")
                 if any(type(value) is not int or not 1 <= value <= max_threads
                        for value in (threads, prompt_threads)):
                     raise ValueError("Choose thread counts within the guest CPU quota.")
@@ -721,6 +843,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(202, {"accepted": True})
         except Conflict as error:
             return self.json(409, {"error": str(error)})
+        except hub.ImportIssue as error:
+            return self.json(400, {"error": str(error), "code": error.code})
+        except subprocess.SubprocessError:
+            return self.json(503, {"error": "Cannot check the guest engine budget yet.", "code": "memory_unavailable"})
         except (OSError, ValueError) as error:
             return self.json(400, {"error": str(error)})
 

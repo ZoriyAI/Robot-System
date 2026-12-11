@@ -58,6 +58,11 @@
         "b0f8ca5c01eea93dcc7ed407c41ba4371bba48bd735eec2654b35e618de854ff"
       ],
       "note": "One fresh CPU LoRA observation. Model Server speed and correctness have their own benchmark."
+    },
+    {
+      "tag": "v0.2.0-beta.6",
+      "receipts": [],
+      "note": "This release verifies model import and resource checks. No new matched CPU LoRA observation."
     }
   ]
 }

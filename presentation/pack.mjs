@@ -7,7 +7,7 @@ const notices = await Promise.all(["../LICENSE", "../licenses/Motion-MIT.md",
 const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString("base64");
 const assets = await Promise.all([
   ["src", "studio-workspace.png", "image/png"],
-  ["src", "model-server-dashboard.png", "image/png"],
+  ["src", "model-server-import.png", "image/png"],
   ["src", "model-agent-comparison.png", "image/png"],
   ["src", "studio-showcase.webp", "image/webp"],
   ["poster", "mcp-workflow-still.png", "image/png"],

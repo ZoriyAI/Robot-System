@@ -1,0 +1,94 @@
+{
+  "suite": "Live Model Server import through QEMU/KVM SSH",
+  "memory_gib": 32,
+  "vcpus": 4,
+  "browser_widths": [
+    1200,
+    390
+  ],
+  "previous_model_remained_active": true,
+  "split_inspection": {
+    "id": "stories15m-q8-0-6a1f3e7d3f52",
+    "name": "stories15M-q8_0",
+    "bytes": 26671680,
+    "repo": "ggml-org/models-moved",
+    "revision": "499bc8821c6b12b4e53c5bffcb21ec206f212d81",
+    "url": "https://huggingface.co/ggml-org/models-moved/resolve/499bc8821c6b12b4e53c5bffcb21ec206f212d81/tinyllamas/split/stories15M-q8_0-00001-of-00003.gguf",
+    "file": "tinyllamas/split/stories15M-q8_0-00001-of-00003.gguf",
+    "parts": 3,
+    "stored": false,
+    "disk": {
+      "required": 295107136,
+      "available": 18854879232,
+      "fits": true
+    },
+    "ram": {
+      "estimated": 7542864448,
+      "available": 31790989312,
+      "budget": 28607861555,
+      "cap": 28607861555,
+      "context": 8192,
+      "fit": "ready"
+    }
+  },
+  "hub_model": {
+    "id": "stories15m-q8-0-6a1f3e7d3f52",
+    "name": "stories15M-q8_0",
+    "bytes": 26671680,
+    "files": [
+      {
+        "name": "stories15M-q8_0-00001-of-00003.gguf",
+        "bytes": 10517152,
+        "sha256": "8a3a74042ae05dda34985dff2d49adf2ee3f9d0fd73b03fa6cc4307c924e4040"
+      },
+      {
+        "name": "stories15M-q8_0-00002-of-00003.gguf",
+        "bytes": 10381216,
+        "sha256": "4a70d35fdd275b054c29979da9c5d27e7045f011fdf11f736a652a03b1ffb355"
+      },
+      {
+        "name": "stories15M-q8_0-00003-of-00003.gguf",
+        "bytes": 5773312,
+        "sha256": "b2d72a3315df3e2834be32adbbc737ca02cc443125e26bbc2cfe8695ec3814bc"
+      }
+    ],
+    "architecture": "llama",
+    "repo": "ggml-org/models-moved",
+    "revision": "499bc8821c6b12b4e53c5bffcb21ec206f212d81",
+    "source": "hub"
+  },
+  "uploaded": {
+    "id": "stories260k",
+    "name": "stories260K",
+    "bytes": 1185376,
+    "files": [
+      {
+        "name": "model.gguf",
+        "bytes": 1185376,
+        "sha256": "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d"
+      }
+    ],
+    "architecture": "llama",
+    "source": "file"
+  },
+  "rejected_checksum": true,
+  "active": "stories15m-q8-0-6a1f3e7d3f52",
+  "opencode": {
+    "model": "robot-cpu/stories15m-q8-0-6a1f3e7d3f52",
+    "apiKeyEnvironmentOnly": true
+  },
+  "no_horizontal_overflow": true,
+  "javascript_errors": [],
+  "cold_boot": {
+    "library_matches": true,
+    "files_rehashed": 4,
+    "active_model": null
+  },
+  "evidence_type": "Native Ubuntu 24.04 x86-64 QEMU/KVM guest, llama.cpp CPU b13171",
+  "scope": "Engine warm-up and OpenCode provider export verified for the imported split model. No quality or speed comparison.",
+  "showcase_media": {
+    "model-server-import.png": "7d4adc6094525d2bcb4fce60c0efab18e254a52a2dac1abc07661cb09fe4d40b",
+    "model-server-import-mobile.png": "164790cb246eecb90a802793cf40ad9fc65351d3c2752ac76c03e179b19d1cd1",
+    "model-server-import-preview.gif": "d66f06161c2abd01066c2f5f5076f1e4d3d186afe470c3b412d8c3b7f6023300"
+  }
+}

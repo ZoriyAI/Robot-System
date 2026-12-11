@@ -13,6 +13,7 @@
 | Отправить задание или вызвать навык по MCP | [Задания, навыки и MCP](ROBOT-AGENTS.md) |
 | Дообучить модель на CPU | [Руководство по дообучению](CPU-TRAINING.md) |
 | Запустить модель для OpenCode на CPU‑виртуалке | [Руководство](MODEL-SERVER.ru.md) · [Замеры](MODEL-SERVER-DESIGN.ru.md) |
+| Добавить модель из каталога, по ссылке Hugging Face или из GGUF | [Импорт и проверка ресурсов](MODEL-SERVER.ru.md#загрузка-и-запуск-моделей) · [Запись импорта в GIF](assets/model-server-import-preview.gif) |
 | Сверить измерения | [Таблицы](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |
 | Проверить приоритеты и выбрать задачу | [Дорожная карта](ROADMAP.md) · [Публичный план](PUBLIC-ROADMAP.md) |
 | Проверить артефакты и воспроизвести релиз | [Процесс выпуска](RELEASING.md) |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-beta.6 · 2026-12-11
+
+- Added a bilingual Model Server import panel for the catalog, public Hugging Face GGUF links, and local GGUF files. It shows disk capacity and estimated runtime memory before adding a model.
+- Added complete split-GGUF imports from pinned Hugging Face revisions with per-file size and SHA‑256 checks and atomic registration. The active model can keep serving during import.
+- Made the release chart checks use the number of reported measurements from the release data, while retaining assertions for historical results.
+- Added a recorded import walkthrough, bilingual guides, and a public verification receipt.
+
 ## 0.2.0-beta.5 · 2026-12-11
 
 - Added the CPU Model Server installation profile for Ubuntu x86-64 guests, with local QEMU setup and a guest installer for rented VMs.
