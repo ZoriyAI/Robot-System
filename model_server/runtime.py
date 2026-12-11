@@ -48,7 +48,7 @@ class Controller:
             revision = self.engine_revision
             switching = self.switching
         active = None if switching else self.engine.current()
-        usage = self.engine.usage() if active else None
+        usage = (self.engine.usage() or {}) if active else None
         models = self.models.installed_models()
         if usage is not None:
             model = next((item for item in models if item["id"] == active["id"]), None)

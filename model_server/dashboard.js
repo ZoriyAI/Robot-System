@@ -352,7 +352,12 @@ function paint() {
   assign("memory-estimate", displayMemory(usage?.estimate_bytes));
   assign("memory-current", displayMemory(usage?.current_bytes));
   assign("memory-peak", displayMemory(usage?.peak_bytes));
-  assign("memory-limit", usage?.limit_unbounded ? t("Unlimited", "Без лимита") : displayMemory(usage?.limit_bytes));
+  const displayedLimit = usage?.limit_unbounded ? t("Unlimited", "Без лимита") : displayMemory(usage?.limit_bytes);
+  assign("memory-limit", displayedLimit);
+  const showLimit = usage?.limit_unbounded || typeof usage?.limit_bytes === "number";
+  assign("memory-glance", typeof usage?.current_bytes === "number"
+    ? displayMemory(usage.current_bytes) + (showLimit ? " / " + displayedLimit : "")
+    : t("Readings unavailable", "Показания недоступны"));
   assign("memory-swap", displayMemory(usage?.swap_bytes));
   assign("operation", jobText(job));
   by("operation").classList.toggle("warn", job?.state === "error");

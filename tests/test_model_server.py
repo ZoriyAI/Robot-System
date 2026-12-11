@@ -228,6 +228,19 @@ class ModelServerTests(unittest.TestCase):
             (root / "memory.max").write_text("-1\n")
             self.assertIsNone(read_cgroup_memory(root)["limit_unbounded"])
 
+    def test_launch_estimate_survives_unavailable_cgroup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for key in ("admin.key", "client.key", "engine.key"):
+                (root / key).write_text("test")
+            controller = Controller(root)
+            controller.engine.current = Mock(return_value={"id": "first", "context": 4096})
+            controller.engine.usage = Mock(return_value=None)
+            controller.models.installed_models = Mock(return_value=[{"id": "first", "bytes": GIB}])
+            snapshot = controller.status()
+            self.assertEqual(snapshot["active"]["id"], "first")
+            self.assertEqual(snapshot["engine_memory"], {"estimate_bytes": 6 * GIB})
+
     def test_status_drops_memory_reading_if_the_engine_switched_mid_read(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

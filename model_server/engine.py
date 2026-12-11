@@ -112,11 +112,11 @@ class Engine:
     def usage(self):
         try:
             group = self.show_unit("ControlGroup")
-        except (OSError, subprocess.SubprocessError):
+            if not group.startswith("/") or group == "/":
+                return None
+            directory = (CGROUP_ROOT / group.lstrip("/")).resolve()
+        except (OSError, RuntimeError, subprocess.SubprocessError):
             return None
-        if not group.startswith("/") or group == "/":
-            return None
-        directory = (CGROUP_ROOT / group.lstrip("/")).resolve()
         if directory == CGROUP_ROOT or not directory.is_relative_to(CGROUP_ROOT):
             return None
         return read_cgroup_memory(directory)
