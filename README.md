@@ -2,11 +2,19 @@
 
 **A Linux x86-64/QEMU lab for booting Robot X, testing virtual robot devices, and fine-tuning language models on CPUs.**
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.4) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
 [Boot the kernel](docs/QUICKSTART.en.md) · [Call a robot skill over MCP](docs/ROBOT-AGENTS.en.md) · [Repeat a CPU training run](docs/CPU-TRAINING.en.md)
+
+## What's new in beta.4
+
+- **Resume your checklist.** Robot X reports completed and total tasks, including after a cold boot from the same state disk. Studio shows the count in its Workspace. [Workspace guide](docs/STUDIO.en.md#first-run-improvements)
+- **Faster setup checks.** Studio has separate Workspace, Installation, and Utilities entry points. Pick 20, 30, or 50 GiB or enter your own value. In Chromium, a single RAM edit now sends one preflight request, down from seven. [How to reproduce the checks](docs/STUDIO.en.md#first-run-improvements)
+- **See the workflow on a phone.** The EN/RU showcase opens with a real Studio screenshot, direct downloads, and a [short MCP → Robot X recording](https://zoriyai.github.io/Robot-System/#workflow).
+
+Studio can also launch and close Robot X from deeply nested installation folders. [First launch guide](docs/STUDIO.en.md#first-launch)
 
 ## What's new in beta.3
 
@@ -15,7 +23,7 @@
 - **Reproducible device report.** CI boots Ubuntu and compares actual API responses with the published camera, workspace, and stop results. [Reproduction and device data](docs/ROBOT-SIMULATION.en.md#reproduce-api-validation)
 - **Reviewed model operations.** Both language guides list the exact supported operations, and tests reject model-issued movement and stop commands. [Model operation policy](docs/ROBOT-AGENTS.en.md#model-operation-policy)
 
-The current source also checks the entire MCP workflow in TCG with a fixed action selection. GitHub Actions retains the JSON as `workflow-evidence`. [Run it from a checkout](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+The project CI also checks the entire MCP workflow in TCG with a fixed action selection. GitHub Actions retains the JSON as `workflow-evidence`. [Run it from a checkout](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 
 ## See it run
 
@@ -29,7 +37,7 @@ The current source also checks the entire MCP workflow in TCG with a fixed actio
 
 [Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
-[MCP → Robot X walkthrough](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+The [showcase](https://zoriyai.github.io/Robot-System/) opens with the actual Studio workspace, a direct Linux ZIP link, and a short [MCP → Robot X video](https://zoriyai.github.io/Robot-System/#workflow) with playback controls and the matching JSON receipt. The EN/RU switch keeps the current section. [MCP walkthrough and commands](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 
 ## Problems Robot-System addresses (verified scope)
 
@@ -54,7 +62,7 @@ Robot-System is a **Linux/QEMU beta**. The custom kernel, simulation, and traini
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -64,11 +72,11 @@ Open **Рабочее место** (Workspace) and start a Robot X session. Add 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
-### Studio updates in the source build
+### Checklist after a cold boot
 
-Robot X reports completed and total checklist tasks. Studio shows the count and restores it when the same guest disk is reopened. The training form has 20, 30, and 50 GiB presets and accepts a custom value. A single RAM edit now sends one preflight request, down from seven in the same Chromium scenario. [Studio guide and verification](docs/STUDIO.en.md#first-run-improvements) · [Updated showcase](https://zoriyai.github.io/Robot-System/#studio-update)
+The screenshot shows the counter after Studio reopened the same guest disk. [Studio guide and verification](docs/STUDIO.en.md#first-run-improvements) · [Updated showcase](https://zoriyai.github.io/Robot-System/#studio-update)
 
 [![Studio reopened a Robot X disk and shows one of four tasks complete](docs/assets/studio-update.png)](https://zoriyai.github.io/Robot-System/#studio-update)
 

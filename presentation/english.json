@@ -174,5 +174,18 @@
   "Выполнено после холодного запуска": "Tasks complete after cold boot",
   "Что изменилось и как проверить": "What changed and how to verify it",
   "Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач": "Studio shows the restored Robot X checklist with one of four tasks complete",
-  "Скриншот Studio после повторного открытия диска QEMU/KVM. Возможности доступны в исходниках.": "Studio after reopening the QEMU/KVM disk. These features are available in the source build."
+  "Скриншот Studio после повторного открытия диска QEMU/KVM. Возможности доступны в исходниках.": "Studio after reopening the QEMU/KVM disk. These features are available in the source build.",
+  "Демо": "Demo",
+  "Документы": "Docs",
+  "Лаборатория робототехники в виртуальной машине": "A robotics lab in a virtual machine",
+  "Загрузите Robot X, вызовите навык через MCP или дообучите языковую модель на CPU.": "Boot Robot X, call a skill over MCP, or fine-tune a language model on a CPU.",
+  "Смотреть демо": "Watch the demo",
+  "Посмотреть изменения Studio": "See Studio updates",
+  "Состояние восстановлено с диска": "State restored from disk",
+  "Studio после холодной загрузки Robot X.": "Studio after a cold boot of Robot X.",
+  "Studio вызывает навык виртуальной камеры. После холодной загрузки Robot X читает результат с тем же ID.": "Studio calls a virtual camera skill. After a cold boot, Robot X reads the result with the same ID.",
+  "Запись прогона MCP и Robot X": "Recording of the MCP and Robot X workflow",
+  "Запись реального прогона QEMU/KVM · 10 с": "Recorded in a QEMU/KVM guest · 10 sec",
+  "Команды прогона": "Commands from the demo",
+  "Документация и исходники": "Documentation and source code"
 }

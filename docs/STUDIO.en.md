@@ -14,6 +14,8 @@
 
 Studio launches from a regular user, listens on `127.0.0.1`, and creates output files in `.runs`. The web interface works through the existing CLI. Stopping the server finishes the process running from it. Previously recorded disks and logs remain accessible. Only one active launch is allowed at a time.
 
+Robot X launches from deeply nested installation folders. The QEMU monitor socket stays inside the run directory.
+
 ### Packages for Ubuntu 24.04 x86‑64
 
 To assemble and launch both profiles, use the package manager. The command can be run manually with admin privileges.
@@ -47,7 +49,7 @@ Press **Prepare Training VM**. In the run directory, VMDK and seed.iso will appe
 
 ## First-run improvements
 
-The source build groups workspace, installation, and diagnostic tools into separate entry points. In an open Robot X session, the Checklist panel shows how many tasks are complete. The guest derives the count from the validated journal state, including after a cold restart.
+Beta.4 groups workspace, installation, and diagnostic tools into separate entry points. In an open Robot X session, the Checklist panel shows how many tasks are complete. The guest derives the count from the validated journal state, including after a cold restart.
 
 Chromium sent **7 → 1** preflight requests after a single RAM edit with the initial checks complete. The startup checks still run for all operations. Starting a job still checks current prerequisites on the server. This comparison counts HTTP requests from Studio during a RAM edit.
 

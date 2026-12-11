@@ -814,7 +814,15 @@
   }, { passive: true });
   window.addEventListener("resize", updateProgress);
   updateProgress();
-  var navigation = Array.from(document.querySelectorAll("nav a"));
+  var languageSwitch = document.querySelector("[data-language-switch]");
+  var alternatePage = new URL(languageSwitch.href);
+  function keepLanguageLocation() {
+    alternatePage.hash = location.hash;
+    languageSwitch.href = alternatePage.href;
+  }
+  window.addEventListener("hashchange", keepLanguageLocation);
+  keepLanguageLocation();
+  var navigation = Array.from(document.querySelectorAll(".site-header nav a"));
   var visibleSections = /* @__PURE__ */ new Set();
   var observer = new IntersectionObserver((changes) => {
     for (const view of changes) {

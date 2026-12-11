@@ -2,9 +2,17 @@
 
 **Лаборатория Linux x86‑64 и QEMU для запуска ядра Robot X, проверки виртуального робота и дообучения моделей на CPU.**
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.4) · [Демо](https://zoriyai.github.io/Robot-System/ru/#workflow) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Загрузить ядро](docs/QUICKSTART.md) · [Вызвать навык через MCP](docs/ROBOT-AGENTS.md) · [Повторить обучение на CPU](docs/CPU-TRAINING.md)
+
+## Что нового в beta.4
+
+- **Продолжение чек-листа.** Robot X сообщает число выполненных задач, в том числе после холодной загрузки с того же диска. Studio показывает счётчик в рабочем месте. [Руководство](docs/STUDIO.md#проверка-нового-интерфейса)
+- **Проверки при установке.** В Studio отдельные входы в рабочее место, установку и утилиты. Можно выбрать 20, 30 или 50 ГиБ либо задать свой объём. Одна правка RAM теперь отправляет один запрос проверки вместо семи в Chromium. [Как проверить](docs/STUDIO.md#проверка-нового-интерфейса)
+- **Демо на телефоне.** На витрине EN/RU доступны настоящий скриншот Studio, прямые загрузки и [короткое видео MCP → Robot X](https://zoriyai.github.io/Robot-System/ru/#workflow).
+
+Studio запускает и завершает Robot X из глубоко вложенных папок установки. [Первый запуск](docs/STUDIO.md#первый-запуск)
 
 ## Что нового в beta.3
 
@@ -29,6 +37,8 @@
 
 [MCP → Robot X](docs/DEMONSTRATIONS.md#mcp-и-robot-x--восстановить-итог-задания)
 
+На [витрине](https://zoriyai.github.io/Robot-System/ru/) видны реальное рабочее место Studio, прямая ссылка на ZIP для Linux и короткое [видео MCP → Robot X](https://zoriyai.github.io/Robot-System/ru/#workflow) с управлением воспроизведением и квитанцией JSON. Переключатель EN/RU сохраняет открытый раздел.
+
 ## Какие проблемы решает Robot-System (подтверждённые возможности)
 
 | Проблема пользователя | Решение и доказательства | Ограничения |
@@ -52,7 +62,7 @@
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -62,11 +72,11 @@
 
 [![Видоискатель Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.4/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
-### Что нового в Studio при запуске из исходников
+### Чек-лист после холодной загрузки
 
-Robot X сообщает, сколько задач выполнено. Studio показывает счётчик и восстанавливает его при повторном открытии того же диска гостя. В форме обучения есть пресеты RAM на 20, 30 и 50 ГиБ и поле для своего значения. Одна правка RAM теперь отправляет один запрос проверки готовности вместо семи в том же сценарии Chromium. [Руководство Studio и проверка](docs/STUDIO.md#проверка-нового-интерфейса) · [Обновлённая витрина](https://zoriyai.github.io/Robot-System/ru/#studio-update)
+На скриншоте счётчик после повторного открытия того же диска гостя в Studio. [Руководство Studio и проверка](docs/STUDIO.md#проверка-нового-интерфейса) · [Обновлённая витрина](https://zoriyai.github.io/Robot-System/ru/#studio-update)
 
 [![Studio открыла диск Robot X и показывает одну из четырёх завершённых задач](docs/assets/studio-update.png)](https://zoriyai.github.io/Robot-System/ru/#studio-update)
 

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-beta.4 · 2026-12-11
+
+- Robot X starts and shuts down from deeply nested Studio installations. QEMU uses a short monitor socket name inside its run directory.
+
+- The bilingual showcase opens with a real Studio screenshot, direct ZIP download, and an on-demand video of the verified MCP workflow. The language switch keeps the current section.
 
 - Studio shows separate entry points for the workspace, installation, and diagnostic tools. Pick 20, 30, or 50 GiB for CPU training or enter a custom value. Editing RAM checks the configured operation only.
 - Robot X reports completed and total checklist tasks in its workspace status. Studio shows the count. QEMU checks the count after a cold boot.

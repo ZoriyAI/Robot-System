@@ -123,7 +123,16 @@ window.addEventListener("scroll", () => {
 window.addEventListener("resize", updateProgress);
 updateProgress();
 
-const navigation = Array.from(document.querySelectorAll("nav a"));
+const languageSwitch = document.querySelector("[data-language-switch]");
+const alternatePage = new URL(languageSwitch.href);
+function keepLanguageLocation() {
+  alternatePage.hash = location.hash;
+  languageSwitch.href = alternatePage.href;
+}
+window.addEventListener("hashchange", keepLanguageLocation);
+keepLanguageLocation();
+
+const navigation = Array.from(document.querySelectorAll(".site-header nav a"));
 const visibleSections = new Set();
 const observer = new IntersectionObserver((changes) => {
   for (const view of changes) {

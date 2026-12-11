@@ -148,7 +148,12 @@ def wait_for_kernel(process, build_id, connection, received):
 def request_qemu_exit(monitor):
     with socket.socket(socket.AF_UNIX) as control:
         control.settimeout(5)
-        control.connect(str(monitor))
+        # Linux counts the supplied socket address before resolving the path.
+        directory = os.open(monitor.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            control.connect(f"/proc/self/fd/{directory}/{monitor.name}")
+        finally:
+            os.close(directory)
         with control.makefile("rb") as stream:
             deadline = time.monotonic() + 5
             while (remaining := deadline - time.monotonic()) > 0:
@@ -290,7 +295,7 @@ def boot(run, disk, state_disk, build_id, interactive, restored=None, accel="kvm
         "-display", "none", "-monitor", "none", "-no-reboot",
         "-chardev", frontend,
         "-serial", "chardev:console",
-        "-qmp", f"unix:{monitor},server=on,wait=off",
+        "-qmp", f"unix:{monitor.name},server=on,wait=off",
         "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE / 'OVMF_CODE_4M.fd'}",
         "-drive", "if=pflash,format=raw,file=vars.fd",
         "-drive", f"file={disk},if=none,id=boot_disk,format=raw,readonly=on",
