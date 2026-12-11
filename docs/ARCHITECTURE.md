@@ -88,8 +88,10 @@ python3 -B verify_robot_x_sata.py --accel tcg
 Для каждого из виртуальных дисков VirtIO и SATA прошли по девять загрузок с KVM и TCG. В 36 загрузках проверили незавершённую запись в конце журнала, отказ при повреждении середины, миграцию копии, восстановление чек-листа с диска и задержку записи без подтверждения успеха. VirtIO прочитал старый формат напрямую. Для сборки SATA использовали копию текущего формата. Хеш исходного старого диска совпал. [Четыре сочетания и хеши прошивки](ROBOT-X-JOURNAL-BACKENDS-RESULTS.json)
 
 ~~~bash
-python3 -B tests/journal_smoke.py --transport virtio
-python3 -B tests/journal_smoke.py --transport ahci
+for accelerator in kvm tcg; do
+  python3 -B tests/journal_smoke.py --transport virtio --accel "$accelerator"
+  python3 -B tests/journal_smoke.py --transport ahci --accel "$accelerator"
+done
 ~~~
 
 ## Симуляция устройств

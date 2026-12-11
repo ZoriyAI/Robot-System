@@ -88,8 +88,10 @@ python3 -B verify_robot_x_sata.py --accel tcg
 Both virtual disk backends ran nine boots in KVM and nine in TCG. The 36 boots covered a torn tail followed by a confirmed append, a corrupt middle left intact, a copied migration, a compacted checklist reopened from disk, and a stalled write that received no success acknowledgment. VirtIO read the old format directly. The SATA build required a migrated copy and left the original legacy disk byte-for-byte intact. [Four combinations and firmware hashes](ROBOT-X-JOURNAL-BACKENDS-RESULTS.json)
 
 ~~~bash
-python3 -B tests/journal_smoke.py --transport virtio
-python3 -B tests/journal_smoke.py --transport ahci
+for accelerator in kvm tcg; do
+  python3 -B tests/journal_smoke.py --transport virtio --accel "$accelerator"
+  python3 -B tests/journal_smoke.py --transport ahci --accel "$accelerator"
+done
 ~~~
 
 ## Device Simulation
