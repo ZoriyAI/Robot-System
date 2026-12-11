@@ -32,11 +32,14 @@ const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
+const cpuPresets = JSON.parse(await read("../docs/MODEL-CPU-PRESET-RESULTS.json"));
 const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
-const modelMemoryImages = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
-  const blob = await readFile(new URL(`../docs/assets/model-memory.${language}.png`, import.meta.url));
+const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
 })));
+const [modelMemoryImages, modelComparisonImages] = await Promise.all(
+  ["model-memory", "model-compare"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
 const comparison = modelLab.comparison;
 
@@ -234,6 +237,40 @@ function modelActivationResults(russian) {
     `<p class="caption">${text} <a href="../docs/MODEL-ACTIVATION-RESULTS.json">${russian ? "Все замеры и восстановление" : "All measurements and recovery"}</a></p></section>`;
 }
 
+function cpuPresetResults(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const seconds = value => format.format(value / 1000) + (russian ? " с" : " s");
+  const standard = cpuPresets.summary["standard-f16"];
+  const ngram = cpuPresets.summary["ngram-f16"];
+  const names = russian ? ["Повторяющийся JSON", "Длинный реестр", "Инструменты камеры"]
+    : ["Repeated JSON", "Long registry", "Camera tools"];
+  const plots = ["repeated-json", "registry", "camera-tools"].map((workload, index) => {
+    const before = standard[workload].wall_ms.median, after = ngram[workload].wall_ms.median;
+    return featurePlot(names[index], russian ? "Медиана полного времени · F16" : "Median total time · F16",
+      [[russian ? "Обычная" : "Standard", before, seconds(before)], ["N-gram", after, seconds(after)]],
+      Math.max(before, after));
+  }).join("");
+  const decode = rate => format.format(rate) + (russian ? " ток./с" : " tokens/s");
+  const before = decode(standard["repeated-json"].predicted_per_second.median);
+  const after = decode(ngram["repeated-json"].predicted_per_second.median);
+  const description = russian
+    ? `Qwen3‑4B · 32 ГиБ · 4 vCPU. В повторяющемся JSON генерация выросла с ${before} до ${after}. В каждом сочетании настроек и задачи четыре повтора, всего 48, все ответы совпали с эталоном.`
+    : `Qwen3‑4B · 32 GiB · 4 vCPUs. Repeated JSON decode went from ${before} to ${after}. Each preset and workload had four runs. All 48 answers matched the reference.`;
+  const manual = russian ? "MODEL-SERVER.ru.md#сохранение-и-сравнение-замеров" : "MODEL-SERVER.md#save-and-compare-measurements";
+  const title = russian ? "Какие настройки ускоряют ответ" : "Which settings shorten the wait";
+  const raw = russian ? "Все замеры, включая Q8" : "All timings, including Q8";
+  const guide = russian ? "Как повторить в панели" : "Repeat from the dashboard";
+  const locale = russian ? "ru" : "en";
+  const caption = russian ? "Сравнение двух настроек после перезапуска VM" : "Two presets compared after a VM restart";
+  const history = russian ? "Проверка сохранения и скачивания" : "Persistence and export check";
+  const photo = `<figure class="fixes-preview"><img id="model-compare-preview" loading="lazy" width="324" height="${russian ? 264 : 239}" ` +
+    `src="data:image/png;base64,${modelComparisonImages[locale]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="cpu-preset-results"><h3>${title}</h3><div class="preset-charts">${plots}</div>` +
+    `<div class="fixes-update"><p class="caption">${description} <a href="../docs/MODEL-CPU-PRESET-RESULTS.json">${raw}</a> · ` +
+    `<a href="../docs/${manual}">${guide}</a> · ` +
+    `<a href="../docs/MODEL-BENCHMARK-HISTORY-RESULTS.json">${history}</a></p>${photo}</div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -328,6 +365,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
   const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
+    .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))

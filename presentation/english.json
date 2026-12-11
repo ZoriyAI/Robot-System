@@ -428,5 +428,8 @@
   "Сравнить KVM и TCG": "Compare KVM and TCG",
   "Показания памяти видны во время работы": "See memory while the model is running",
   "Model Server показывает расчёт запуска и текущие данные Linux о памяти активной модели. После смены движка данные обновляются.": "Model Server shows the launch estimate and current Linux service memory. Switching models refreshes the readings.",
-  "Разобраться в показаниях": "Read the memory measurements"
+  "Разобраться в показаниях": "Read the memory measurements",
+  "Сравнение настроек по результату задачи": "Compare settings by task outcome",
+  "Панель хранит замеры на диске VM. Сравните настройки по полному времени и точности. В повторяющемся JSON N‑gram ускорил ответ, в длинном реестре быстрее оказался обычный режим.": "The dashboard saves measurements on the VM disk. Compare total time and accuracy. N‑gram accelerated repeated JSON; standard decoding was quicker on the long registry lookup.",
+  "Посмотреть сравнение CPU": "Compare CPU presets"
 }

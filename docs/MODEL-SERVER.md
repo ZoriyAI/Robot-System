@@ -108,6 +108,14 @@ For a thread sweep, keep the model, context, cache, decoding and repacking fixed
 
 [Benchmark and kernel notes](MODEL-SERVER-DESIGN.md#linux-kernel-and-runtime)
 
+### Save and compare measurements
+
+1. Choose a **Workload** and select **Measure active model**. A result shows how long the job took, the prompt and generated token rates, and whether the answer matched.
+2. Change one setting, apply it and run the same test again. Repeat each setting a few times. Compare settings for the same active model and context under **Measurements on this VM**. The comparison shows median elapsed time and matches out of all runs.
+3. Choose **Download results as JSON** for the saved records. The last 24 results follow the guest disk across visits and restarts. Only settings and fixed-test measurements are saved; private chat stays out of this file.
+
+For Qwen3‑4B on the measured i5-13400F VM, standard/F16 was the quickest choice for the long registry and short camera tool tasks. N‑gram/F16 saved about 37% of total time on repeated JSON. N‑gram predicts repeated continuations; your benefit depends on how repetitive the output is. [Plot and detailed method](MODEL-CPU-PRESET-RESULTS.json)
+
 ## Connect OpenCode
 
 1. Check `opencode --version`. In the dashboard, select OpenCode **1.x** or **2.x**, then choose **Prepare connection**.

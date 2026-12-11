@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.8 · 2026-12-11
+
+- **Measurements survive a reload.** Speed checks were previously held in the current browser tab. The dashboard now saves the last 24 results on the guest disk, compares measured settings for the matching workload/model/context, and exports a JSON. Four results survived a cold boot of the same VM, page reload and export. If saving fails, the result stays visible in the browser. The export includes fixed-test scores, timestamps, settings and metrics. [Verification](docs/MODEL-BENCHMARK-HISTORY-RESULTS.json)
+- **CPU preset measurements.** Qwen3‑4B on a 32 GiB, four-vCPU Ubuntu guest completed 48 fixed trials with matching responses. N‑gram/F16 increased median repeated-JSON decode from 13.574 to 25.432 tokens/s and reduced total task time from 9.262 to 5.839 s. Standard/F16 completed registry and camera tool fixtures faster. View each result with its quality and observed scope. [Measurements](docs/MODEL-CPU-PRESET-RESULTS.json)
+
 ## 0.2.0-preview.7 · 2026-12-11
 
 - **Model Server live memory.** The import and launch screen previously showed an estimate only. The running model now reports its actual cgroup charge, peak, cap and swap. The launch estimate stays visible if the kernel counters are unavailable. A separate engine version check prevents the previous model's readings from appearing during a switch. [Panel guide](docs/MODEL-SERVER.md#read-live-memory)

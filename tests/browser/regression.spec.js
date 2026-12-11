@@ -586,6 +586,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     const activation = page.locator("#model-activation-results");
     await expect(activation.locator(".bench-row")).toHaveCount(2);
     await expect(activation.locator('a[href$="MODEL-ACTIVATION-RESULTS.json"]')).toBeVisible();
+    const presets = page.locator("#cpu-preset-results");
+    await expect(presets.locator(".bench-row")).toHaveCount(6);
+    await expect(presets.locator('a[href$="MODEL-CPU-PRESET-RESULTS.json"]')).toBeVisible();
+    await expect(presets.locator('a[href$="MODEL-BENCHMARK-HISTORY-RESULTS.json"]')).toBeVisible();
     const startup = page.locator("#ubuntu-startup");
     await expect(startup.locator(".bench-row")).toHaveCount(2);
     await expect(startup).toContainText(/111[.,]2/);

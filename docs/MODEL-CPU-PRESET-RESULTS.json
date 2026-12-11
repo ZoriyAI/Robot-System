@@ -1,0 +1,952 @@
+{
+  "scope": "QEMU/KVM Ubuntu 24.04 CPU, 32 GiB, 4 vCPU, Qwen3-4B",
+  "base": {
+    "id": "qwen3-4b",
+    "context": 4096,
+    "threads": 4,
+    "prompt_threads": 4,
+    "repack": "off"
+  },
+  "order": "rotating presets; alternating workload order; fixed fixtures; cache disabled",
+  "profiles": [
+    {
+      "name": "standard-f16",
+      "decoding": "standard",
+      "kv_cache": "f16"
+    },
+    {
+      "name": "ngram-f16",
+      "decoding": "ngram",
+      "kv_cache": "f16"
+    },
+    {
+      "name": "standard-q8",
+      "decoding": "standard",
+      "kv_cache": "q8_0"
+    },
+    {
+      "name": "ngram-q8",
+      "decoding": "ngram",
+      "kv_cache": "q8_0"
+    }
+  ],
+  "trials": [
+    {
+      "round": 1,
+      "setting": "standard-f16",
+      "wall_ms": 9257.9,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 13.715093885989441,
+      "prompt_per_second": 64.1801771882257,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 702181376,
+      "peak_swap_bytes": 0,
+      "memory_samples": 11
+    },
+    {
+      "round": 1,
+      "setting": "standard-f16",
+      "wall_ms": 32680.9,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 8.720986640102542,
+      "prompt_per_second": 63.3912186566482,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 798900224,
+      "peak_swap_bytes": 0,
+      "memory_samples": 36
+    },
+    {
+      "round": 1,
+      "setting": "standard-f16",
+      "wall_ms": 15312.3,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 13.28199840948069,
+      "prompt_per_second": 63.0559209750467,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 1068376064,
+      "peak_swap_bytes": 0,
+      "memory_samples": 17
+    },
+    {
+      "round": 1,
+      "setting": "ngram-f16",
+      "wall_ms": 5973.9,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 25.206510640046243,
+      "prompt_per_second": 62.86421329927357,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 718843904,
+      "peak_swap_bytes": 0,
+      "memory_samples": 7
+    },
+    {
+      "round": 1,
+      "setting": "ngram-f16",
+      "wall_ms": 36237.6,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 6.811759412744597,
+      "prompt_per_second": 58.64874800244176,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 811102208,
+      "peak_swap_bytes": 0,
+      "memory_samples": 40
+    },
+    {
+      "round": 1,
+      "setting": "ngram-f16",
+      "wall_ms": 15908.3,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 12.076050437134157,
+      "prompt_per_second": 62.343866686540565,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 1080217600,
+      "peak_swap_bytes": 0,
+      "memory_samples": 18
+    },
+    {
+      "round": 1,
+      "setting": "standard-q8",
+      "wall_ms": 9610.9,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 13.055965440337241,
+      "prompt_per_second": 64.62164794433923,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 420384768,
+      "peak_swap_bytes": 0,
+      "memory_samples": 11
+    },
+    {
+      "round": 1,
+      "setting": "standard-q8",
+      "wall_ms": 54763.4,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 9.244425380384994,
+      "prompt_per_second": 35.29943449314385,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 502779904,
+      "peak_swap_bytes": 0,
+      "memory_samples": 60
+    },
+    {
+      "round": 1,
+      "setting": "standard-q8",
+      "wall_ms": 16839.7,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 13.105258157204124,
+      "prompt_per_second": 55.06106608479589,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 646033408,
+      "peak_swap_bytes": 0,
+      "memory_samples": 19
+    },
+    {
+      "round": 1,
+      "setting": "ngram-q8",
+      "wall_ms": 6150.6,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 23.00145530207696,
+      "prompt_per_second": 69.98810202265615,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 434921472,
+      "peak_swap_bytes": 0,
+      "memory_samples": 7
+    },
+    {
+      "round": 1,
+      "setting": "ngram-q8",
+      "wall_ms": 54843.5,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 7.47818706311029,
+      "prompt_per_second": 35.97123828704236,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 511262720,
+      "peak_swap_bytes": 0,
+      "memory_samples": 61
+    },
+    {
+      "round": 1,
+      "setting": "ngram-q8",
+      "wall_ms": 17207.3,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 12.179623565896902,
+      "prompt_per_second": 55.0591684317123,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 654823424,
+      "peak_swap_bytes": 0,
+      "memory_samples": 19
+    },
+    {
+      "round": 2,
+      "setting": "ngram-f16",
+      "wall_ms": 15818.5,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 12.355894553251396,
+      "prompt_per_second": 61.61993445332347,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 751677440,
+      "peak_swap_bytes": 0,
+      "memory_samples": 18
+    },
+    {
+      "round": 2,
+      "setting": "ngram-f16",
+      "wall_ms": 37582.1,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 6.142772153216709,
+      "prompt_per_second": 57.33451455317473,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 838983680,
+      "peak_swap_bytes": 0,
+      "memory_samples": 42
+    },
+    {
+      "round": 2,
+      "setting": "ngram-f16",
+      "wall_ms": 6759.2,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 22.72996932817939,
+      "prompt_per_second": 55.71799266645087,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 1108049920,
+      "peak_swap_bytes": 0,
+      "memory_samples": 8
+    },
+    {
+      "round": 2,
+      "setting": "standard-q8",
+      "wall_ms": 17167.9,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 13.344119830196075,
+      "prompt_per_second": 52.97959678887024,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 458113024,
+      "peak_swap_bytes": 0,
+      "memory_samples": 19
+    },
+    {
+      "round": 2,
+      "setting": "standard-q8",
+      "wall_ms": 50563.5,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 9.625553920548272,
+      "prompt_per_second": 38.36903823823862,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 520605696,
+      "peak_swap_bytes": 0,
+      "memory_samples": 56
+    },
+    {
+      "round": 2,
+      "setting": "standard-q8",
+      "wall_ms": 9294.6,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 13.62098678055991,
+      "prompt_per_second": 66.35008198974417,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 663814144,
+      "peak_swap_bytes": 0,
+      "memory_samples": 11
+    },
+    {
+      "round": 2,
+      "setting": "ngram-q8",
+      "wall_ms": 17220.8,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 11.827369197612793,
+      "prompt_per_second": 55.49879991259151,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 468156416,
+      "peak_swap_bytes": 0,
+      "memory_samples": 19
+    },
+    {
+      "round": 2,
+      "setting": "ngram-q8",
+      "wall_ms": 51955.4,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 7.380489123465436,
+      "prompt_per_second": 38.26258377383133,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 528003072,
+      "peak_swap_bytes": 0,
+      "memory_samples": 57
+    },
+    {
+      "round": 2,
+      "setting": "ngram-q8",
+      "wall_ms": 5850.8,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 26.24862063498563,
+      "prompt_per_second": 63.35816369939268,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 670752768,
+      "peak_swap_bytes": 0,
+      "memory_samples": 7
+    },
+    {
+      "round": 2,
+      "setting": "standard-f16",
+      "wall_ms": 15472.6,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 13.350719864556947,
+      "prompt_per_second": 61.37452129044663,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 738873344,
+      "peak_swap_bytes": 0,
+      "memory_samples": 17
+    },
+    {
+      "round": 2,
+      "setting": "standard-f16",
+      "wall_ms": 36797.2,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 8.758177948659561,
+      "prompt_per_second": 55.26823319195223,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 828411904,
+      "peak_swap_bytes": 0,
+      "memory_samples": 41
+    },
+    {
+      "round": 2,
+      "setting": "standard-f16",
+      "wall_ms": 9476.3,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 13.378359540201837,
+      "prompt_per_second": 66.36087994526807,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 1097650176,
+      "peak_swap_bytes": 0,
+      "memory_samples": 11
+    },
+    {
+      "round": 3,
+      "setting": "standard-q8",
+      "wall_ms": 9395.5,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 13.259411231755546,
+      "prompt_per_second": 68.06634848349796,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 420343808,
+      "peak_swap_bytes": 0,
+      "memory_samples": 11
+    },
+    {
+      "round": 3,
+      "setting": "standard-q8",
+      "wall_ms": 55007.9,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 8.383638658466909,
+      "prompt_per_second": 35.43911210131795,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 502554624,
+      "peak_swap_bytes": 0,
+      "memory_samples": 61
+    },
+    {
+      "round": 3,
+      "setting": "standard-q8",
+      "wall_ms": 18186.0,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 13.044663092021333,
+      "prompt_per_second": 49.593773990041726,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 645869568,
+      "peak_swap_bytes": 0,
+      "memory_samples": 20
+    },
+    {
+      "round": 3,
+      "setting": "ngram-q8",
+      "wall_ms": 5918.4,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 25.094222532052225,
+      "prompt_per_second": 65.23937413693744,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 435003392,
+      "peak_swap_bytes": 0,
+      "memory_samples": 7
+    },
+    {
+      "round": 3,
+      "setting": "ngram-q8",
+      "wall_ms": 52495.1,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 7.3705519179834456,
+      "prompt_per_second": 37.82555584654317,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 511393792,
+      "peak_swap_bytes": 0,
+      "memory_samples": 58
+    },
+    {
+      "round": 3,
+      "setting": "ngram-q8",
+      "wall_ms": 17533.5,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 11.529898648587785,
+      "prompt_per_second": 54.93562634917285,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 654581760,
+      "peak_swap_bytes": 0,
+      "memory_samples": 20
+    },
+    {
+      "round": 3,
+      "setting": "standard-f16",
+      "wall_ms": 9098.9,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 13.681827728002528,
+      "prompt_per_second": 70.48012628248658,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 702033920,
+      "peak_swap_bytes": 0,
+      "memory_samples": 10
+    },
+    {
+      "round": 3,
+      "setting": "standard-f16",
+      "wall_ms": 34215.6,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 8.359084538138637,
+      "prompt_per_second": 60.51793149710142,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 798756864,
+      "peak_swap_bytes": 0,
+      "memory_samples": 38
+    },
+    {
+      "round": 3,
+      "setting": "standard-f16",
+      "wall_ms": 15851.0,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 13.155925675597896,
+      "prompt_per_second": 60.20665497707735,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 1068105728,
+      "peak_swap_bytes": 0,
+      "memory_samples": 18
+    },
+    {
+      "round": 3,
+      "setting": "ngram-f16",
+      "wall_ms": 5651.1,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 25.658078394666404,
+      "prompt_per_second": 71.98243628554633,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 719048704,
+      "peak_swap_bytes": 0,
+      "memory_samples": 7
+    },
+    {
+      "round": 3,
+      "setting": "ngram-f16",
+      "wall_ms": 36559.2,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 6.970014474977562,
+      "prompt_per_second": 57.78287248138093,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 811118592,
+      "peak_swap_bytes": 0,
+      "memory_samples": 41
+    },
+    {
+      "round": 3,
+      "setting": "ngram-f16",
+      "wall_ms": 15823.0,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 12.27408021111418,
+      "prompt_per_second": 62.35913856038741,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 1080520704,
+      "peak_swap_bytes": 0,
+      "memory_samples": 18
+    },
+    {
+      "round": 4,
+      "setting": "ngram-q8",
+      "wall_ms": 16758.5,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 12.350210281627248,
+      "prompt_per_second": 56.6085025106519,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 468037632,
+      "peak_swap_bytes": 0,
+      "memory_samples": 19
+    },
+    {
+      "round": 4,
+      "setting": "ngram-q8",
+      "wall_ms": 52836.5,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 7.453540683381604,
+      "prompt_per_second": 37.50852765858811,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 528191488,
+      "peak_swap_bytes": 0,
+      "memory_samples": 58
+    },
+    {
+      "round": 4,
+      "setting": "ngram-q8",
+      "wall_ms": 6026.8,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 25.40074114282507,
+      "prompt_per_second": 61.85062974740399,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 671059968,
+      "peak_swap_bytes": 0,
+      "memory_samples": 7
+    },
+    {
+      "round": 4,
+      "setting": "standard-f16",
+      "wall_ms": 15099.8,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 13.25656676462717,
+      "prompt_per_second": 63.80141493031035,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 739094528,
+      "peak_swap_bytes": 0,
+      "memory_samples": 17
+    },
+    {
+      "round": 4,
+      "setting": "standard-f16",
+      "wall_ms": 35680.8,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 8.987459348597934,
+      "prompt_per_second": 57.04312780929393,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 828538880,
+      "peak_swap_bytes": 0,
+      "memory_samples": 40
+    },
+    {
+      "round": 4,
+      "setting": "standard-f16",
+      "wall_ms": 9265.6,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 13.465878876843362,
+      "prompt_per_second": 72.19558816198627,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 1097494528,
+      "peak_swap_bytes": 0,
+      "memory_samples": 11
+    },
+    {
+      "round": 4,
+      "setting": "ngram-f16",
+      "wall_ms": 15813.4,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 11.704049216989965,
+      "prompt_per_second": 63.35096424519938,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 751849472,
+      "peak_swap_bytes": 0,
+      "memory_samples": 18
+    },
+    {
+      "round": 4,
+      "setting": "ngram-f16",
+      "wall_ms": 36955.8,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 7.052497024727817,
+      "prompt_per_second": 56.94075129290693,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 839114752,
+      "peak_swap_bytes": 0,
+      "memory_samples": 41
+    },
+    {
+      "round": 4,
+      "setting": "ngram-f16",
+      "wall_ms": 5704.6,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 26.604263705718534,
+      "prompt_per_second": 68.1845116176126,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 1108160512,
+      "peak_swap_bytes": 0,
+      "memory_samples": 7
+    },
+    {
+      "round": 4,
+      "setting": "standard-q8",
+      "wall_ms": 16475.8,
+      "input_tokens": 655,
+      "output_tokens": 64,
+      "predicted_per_second": 13.512226770634806,
+      "prompt_per_second": 55.830612478866406,
+      "exact": true,
+      "workload": "camera-tools",
+      "peak_charge_bytes": 458158080,
+      "peak_swap_bytes": 0,
+      "memory_samples": 19
+    },
+    {
+      "round": 4,
+      "setting": "standard-q8",
+      "wall_ms": 52273.7,
+      "input_tokens": 1780,
+      "output_tokens": 41,
+      "predicted_per_second": 9.636106877915825,
+      "prompt_per_second": 36.99994009335542,
+      "exact": true,
+      "workload": "registry",
+      "peak_charge_bytes": 520650752,
+      "peak_swap_bytes": 0,
+      "memory_samples": 58
+    },
+    {
+      "round": 4,
+      "setting": "standard-q8",
+      "wall_ms": 9229.6,
+      "input_tokens": 126,
+      "output_tokens": 101,
+      "predicted_per_second": 13.598683538643991,
+      "prompt_per_second": 69.09599407748622,
+      "exact": true,
+      "workload": "repeated-json",
+      "peak_charge_bytes": 663617536,
+      "peak_swap_bytes": 0,
+      "memory_samples": 11
+    }
+  ],
+  "summary": {
+    "standard-f16": {
+      "repeated-json": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 68.421,
+          "min": 64.18,
+          "max": 72.196
+        },
+        "predicted_per_second": {
+          "median": 13.574,
+          "min": 13.378,
+          "max": 13.715
+        },
+        "wall_ms": {
+          "median": 9261.75,
+          "min": 9098.9,
+          "max": 9476.3
+        }
+      },
+      "registry": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 58.781,
+          "min": 55.268,
+          "max": 63.391
+        },
+        "predicted_per_second": {
+          "median": 8.74,
+          "min": 8.359,
+          "max": 8.987
+        },
+        "wall_ms": {
+          "median": 34948.2,
+          "min": 32680.9,
+          "max": 36797.2
+        }
+      },
+      "camera-tools": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 62.215,
+          "min": 60.207,
+          "max": 63.801
+        },
+        "predicted_per_second": {
+          "median": 13.269,
+          "min": 13.156,
+          "max": 13.351
+        },
+        "wall_ms": {
+          "median": 15392.45,
+          "min": 15099.8,
+          "max": 15851.0
+        }
+      }
+    },
+    "ngram-f16": {
+      "repeated-json": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 65.524,
+          "min": 55.718,
+          "max": 71.982
+        },
+        "predicted_per_second": {
+          "median": 25.432,
+          "min": 22.73,
+          "max": 26.604
+        },
+        "wall_ms": {
+          "median": 5839.25,
+          "min": 5651.1,
+          "max": 6759.2
+        }
+      },
+      "registry": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 57.559,
+          "min": 56.941,
+          "max": 58.649
+        },
+        "predicted_per_second": {
+          "median": 6.891,
+          "min": 6.143,
+          "max": 7.052
+        },
+        "wall_ms": {
+          "median": 36757.5,
+          "min": 36237.6,
+          "max": 37582.1
+        }
+      },
+      "camera-tools": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 62.352,
+          "min": 61.62,
+          "max": 63.351
+        },
+        "predicted_per_second": {
+          "median": 12.175,
+          "min": 11.704,
+          "max": 12.356
+        },
+        "wall_ms": {
+          "median": 15820.75,
+          "min": 15813.4,
+          "max": 15908.3
+        }
+      }
+    },
+    "standard-q8": {
+      "repeated-json": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 67.208,
+          "min": 64.622,
+          "max": 69.096
+        },
+        "predicted_per_second": {
+          "median": 13.429,
+          "min": 13.056,
+          "max": 13.621
+        },
+        "wall_ms": {
+          "median": 9345.05,
+          "min": 9229.6,
+          "max": 9610.9
+        }
+      },
+      "registry": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 36.22,
+          "min": 35.299,
+          "max": 38.369
+        },
+        "predicted_per_second": {
+          "median": 9.435,
+          "min": 8.384,
+          "max": 9.636
+        },
+        "wall_ms": {
+          "median": 53518.55,
+          "min": 50563.5,
+          "max": 55007.9
+        }
+      },
+      "camera-tools": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 54.02,
+          "min": 49.594,
+          "max": 55.831
+        },
+        "predicted_per_second": {
+          "median": 13.225,
+          "min": 13.045,
+          "max": 13.512
+        },
+        "wall_ms": {
+          "median": 17003.8,
+          "min": 16475.8,
+          "max": 18186.0
+        }
+      }
+    },
+    "ngram-q8": {
+      "repeated-json": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 64.299,
+          "min": 61.851,
+          "max": 69.988
+        },
+        "predicted_per_second": {
+          "median": 25.247,
+          "min": 23.001,
+          "max": 26.249
+        },
+        "wall_ms": {
+          "median": 5972.6,
+          "min": 5850.8,
+          "max": 6150.6
+        }
+      },
+      "registry": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 37.667,
+          "min": 35.971,
+          "max": 38.263
+        },
+        "predicted_per_second": {
+          "median": 7.417,
+          "min": 7.371,
+          "max": 7.478
+        },
+        "wall_ms": {
+          "median": 52665.8,
+          "min": 51955.4,
+          "max": 54843.5
+        }
+      },
+      "camera-tools": {
+        "passed": 4,
+        "runs": 4,
+        "prompt_per_second": {
+          "median": 55.279,
+          "min": 54.936,
+          "max": 56.609
+        },
+        "predicted_per_second": {
+          "median": 12.003,
+          "min": 11.53,
+          "max": 12.35
+        },
+        "wall_ms": {
+          "median": 17214.05,
+          "min": 16758.5,
+          "max": 17533.5
+        }
+      }
+    }
+  },
+  "tested_source_commit": "dfce2e3c05e919d8918c46ddb93068cc178e60e1",
+  "engine": "llama.cpp b13171",
+  "measured_at_utc": "2026-12-11",
+  "notes": [
+    "Timings come from one active CPU engine. The four presets rotated across trial groups, with three fixed workloads per group. All 48 scored responses matched the reference.",
+    "Service cgroup peak counters depend on file cache charge and cannot be treated as total model memory."
+  ]
+}

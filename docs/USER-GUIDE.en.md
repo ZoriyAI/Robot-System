@@ -41,6 +41,8 @@ Use this when you already have a language model or want to try a model from the 
 
 Once a model is running, the memory disclosure shows the launch estimate and the Linux counters. Use both those readings and the guest's available memory when choosing your next model or context. [How to read memory](MODEL-SERVER.md#read-live-memory)
 
+The **Speed and accuracy** panel keeps built-in test results on the guest and can export them. Reuse the same task and verify the scored answer after each settings change. [Compare settings](MODEL-SERVER.md#save-and-compare-measurements)
+
 ## Training VM
 
 Use this when you have examples of what you want a model to answer. The VM trains a LoRA adapter on the CPU. An adapter contains learned changes and loads alongside the original model. The bundled benchmark teaches four categories of robot commands. The JSONL route lets you supply your own instructions and expected answers. [CPU fine-tuning and example data](CPU-TRAINING.en.md)
