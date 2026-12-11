@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a matched CPU LoRA receipt comparison to the existing benchmark exporter: alternating pairs, explicit workload identity, failures, medians/ranges and paired differences. No new performance measurement or release claim.
+
 ## 0.2.0-beta.4 · 2026-12-11
 
 - Robot X starts and shuts down from deeply nested Studio installations. QEMU uses a short monitor socket name inside its run directory.

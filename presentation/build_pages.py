@@ -68,7 +68,8 @@ def performance_section():
         f'<a href="{REPOSITORY}/blob/main/docs/STUDIO.en.md#first-run-improvements">Reproduction</a>.</p>'
         f'<p><a href="{REPOSITORY}/blob/main/docs/RELEASE-PERFORMANCE.json">Release-to-receipt index</a> · '
         f'<a href="{REPOSITORY}/blob/main/docs/CPU-TRAINING-RESULTS.json">Raw benchmark evidence</a> · '
-        f'<a href="{REPOSITORY}/blob/main/docs/BENCHMARKS.en.md">Methodology</a></p></section>'
+        f'<a href="{REPOSITORY}/blob/main/docs/BENCHMARKS.en.md">Methodology</a> · '
+        f'<a href="{REPOSITORY}/blob/main/docs/BENCHMARKS.en.md#matched-cpu-comparison-development-tool">Matched comparison tool</a></p></section>'
     )
 
 
