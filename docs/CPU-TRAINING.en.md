@@ -18,7 +18,7 @@ Input GGUF SHA-256 — `047bf46455a544931cff6fef14d7910154c56afbc23ab1c5e56a72e6
 
 ## Reproduction
 
-1. Take [Ubuntu Minimal Cloud Image for Noble amd64](https://cloud-images.ubuntu.com/minimal/releases/noble/release/) and the SHA256SUMS of that release. By default, the bootloader looks for `.images/ubuntu-24.04-minimal-cloudimg-amd64.img`.
+1. Take [Ubuntu Minimal Cloud Image for Noble amd64](https://cloud-images.ubuntu.com/minimal/releases/noble/release/) and both `SHA256SUMS` and `SHA256SUMS.gpg` from that release. By default, the bootloader looks for `.images/ubuntu-24.04-minimal-cloudimg-amd64.img`.
 2. Build a CPU-only `llama-finetune` from a [fixed llama.cpp revision](https://github.com/ggml-org/llama.cpp/tree/62e9a6c5690a52758c4c0e0ae2512b3f5ddb6d1c/examples/training). The executable must be compatible with the guest's glibc or be statically linked.
 3. Download [Stories260K from a fixed revision](https://huggingface.co/ggml-org/tiny-llamas/blob/def3e2dd70df35ecbf6403ea347de4c5977220c1/stories260K.gguf) and verify the SHA-256. The script takes the synthetic corpus from training/corpus.txt.
 4. Run the profiles sequentially, changing RAM while keeping the vCPU count unchanged.
@@ -34,7 +34,7 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 --run \
   --finetune /path/to/build/bin/llama-finetune --model /path/to/stories260K.gguf
 ~~~
 
-Weights are saved in the guest as `/var/lib/robot-training/trained.gguf`. The file `result.json` on the host contains verifiable hashes and the measurement. `training-result.log` is reading from an allocated VirtIO channel. File `training.vmx` creates profile `--hypervisor vmware`. By default, it takes `noble-server-cloudimg-amd64.img` and its SHA256SUMS from `.images/vmware`. For QEMU, Ubuntu Minimal remains. In that image, a startup initramfs for mounting SATA is absent, so the installer does not accept it for the VMware profile.
+Weights are saved in the guest as `/var/lib/robot-training/trained.gguf`. The file `result.json` on the host contains verifiable hashes and the measurement. `training-result.log` is reading from an allocated VirtIO channel. File `training.vmx` creates profile `--hypervisor vmware`. By default, it takes `noble-server-cloudimg-amd64.img` and its signed checksum list from `.images/vmware`. For QEMU, Ubuntu Minimal remains. In that image, a startup initramfs for mounting SATA is absent, so the installer does not accept it for the VMware profile.
 
 ## How to Determine the Working Model Size
 

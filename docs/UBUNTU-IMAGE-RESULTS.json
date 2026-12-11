@@ -1,0 +1,70 @@
+{
+  "schema": "robot-system/signed-ubuntu-validation/v1",
+  "source": "https://cloud-images.ubuntu.com/minimal/releases/noble/release/",
+  "ubuntu_image_filename": "ubuntu-24.04-minimal-cloudimg-amd64.img",
+  "verified_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+  "verified_manifest_sha256": "f128e7691db7ccb52dc733b5d3d485b98b3a4b9cde833f46c8c339df37be512b",
+  "canonical_signer": "D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81",
+  "publisher_signature_verified": true,
+  "studio_download_selected_by_default": true,
+  "training_disk_prepared": true,
+  "model_server_disk_prepared": true,
+  "qemu_device_contract": {
+    "commit": "7b707b95851b617e670dc16e6d74d3daec292b8e",
+    "validated_at": "2026-12-11T15:28:05.725024+00:00",
+    "environment": "Ubuntu QEMU/KVM simulation",
+    "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+    "selection": "fixed-fixture",
+    "local_model": null,
+    "camera_readback": {
+      "mode": "640x480"
+    },
+    "task_result": {
+      "status": "succeeded",
+      "response": {
+        "result": {
+          "mode": "640x480"
+        }
+      }
+    },
+    "virtual_drive": {
+      "plan": {
+        "pose": {
+          "x_m": 0.0,
+          "y_m": 0.0
+        },
+        "target_x_m": 1.2,
+        "distances_m": [
+          0.5,
+          0.5,
+          0.19999999999999996
+        ]
+      },
+      "stop_latched": true,
+      "position_after_stop_m": 0.0,
+      "workspace_limit": {
+        "error": "outside_workspace",
+        "position_m": 8.0,
+        "workspace": {
+          "min": 0.0,
+          "max": 8.0
+        }
+      }
+    },
+    "http": {
+      "unauthorized_status": 401,
+      "revisions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "camera_operation": "/v1/devices/front-camera/actions/camera.set_mode",
+      "camera_removed_status": 404,
+      "stale_generation_status": 409,
+      "invalid_move_status": 400,
+      "virtual_stop_status": 200,
+      "stopped_move_status": 409
+    }
+  }
+}

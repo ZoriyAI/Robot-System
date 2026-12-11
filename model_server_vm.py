@@ -14,7 +14,8 @@ import subprocess
 import time
 import webbrowser
 
-from vm_smoke import IMAGE, ROOT, checked_image
+from ubuntu_image import available_image, checked_image
+from vm_smoke import IMAGE, ROOT
 
 RUNS = ROOT / ".runs"
 SOURCE = ROOT / "model_server"
@@ -50,7 +51,7 @@ def call(*args, **kw):
 def prepare(args):
     if args.ram_gib < 32 or args.disk_gib < 8:
         raise ValueError("Model Server requires 32 GiB RAM and at least 8 GiB guest disk.")
-    image = (args.ubuntu_image or (ROOT / ".images" / IMAGE)).resolve()
+    image = (args.ubuntu_image or available_image(ROOT / ".images" / IMAGE, ROOT / ".runs")).resolve()
     digest = checked_image(image)
     when = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     run = RUNS / f"model-server-{when}"

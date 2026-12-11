@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Validate installer and guest scripts
         run: |
-          python3 -B -m compileall -q -b benchmark_robot_x.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
+          python3 -B -m compileall -q -b benchmark_robot_x.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py ubuntu_image.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
           python3 -B install.py --help
           python3 -B build_iso.py --help
           python3 -B studio.py --doctor
@@ -96,10 +96,10 @@ jobs:
       - name: Install QEMU and fetch the Ubuntu image
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ovmf qemu-system-x86 qemu-utils xorriso python3-venv
+          sudo apt-get install --no-install-recommends -y ovmf qemu-system-x86 qemu-utils xorriso python3-venv gpgv
           mkdir -p .images .runs
           image_url=https://cloud-images.ubuntu.com/minimal/releases/noble/release
-          for file in SHA256SUMS ubuntu-24.04-minimal-cloudimg-amd64.img; do
+          for file in SHA256SUMS SHA256SUMS.gpg ubuntu-24.04-minimal-cloudimg-amd64.img; do
             curl --fail --silent --show-error --location --retry 3 "$image_url/$file" -o ".images/$file"
           done
       - name: Compare actual HTTP results with the published contract

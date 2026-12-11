@@ -66,9 +66,9 @@ python3 -B install.py robot-x
 
 ## Учебная VM
 
-Для виртуальной машины дообучения нужны Python, QEMU и xorriso. Скачайте образ Ubuntu Cloud Image для amd64 в формате qcow2 и файл `SHA256SUMS` из того же выпуска. [Ubuntu Minimal для QEMU](https://cloud-images.ubuntu.com/minimal/releases/noble/release/) · [Ubuntu Server для VMware](https://cloud-images.ubuntu.com/noble/current/)
+Для виртуальной машины дообучения нужны Python, QEMU, xorriso и `gpgv`. Скачайте Ubuntu Cloud Image для amd64 в формате qcow2. Сохраните `.img`, `SHA256SUMS` и `SHA256SUMS.gpg` из одного официального выпуска в общей папке. Установщик проверяет подпись Canonical и затем сверяет SHA‑256 образа. [Ubuntu Minimal для QEMU](https://cloud-images.ubuntu.com/minimal/releases/noble/release/) · [Ubuntu Server для VMware](https://cloud-images.ubuntu.com/noble/current/) · [Проверка подписей Canonical](https://ubuntu.com/docs/public-images/public-images-how-to/verify-image-checksum/)
 
-| Целевой профиль | Стандартное расположение образа и SHA256SUMS | Контроллер |
+| Целевой профиль | Стандартный путь к образу и двум файлам проверки | Контроллер |
 | --- | --- | --- |
 | QEMU | .images/ubuntu-24.04-minimal-cloudimg-amd64.img | VirtIO |
 | VMware | .images/vmware/noble-server-cloudimg-amd64.img | AHCI/SATA |

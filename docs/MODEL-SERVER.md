@@ -10,7 +10,7 @@ The **Model Server** profile uses Ubuntu 24.04 x86‑64 and the bundled installa
 
 1. Open Viewfinder Studio from the [beta.6 ZIP](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6) or an equivalent source checkout using `./start-studio.sh`.
 2. In **Installation → Model Server**, select a new VM and set the RAM, vCPU count, and virtual disk capacity. A first run can use 32 GiB, 4 vCPUs and a 96 GiB sparse disk. The computer needs the VM RAM plus an 8 GiB reserve. Leave room on the physical disk for the files you will actually store.
-3. Use **Get and verify Ubuntu** under the training VM settings or supply an Ubuntu 24.04 minimal amd64 cloud image with the matching `SHA256SUMS` alongside it.
+3. Use **Get and verify Ubuntu** under the training VM settings or supply an Ubuntu 24.04 minimal amd64 cloud image with the matching `SHA256SUMS` and `SHA256SUMS.gpg` alongside it.
 4. Select **Start Model Server**. The installer creates a new disk in `.runs/`, installs llama.cpp and its required libraries inside Ubuntu, and checks the guest SSH host key through the VM's boot channel.
 5. Select **Open model library** in the resulting job. This opens the dashboard through the local SSH tunnel. Keep the Studio job running during use. Resume the same saved VM to reuse its library.
 

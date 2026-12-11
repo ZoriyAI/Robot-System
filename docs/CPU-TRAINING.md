@@ -18,7 +18,7 @@ SHA‑256 исходного GGUF — `047bf46455a544931cff6fef14d7910154c56afbc
 
 ## Воспроизведение
 
-1. Скачайте [Ubuntu Minimal Cloud Image для Noble amd64](https://cloud-images.ubuntu.com/minimal/releases/noble/release/) и `SHA256SUMS` из того же выпуска. По умолчанию установщик ищет `.images/ubuntu-24.04-minimal-cloudimg-amd64.img`.
+1. Скачайте [Ubuntu Minimal Cloud Image для Noble amd64](https://cloud-images.ubuntu.com/minimal/releases/noble/release/) и файлы `SHA256SUMS` и `SHA256SUMS.gpg` из того же выпуска. По умолчанию установщик ищет `.images/ubuntu-24.04-minimal-cloudimg-amd64.img`.
 2. Соберите `llama-finetune` для CPU из [указанной ревизии llama.cpp](https://github.com/ggml-org/llama.cpp/tree/62e9a6c5690a52758c4c0e0ae2512b3f5ddb6d1c/examples/training). Подойдёт исполняемый файл, совместимый с glibc виртуальной машины, либо статическая сборка.
 3. Скачайте [Stories260K из этой ревизии](https://huggingface.co/ggml-org/tiny-llamas/blob/def3e2dd70df35ecbf6403ea347de4c5977220c1/stories260K.gguf) и проверьте SHA‑256. Скрипт возьмёт синтетический корпус из `training/corpus.txt`.
 4. Запускайте конфигурации по очереди с одинаковым числом vCPU. Меняйте только объём памяти.
@@ -34,7 +34,7 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 --run \
   --finetune /path/to/build/bin/llama-finetune --model /path/to/stories260K.gguf
 ~~~
 
-Веса сохраняются внутри Ubuntu как `/var/lib/robot-training/trained.gguf`. На компьютере появятся `result.json` с хешами и временем и `training-result.log` с выводом канала VirtIO. Профиль `--hypervisor vmware` создаёт `training.vmx` и ищет `noble-server-cloudimg-amd64.img` вместе с `SHA256SUMS` в `.images/vmware`. Для QEMU используется Ubuntu Minimal. В профиле VMware нужен стандартный образ с initramfs для SATA.
+Веса сохраняются внутри Ubuntu как `/var/lib/robot-training/trained.gguf`. На компьютере появятся `result.json` с хешами и временем и `training-result.log` с выводом канала VirtIO. Профиль `--hypervisor vmware` создаёт `training.vmx` и ищет `noble-server-cloudimg-amd64.img` с подписанным списком хешей в `.images/vmware`. Для QEMU используется Ubuntu Minimal. В профиле VMware нужен стандартный образ с initramfs для SATA.
 
 ## Как определить рабочий размер модели
 
