@@ -1,4 +1,4 @@
-# Release process · Процесс выпуска
+# Release process
 
 [Русский](RELEASING.md) · [English documentation](README.md)
 

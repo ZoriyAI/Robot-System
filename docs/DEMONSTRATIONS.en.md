@@ -46,7 +46,7 @@ The recording shows four actual epochs and 32 steps. Training time was **47.156 
 
 [![MCP camera action, virtual emergency stop, and cold recovery of the same Robot X task](assets/mcp-workflow-preview.gif)](WORKFLOW-RESULTS.json)
 
-Open Studio from beta.5 and select **Утилиты и замеры → Проверка симулятора** (Utilities and Benchmarks → Simulator check). Enable **Вызвать навык по MCP и восстановить итог в Robot X** (Run a skill over MCP and recover its result in Robot X). Select the local Huihui checkbox to use the model. The workflow needs a verified Ubuntu image, QEMU/KVM, and the Python MCP SDK. Studio can use an installed SDK or fetch the dependencies through `uv` for this run.
+Open Studio and select **Tools and measurements → Simulator check**. Enable **Call a skill through MCP and recover the result in Robot X**. Select the local Huihui checkbox to use the model. The workflow needs a verified Ubuntu image, QEMU/KVM, and the Python MCP SDK. Studio can use an installed SDK or fetch the dependencies through `uv` for this run.
 
 ~~~bash
 python3 -B vm_smoke.py --integrated --ollama

@@ -13,6 +13,7 @@
 #include "boot.h"
 void arch_prepare(void);
 void arch_start_timer(void);
+uint64_t arch_timer_ticks(void);
 _Noreturn void arch_enter_user(uintptr_t entry, uintptr_t stack);
 #endif
 

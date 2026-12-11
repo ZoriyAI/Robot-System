@@ -10,7 +10,7 @@
 
 ## Запуск на своём ПК
 
-1. Распакуйте [архив beta.6](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6) и выполните `./start-studio.sh`. Для исходников действует та же команда.
+1. Распакуйте [архив Studio из раздела Releases](https://github.com/ZoriyAI/Robot-System/releases) и выполните `./start-studio.sh`. Для исходников действует та же команда.
 2. Откройте **Установка → Сервер моделей** и создайте виртуальную машину. Для первого запуска подойдут 32 ГиБ памяти, 4 виртуальных процессора и разреженный диск на 96 ГиБ. На компьютере должно хватить памяти для VM и ещё 8 ГиБ запаса. Место на физическом диске займут реально записанные данные.
 3. Нажмите **Получить и проверить Ubuntu** в настройках учебной VM или укажите свой облачный образ Ubuntu 24.04 Minimal для amd64. Для своего образа положите рядом `SHA256SUMS` и `SHA256SUMS.gpg` из того же выпуска.
 4. Нажмите **Запустить сервер моделей**. Studio создаст диск в `.runs`, установит llama.cpp внутри Ubuntu и сверит SSH-ключ виртуальной машины при загрузке.
@@ -54,7 +54,7 @@ ssh -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -NT \
 
 [Запись импорта](assets/model-server-import-preview.gif) · [Презентация на телефоне](https://zoriyai.github.io/Robot-System/ru/#model-server) · [Отчёт о проверке на 32 ГиБ в QEMU/KVM](MODEL-IMPORT-RESULTS.json)
 
-Чтобы обновить существующую виртуальную машину, скопируйте в неё исходники beta.6. **Внутри виртуальной машины** остановите панель и движок командой `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`. Из папки нового выпуска выполните `sudo python3 -B install.py model-server --guest-install` и откройте панель через тот же SSH-туннель. Библиотека и ключи хранятся в `/var/lib/robot-model-server`.
+Чтобы обновить существующую виртуальную машину, скопируйте в неё исходники выбранного выпуска. **Внутри виртуальной машины** остановите панель и движок командой `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`. Из папки нового выпуска выполните `sudo python3 -B install.py model-server --guest-install` и откройте панель через тот же SSH-туннель. Библиотека и ключи хранятся в `/var/lib/robot-model-server`.
 
 ### Что происходит при изменении настроек
 

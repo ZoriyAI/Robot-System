@@ -1,0 +1,48 @@
+{
+  "schema": "robot-x-storage-reliability/v1",
+  "date": "2026-12-11",
+  "environment": {
+    "hypervisor": "QEMU 10.2.1 TCG",
+    "guest_memory_mib": 256,
+    "guest_vcpus": 1,
+    "storage": "VirtIO legacy journal on an isolated raw test disk"
+  },
+  "hosted_observation": {
+    "source_commit": "cfdc9aba76f67c04ce26e0b6f1f32ad93fa79741",
+    "run": 48819339570,
+    "attempt": 2,
+    "artifact": 16542935614,
+    "prior_append_acknowledged": true,
+    "subsequent_append": "save uncertain; restart to check disk"
+  },
+  "reproduction": {
+    "write_limit_bytes_per_second": 128,
+    "before": {
+      "acknowledged_recovery_append": false,
+      "message": "save uncertain; restart to check disk"
+    },
+    "candidate": {
+      "cold_boots": 7,
+      "acknowledged_recovery_append": true,
+      "cold_readback": true
+    }
+  },
+  "regression": {
+    "result": "pass",
+    "accelerator": "tcg",
+    "cold_boots": 9,
+    "torn_tail_then_append": true,
+    "cold_append_readback": true,
+    "middle_damage_left_intact": true,
+    "legacy_read_left_intact": true,
+    "legacy_migration_copy": true,
+    "compact_snapshot_append": true,
+    "compact_source_unchanged": true,
+    "snapshot_done_idempotent_after_reboot": true,
+    "slow_storage_write_bps": 256,
+    "stalled_storage_write_bps": 32,
+    "stalled_storage_no_ack_and_no_followup_write": true,
+    "stalled_storage_cold_prior_note": true
+  },
+  "reproduce": "python3 -B tests/journal_smoke.py"
+}

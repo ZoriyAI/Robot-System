@@ -401,7 +401,6 @@
   "Условия использования": "Terms of use",
   "Исходники открыты для ознакомления и некоммерческого использования по условиям лицензии. Для использования в бизнесе требуется разрешение владельца.": "The source is available for review and noncommercial use under the license. Business use requires permission from the owner.",
   "Прочитать лицензию": "Read the license",
-  "QEMU запускает виртуальный компьютер. KVM ускоряет его средствами процессора Linux. TCG выполняет программную эмуляцию.": "QEMU runs a virtual computer. KVM uses the CPU's virtualization support on Linux. TCG emulates the computer in software.",
   "UEFI начинает загрузку. Через VirtIO система видит виртуальный диск. Ring 3 ограничивает права обычной программы внутри гостя.": "UEFI starts the boot. VirtIO connects a virtual disk. Ring 3 gives an ordinary guest program limited privileges.",
   "Токены — фрагменты текста. Скорость генерации показывает, сколько новых фрагментов появляется за секунду. RSS — объём физической памяти, занятой процессом.": "Tokens are pieces of text. Generation speed counts new pieces per second. RSS measures physical memory used by a process.",
   "Контекст — объём текста, который модель может учитывать за один запрос. KV-кэш помогает продолжать ответ и занимает оперативную память.": "Context is how much text a model can consider for a request. The KV cache helps continue the answer and uses RAM.",
@@ -410,5 +409,6 @@
   "Токены в секунду и RSS": "Tokens per second and RSS",
   "Контекст и KV-кэш": "Context and KV cache",
   "Сообщить о проблеме": "Report a problem",
-  "Оценить понятность витрины": "Take the showcase review"
+  "Оценить понятность витрины": "Take the showcase review",
+  "QEMU запускает виртуальный компьютер. KVM использует аппаратную виртуализацию процессора в Linux. TCG выполняет программную эмуляцию.": "QEMU runs a virtual computer. KVM uses the CPU's virtualization support on Linux. TCG emulates the computer in software."
 }

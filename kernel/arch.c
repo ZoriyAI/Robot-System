@@ -132,6 +132,11 @@ void arch_start_timer(void)
     apic_write(0x380, 2000000);
 }
 
+uint64_t arch_timer_ticks(void)
+{
+    return ticks;
+}
+
 void arch_dispatch(struct trap_frame *frame)
 {
     if (frame->vector == TIMER_VECTOR) {
