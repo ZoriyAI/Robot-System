@@ -4,6 +4,8 @@
 
 [Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.1) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
+[Загрузить ядро](docs/QUICKSTART.md) · [Вызвать навык через MCP](docs/ROBOT-AGENTS.md) · [Повторить обучение на CPU](docs/CPU-TRAINING.md)
+
 ## Как это работает
 
 **Robot X.** Добавляем задачу, записываем заметку и снова загружаем гостя с того же диска. Восстанавливаются отметка, контекст сессии и заметка.
@@ -39,6 +41,12 @@
 [![Видоискатель Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
 [Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.1/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+
+### Экраны загрузки
+
+В презентации можно пройти семь этапов запуска и восстановления по сообщениям UART. Экраны переключаются с клавиатуры. Анимацию можно отключить. [Открыть экраны](https://zoriyai.github.io/Robot-System/#boot)
+
+[![Семь этапов загрузки и экран восстановления журнала](docs/assets/boot-flow.png)](https://zoriyai.github.io/Robot-System/#boot)
 
 ## Первый запуск из терминала
 

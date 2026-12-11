@@ -69,12 +69,14 @@ nav a:hover,nav a[aria-current] {color:var(--cyan)}
 .optic small {position:absolute;color:#b6d7d5;letter-spacing:.13em}
 .optic small:first-of-type {top:8%;left:4%}
 .optic small:last-of-type {bottom:8%;right:1%}
-.band {border-bottom:1px solid var(--line);border-top:1px solid var(--line)}
-.band dl {display:grid;grid-template-columns:repeat(3,1fr);margin-block:0}
-.band dl div {padding:1.3rem 1.5rem 1.3rem 0}
-.band dl div+div {border-left:1px solid var(--line);padding-left:1.5rem}
-.band dt {color:var(--muted);font-size:.82rem}
-.band dd {margin:0;font:600 clamp(1.35rem,3.3vw,2.8rem)/1.3 var(--mono)}
+.pathways {border-block:1px solid var(--line)}
+.pathways .wrap {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pathways a {display:grid;gap:.35rem;padding:1.25rem 1rem;text-decoration:none;align-content:start}
+.pathways a+a {border-left:1px solid var(--line)}
+.pathways a:hover {background:#132a31}
+.pathways span {color:var(--cyan);font:.8rem var(--mono)}
+.pathways strong {font-size:clamp(1.08rem,2.3vw,1.38rem);line-height:1.25}
+.pathways small {color:var(--muted);font:inherit;font-size:.82rem;letter-spacing:normal;text-transform:none}
 section.block {padding-block:clamp(3.4rem,8vw,7.8rem)}
 .section-head {display:grid;gap:.65rem;margin-bottom:2.4rem}
 .section-head p,.body-copy {color:var(--muted);font-size:1.07rem}
@@ -155,9 +157,9 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .split,.boot-grid,.profile-grid,.matrix {grid-template-columns:1fr}
   .boot-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
   .scene {min-height:18rem}
-  .band dl div {padding:.7rem .35rem .7rem 0}
-  .band dl div+div {padding-left:.55rem}
-  .band dt {font-size:.7rem}
+  .pathways .wrap {grid-template-columns:1fr}
+  .pathways a {padding:.95rem .2rem}
+  .pathways a+a {border-left:0;border-top:1px solid var(--line)}
   .hero-copy h1 {font-size:clamp(2rem,9.6vw,4.3rem)}
 }
 @media (max-width:23rem) {
@@ -234,13 +236,13 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         </figure>
       </div>
     </section>
-    <div class="band">
-      <dl class="wrap">
-        <div><dt>Консоль ядра</dt><dd>Ring 3</dd></div>
-        <div><dt>Холодные загрузки</dt><dd>2</dd></div>
-        <div><dt>Проверенные профили RAM</dt><dd>20–50<span aria-hidden="true"> </span><small>ГиБ</small></dd></div>
-      </dl>
-    </div>
+    <section class="pathways" aria-label="Что можно проверить">
+      <div class="wrap">
+        <a href="#kernel"><span>Robot X</span><strong>Загрузить своё ядро</strong><small>UEFI, консоль ring 3 и память на диске</small></a>
+        <a href="../docs/ROBOT-AGENTS.md"><span>Ubuntu · MCP</span><strong>Вызвать навык робота</strong><small>Камера, очередь заданий и результат API</small></a>
+        <a href="#training"><span>Учебная VM</span><strong>Дообучить модель на CPU</strong><small>Сценарий LoRA и измерения на 20–50 ГиБ</small></a>
+      </div>
+    </section>
     <section class="block wrap" id="studio">
       <div class="section-head"><span class="label">Linux x86-64 · QEMU</span><h2>Viewfinder Studio</h2><p>Соберите образ, откройте консоль Robot X или запустите учебную VM из локального браузера.</p></div>
       <div class="split">

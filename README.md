@@ -6,6 +6,8 @@
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
+[Boot the kernel](docs/QUICKSTART.md) · [Call a robot skill over MCP](docs/ROBOT-AGENTS.md) · [Repeat a CPU training run](docs/CPU-TRAINING.md)
+
 ## See it run
 
 **Robot X.** Add a checklist item, record a note, and cold boot from the same state disk. The guest recovers the checked item, session and note.
@@ -41,6 +43,12 @@ Open **Рабочее место** (Workspace) and start a Robot X session. Add 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
 [Studio instructions](docs/STUDIO.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.1/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+
+### Explore the boot interface
+
+The presentation turns seven UART boot and recovery stages into screens you can explore. It supports keyboard navigation and reduced motion. [Open the boot screens](https://zoriyai.github.io/Robot-System/#boot)
+
+[![Boot screen explorer with seven selectable stages and the journal recovery screen](docs/assets/boot-flow.png)](https://zoriyai.github.io/Robot-System/#boot)
 
 ## Run Robot X from the terminal
 
