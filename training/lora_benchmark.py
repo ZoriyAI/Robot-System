@@ -21,15 +21,16 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 if __package__:
     from .lora_checkpoint import Progress, load_checkpoint, save_checkpoint, sync_directory
+    from .sft_corpus import DEFAULT_SEED, training_seed
 else:
     from lora_checkpoint import Progress, load_checkpoint, save_checkpoint, sync_directory
+    from sft_corpus import DEFAULT_SEED, training_seed
 
 CLASSES = {"status": " A", "diagnose": " B", "stop": " C", "checkpoint": " D"}
 PROMPT = (
     "Классифицируй запрос к роботу. A — показать состояние, B — найти причину сбоя, "
     "C — прервать задачу, D — сохранить точку восстановления.\nЗапрос: {text}\nМетка:"
 )
-SEED = 142
 BATCH = 4
 EPOCHS = 4
 LEARNING_RATE = 0.0005
@@ -93,10 +94,11 @@ def training_progress(steps, total, tokens, elapsed_ms):
     print(f"ROBOT_LORA_PROGRESS steps={steps} total={total} tokens={tokens} elapsed_ms={elapsed_ms}", flush=True)
 
 
-def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_directory, fingerprint, every, resume):
+def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_directory, fingerprint, every, resume,
+          seed=DEFAULT_SEED):
     optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
                                   lr=LEARNING_RATE)
-    rng = random.Random(SEED)
+    rng = random.Random(seed)
     if resume:
         progress, last_checkpoint = load_checkpoint(checkpoint_directory, fingerprint, model, optimizer, rng,
                                                     length=len(train_rows), batch=BATCH, epochs=epochs)
@@ -149,6 +151,7 @@ def run(args):
     print("ROBOT_LORA_STAGE preparation", flush=True)
     manifest_path = args.payload / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
+    seed = training_seed(manifest.get("seed", DEFAULT_SEED))
     for name, wanted in manifest["sha256"].items():
         path = args.payload / name
         if sha256(path) != wanted:
@@ -156,7 +159,7 @@ def run(args):
     threads = len(os.sched_getaffinity(0))
     torch.set_num_threads(threads)
     torch.set_num_interop_threads(1)
-    torch.manual_seed(SEED)
+    torch.manual_seed(seed)
     model_path = args.payload / "model"
     tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True, padding_side="left")
     if tokenizer.pad_token is None:
@@ -204,12 +207,12 @@ def run(args):
         "corpus_sha256": corpus_hash, "python_versions": {
             name: version(name) for name in ("torch", "transformers", "peft", "safetensors")
         },
-        "seed": SEED, "batch": BATCH, "epochs": epochs, "learning_rate": LEARNING_RATE,
+        "seed": seed, "batch": BATCH, "epochs": epochs, "learning_rate": LEARNING_RATE,
         "threads": threads, "dtype": "float32",
     }
     print("ROBOT_LORA_STAGE optimizing", flush=True)
     timings = train(model, train_rows, batches_for, loss_for, epochs=epochs, checkpoint_directory=args.output / "checkpoints",
-                    fingerprint=fingerprint, every=args.checkpoint_every, resume=args.resume)
+                    fingerprint=fingerprint, every=args.checkpoint_every, resume=args.resume, seed=seed)
     print("ROBOT_LORA_STAGE evaluation", flush=True)
     after = assess(model)
     adapter = args.output / "adapter"
@@ -232,7 +235,7 @@ def run(args):
     if sha256(model_file) != manifest["sha256"]["model/model.safetensors"]:
         raise RuntimeError("Base model was modified")
     result = {
-        **timings, **details, "seed": SEED, "epochs": epochs, "batch": BATCH,
+        **timings, **details, "seed": seed, "epochs": epochs, "batch": BATCH,
         "threads": threads, "train_examples": len(train_rows),
         "model_revision": manifest["model_revision"], "total_parameters": total,
         "trainable_parameters": trainable, "heldout_before": before, "heldout_after": after,

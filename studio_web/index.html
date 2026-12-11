@@ -107,6 +107,7 @@
             <div class="equal two">
               <label><span data-copy="trainingSequence">Max tokens per example</span><input name="max_sequence_length" type="number" min="32" max="512" value="256" required></label>
               <label><span data-copy="trainingEpochs">Passes over the training data</span><input name="sft_epochs" type="number" min="1" max="10" value="4" required></label>
+              <label><span data-copy="trainingSeed">Training seed</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="142" required></label>
             </div>
             <small id="prereq-training-package" aria-live="polite" data-copy="checking">Checking requirements…</small>
             <button type="submit" aria-describedby="prereq-training-package" data-start data-preflight="training-package" data-copy="buildTrainingPackage">Build training ISO</button>

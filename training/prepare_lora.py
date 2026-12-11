@@ -11,9 +11,9 @@ import subprocess
 import tarfile
 
 if __package__:
-    from .sft_corpus import read_splits
+    from .sft_corpus import DEFAULT_SEED, read_splits, training_seed
 else:
-    from sft_corpus import read_splits
+    from sft_corpus import DEFAULT_SEED, read_splits, training_seed
 
 TRAINING = Path(__file__).resolve().parent
 MODEL_FILES = ("config.json", "tokenizer.json", "tokenizer_config.json", "model.safetensors")
@@ -34,7 +34,12 @@ def main():
     parser.add_argument("--eval-jsonl", type=Path, help="Independent instruction/response held-out split")
     parser.add_argument("--max-sequence-length", type=int, default=256, help="SFT sequence length (32–512)")
     parser.add_argument("--sft-epochs", type=int, default=4, help="SFT epochs (1–10)")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Optimizer and shuffle seed (default 142)")
     args = parser.parse_args()
+    try:
+        seed = training_seed(args.seed)
+    except ValueError as error:
+        parser.error(str(error))
     if not re.fullmatch(r"[0-9a-f]{40}", args.revision):
         parser.error("Pass the complete upstream model revision")
     versions = {item.metadata["Name"].lower(): item.version for item in distributions(path=[str(args.packages)])}
@@ -74,7 +79,7 @@ def main():
     with tarfile.open(staging / "python.tar.gz", "w:gz", compresslevel=3) as archive:
         archive.add(args.packages.resolve(), arcname=".")
     files = sorted(item for item in staging.rglob("*") if item.is_file())
-    manifest = {"model_revision": args.revision, "packages": versions,
+    manifest = {"model_revision": args.revision, "packages": versions, "seed": seed,
                 "sha256": {str(file.relative_to(staging)): sha256(file) for file in files}}
     if objective:
         manifest["objective"] = objective
@@ -85,7 +90,7 @@ def main():
                     "-V", "ROBOTCPU", "-rock", "-joliet", str(staging)], check=True)
     digest = sha256(payload)
     report = {"schema_version": 1, "iso": payload.name, "sha256": digest,
-              "model_revision": args.revision, "examples": counts, "training": objective}
+              "model_revision": args.revision, "examples": counts, "training": objective, "seed": seed}
     (output / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Training package artifacts: {output}", flush=True)
     print(payload, digest)
