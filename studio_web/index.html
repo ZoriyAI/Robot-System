@@ -160,7 +160,12 @@
             <progress id="checklist-meter" value="0" max="1"></progress>
           </div>
           <p id="revision" hidden></p>
+          <label id="checklist-filter" class="check" hidden>
+            <input id="pending-only" type="checkbox" aria-controls="checklist">
+            <span data-copy="pendingOnly">Show only unfinished tasks</span>
+          </label>
           <ul id="checklist" class="records"></ul>
+          <p id="all-tasks-complete" role="status" hidden><span data-copy="allTasksComplete">All checklist tasks are complete.</span></p>
           <form id="task-form" class="inline" data-operation="task">
             <label><span data-copy="taskNew">New task</span> <input name="value" required autocomplete="off" maxlength="110"></label>
             <button type="submit" data-guest disabled><span data-copy="add">Add task</span></button>

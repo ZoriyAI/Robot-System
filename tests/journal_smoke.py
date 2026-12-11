@@ -96,9 +96,13 @@ def main():
         assert "memory: Prior committed note" in send("memory")
         assert "saved #2" in send("remember Recovered append")
         assert "saved #3" in send("task-add Confirm compact task")
+        assert "[ ] #3 Confirm compact task" in send("checklist pending")
     with session(tail, folder / "cold.log") as (startup, send):
         assert "ROBOT_STATE_TAIL_RECOVERED" not in startup
         assert "memory: Recovered append" in send("memory")
+        assert "[ ] #3 Confirm compact task" in send("checklist pending")
+        assert "saved #4" in send("done 3")
+        assert "No pending checklist items." in send("checklist pending")
 
     middle = fixtures["middle"]
     write_disk(middle, [initial, record(2, NOTE, b"Remaining record")])

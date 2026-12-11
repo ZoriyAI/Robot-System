@@ -156,6 +156,8 @@ const studioCopy = {
   diskUnavailable: ["The workspace state disk is unavailable.", "Диск рабочего состояния недоступен."],
   checklistVersion: ["Checklist version {version}", "Версия чек-листа {version}"],
   noTasks: ["The journal has no tasks yet.", "В журнале пока нет задач."],
+  pendingOnly: ["Show only unfinished tasks", "Только незавершённые задачи"],
+  allTasksComplete: ["All checklist tasks are complete.", "Все задачи выполнены."],
   noNotes: ["No notes yet.", "Пока нет заметок."],
   noSessions: ["No saved sessions yet", "Сохранённых сессий пока нет"],
   jobBuild: ["Build Robot X", "Сборка Robot X"],
