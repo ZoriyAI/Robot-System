@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.18 · 2026-12-11
+
+- **Inspect real Model Server requests.** After an external completion, the dashboard can show timing and token counts reported by the engine. The most recent 64 observations are visible with a dashboard key and can be exported as JSON. Request and response content is excluded. [Seven live request records and bilingual browser check](docs/MODEL-TRAFFIC-RESULTS.json)
+
 ## 0.2.0-preview.17 · 2026-12-11
 
 - **Choose TCG and see simulator startup progress.** Studio shows the latest recognized guest stage and exports the startup report. The Skills KVM session reached the guest API and stopped cleanly. The Tools TCG session passed the full fixed simulator check. The bilingual mobile layout and the selected hosted TCG receipts are available on the showcase. [Live verification](docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json) · [Hosted startup timings](docs/HOSTED-SIMULATOR-STARTUP.json)

@@ -10,6 +10,7 @@ import secrets
 import shutil
 import subprocess
 import threading
+import time
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
 
@@ -19,6 +20,7 @@ if __package__:
     from .engine import Engine, memory, memory_estimate, model_context, run_engine
     from .history import CAPACITY, History
     from .library import ModelLibrary
+    from .traffic import CAPACITY as TRAFFIC_CAPACITY, ResponseMetrics, Traffic
 else:
     import bench
     import hub_import as hub
@@ -26,6 +28,7 @@ else:
     from engine import Engine, memory, memory_estimate, model_context, run_engine
     from history import CAPACITY, History
     from library import ModelLibrary
+    from traffic import CAPACITY as TRAFFIC_CAPACITY, ResponseMetrics, Traffic
 
 PORT = 8788
 CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
@@ -40,6 +43,7 @@ class Controller:
         self.client_key = (data / "client.key").read_text().strip()
         self.engine = Engine(data, self.models.lib, self.update, lookup_model=self.models.for_launch)
         self.history = History(data / "measurements.json")
+        self.traffic = Traffic()
         self.operation = threading.Lock()
         self.state_lock = threading.Lock()
         self.job = None
@@ -198,6 +202,10 @@ class Handler(BaseHTTPRequestHandler):
                                        "records": self.control.history.recent()})
             except (OSError, KeyError, ValueError, TypeError):
                 return self.json(503, {"error": "Saved measurements are unavailable.", "code": "history_unavailable"})
+        if path == "/manage/traffic":
+            if not self.authorized(admin=True):
+                return self.json(403, {"error": "Valid dashboard access key required."})
+            return self.json(200, {"schema_version": 1, "capacity": TRAFFIC_CAPACITY, "records": self.control.traffic.recent()})
         if path in ("/manage/status", "/manage/connect") and self.authorized(admin=True):
             if path == "/manage/status":
                 return self.json(200, self.control.status())
@@ -243,6 +251,7 @@ class Handler(BaseHTTPRequestHandler):
     def proxy_chat(self, body):
         if self.control.switching or not self.control.engine.request.acquire(blocking=False):
             return self.json(429, {"error": {"message": "Model busy. Retry shortly."}})
+        sample = None
         try:
             if self.control.switching:
                 return self.json(429, {"error": {"message": "Model switch in progress."}})
@@ -256,22 +265,35 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(400, {"error": {"message": "Expected a positive output token limit."}})
             body.pop("max_completion_tokens", None)
             body["max_tokens"] = min(tokens or 1024, active["context"] // 2)
+            start = time.monotonic()
+            sample = ResponseMetrics(body.get("stream") is True)
+            outcome, status = "engine_error", 502
             try:
                 source = self.control.engine.engine_json("/v1/chat/completions", body, timeout=420)
             except HTTPError as error:
+                status = error.code
+                error.close()
                 return self.json(error.code, {"error": {"message": "llama.cpp rejected the request."}})
             except OSError:
                 return self.json(502, {"error": {"message": "The model engine is unreachable or timed out."}})
             with source:
-                self.headers_for(source.status, source.headers.get("Content-Type", "application/json"))
+                media = source.headers.get("Content-Type", "application/json")
+                sample.stream = media.partition(";")[0].strip().lower() == "text/event-stream"
+                status = source.status
+                outcome = "interrupted"
                 try:
+                    self.headers_for(source.status, media)
                     while chunk := source.read1(65536):
                         self.wfile.write(chunk)
                         self.wfile.flush()
+                        sample.feed(chunk, round((time.monotonic() - start) * 1000, 1))
                 except (OSError, BrokenPipeError, ConnectionResetError):
                     return
+                outcome = "completed"
         finally:
             self.control.engine.request.release()
+            if sample:
+                self.control.traffic.append(sample.finish(active, (time.monotonic() - start) * 1000, status, outcome))
 
     def do_POST(self):
         admin = self.path.startswith("/manage/")

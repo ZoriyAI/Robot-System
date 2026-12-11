@@ -637,6 +637,12 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(ramPlanner.locator('a[href$="MODEL-KV-CACHE-RESULTS.json"]')).toBeVisible();
     await ramPlanner.locator("img").scrollIntoViewIfNeeded();
     await expect.poll(() => ramPlanner.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
+    const traffic = page.locator("#model-client-traffic");
+    await expect(traffic.locator(".bench-row")).toHaveCount(3);
+    await expect(traffic).toContainText(/76[.,]36/);
+    await expect(traffic.locator('a[href$="MODEL-TRAFFIC-RESULTS.json"]')).toBeVisible();
+    await traffic.locator("img").scrollIntoViewIfNeeded();
+    await expect.poll(() => traffic.locator("img").evaluate(img => img.naturalWidth)).toBe(324);
     const sata = page.locator("#robot-x-sata-results");
     await expect(sata.getByRole("row")).toHaveCount(4);
     await expect(sata.getByRole("cell", { name: /Passed|Пройдено/ })).toHaveCount(6);

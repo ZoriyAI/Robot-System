@@ -194,8 +194,8 @@ form,.controls {display:grid;gap:.65rem}
 .panel + .panel {margin-top:.85rem}
 .grid .panel + .panel {margin-top:0}
 .panel a {color:#9cebdd;text-underline-offset:.2em}
-#measurements li {display:grid;gap:.2rem;padding:.65rem 0;border-top:1px solid #385660;overflow-wrap:anywhere}
-#measurements li span {font-size:.9rem;font-variant-numeric:tabular-nums}
+#measurements li,#traffic-rows li {display:grid;gap:.2rem;padding:.65rem 0;border-top:1px solid #385660;overflow-wrap:anywhere}
+#measurements li span,#traffic-rows li span {font-size:.9rem;font-variant-numeric:tabular-nums}
 .shell .import-panel {margin-top:.85rem}
 .import-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:clamp(1rem,3vw,2rem);margin-top:1.15rem}
 .import-tabs {display:flex;flex-wrap:wrap;gap:.35rem;padding:0;border:0;margin:0 0 .9rem;min-width:0}

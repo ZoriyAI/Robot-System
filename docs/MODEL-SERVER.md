@@ -153,6 +153,14 @@ opencode -m robot-cpu/connection-check
 
 Use your real active ID in the last command. If the tunnel moves to another local port, prepare the connection again. Send a short question to confirm the connection, then try the intended tool workflow.
 
+## Inspect client requests
+
+1. Send a request from OpenCode. Open Model Server with your dashboard key and choose **Recent client requests** near the performance measurements.
+2. Keep the section open while the request runs. The list updates after it completes. **First text** measures how long a streaming request took to show its first visible text. **Total** covers the request through completion. **Generation** is the output rate reported by llama.cpp. A tool call can finish without visible text. Counts are shown when the engine sends usage data.
+3. Select **Download request summary** to save a report. The dashboard keeps up to 64 recent observations while its service runs. The panel shows the most recent 12. The panel and export omit prompt and response text, file contents, tool arguments, and access keys.
+
+In the 32 GiB QEMU/KVM check, OpenCode 1.19.0 used its local read tool and returned the expected value. That command took 76.36 seconds end to end and generated three API calls. Four separate compatibility checks returned the expected output. Each language showed all seven observations on a 390-pixel viewport, and the client key alone could not open the report. [Timings and environment](MODEL-TRAFFIC-RESULTS.json) · [Phone view](assets/model-traffic-phone.en.png)
+
 ## Verified local workflow
 
 A 32 GiB, four-vCPU QEMU guest downloaded Qwen3 0.6B from the catalog and accepted a second GGUF upload. It switched active IDs, rejected a concurrent control action, and kept both models after a guest upgrade and a cold resume through Studio. OpenCode 1.19.0 completed an isolated read-and-edit task with the Qwen3 4B model. File readback and the final confirmation both matched. [Machine-readable evidence](MODEL-SERVER-RESULTS.json)

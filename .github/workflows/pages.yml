@@ -17,6 +17,8 @@ on:
       - "docs/MODEL-WARM-PREFIX-RESULTS.json"
       - "docs/MODEL-CPU-REPACK-RESULTS.json"
       - "docs/MODEL-KV-CACHE-RESULTS.json"
+      - "docs/MODEL-TRAFFIC-RESULTS.json"
+      - "docs/assets/model-traffic-phone.*.png"
       - "docs/assets/model-ram-planner.*.png"
       - "docs/assets/model-warm-followup.*.png"
       - "docs/assets/model-compare.*.png"

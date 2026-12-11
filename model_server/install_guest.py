@@ -22,7 +22,7 @@ USER = "robot-model"
 VERSION = "b13171"
 ARCHIVE_SHA256 = "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b"
 DOWNLOAD = f"https://github.com/ggml-org/llama.cpp/releases/download/{VERSION}/llama-{VERSION}-bin-ubuntu-x64.tar.gz"
-FILES = ("runtime.py", "bench.py", "common.py", "engine.py", "library.py", "hub_import.py", "capacity.py",
+FILES = ("runtime.py", "bench.py", "common.py", "engine.py", "library.py", "hub_import.py", "capacity.py", "traffic.py",
          "catalog.json", "dashboard.html", "dashboard.css", "dashboard.js", "history.py")
 SYSTEMD = Path("/etc/systemd/system")
 DASHBOARD = "robot-model-dashboard.service"

@@ -195,6 +195,13 @@
           <button type="button" class="secondary" id="export-measurements" data-ru="Скачать результаты JSON">Download results as JSON</button>
           <ul id="measurements" class="list"></ul>
         </details>
+        <details class="measurement-history" id="request-traffic">
+          <summary><span data-ru="Последние запросы клиентов">Recent client requests</span><span class="memory-glance" id="traffic-count"></span></summary>
+          <p class="muted" data-ru="До 64 запросов за сеанс работы сервера. В сводку входят только числа, модель и статус.">Up to 64 requests from this server session. The summary contains measurements, model names and outcomes.</p>
+          <p id="traffic-status" class="muted" role="status"></p>
+          <button type="button" class="secondary" id="export-traffic" disabled data-ru="Скачать сводку JSON">Download request summary</button>
+          <ul id="traffic-rows" class="list"></ul>
+        </details>
         <p><a id="tuning-guide" data-ru="Инструкция и проверенные результаты" target="_blank" rel="noreferrer"
           href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/MODEL-SERVER.md#tune-inference">Tuning guide and measured results</a></p>
       </section>

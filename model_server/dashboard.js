@@ -10,6 +10,7 @@ let importSource = "catalog", importOptions = [], inspection = 0, inspecting = f
 let importError = null, selectedVariant = "", catalogSignature = "", inspectedLink = "";
 let measurements = [], historyUnavailable = false;
 let planChoices = "", plan = null, planError = null, planGeneration = 0, planning = false;
+let trafficReport = null, trafficSignature = "", trafficLoading = false, trafficUnavailable = false;
 const t = (en, ru) => russian ? ru : en;
 const show = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const gib = n => Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 1 }).format(n / 2**30)
@@ -46,6 +47,7 @@ function locale() {
     t("MODEL-SERVER.md#tune-inference", "MODEL-SERVER.ru.md#настройка-скорости");
   paintVariants();
   paintMeasurements();
+  paintTraffic();
   paint();
 }
 
@@ -418,16 +420,69 @@ async function loadMeasurements() {
 async function exportMeasurements() {
   try {
     const report = await api("/manage/measurements");
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
-    link.href = url;
-    link.download = "robot-system-model-measurements.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadJson("robot-system-model-measurements.json", report);
   } catch {
     historyUnavailable = true;
     paintMeasurements();
   }
+}
+
+function downloadJson(filename, report) {
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function loadTraffic() {
+  if (!secret || !by("request-traffic").open || trafficLoading) return;
+  trafficLoading = true;
+  try {
+    trafficReport = await api("/manage/traffic");
+    trafficUnavailable = false;
+  } catch {
+    trafficUnavailable = true;
+  } finally {
+    trafficLoading = false;
+    paintTraffic();
+  }
+}
+
+function paintTraffic() {
+  const records = trafficReport?.records || [];
+  const language = t("en", "ru");
+  const fmt = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const count = records.length;
+  assign("traffic-count", count ? fmt.format(count) : "");
+  by("export-traffic").disabled = !count;
+  assign("traffic-status", trafficUnavailable
+    ? t("Recent requests are unavailable.", "Сводка запросов пока недоступна.")
+    : count ? "" : t("Send a request from OpenCode or another client.", "Отправьте запрос из OpenCode или другого клиента."));
+  const signature = JSON.stringify([language, records.slice(0, 12)]);
+  if (signature === trafficSignature) return;
+  trafficSignature = signature;
+  const seconds = value => Number.isFinite(value) ? fmt.format(value / 1000) + t(" s", " с") : "—";
+  const rate = value => Number.isFinite(value) ? fmt.format(value) + t(" tokens/s", " ток./с") : "—";
+  const verdict = {
+    completed: t("Completed", "Завершён"), interrupted: t("Interrupted", "Прерван"), engine_error: t("Engine error", "Ошибка движка"),
+  };
+  by("traffic-rows").replaceChildren(...records.slice(0, 12).map(row => {
+    const li = document.createElement("li");
+    const title = document.createElement("strong");
+    const numbers = document.createElement("span");
+    const metrics = document.createElement("span");
+    title.textContent = [row.model, new Date(row.recorded_at).toLocaleTimeString(language), verdict[row.outcome]].join(" · ");
+    numbers.textContent = [t("First text ", "До первого текста ") + seconds(row.first_text_ms),
+      t("Total ", "Всего ") + seconds(row.wall_ms), t("Generation ", "Генерация ") + rate(row.decode_tokens_per_second)].join(" · ");
+    metrics.className = "muted";
+    const token = value => Number.isInteger(value) ? fmt.format(value) : "—";
+    metrics.textContent = t("Input and output tokens ", "Токены ввода и вывода ") +
+      token(row.input_tokens) + " → " + token(row.output_tokens);
+    li.append(title, numbers, metrics);
+    return li;
+  }));
 }
 
 function paintMeasurements() {
@@ -710,6 +765,10 @@ by("import-add").addEventListener("click", async () => {
 });
 by("workload").addEventListener("change", paintMeasurements);
 by("export-measurements").addEventListener("click", exportMeasurements);
+by("request-traffic").addEventListener("toggle", loadTraffic);
+by("export-traffic").addEventListener("click", () => {
+  if (trafficReport?.records.length) downloadJson("robot-system-recent-requests.json", trafficReport);
+});
 locale();
 refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, 1800);
+setInterval(() => { if (!document.hidden) { refresh(); loadTraffic(); } }, 1800);
