@@ -20,6 +20,8 @@ const assets = await Promise.all([
   ["src", "mcp-workflow.mp4", "video/mp4"],
   ["poster", "studio-first-launch.webp", "image/webp"],
   ["src", "studio-first-launch.mp4", "video/mp4"],
+  ["poster", "robot-x-console-recovery.png", "image/png"],
+  ["src", "robot-x-console-recovery.mp4", "video/mp4"],
 ].map(async ([attribute, filename, type]) => {
   const asset = await readFile(new URL(`../docs/assets/${filename}`, import.meta.url));
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
@@ -35,12 +37,13 @@ const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
 const studioTraining = JSON.parse(await read("../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"));
 const cpuPresets = JSON.parse(await read("../docs/MODEL-CPU-PRESET-RESULTS.json"));
 const modelMemory = JSON.parse(await read("../docs/MODEL-MEMORY-RESULTS.json"));
+const warmPrefix = JSON.parse(await read("../docs/MODEL-WARM-PREFIX-RESULTS.json"));
 const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
 })));
-const [modelMemoryImages, modelComparisonImages, studioTrainingImages] = await Promise.all(
-  ["model-memory", "model-compare", "studio-training-package"].map(localizedCapture));
+const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages] = await Promise.all(
+  ["model-memory", "model-compare", "studio-training-package", "model-warm-followup"].map(localizedCapture));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
 const comparison = modelLab.comparison;
 
@@ -188,12 +191,14 @@ function studioTrainingPackage(russian) {
   const how = russian ? "Собрать свой пакет" : "Build your own package";
   const dest = russian ? "CPU-TRAINING.md#сборка-учебного-iso-в-studio" : "CPU-TRAINING.en.md#build-the-training-iso-in-studio";
   const actual = russian ? "Результат VM" : "VM result";
+  const verified = russian ? "Проверка выбора файлов" : "File picker verification";
   const language = russian ? "ru" : "en";
-  const image = `<figure class="fixes-preview"><img id="studio-training-package-preview" loading="lazy" width="370" height="${russian ? 1108 : 1042}" ` +
+  const image = `<figure class="fixes-preview"><img id="studio-training-package-preview" loading="lazy" width="370" height="${russian ? 1200 : 1175}" ` +
     `src="data:image/png;base64,${studioTrainingImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
   return `<section class="feature-measurements" id="studio-training-package"><h3>${title}</h3><div class="fixes-update"><div>${plot}` +
     `<p class="caption">${summary} <a href="../docs/${dest}">${how}</a> · ` +
-    `<a href="../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json">${actual}</a></p></div>${image}</div></section>`;
+    `<a href="../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json">${actual}</a> · ` +
+    `<a href="../docs/STUDIO-TRAINING-FILE-RESULTS.json">${verified}</a></p></div>${image}</div></section>`;
 }
 
 function loraMeasurements(russian) {
@@ -298,6 +303,39 @@ function cpuPresetResults(russian) {
     `<a href="../docs/MODEL-BENCHMARK-HISTORY-RESULTS.json">${history}</a></p>${photo}</div></section>`;
 }
 
+function warmPrefixResults(russian) {
+  const { cold, warm } = warmPrefix.summary;
+  const language = russian ? "ru" : "en";
+  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 3 });
+  const rate = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const seconds = value => format.format(value / 1_000) + (russian ? " с" : " s");
+  const labels = russian ? ["Новый запрос", "Повторный запрос"] : ["New request", "Follow-up"];
+  const method = russian ? "Медианы пяти пар · Qwen3‑4B · CPU" : "Medians of five pairs · Qwen3‑4B · CPU";
+  const chart = (title, key) => {
+    const values = [cold[key].median, warm[key].median];
+    return featurePlot(title, method, values.map((value, index) => [labels[index], value, seconds(value)]),
+      Math.max(...values));
+  };
+  const heading = russian ? "Повторный вопрос к тому же контексту" : "A follow-up to the same context";
+  const firstText = russian ? "До первого текста" : "Time to first text";
+  const complete = russian ? "До полного ответа" : "Time to complete answer";
+  const caption = russian ? "Сохранённый замер в панели Model Server" : "Saved measurement in the Model Server dashboard";
+  const outputRate = rate.format(cold.predicted_per_second.median) + "–" + rate.format(warm.predicted_per_second.median);
+  const reused = format.format(warm.cache_n.median);
+  const explanation = russian
+    ? `llama.cpp повторно использовала ${reused} токена начала запроса. Все десять ответов совпали с эталоном. Генерация оставалась на уровне ${outputRate} ток./с. Первый запрос обработал весь реестр.`
+    : `llama.cpp reused ${reused} tokens from the start of the prompt. All ten answers matched the reference. Text generation ran at ${outputRate} tokens/s. The first request processed the entire registry.`;
+  const docs = russian
+    ? ["MODEL-SERVER.ru.md#замерьте-повторный-запрос-к-тому-же-контексту", "Повторить в панели", "Все пары замеров"]
+    : ["MODEL-SERVER.md#measure-a-follow-up-on-the-same-context", "Repeat in the dashboard", "All measurement pairs"];
+  const panel = `<figure class="fixes-preview"><img id="model-warm-followup-preview" loading="lazy" width="324" height="${russian ? 284 : 262}" ` +
+    `src="data:image/png;base64,${warmPrefixImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="model-warm-prefix-results"><h3>${heading}</h3><div class="preset-charts">` +
+    chart(firstText, "first_content_ms") + chart(complete, "total_ms") + `</div><div class="fixes-update">` +
+    `<p class="caption">${explanation} <a href="../docs/${docs[0]}">${docs[1]}</a> · ` +
+    `<a href="../docs/MODEL-WARM-PREFIX-RESULTS.json">${docs[2]}</a></p>${panel}</div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -393,6 +431,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
+    .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))

@@ -116,6 +116,14 @@ For a thread sweep, keep the model, context, cache, decoding and repacking fixed
 
 For Qwen3‑4B on the measured i5-13400F VM, standard/F16 was the quickest choice for the long registry and short camera tool tasks. N‑gram/F16 saved about 37% of total time on repeated JSON. N‑gram predicts repeated continuations; your benefit depends on how repetitive the output is. [Plot and detailed method](MODEL-CPU-PRESET-RESULTS.json)
 
+### Measure a follow-up on the same context
+
+Choose **Follow-up on the same registry** in the workload list. The test reads one entry from a fixed registry, then looks up a different entry with the same registry in the conversation prefix. The panel shows time to visible text, total request time, the number of reused prompt tokens and whether both answers matched. The saved history includes those fields.
+
+On the measured 32 GiB, four-vCPU CPU guest with Qwen3‑4B, five cold/warm pairs reached first visible text in median **31.686 s** cold and **0.567 s** after a separate priming request. Median total time fell from **36.147 s** to **5.074 s**. The service reused **1,783 prompt tokens**. Median generation was **8.38** and **8.83 tokens/s**, respectively. This test measures the second request after the first one has paid the cost of reading the registry. A different model, a different system prefix or a restart can require the model to process it again. [Paired samples](MODEL-WARM-PREFIX-RESULTS.json) · [llama.cpp b13171 server](https://github.com/ggml-org/llama.cpp/blob/b13171/tools/server/README.md)
+
+In a separate CPU placement test, moving the owned QEMU process to six physical P cores reduced the repeated-JSON median from 9.789 s to 9.518 s, while the long registry median rose from 35.663 s to 36.043 s. All 20 responses matched. The ordinary launcher uses the system scheduler. [CPU placement samples](MODEL-CPU-AFFINITY-RESULTS.json)
+
 ## Connect OpenCode
 
 1. Check `opencode --version`. In the dashboard, select OpenCode **1.x** or **2.x**, then choose **Prepare connection**.

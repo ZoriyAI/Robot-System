@@ -1,0 +1,260 @@
+{
+  "environment": "Ubuntu QEMU/KVM 32 GiB, 4 vCPU, Intel i5-13400F",
+  "engine": "llama.cpp b13171",
+  "model": "Qwen3-4B",
+  "context": 4096,
+  "workload": "Two short requests share a synthetic 44-entry registry in the system message.",
+  "trials": [
+    {
+      "pair": 1,
+      "mode": "cold",
+      "exact": true,
+      "first_content_ms": 28344.4,
+      "total_ms": 32757.5,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 0,
+      "cache_n": 0,
+      "prompt_n": 1791,
+      "prompt_ms": 28244.226,
+      "prompt_per_second": 63.411190662473814,
+      "predicted_n": 41,
+      "predicted_ms": 4415.261,
+      "predicted_per_second": 9.059487083549534
+    },
+    {
+      "pair": 1,
+      "mode": "warm",
+      "exact": true,
+      "first_content_ms": 574.0,
+      "total_ms": 5036.0,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 1783,
+      "cache_n": 1783,
+      "prompt_n": 8,
+      "prompt_ms": 568.05,
+      "prompt_per_second": 14.083267318017782,
+      "predicted_n": 41,
+      "predicted_ms": 4461.159,
+      "predicted_per_second": 8.966279838938716
+    },
+    {
+      "pair": 2,
+      "mode": "warm",
+      "exact": true,
+      "first_content_ms": 560.3,
+      "total_ms": 5148.3,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 1783,
+      "cache_n": 1783,
+      "prompt_n": 8,
+      "prompt_ms": 556.658,
+      "prompt_per_second": 14.371481232641944,
+      "predicted_n": 41,
+      "predicted_ms": 4587.11,
+      "predicted_per_second": 8.7200873752755
+    },
+    {
+      "pair": 2,
+      "mode": "cold",
+      "exact": true,
+      "first_content_ms": 32969.6,
+      "total_ms": 38690.3,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 0,
+      "cache_n": 0,
+      "prompt_n": 1791,
+      "prompt_ms": 32964.637,
+      "prompt_per_second": 54.330948646575415,
+      "predicted_n": 41,
+      "predicted_ms": 5720.173,
+      "predicted_per_second": 6.992795497618691
+    },
+    {
+      "pair": 3,
+      "mode": "cold",
+      "exact": true,
+      "first_content_ms": 39394.3,
+      "total_ms": 44165.8,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 0,
+      "cache_n": 0,
+      "prompt_n": 1791,
+      "prompt_ms": 39385.495,
+      "prompt_per_second": 45.473593768467296,
+      "predicted_n": 41,
+      "predicted_ms": 4773.749,
+      "predicted_per_second": 8.379158602599341
+    },
+    {
+      "pair": 3,
+      "mode": "warm",
+      "exact": true,
+      "first_content_ms": 544.0,
+      "total_ms": 5074.3,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 1783,
+      "cache_n": 1783,
+      "prompt_n": 8,
+      "prompt_ms": 540.694,
+      "prompt_per_second": 14.79579947252975,
+      "predicted_n": 41,
+      "predicted_ms": 4529.952,
+      "predicted_per_second": 8.83011563919441
+    },
+    {
+      "pair": 4,
+      "mode": "warm",
+      "exact": true,
+      "first_content_ms": 567.0,
+      "total_ms": 5122.4,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 1783,
+      "cache_n": 1783,
+      "prompt_n": 8,
+      "prompt_ms": 563.302,
+      "prompt_per_second": 14.201973364198954,
+      "predicted_n": 41,
+      "predicted_ms": 4555.122,
+      "predicted_per_second": 8.781323529863744
+    },
+    {
+      "pair": 4,
+      "mode": "cold",
+      "exact": true,
+      "first_content_ms": 31685.8,
+      "total_ms": 36147.5,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 0,
+      "cache_n": 0,
+      "prompt_n": 1791,
+      "prompt_ms": 31680.541,
+      "prompt_per_second": 56.5331254917648,
+      "predicted_n": 41,
+      "predicted_ms": 4461.42,
+      "predicted_per_second": 8.965755297640662
+    },
+    {
+      "pair": 5,
+      "mode": "cold",
+      "exact": true,
+      "first_content_ms": 31168.8,
+      "total_ms": 35975.8,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 0,
+      "cache_n": 0,
+      "prompt_n": 1791,
+      "prompt_ms": 31163.696,
+      "prompt_per_second": 57.47071849244069,
+      "predicted_n": 41,
+      "predicted_ms": 4806.818,
+      "predicted_per_second": 8.321513317125799
+    },
+    {
+      "pair": 5,
+      "mode": "warm",
+      "exact": true,
+      "first_content_ms": 602.0,
+      "total_ms": 5065.7,
+      "prompt_tokens": 1791,
+      "cached_prompt_tokens": 1783,
+      "cache_n": 1783,
+      "prompt_n": 8,
+      "prompt_ms": 598.778,
+      "prompt_per_second": 13.36054430857513,
+      "predicted_n": 41,
+      "predicted_ms": 4463.477,
+      "predicted_per_second": 8.961623416005057
+    }
+  ],
+  "schema_version": 1,
+  "measured_at_utc": "2026-12-11",
+  "math_scope": "Medians from five alternating cold/warm pairs against one healthy service. Each warm request followed an independent priming request against the same fixed registry. Warm time is for the follow-up only.",
+  "real_dashboard_sample": {
+    "recorded_at": "2026-12-11T18:02:12.522286+00:00",
+    "workload": "registry-followup",
+    "settings": {
+      "id": "qwen3-4b",
+      "context": 4096,
+      "threads": 4,
+      "prompt_threads": 4,
+      "repack": false,
+      "decoding": "standard",
+      "kv_cache": "f16"
+    },
+    "exact": true,
+    "prompt_per_second": 12.851674010862878,
+    "predicted_per_second": 8.899481504724333,
+    "prompt_ms": 622.487,
+    "predicted_ms": 6966.698,
+    "wall_ms": 7591.5,
+    "input_tokens": 1789,
+    "output_tokens": 63,
+    "first_visible_ms": 624.7,
+    "cold_first_visible_ms": 27908.3,
+    "cold_wall_ms": 32374.2,
+    "cold_exact": true,
+    "cached_prompt_tokens": 1781
+  },
+  "en_ru_browser": [
+    {
+      "language": "en",
+      "viewport": 390,
+      "matched": true,
+      "first_text_and_total": true,
+      "cached_tokens_visible": true
+    },
+    {
+      "language": "ru",
+      "viewport": 390,
+      "matched": true,
+      "first_text_and_total": true,
+      "cached_tokens_visible": true
+    }
+  ],
+  "summary": {
+    "cold": {
+      "first_content_ms": {
+        "min": 28344.4,
+        "median": 31685.8,
+        "max": 39394.3
+      },
+      "total_ms": {
+        "min": 32757.5,
+        "median": 36147.5,
+        "max": 44165.8
+      },
+      "cache_n": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "predicted_per_second": {
+        "min": 6.993,
+        "median": 8.379,
+        "max": 9.059
+      }
+    },
+    "warm": {
+      "first_content_ms": {
+        "min": 544.0,
+        "median": 567.0,
+        "max": 602.0
+      },
+      "total_ms": {
+        "min": 5036.0,
+        "median": 5074.3,
+        "max": 5148.3
+      },
+      "cache_n": {
+        "min": 1783,
+        "median": 1783,
+        "max": 1783
+      },
+      "predicted_per_second": {
+        "min": 8.72,
+        "median": 8.83,
+        "max": 8.966
+      }
+    }
+  }
+}

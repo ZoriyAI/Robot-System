@@ -282,6 +282,7 @@ function paintImport(locked) {
 function measurementLabel(workload) {
   return {
     registry: t("Registry lookup", "Поиск по реестру"),
+    "registry-followup": t("Registry follow-up", "Повторный запрос к реестру"),
     "camera-tools": t("Camera tool calls", "Вызовы инструментов камеры"),
     "repeated-json": t("Repeated JSON", "Повторяющийся JSON"),
   }[workload];
@@ -388,6 +389,15 @@ function paintMeasurements() {
         : t("Answer differed from the reference", "Ответ отличается от эталона");
     }
     li.append(subject, settings, rates, quality);
+    if (result.workload === "registry-followup") {
+      const timing = document.createElement("span");
+      const seconds = value => Number.isFinite(value) ? number(value / 1000) + t(" s", " с") : "—";
+      timing.textContent = t("Time to visible text ", "Время до первого текста ") +
+        seconds(result.cold_first_visible_ms) + " → " + seconds(result.first_visible_ms) +
+        " · " + t("Total ", "Всего ") + seconds(result.cold_wall_ms) + " → " + seconds(result.wall_ms) +
+        " · " + t("Reused prompt tokens ", "Повторно использовано токенов ") + number(result.cached_prompt_tokens);
+      li.append(timing);
+    }
     if (result.recorded_at) {
       const date = document.createElement("time");
       date.dateTime = result.recorded_at;
@@ -472,7 +482,9 @@ function paint() {
 async function measure() {
   if (measuring || !snapshot?.active) return;
   measuring = true;
-  assign("measure-status", t("Running the selected test…", "Выполняем выбранный тест…"));
+  assign("measure-status", by("workload").value === "registry-followup"
+    ? t("Measuring a first query and a follow-up…", "Измеряем новый запрос и повторное обращение к реестру…")
+    : t("Running the selected test…", "Выполняем выбранный тест…"));
   paint();
   try {
     const result = await api("/manage/measure", { method: "POST", headers: { "Content-Type": "application/json" },

@@ -107,7 +107,7 @@ Qwen2.5‑0.5B was interrupted after step 8 and resumed to step 32 in an Ubuntu 
 
 ### Build the training ISO in Studio
 
-Open **Setup → Build a LoRA package from your JSONL**. Enter the paths to two distinct JSONL datasets, the CPU package folder, and a local Qwen2 snapshot with its exact revision. The package folder contains the pinned CPython 3.12 x86-64 dependencies prepared above. Use a dedicated folder for those dependencies.
+Open **Setup → Build a LoRA package from your JSONL**. Choose two distinct JSONL files in the browser, or expand **Enter local paths instead**. Files must be nonempty and at most 16 MiB each. The picker copies them into the local project. Then enter the CPU package directory, a local Qwen2 snapshot and its exact revision. The package folder contains the pinned CPython 3.12 x86-64 dependencies prepared above. Use a dedicated folder for those dependencies.
 
 1. Keep one record per line, with two nonempty strings named `instruction` and `response`. Keep held-out prompts out of the training split. A small independent set helps you check whether the adapter learned more than the most common answer.
 2. Keep the default **256 tokens per example** and **4 passes** for a first attempt with short examples. Click **Build training ISO**. Studio reports the file and line if a JSONL entry is malformed or an instruction repeats across the splits. The exact token count is checked again by the tokenizer in the guest.

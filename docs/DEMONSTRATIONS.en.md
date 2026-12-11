@@ -70,3 +70,8 @@ python3 -B vm_smoke.py --integrated --accel tcg \
 ## Model Server · Configure and compare
 
 [Walk through the live panel](assets/model-server-setup-preview.gif) · [Compare the N‑gram settings](assets/model-server-speed-preview.gif) · [Watch the parallel agent task](assets/model-agent-comparison.gif) · [Read the results](MODEL-SERVER-DESIGN.md)
+
+
+## Robot X console recovery
+
+The short replay uses text from a real QEMU/KVM serial capture. It shows the preserved state, one controlled invalid instruction in the test build, a working command after restart, and the stop on a second exception. Screen timing was edited for readability. [Watch the MP4](https://zoriyai.github.io/Robot-System/robot-x-console-recovery.mp4) · [Open the GIF](https://zoriyai.github.io/Robot-System/robot-x-console-recovery.gif) · [QEMU results](ROBOT-X-CONSOLE-RECOVERY-RESULTS.json)

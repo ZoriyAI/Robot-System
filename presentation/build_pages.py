@@ -22,15 +22,17 @@ MEDIA = {
     "mcp-demo-source": ("src", "mcp-workflow.mp4"),
     "studio-first-demo": ("poster", "studio-first-launch.webp"),
     "studio-first-demo-source": ("src", "studio-first-launch.mp4"),
+    "robot-x-recovery-replay": ("poster", "robot-x-console-recovery.png"),
+    "robot-x-recovery-replay-source": ("src", "robot-x-console-recovery.mp4"),
 }
 
 
 
 def documentation_link(match):
-    file = match[1]
+    file, suffix = match.groups()
     if not (ROOT / "docs" / file).is_file():
         raise ValueError(f"Expected documentation file: {file}")
-    return f'href="{REPOSITORY}/blob/main/docs/{file}"'
+    return f'href="{REPOSITORY}/blob/main/docs/{file}{suffix or ""}"'
 
 
 def performance_section(russian=False):
@@ -105,7 +107,7 @@ def build_language(destination, language):
     filename = "complete.ru.html" if russian else "complete.html"
     url = PUBLIC_URL + ("ru/" if russian else "")
     source = (ROOT / "presentation" / filename).read_text(encoding="utf-8")
-    source = re.sub(r'href="\.\./docs/([A-Za-z0-9_.-]+\.(?:md|json))"', documentation_link, source)
+    source = re.sub(r'href="\.\./docs/([A-Za-z0-9_.-]+\.(?:md|json))([#?][^"]*)?"', documentation_link, source)
     source = source.replace('href="../README.md"', f'href="{REPOSITORY}/"')
     source = source.replace('href="../CHANGELOG.md"', f'href="{REPOSITORY}/blob/main/CHANGELOG.md"')
     source = source.replace('href="../LICENSE"', f'href="{REPOSITORY}/blob/main/LICENSE"')
@@ -145,10 +147,13 @@ def build_language(destination, language):
     recovery = f"training-resume-phone.{language}.png"
     source = source.replace(f'href="../docs/assets/{skills}"', f'href="{relative}{skills}"')
     source = source.replace(f'href="../docs/assets/{recovery}"', f'href="{relative}{recovery}"')
+    source = source.replace('href="../docs/assets/robot-x-console-recovery.gif"',
+                            f'href="{relative}robot-x-console-recovery.gif"')
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
              "skills-run-preview": ("src", skills), "training-resume-preview": ("src", recovery),
              "model-memory-preview": ("src", f"model-memory.{language}.png"),
              "model-compare-preview": ("src", f"model-compare.{language}.png"),
+             "model-warm-followup-preview": ("src", f"model-warm-followup.{language}.png"),
              "studio-training-package-preview": ("src", f"studio-training-package.{language}.png")}
     for element, (attribute, filename) in media.items():
         pattern = rf'(<[^>]+\bid="{element}"[^>]*?\s{attribute}=")data:[^"]+'
@@ -165,6 +170,7 @@ def build(destination):
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
     shutil.copyfile(ROOT / "docs/assets/studio-first-launch.gif", destination / "studio-first-launch.gif")
+    shutil.copyfile(ROOT / "docs/assets/robot-x-console-recovery.gif", destination / "robot-x-console-recovery.gif")
     prototype = destination / "model-server"
     prototype.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "docs/model-server-preview.html", prototype / "index.html")
@@ -173,7 +179,8 @@ def build(destination):
     image_files.update(f"studio-skills.{language}.webp" for language in ("en", "ru"))
     image_files.update(f"training-resume-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"{stem}.{language}.png"
-                       for language in ("en", "ru") for stem in ("model-memory", "model-compare", "studio-training-package"))
+                       for language in ("en", "ru")
+                       for stem in ("model-memory", "model-compare", "model-warm-followup", "studio-training-package"))
     for filename in sorted(image_files):
         shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")

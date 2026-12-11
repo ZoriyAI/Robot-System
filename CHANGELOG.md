@@ -2,10 +2,23 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.12 · 2026-12-11
+
+- **Benchmark a follow-up in Model Server.** The built-in registry task runs two streamed requests with an identical prefix. It reports both first-text times, both total times, reused input tokens and reference accuracy. The result is saved and exported with the other measurements. [QEMU/KVM measurements](docs/MODEL-WARM-PREFIX-RESULTS.json)
+- **Keep section links intact on GitHub Pages.** The two published presentations now send anchored guide links to the matching section of the GitHub document. The standalone HTML still uses local documentation paths.
+
+## 0.2.0-preview.11 · 2026-12-11
+
+- **Choose two JSONL files in Studio.** Users previously entered both paths. The file picker now copies each split through an authenticated loopback route, reports incomplete transfers, and passes the saved copies to the existing offline package builder. Manual paths are available under the form. A Chromium run in both languages verified the selected data hashes and the new ISO hash. [Result](docs/STUDIO-TRAINING-FILE-RESULTS.json)
+
+## 0.2.0-preview.10 · 2026-12-11
+
+- **Recover a faulted Robot X console.** An invalid instruction in the ring‑3 console previously stopped the guest. The first such exception now clears the user stack and reenters the immutable console, which reopens the existing state disk. A second exception stops the console. KVM and TCG both reproduced the recovery and confirmed that the saved note and checklist remained readable, a new command worked, and the recovery limit was enforced. The ordinary production boot still performs cold disk recovery. [Checks](docs/ROBOT-X-CONSOLE-RECOVERY-RESULTS.json) · [Design](docs/ARCHITECTURE.en.md#console-exception-recovery)
+
 ## 0.2.0-preview.9 · 2026-12-11
 
 - **Build a private training ISO in Studio.** Creating a JSONL training package previously required the command line. Studio now validates both splits, packages the selected Qwen2 snapshot and CPU dependencies, and makes the resulting ISO available after a reload. Chromium checked both languages. A 20 GiB QEMU/KVM guest consumed the selected ISO, trained for 24 steps and raised exact held-out answers from 3/12 to 10/12. [User guide](docs/CPU-TRAINING.en.md#build-the-training-iso-in-studio) · [Live verification](docs/TRAINING-STUDIO-PACKAGER-RESULTS.json)
-- **Browser disconnects.** Reloading Studio sometimes printed a traceback when the old tab closed its in-flight status request. The response now treats that client disconnect as complete. The rerun passed after the page restarted and selected its saved ISO.
+- **Browser disconnects.** Reloading Studio sometimes printed a traceback when the old tab closed its in-flight status request. The response now treats that client disconnect as complete. The rerun passed after the page restarted and selected its saved ISO. Opening the training package disclosure now triggers its first check, avoiding an extra request at Studio startup.
 
 ## 0.2.0-preview.8 · 2026-12-11
 

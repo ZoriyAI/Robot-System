@@ -336,6 +336,63 @@ byId("open-model-server").addEventListener("click", async () => {
 
 const training = byId("training-form").elements;
 const packageForm = byId("training-package-form");
+const fileCopies = new Map();
+const splitMessages = new Map();
+
+function paintSplitStatus() {
+  for (const [field, element] of [["train_jsonl", "train-file-status"], ["eval_jsonl", "eval-file-status"]]) {
+    const message = splitMessages.get(field);
+    text(element, message ? t(message.key, { name: message.name }) : "");
+    byId(element).hidden = !message;
+  }
+}
+
+async function copyTrainingFile(input) {
+  const name = input.dataset.trainingFile;
+  const record = packageForm.elements[name];
+  const file = input.files[0];
+  if (!file) return;
+  const version = Symbol(name);
+  fileCopies.set(name, version);
+  record.value = "";
+  schedulePreflight("training-package");
+  try {
+    if (!token) throw new Error("requestError");
+    if (!file.name.toLowerCase().endsWith(".jsonl") || file.size < 1 || file.size > 16 * 1024 ** 2)
+      throw new Error("training_file_size");
+    splitMessages.set(name, { key: "trainingFileCopying" });
+    paintSplitStatus();
+    const response = await fetch("/api/training-inputs", {
+      method: "PUT", headers: { "Content-Type": "application/octet-stream", "X-Studio-Token": token },
+      body: file,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    if (fileCopies.get(name) !== version) return;
+    record.value = result.path;
+    splitMessages.set(name, { key: "trainingFileReady", name: file.name });
+  } catch (error) {
+    if (fileCopies.get(name) !== version) return;
+    splitMessages.set(name, { key: error.message.startsWith("training_file_") ? error.message : "training_file_unavailable" });
+  } finally {
+    if (fileCopies.get(name) === version) {
+      fileCopies.delete(name);
+      paintSplitStatus();
+      schedulePreflight("training-package");
+    }
+  }
+}
+
+for (const input of packageForm.querySelectorAll("[data-training-file]")) {
+  input.addEventListener("change", () => copyTrainingFile(input));
+  const name = input.dataset.trainingFile;
+  packageForm.elements[name].addEventListener("input", () => {
+    fileCopies.delete(name);
+    splitMessages.delete(name);
+    input.value = "";
+    paintSplitStatus();
+  });
+}
 const packageOptions = () => {
   const values = packageForm.elements;
   return {
@@ -465,6 +522,9 @@ byId("training-form").addEventListener("submit", (event) => {
   event.preventDefault();
   start("training", trainingOptions());
 });
+byId("training-package").addEventListener("toggle", event => {
+  if (event.currentTarget.open) schedulePreflight("training-package");
+});
 packageForm.addEventListener("input", () => schedulePreflight("training-package"));
 packageForm.addEventListener("submit", event => {
   event.preventDefault();
@@ -519,7 +579,8 @@ async function diagnose() {
     latestHost = result.diagnostics;
     renderHost(latestHost);
     schedulePreflight(...Object.keys(preflightRequest).filter((name) =>
-      name !== "training-resume" || trainingSelection.value));
+      (name !== "training-resume" || trainingSelection.value) &&
+      (name !== "training-package" || byId("training-package").open)));
   } catch (error) {
     notice(error.message, true);
   }
@@ -571,6 +632,7 @@ document.querySelectorAll("[data-language]").forEach((button) => button.addEvent
     renderTrainingSessions(latestStatus.training_sessions || []);
   }
   renderJob(active);
+  paintSplitStatus();
   if (latestHost) renderHost(latestHost);
   if (latestBenchmarks) renderBenchmarks(latestBenchmarks);
   imageHint();

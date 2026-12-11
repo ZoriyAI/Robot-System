@@ -33,14 +33,14 @@
           <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
           <p class="hero-description">Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.9/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
             <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.9">v0.2.0-preview.9</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.12">v0.2.0-preview.12</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -241,6 +241,8 @@
         <p>Эти изменения проверены в текущих исходниках. Для прогона использованы отдельные VM Robot X и Ubuntu в QEMU/KVM.</p>
       </div>
       <ul class="flow release-current" aria-label="Исправления текущего предрелиза">
+        <li><b>Примеры обучения выбираются как обычные файлы</b><span>Studio принимает оба набора JSONL, показывает, когда они скопировались, и использует их при сборке ISO.</span><a href="#studio-training-package">Открыть экран выбора</a></li>
+        <li><b>Robot X возвращает консоль после сбоя</b><span>При первом исключении из-за недопустимой инструкции консоль заново открывает журнал. При повторе она останавливается. Оба случая проверены в KVM и TCG.</span><a href="#robot-x-console-recovery">Смотреть проверку восстановления</a></li>
         <li><b>Свой учебный ISO из Studio</b><span>Два файла JSONL, локальная модель и CPU-пакеты превращаются в готовый ISO. Один и тот же пакет можно выбрать повторно.</span><a href="#studio-training-package">Посмотреть сборку и итог обучения</a></li>
         <li><b>Сравнение настроек по результату задачи</b><span>Панель хранит замеры на диске VM. Сравните настройки по полному времени и точности. В повторяющемся JSON N‑gram ускорил ответ, в длинном реестре быстрее оказался обычный режим.</span><a href="#cpu-preset-results">Посмотреть сравнение CPU</a></li>
         <li><b>Показания памяти видны во время работы</b><span>Model Server показывает расчёт запуска и текущие данные Linux о памяти активной модели. После смены движка данные обновляются.</span><a href="#model-memory-results">Разобраться в показаниях</a></li>
@@ -309,6 +311,19 @@ robot&gt; probe
         </div>
       </div>
     </section>
+    <section class="block wrap" id="robot-x-console-recovery" aria-labelledby="robot-x-console-recovery-title">
+      <div class="section-head"><h2 id="robot-x-console-recovery-title">Robot X возвращает рабочую консоль</h2><p>После первого исключения консоль снова читает сохранённый диск. Автоматический перезапуск возможен один раз за загрузку.</p></div>
+      <div class="split">
+        <figure class="fixes-preview">
+          <video id="robot-x-recovery-replay" controls playsinline preload="none" width="760" height="436" poster="../docs/assets/robot-x-console-recovery.png" aria-label="Запись проверки восстановления консоли Robot X">
+            <source id="robot-x-recovery-replay-source" src="../docs/assets/robot-x-console-recovery.mp4" type="video/mp4">
+          </video>
+          <figcaption>Укороченная запись реального вывода терминала QEMU/KVM.</figcaption>
+        </figure>
+        <div><p>В тестовой сборке вызвали исключение, прочитали прежнюю заметку и чек-лист, выполнили обычную команду. При повторе исключения консоль остановилась. Такие же проверки прошли и в TCG.</p>
+        <p><a href="../docs/ROBOT-X-CONSOLE-RECOVERY-RESULTS.json">Результаты обеих проверок</a> · <a href="../docs/assets/robot-x-console-recovery.gif">Открыть GIF</a></p></div>
+      </div>
+    </section>
     <section class="block light" id="memory">
       <div class="wrap">
         <div class="section-head"><span class="label">Проверено в VM</span><h2>Чек-лист и память</h2><p>Чек-лист начинается с редактируемого Markdown. Консоль добавляет события на диск и подтверждает запись после сброса кэша VirtIO. Следующая VM читает тот же диск.</p></div>
@@ -362,7 +377,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.9/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -416,6 +431,7 @@ robot&gt; memory
       <div data-model-memory></div>
       <div data-activation-results></div>
       <div data-cpu-presets></div>
+      <div data-warm-prefix></div>
       <div data-model-benchmark></div>
       <div data-agent-results></div>
       <figure class="studio-preview model-server-preview">
