@@ -33,6 +33,17 @@
         </div>
         <p id="operation" role="status" class="muted"></p>
         <progress id="progress" hidden aria-label="Model transfer" data-ru-label="Передача модели"></progress>
+        <details class="engine-memory" id="engine-memory" hidden>
+          <summary><span data-ru="Память активной модели">Memory used by the active model</span><span class="memory-glance" id="memory-glance"></span></summary>
+          <p class="muted" data-ru="Ядро Linux учитывает память службы и страницы файлового кэша, закреплённые за ней. Остальной кэш виден в общей памяти гостя. Оценка запуска зависит от размера весов и контекста.">Linux accounts for the service's memory and the file cache charged to it. Other cached pages count towards total guest memory. The launch estimate uses the model size and context.</p>
+          <dl class="memory-readings">
+            <div><dt data-ru="Оценка запуска">Launch estimate</dt><dd id="memory-estimate"></dd></div>
+            <div><dt data-ru="Используется сейчас">Currently used</dt><dd id="memory-current"></dd></div>
+            <div><dt data-ru="Пик службы">Service peak</dt><dd id="memory-peak"></dd></div>
+            <div><dt data-ru="Лимит службы">Service limit</dt><dd id="memory-limit"></dd></div>
+            <div><dt data-ru="Выгружено в swap">Swap in use</dt><dd id="memory-swap"></dd></div>
+          </dl>
+        </details>
       </section>
       <section class="panel import-panel" aria-labelledby="import-heading">
         <h2 id="import-heading" data-ru="Добавить модель">Add a model</h2>

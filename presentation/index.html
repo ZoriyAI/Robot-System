@@ -33,14 +33,14 @@
           <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
           <p class="hero-description">Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.6/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.7/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
             <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.6">v0.2.0-preview.6</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.7">v0.2.0-preview.7</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -241,6 +241,7 @@
         <p>Эти изменения проверены в текущих исходниках. Для прогона использованы отдельные VM Robot X и Ubuntu в QEMU/KVM.</p>
       </div>
       <ul class="flow release-current" aria-label="Исправления текущего предрелиза">
+        <li><b>Показания памяти видны во время работы</b><span>Model Server показывает расчёт запуска и текущие данные Linux о памяти активной модели. После смены движка данные обновляются.</span><a href="#model-memory-results">Разобраться в показаниях</a></li>
         <li><b>Этап загрузки Ubuntu виден в отчёте</b><span>По отчёту можно понять, появился ли сокет QEMU и сообщил ли гость о готовности. Время ожидания зависит от режима виртуализации.</span><a href="#ubuntu-startup">Сравнить KVM и TCG</a></li>
         <li><b>Первый запуск ведёт к результату</b><span>Теперь видно, какой режим выбрать и что должно появиться после запуска. Тур показывает, как Robot X возвращает сохранённую заметку.</span><a href="#first-launch">Открыть тур Studio</a></li>
         <li><b>Причина проблемы с KVM</b><span>Studio отличает отсутствие устройства, ошибку прав и отсутствие ответа драйвера. Отчёт можно сохранить из браузера.</span><a href="../docs/STUDIO.md">Открыть инструкцию по проверке</a></li>
@@ -359,7 +360,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.6/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.7/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -410,6 +411,7 @@ robot&gt; memory
         </picture>
         <figcaption>На панели QEMU/KVM с 32 ГиБ видна проверка перед добавлением трёх частей GGUF.</figcaption>
       </figure>
+      <div data-model-memory></div>
       <div data-activation-results></div>
       <div data-model-benchmark></div>
       <div data-agent-results></div>
