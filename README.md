@@ -11,18 +11,19 @@ Robot-System включает собственное загрузочное яд
 | Профиль | Результат |
 |---|---|
 | Robot X | Загрузочный UEFI-образ собственного ядра и отдельный диск состояния |
-| Учебная VM | VMDK, VMX для VMware и NoCloud с Ubuntu 24.04 Minimal. RAM, vCPU и размер диска задаются отдельно |
+| Учебная VM | VMDK и NoCloud. QEMU использует Ubuntu Minimal и VirtIO. VMware-профиль готовит VMX для стандартного Ubuntu с SATA. RAM, vCPU и ёмкость диска задаются отдельно |
 
 ~~~bash
 python3 -B install.py robot-x
 python3 -B install.py training-vm --ram-gib 20 --vcpus 4
 python3 -B install.py training-vm --ram-gib 30 --vcpus 4
 python3 -B install.py training-vm --ram-gib 50 --vcpus 4 --disk-gib 80
+python3 -B install.py training-vm --hypervisor vmware --ram-gib 50
 ~~~
 
-Для учебной VM нужны QEMU, xorriso и Ubuntu Minimal Cloud Image x86-64 в формате qcow2 вместе с SHA256SUMS. По умолчанию установщик ищет их в .images. Можно указать свой путь через --ubuntu-image. При подготовке VM для ручной работы передайте свой публичный ключ через --ssh-key. Команды гостевой проверки, веса для воспроизведения, результаты 20 и 30 ГиБ и ограничения приведены в [отчёте по CPU-дообучению](docs/CPU-TRAINING.md).
+Для учебной VM нужны QEMU, xorriso и Ubuntu Cloud Image x86-64 в формате qcow2 вместе с SHA256SUMS. Для QEMU по умолчанию нужен Ubuntu Minimal, а для VMware — стандартный Ubuntu Noble с initramfs. Установщик ищет Minimal в .images, а стандартный образ и его SHA256SUMS в .images/vmware. Можно указать свой путь через --ubuntu-image. При подготовке VM для ручной работы передайте свой публичный ключ через --ssh-key. Команды гостевой проверки, веса для воспроизведения, результаты 20, 30 и 50 ГиБ и ограничения приведены в [отчёте по CPU-дообучению](docs/CPU-TRAINING.md). Готовый LoRA-пакет подключается через --lora-payload. Для 0.5B и 1.5B опубликованы время и результаты на отложенных командах.
 
-Установщик сохраняет результаты в .runs. Он собирает образы как файлы проекта и проверяет их в отдельных гостевых процессах. VMX подготовлен для VMware Workstation. Живой замер выполнен в QEMU/KVM.
+Установщик сохраняет результаты в .runs. Он собирает образы как файлы проекта и проверяет их в отдельных гостевых процессах. VMX создаётся по выбору профиля VMware Workstation. QEMU/KVM исполняет проверки на VirtIO и на AHCI/SATA. Для запуска в VMware требуется установленный VMware Workstation.
 
 Чтобы пересобрать презентацию из исходников, выполните npm ci --prefix presentation, затем npm run build --prefix presentation.
 

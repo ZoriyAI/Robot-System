@@ -160,3 +160,16 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .bench-row i {display:block;height:.8rem;border-radius:1rem;background:#274346;overflow:hidden}
 .bench-row i::after {content:"";display:block;height:100%;background:var(--cyan);transform:scaleX(var(--value));transform-origin:left;border-radius:1rem}
 .bench-row b {font:700 .94rem var(--mono);text-align:right;color:var(--cyan)}
+.cost-card {display:grid;gap:.8rem;border:1px solid var(--line);border-radius:.5rem;padding:1.1rem;margin-top:1.6rem}
+.cost-inputs {display:flex;gap:.8rem;flex-wrap:wrap}
+.cost-inputs label {display:grid;gap:.3rem;color:var(--muted);font-size:.9rem}
+.cost-inputs input {width:8rem;height:2.7rem;padding:.4rem .6rem;color:inherit;background:#172730;border:1px solid #648079;border-radius:.25rem;font:600 1rem var(--mono)}
+.cost-result output {color:var(--cyan);font:700 1.05rem var(--mono)}
+.lora-results {list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.lora-results li {display:grid;grid-template-columns:minmax(8rem,1fr) 2fr minmax(6.5rem,auto);gap:.5rem;align-items:center;padding-top:.55rem;border-top:1px solid var(--line)}
+.lora-results li span {color:var(--muted);font-size:.92rem}
+.lora-results li b {font-family:var(--mono);color:var(--cyan)}
+@media (max-width:42rem) {
+  .lora-results li {grid-template-columns:1fr auto}
+  .lora-results li span {grid-column:1/-1;grid-row:2}
+}

@@ -12,9 +12,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Validate installer and guest scripts
         run: |
-          python3 -B -m compileall -q -b boot_kernel.py install.py robot_api.py robot_runtime.py vm_smoke.py
+          python3 -B -m compileall -q -b boot_kernel.py install.py robot_api.py robot_runtime.py vm_smoke.py training
           python3 -B install.py --help
           sh -n training/benchmark.sh
+          sh -n training/benchmark_lora.sh
+          python3 -B -m json.tool training/intents.json > /dev/null
       - name: Rebuild the standalone presentation
         run: |
           npm --prefix presentation ci --ignore-scripts --no-audit --no-fund

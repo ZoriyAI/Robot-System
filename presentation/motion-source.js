@@ -104,3 +104,22 @@ const observer = new IntersectionObserver((changes) => {
   }
 }, { rootMargin: "-20% 0px -65% 0px" });
 for (const link of navigation) observer.observe(document.querySelector(link.hash));
+
+const costCard = document.getElementById("cloud-cost");
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4,
+});
+for (const scenario of ["cpu", "gpu"]) {
+  const minutes = document.getElementById(scenario + "-minutes");
+  const output = document.getElementById(scenario + "-cost");
+  const rate = Number(costCard.dataset[scenario + "Rate"]);
+  const update = () => {
+    if (!Number.isFinite(minutes.valueAsNumber) || minutes.valueAsNumber < 1) {
+      output.textContent = "—";
+      return;
+    }
+    output.textContent = currency.format(Math.ceil(minutes.valueAsNumber * 60) * rate / 3600);
+  };
+  minutes.addEventListener("input", update);
+  update();
+}

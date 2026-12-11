@@ -168,6 +168,19 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .bench-row i {display:block;height:.8rem;border-radius:1rem;background:#274346;overflow:hidden}
 .bench-row i::after {content:"";display:block;height:100%;background:var(--cyan);transform:scaleX(var(--value));transform-origin:left;border-radius:1rem}
 .bench-row b {font:700 .94rem var(--mono);text-align:right;color:var(--cyan)}
+.cost-card {display:grid;gap:.8rem;border:1px solid var(--line);border-radius:.5rem;padding:1.1rem;margin-top:1.6rem}
+.cost-inputs {display:flex;gap:.8rem;flex-wrap:wrap}
+.cost-inputs label {display:grid;gap:.3rem;color:var(--muted);font-size:.9rem}
+.cost-inputs input {width:8rem;height:2.7rem;padding:.4rem .6rem;color:inherit;background:#172730;border:1px solid #648079;border-radius:.25rem;font:600 1rem var(--mono)}
+.cost-result output {color:var(--cyan);font:700 1.05rem var(--mono)}
+.lora-results {list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.lora-results li {display:grid;grid-template-columns:minmax(8rem,1fr) 2fr minmax(6.5rem,auto);gap:.5rem;align-items:center;padding-top:.55rem;border-top:1px solid var(--line)}
+.lora-results li span {color:var(--muted);font-size:.92rem}
+.lora-results li b {font-family:var(--mono);color:var(--cyan)}
+@media (max-width:42rem) {
+  .lora-results li {grid-template-columns:1fr auto}
+  .lora-results li span {grid-column:1/-1;grid-row:2}
+}
 </style>
 </head>
 <body>
@@ -275,7 +288,7 @@ robot&gt; memory
         <div class="section-head"><span class="label">Установщик x86-64</span><h2>Два профиля одной системы</h2><p>Выберите, что подготовить. Robot X собирает устройству загрузочные диски. Учебный профиль выдаёт VM с Ubuntu и отдельно подключаемым набором для CPU-обучения.</p></div>
         <div class="profile-grid">
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p><pre>python3 -B install.py robot-x</pre></article>
-          <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK, конфигурацию VMware и NoCloud. Тестовый запуск использует QEMU/KVM.</p>
+          <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
               <button type="button" class="chip" data-ram="20">20 ГиБ</button><button type="button" class="chip" data-ram="30">30 ГиБ</button><button type="button" class="chip" data-ram="50">50 ГиБ</button>
             </div>
@@ -286,9 +299,9 @@ robot&gt; memory
       </div>
     </section>
     <section class="block wrap" id="training">
-      <div class="section-head"><span class="label">Обучение без GPU</span><h2>Что даст CPU и память</h2><p>Учебный профиль предназначен для прикладных экспериментов с доступными моделями. Для сравнения берём одинаковые веса, текст, число проходов и vCPU в двух свежих VM.</p></div>
+      <div class="section-head"><span class="label">Обучение без GPU</span><h2>Что даст CPU и память</h2><p>Учебный профиль предназначен для прикладных экспериментов с доступными моделями. Для сравнения берём одинаковые веса, текст, число проходов и vCPU в трёх отдельных VM.</p></div>
       <div class="split">
-        <figure class="bench" id="benchmark-result"><figcaption><strong>Время дообучения</strong><small> Stories260K · 4 vCPU · 2 эпохи</small></figcaption><div class="bench-row"><span>20 ГиБ</span><i aria-hidden="true" style="--value:0.7922"></i><b>7,922 с</b></div><div class="bench-row"><span>30 ГиБ</span><i aria-hidden="true" style="--value:0.8736"></i><b>8,736 с</b></div><p>Один прогон на конфигурацию. Пик RSS тренера около 41 МиБ. В обеих VM получен одинаковый новый GGUF.</p></figure>
+        <figure class="bench" id="benchmark-result"><figcaption><strong>Время дообучения</strong><small> Stories260K · 4 vCPU · 2 эпохи</small></figcaption><div class="bench-row"><span>20 ГиБ</span><i aria-hidden="true" style="--value:0.7922"></i><b>7,922 с</b></div><div class="bench-row"><span>30 ГиБ</span><i aria-hidden="true" style="--value:0.8736"></i><b>8,736 с</b></div><div class="bench-row"><span>50 ГиБ</span><i aria-hidden="true" style="--value:0.8395"></i><b>8,395 с</b></div><p>Один прогон на конфигурацию. Пик RSS тренера около 41 МиБ. Во всех трёх VM получен одинаковый новый GGUF.</p></figure>
         <ul class="flow">
           <li><b>Время</b><span>От запуска обучения до появления новых весов. Загрузка VM вне замера.</span></li>
           <li><b>Результат</b><span>В госте должен появиться GGUF, SHA‑256 которого отличается от исходного.</span></li>
@@ -299,6 +312,23 @@ robot&gt; memory
         <article class="card"><span class="label">Инференс</span><h3>Запуск весов</h3><p>Модель отвечает на запросы. Это другой режим работы и другой расход памяти.</p></article>
         <article class="card"><span class="label">Адаптеры</span><h3>LoRA / PEFT</h3><p>Обновляются небольшие дополнительные матрицы. Базовые веса остаются заморожены. Это следующий предмет измерений.</p></article>
         <article class="card"><span class="label">Полное обучение</span><h3>Обновление весов</h3><p>Нужны вычисления обратного прохода, память для активаций, градиентов и состояния оптимизатора. Большая модель и короткая скорость — отдельные требования.</p></article>
+      </div>
+      <div class="cost-card" id="lora-results">
+        <div class="section-head"><span class="label">Qwen2.5 + LoRA</span><h3>Проверка качества после обучения</h3>
+          <p class="caption">32 отложенные команды, 4 vCPU, 4 эпохи. В гостях с 20, 30 и 50 ГиБ версия 0.5B улучшила ответ с 14 до 24 из 32. Адаптеры перезагружены на свежей базовой модели.</p>
+        </div>
+        <ul class="lora-results"><li><strong>0.5B · 20 ГиБ</strong><span>49,232 с · 173,1 ток./с · RSS 3,34 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 30 ГиБ</strong><span>57,422 с · 148,4 ток./с · RSS 3,28 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>0.5B · 50 ГиБ</strong><span>44,722 с · 190,5 ток./с · RSS 3,26 ГиБ</span><b>14/32 → 24/32</b></li><li><strong>1.5B · 50 ГиБ</strong><span>147,575 с · 57,7 ток./с · RSS 9,19 ГиБ</span><b>10/32 → 26/32</b></li></ul>
+        <p class="caption">Оценка относится к четырём типам команд лабораторного корпуса. Размер RAM сам по себе не объясняет различие времени.</p>
+      </div>
+      <div class="cost-card" id="cloud-cost" data-cpu-rate="0.2646" data-gpu-rate="0.8048">
+        <div><h3>Сколько стоит один прогон</h3>
+        <p class="caption">AWS US East, Linux On‑Demand. CPU — 0,2646 USD/ч, GPU — 0,8048 USD/ч. Время указывается для одинаковой задачи и включает запуск VM.</p></div>
+        <div class="cost-inputs">
+          <label for="cpu-minutes">CPU, минуты <input id="cpu-minutes" type="number" min="1" step="0.1" value="60"></label>
+          <label for="gpu-minutes">GPU, минуты <input id="gpu-minutes" type="number" min="1" step="0.1" value="20"></label>
+        </div>
+        <p class="cost-result" aria-live="polite">CPU <output id="cpu-cost" for="cpu-minutes">$0.2646</output> · GPU <output id="gpu-cost" for="gpu-minutes">$0.2683</output></p>
+        <p class="caption">Пример сравнивает стоимость вычислений. Условия хранения, трафика и качества учитываются отдельно.</p>
       </div>
       <p class="caption"><a href="../docs/CPU-TRAINING.md">Методика, результаты и первоисточники CPU-обучения</a></p>
     </section>
@@ -1108,6 +1138,27 @@ robot&gt; memory
     }
   }, { rootMargin: "-20% 0px -65% 0px" });
   for (const link of navigation) observer.observe(document.querySelector(link.hash));
+  var costCard = document.getElementById("cloud-cost");
+  var currency = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 4
+  });
+  for (const scenario of ["cpu", "gpu"]) {
+    const minutes = document.getElementById(scenario + "-minutes");
+    const output = document.getElementById(scenario + "-cost");
+    const rate = Number(costCard.dataset[scenario + "Rate"]);
+    const update = () => {
+      if (!Number.isFinite(minutes.valueAsNumber) || minutes.valueAsNumber < 1) {
+        output.textContent = "\u2014";
+        return;
+      }
+      output.textContent = currency.format(Math.ceil(minutes.valueAsNumber * 60) * rate / 3600);
+    };
+    minutes.addEventListener("input", update);
+    update();
+  }
 })();
 </script>
 </body>

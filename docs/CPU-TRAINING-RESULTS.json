@@ -1,0 +1,259 @@
+{
+  "scope": "Intel Core i5-13400F, QEMU/KVM, Ubuntu Noble x86-64, CPU-only",
+  "lora": [
+    {
+      "model": "Qwen2.5-0.5B",
+      "receipt_sha256": "8e1d7bb1b633e7d80db10076d58db22a6539906767cb962d7d3304857605e0d0",
+      "architecture": "x86_64",
+      "profile": "training-vm",
+      "ram_gib": 20,
+      "vcpus": 4,
+      "disk_gib": 32,
+      "ubuntu_sha256": "104057a8e744fa36b713544e6b8e73dc7af2ecbfd4fc24914b518b708906041d",
+      "gpu_passthrough": false,
+      "workload": "cpu-lora",
+      "payload_sha256": "34187486c367e57911e05288f5941e6696b84d0a46d340021eeb7e722fd6c242",
+      "hypervisor": "QEMU/KVM",
+      "guest_ram_kib": 20475116,
+      "result": "pass",
+      "elapsed_ms": 49232,
+      "steps": 32,
+      "input_tokens": 8520,
+      "seed": 142,
+      "epochs": 4,
+      "batch": 4,
+      "threads": 4,
+      "train_examples": 32,
+      "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "total_parameters": 494573440,
+      "trainable_parameters": 540672,
+      "heldout_before": {
+        "examples": 32,
+        "correct": 14,
+        "loss": 1.509535
+      },
+      "heldout_after": {
+        "examples": 32,
+        "correct": 24,
+        "loss": 0.93182
+      },
+      "adapter_reloaded": true,
+      "adapter_sha256": "38b029f46a9f192083e5a5dc8f6a8e6c07ea34485d0ece20242ad41a42ea7894",
+      "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+      "corpus_sha256": "3172c1badc6c5165ba236e6f93ad692f59654d5bf66811f1c6df1772222f40e6",
+      "peak_rss_kib": 3503480
+    },
+    {
+      "model": "Qwen2.5-0.5B",
+      "receipt_sha256": "71dc2be67a176f9a6d5673aaf8faabe669fe8e8b796a4e40edbbe998802898d3",
+      "architecture": "x86_64",
+      "profile": "training-vm",
+      "ram_gib": 30,
+      "vcpus": 4,
+      "disk_gib": 32,
+      "ubuntu_sha256": "104057a8e744fa36b713544e6b8e73dc7af2ecbfd4fc24914b518b708906041d",
+      "target_hypervisor": "qemu",
+      "gpu_passthrough": false,
+      "workload": "cpu-lora",
+      "payload_sha256": "34187486c367e57911e05288f5941e6696b84d0a46d340021eeb7e722fd6c242",
+      "hypervisor": "QEMU/KVM",
+      "guest_ram_kib": 30797028,
+      "result": "pass",
+      "elapsed_ms": 57422,
+      "steps": 32,
+      "input_tokens": 8520,
+      "seed": 142,
+      "epochs": 4,
+      "batch": 4,
+      "threads": 4,
+      "train_examples": 32,
+      "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "total_parameters": 494573440,
+      "trainable_parameters": 540672,
+      "heldout_before": {
+        "examples": 32,
+        "correct": 14,
+        "loss": 1.509535
+      },
+      "heldout_after": {
+        "examples": 32,
+        "correct": 24,
+        "loss": 0.93182
+      },
+      "adapter_reloaded": true,
+      "adapter_sha256": "38b029f46a9f192083e5a5dc8f6a8e6c07ea34485d0ece20242ad41a42ea7894",
+      "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+      "corpus_sha256": "3172c1badc6c5165ba236e6f93ad692f59654d5bf66811f1c6df1772222f40e6",
+      "peak_rss_kib": 3438176
+    },
+    {
+      "model": "Qwen2.5-0.5B",
+      "receipt_sha256": "22bb61f91fd739d6179292535f3037dc2b493ce4dbf657c3bd445a993f370a19",
+      "architecture": "x86_64",
+      "profile": "training-vm",
+      "ram_gib": 50,
+      "vcpus": 4,
+      "disk_gib": 32,
+      "ubuntu_sha256": "104057a8e744fa36b713544e6b8e73dc7af2ecbfd4fc24914b518b708906041d",
+      "target_hypervisor": "qemu",
+      "gpu_passthrough": false,
+      "workload": "cpu-lora",
+      "payload_sha256": "34187486c367e57911e05288f5941e6696b84d0a46d340021eeb7e722fd6c242",
+      "hypervisor": "QEMU/KVM",
+      "guest_ram_kib": 51391700,
+      "result": "pass",
+      "elapsed_ms": 44722,
+      "steps": 32,
+      "input_tokens": 8520,
+      "seed": 142,
+      "epochs": 4,
+      "batch": 4,
+      "threads": 4,
+      "train_examples": 32,
+      "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "total_parameters": 494573440,
+      "trainable_parameters": 540672,
+      "heldout_before": {
+        "examples": 32,
+        "correct": 14,
+        "loss": 1.509535
+      },
+      "heldout_after": {
+        "examples": 32,
+        "correct": 24,
+        "loss": 0.93182
+      },
+      "adapter_reloaded": true,
+      "adapter_sha256": "38b029f46a9f192083e5a5dc8f6a8e6c07ea34485d0ece20242ad41a42ea7894",
+      "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+      "corpus_sha256": "3172c1badc6c5165ba236e6f93ad692f59654d5bf66811f1c6df1772222f40e6",
+      "peak_rss_kib": 3413592
+    },
+    {
+      "model": "Qwen2.5-1.5B",
+      "receipt_sha256": "13db1243955eb8d2cfc6d06670447028e79d83fe8d2c4b78e96333fb653702b6",
+      "architecture": "x86_64",
+      "profile": "training-vm",
+      "ram_gib": 50,
+      "vcpus": 4,
+      "disk_gib": 32,
+      "ubuntu_sha256": "104057a8e744fa36b713544e6b8e73dc7af2ecbfd4fc24914b518b708906041d",
+      "target_hypervisor": "qemu",
+      "gpu_passthrough": false,
+      "workload": "cpu-lora",
+      "payload_sha256": "26adf9df38a59ed1e3c0933d948c010b5f8189582afabe87b71538fc705b1f76",
+      "hypervisor": "QEMU/KVM",
+      "guest_ram_kib": 51391700,
+      "result": "pass",
+      "elapsed_ms": 147575,
+      "steps": 32,
+      "input_tokens": 8520,
+      "seed": 142,
+      "epochs": 4,
+      "batch": 4,
+      "threads": 4,
+      "train_examples": 32,
+      "model_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "total_parameters": 1544803840,
+      "trainable_parameters": 1089536,
+      "heldout_before": {
+        "examples": 32,
+        "correct": 10,
+        "loss": 1.316962
+      },
+      "heldout_after": {
+        "examples": 32,
+        "correct": 26,
+        "loss": 0.403278
+      },
+      "adapter_reloaded": true,
+      "adapter_sha256": "e34526952d482ac846cca48b06783fa5e0c15510748798835e29b05f4d933a61",
+      "model_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+      "corpus_sha256": "3172c1badc6c5165ba236e6f93ad692f59654d5bf66811f1c6df1772222f40e6",
+      "peak_rss_kib": 9633588
+    }
+  ],
+  "sata_compatibility": {
+    "receipt_sha256": "203c1e2bcd406c895e1fd1cb908b0fb7c5a320714e4c773c1f25f2d58b4ac5c8",
+    "architecture": "x86_64",
+    "profile": "training-vm",
+    "ram_gib": 50,
+    "vcpus": 4,
+    "disk_gib": 32,
+    "ubuntu_sha256": "04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94",
+    "target_hypervisor": "vmware",
+    "gpu_passthrough": false,
+    "storage_transport": "ahci",
+    "hypervisor": "QEMU/KVM",
+    "guest_ram_kib": 51391720,
+    "result": "pass",
+    "elapsed_ms": 9497,
+    "model_input_sha256": "047bf46455a544931cff6fef14d7910154c56afbc23ab1c5e56a72e69912c04b",
+    "model_output_sha256": "4548d5ea93ddcb65a87c824f272b867ef755708f62814643ddf80a73db9081fc",
+    "trainer_peak_rss_kib": 41600
+  },
+  "cloud_prices": {
+    "metadata": [
+      "\"FormatVersion\",\"v1.0\"",
+      "\"Disclaimer\",\"This pricing list is for informational purposes only. All prices are subject to the additional terms included in the pricing pages on http://aws.amazon.com. All Free Tier prices are also subject to the terms included at https://aws.amazon.com/free/\"",
+      "\"Publication Date\",\"2026-12-10T20:36:56Z\"",
+      "\"Version\",\"20261210203656\"",
+      "\"OfferCode\",\"AmazonEC2\""
+    ],
+    "rows": [
+      {
+        "SKU": "PRGSWU6294SJ3Z93",
+        "Instance Type": "r7i.xlarge",
+        "Operating System": "Linux",
+        "Tenancy": "Shared",
+        "Location": "US East (N. Virginia)",
+        "Unit": "Hrs",
+        "PricePerUnit": "0.2646000000",
+        "vCPU": "4",
+        "Memory": "32 GiB",
+        "GPU Memory": "NA",
+        "EffectiveDate": "2026-12-01"
+      },
+      {
+        "SKU": "TPKUC6XYSUQ3VFK2",
+        "Instance Type": "g6.xlarge",
+        "Operating System": "Linux",
+        "Tenancy": "Shared",
+        "Location": "US East (N. Virginia)",
+        "Unit": "Hrs",
+        "PricePerUnit": "0.8048000000",
+        "vCPU": "4",
+        "Memory": "16 GiB",
+        "GPU Memory": "24 GB",
+        "EffectiveDate": "2026-12-01"
+      }
+    ],
+    "break_even_speedup": "3.041572184429327286470143613"
+  },
+  "robot_simulation": {
+    "receipt_sha256": "02407008c891b111cf2055f17aa9afb0af504a49dcd6f3238e6aaf010cc67a4a",
+    "device_profile": "simulation",
+    "model": "huihui_ai/qwen3.5-abliterated:9b",
+    "camera_readback": {
+      "mode": "640x480"
+    },
+    "drive_state": {
+      "position_m": 0.0
+    },
+    "invalid_move": {
+      "error": "invalid_arguments"
+    },
+    "api": {
+      "unauthorized_status": 401,
+      "revisions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "camera_operation": "/v1/devices/front-camera/actions/camera.set_mode",
+      "camera_removed_status": 404,
+      "stale_generation_status": 409
+    }
+  }
+}
