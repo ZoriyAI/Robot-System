@@ -1,15 +1,17 @@
 """Regression coverage for GGUF-derived RAM estimates and older libraries."""
 
+from io import BytesIO
 import json
 from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from model_server.capacity import gguf_layout, kv_cache_size, memory_profile
 from model_server.common import GIB
 from model_server.engine import choose_memory
-from model_server.library import ModelLibrary, read_gguf_header
+from model_server.library import ModelLibrary, read_gguf_header, read_gguf_metadata
 
 
 MIB = 1024**2
@@ -84,3 +86,36 @@ class CapacityTest(unittest.TestCase):
             metadata_file(path, [("general.architecture", "qwen3"), *PROPERTIES.items(),
                                  ("qwen3.attention.head_count_kv", "unknown")])
             self.assertEqual(read_gguf_header(path, collect_layout=True), ("qwen3", None))
+
+    def test_prefix_accepts_found_layout_and_rejects_observed_duplicate_fields(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "model.gguf"
+            entries = [("general.architecture", "qwen3"), *PROPERTIES.items()]
+            metadata_file(path, [*entries, ("tokenizer.sample", "x" * 1024)])
+            truncated = path.read_bytes()[:-500]
+            self.assertEqual(read_gguf_metadata(BytesIO(truncated), len(truncated), collect_layout=True, prefix=True),
+                             ("qwen3", gguf_layout("qwen3", PROPERTIES)))
+            with self.assertRaisesRegex(ValueError, "Truncated"):
+                read_gguf_metadata(BytesIO(truncated), len(truncated), collect_layout=True)
+            metadata_file(path, [*entries, ("qwen3.attention.head_count_kv", 8), ("tokenizer.sample", "x" * 1024)])
+            truncated = path.read_bytes()[:-500]
+            self.assertEqual(read_gguf_metadata(BytesIO(truncated), len(truncated), collect_layout=True, prefix=True),
+                             ("qwen3", None))
+
+    def test_hub_fetches_model_metadata_only_for_selected_variant(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / "catalog.json"
+            catalog.write_text("[]")
+            lib = ModelLibrary(root / "models", catalog, lambda **_: None, lambda _: None)
+            remote = {"bytes": GIB, "repo": "example/Model", "revision": "a" * 40}
+            items = [{**remote, "id": f"model-{i}", "name": f"Model {i}",
+                      "files": [{"path": f"file-{i}.gguf", "bytes": GIB}]} for i in (1, 2)]
+            layout = gguf_layout("qwen3", PROPERTIES)
+            with (patch("model_server.library.hub.inspect_link", return_value=items),
+                  patch("model_server.library.hub_model_layout", return_value=layout) as peek):
+                result = lib.preview({"source": "hub", "url": "fixture", "variant": "model-2", "kv_cache": "q8_0",
+                                      "context": 4096}, lambda stats: 20 * GIB)
+            peek.assert_called_once_with(remote["repo"], remote["revision"], "file-2.gguf", GIB)
+            self.assertIsNone(result["variants"][0]["ram"]["kv_bytes"])
+            self.assertEqual(result["variants"][1]["ram"]["kv_bytes"], 306 * MIB)

@@ -82,6 +82,8 @@ const agentReplayMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(
   const movie = await readFile(new URL(`../docs/assets/agent-journal-replay.${language}.mp4`, import.meta.url));
   return [language, movie.toString("base64")];
 })));
+const hubCapacity = JSON.parse(await read("../docs/MODEL-HUB-CAPACITY-RESULTS.json"));
+const hubCapacityImages = await localizedCapture("model-hub-capacity");
 const serverPanelImages = await localizedCapture("model-server-panel");
 const serverPanelMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const movie = await readFile(new URL(`../docs/assets/model-server-panel.${language}.mp4`, import.meta.url));
@@ -632,6 +634,33 @@ function trainingLiveResults(russian) {
     `<a href="../docs/STUDIO-TRAINING-LIVE-RESULTS.json">${russian ? "Данные прогона" : "Run receipt"}</a></p></div>${movie}</div></section>`;
 }
 
+function hubCapacityResults(russian) {
+  const language = russian ? "ru" : "en";
+  const width = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const memory = bytes => width.format(bytes / 2 ** 30) + (russian ? " ГиБ" : " GiB");
+  const stats = hubCapacity.phone.find(row => row.language === language);
+  const title = russian ? "Хватит ли памяти до загрузки модели?" : "Will the model fit before you download it?";
+  const caption = russian ? "Реальная панель Model Server на телефоне" : "The live Model Server panel at phone width";
+  const ctx = russian ? "Qwen3‑30B‑A3B Q4 · 32 768 токенов" : "Qwen3‑30B‑A3B Q4 · 32,768 context tokens";
+  const figure = featurePlot(russian ? "Оценка RAM для запуска" : "Estimated RAM for activation", ctx,
+    [ ["F16", stats.f16.estimated, memory(stats.f16.estimated)], ["Q8", stats.q8.estimated, memory(stats.q8.estimated)] ],
+    stats.f16.estimated);
+  const text = russian
+    ? `Вставьте ссылку Hugging Face и выберите GGUF. Панель показывает место под файлы отдельно от рабочей памяти. Для Qwen3 кэш контекста оценили в ${memory(stats.f16.kv_bytes)} с F16 и ${memory(stats.q8.kv_bytes)} с Q8. У четырёхчастной Qwen3‑Coder‑Next панель показывает общий запас под контекст, общий расчёт составил ${memory(stats.coder_next.estimated)}.`
+    : `Paste the Hugging Face link and choose a GGUF. The panel shows disk space separately from working memory. Qwen3’s context cache was estimated at ${memory(stats.f16.kv_bytes)} with F16 and ${memory(stats.q8.kv_bytes)} with Q8. For the four-part Qwen3‑Coder‑Next, the panel uses a general context allowance, for a ${memory(stats.coder_next.estimated)} total estimate.`;
+  const guide = russian ? "MODEL-SERVER.ru.md#как-оценить-память-до-загрузки" : "MODEL-SERVER.md#compare-memory-before-downloading";
+  const scope = russian
+    ? "Проверили метаданные реальных файлов и экран панели. Для скорости и качества нужен отдельный запуск."
+    : "The check covered real file metadata and the dashboard. Speed and quality need a separate model run.";
+  const screen = hubCapacity.screens.find(item => item.file === `model-hub-capacity.${language}.png`);
+  return `<section class="feature-measurements" id="model-hub-capacity" aria-labelledby="hub-capacity-title">` +
+    `<h3 id="hub-capacity-title">${title}</h3><div class="fixes-update"><div><p>${text}</p>${figure}` +
+    `<p class="caption">${scope} <a href="../docs/${guide}">${russian ? "Как проверить свою модель" : "Check your own model"}</a> · ` +
+    `<a href="../docs/MODEL-HUB-CAPACITY-RESULTS.json">${russian ? "Исходные данные" : "Raw observations"}</a></p></div>` +
+    `<figure class="fixes-preview"><img id="hub-capacity-preview" width="${screen.width}" height="${screen.height}" ` +
+    `loading="lazy" src="data:image/png;base64,${hubCapacityImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></div></section>`;
+}
+
 function releaseInventory(russian) {
   const title = russian ? "Что входит в выпуск" : "What comes in the release";
   const explanation = russian
@@ -868,6 +897,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
     .replace('<div data-model-repack></div>', () => repackResults(russian))
+    .replace('<div data-model-hub-capacity></div>', () => hubCapacityResults(russian))
     .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian))
     .replace('<div data-model-client-traffic></div>', () => clientTrafficResults(russian))
     .replace('<div data-model-client-wait></div>', () => clientQueueResults(russian))

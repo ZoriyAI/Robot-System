@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.30 · 2026-12-12
+
+- **Read a bounded GGUF header before importing from Hugging Face.** The old link preview used a generic context allowance for every choice. It now checks up to 64 KiB of the selected variant at its pinned revision, estimates the supported F16 or Q8 cache, and shows both disk and RAM guidance. The live phone check covered a single-file model, a four-part model, a quantization switch, and a retry after a failed inspection. Full SHA‑256 checks still gate library import. [Test data](docs/MODEL-HUB-CAPACITY-RESULTS.json) · [Guide](docs/MODEL-SERVER.md#compare-memory-before-downloading)
+
 ## 0.2.0-preview.29 · 2026-12-12
 
 - **Reject an invalid journal read destination before doing disk I/O.** The block read previously queried the backend before validating the user buffer. The kernel now validates size and range first for both single-sector and mirrored reads. A host test exercises the same range predicate compiled into Robot X. [Console error policy](docs/ARCHITECTURE.en.md#console-error-policy-and-journal-recovery)

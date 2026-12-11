@@ -1,7 +1,9 @@
 """Pinned GGUF library, import validation and atomic publication."""
 
 from contextlib import contextmanager
+from functools import lru_cache
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -37,55 +39,71 @@ def gguf_architecture(path, allow_metadata_only=False, expected_part=None):
 
 def read_gguf_header(path, allow_metadata_only=False, expected_part=None, *, collect_layout=False):
     with path.open("rb") as source:
-        size = path.stat().st_size
+        return read_gguf_metadata(source, path.stat().st_size, allow_metadata_only, expected_part,
+                                  collect_layout=collect_layout)
 
-        def read(n):
-            data = source.read(n)
-            if len(data) != n:
-                raise ValueError("Truncated GGUF metadata.")
-            return data
 
-        def number(fmt):
-            return struct.unpack("<" + fmt, read(struct.calcsize("<" + fmt)))[0]
+@lru_cache(maxsize=32)
+def hub_model_layout(repo, revision, path, size):
+    prefix = hub.read_weight_prefix(repo, revision, path, size)
+    _, layout = read_gguf_metadata(BytesIO(prefix), len(prefix), collect_layout=True, prefix=True)
+    return layout
 
-        def skip(n):
-            if source.tell() + n > size:
-                raise ValueError("Truncated GGUF metadata.")
-            source.seek(n, os.SEEK_CUR)
 
-        def string(limit):
-            n = number("Q")
-            if n > limit:
-                raise ValueError("Invalid GGUF metadata string.")
-            return read(n).decode("utf-8")
+class TruncatedMetadata(ValueError):
+    pass
 
-        simple = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 
-        def discard(kind):
-            if kind in simple:
-                skip(simple[kind])
-            elif kind == 8:
-                skip(number("Q"))
-            elif kind == 9:
-                member, count = number("I"), number("Q")
-                if member in simple:
-                    skip(simple[member] * count)
-                elif member == 8 and count <= 2_000_000:
-                    for _ in range(count):
-                        skip(number("Q"))
-                else:
-                    raise ValueError("Unsupported GGUF metadata array.")
+def read_gguf_metadata(source, size, allow_metadata_only=False, expected_part=None, *,
+                       collect_layout=False, prefix=False):
+    def read(n):
+        data = source.read(n)
+        if len(data) != n:
+            raise TruncatedMetadata("Truncated GGUF metadata.")
+        return data
+
+    def number(fmt):
+        return struct.unpack("<" + fmt, read(struct.calcsize("<" + fmt)))[0]
+
+    def skip(n):
+        if source.tell() + n > size:
+            raise TruncatedMetadata("Truncated GGUF metadata.")
+        source.seek(n, os.SEEK_CUR)
+
+    def string(limit):
+        n = number("Q")
+        if n > limit:
+            raise ValueError("Invalid GGUF metadata string.")
+        return read(n).decode("utf-8")
+
+    simple = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+    def discard(kind):
+        if kind in simple:
+            skip(simple[kind])
+        elif kind == 8:
+            skip(number("Q"))
+        elif kind == 9:
+            member, count = number("I"), number("Q")
+            if member in simple:
+                skip(simple[member] * count)
+            elif member == 8 and count <= 2_000_000:
+                for _ in range(count):
+                    skip(number("Q"))
             else:
-                raise ValueError("Unsupported GGUF metadata type.")
+                raise ValueError("Unsupported GGUF metadata array.")
+        else:
+            raise ValueError("Unsupported GGUF metadata type.")
 
-        if read(4) != b"GGUF" or number("I") not in (2, 3):
-            raise ValueError("Expected a GGUF v2 or v3 model file.")
-        tensors, entries = number("Q"), number("Q")
-        if entries > 65_536 or (tensors == 0 and not allow_metadata_only):
-            raise ValueError("Invalid GGUF header.")
-        arch = None
-        split = {}
-        properties = {}
+    if read(4) != b"GGUF" or number("I") not in (2, 3):
+        raise ValueError("Expected a GGUF v2 or v3 model file.")
+    tensors, entries = number("Q"), number("Q")
+    if entries > 65_536 or (tensors == 0 and not allow_metadata_only):
+        raise ValueError("Invalid GGUF header.")
+    arch = None
+    split = {}
+    properties = {}
+    try:
         for _ in range(entries):
             key, kind = string(1024), number("I")
             if key == "general.architecture" and kind == 8:
@@ -99,28 +117,29 @@ def read_gguf_header(path, allow_metadata_only=False, expected_part=None, *, col
             elif expected_part is not None and key in ("split.no", "split.count") and kind in (2, 4):
                 split[key] = number("H" if kind == 2 else "I")
             elif collect_layout and key in LAYOUT_PROPERTIES:
-                if kind == 4:
-                    value = number("I")
-                    properties[key] = value if key not in properties else None
+                if kind == 4 and key not in properties:
+                    properties[key] = number("I")
                 else:
-                    discard(kind)
                     properties[key] = None
+                    discard(kind)
             else:
                 discard(kind)
-        if not arch and (expected_part is None or expected_part[0] == 0):
-            raise ValueError("GGUF architecture is missing.")
-        if arch and arch.lower() == "clip":
-            raise hub.ImportIssue("gguf_model", "Choose a language model instead of a vision projector.")
-        if expected_part is not None:
-            index, count = expected_part
-            defaults = {"split.no": 0, "split.count": 1} if count == 1 else {}
-            if (split.get("split.no", defaults.get("split.no")),
-                split.get("split.count", defaults.get("split.count"))) != (index, count):
-                raise hub.ImportIssue("gguf_parts", "The GGUF header does not match the complete model parts. Select the full model.")
-        if tensors and expected_part is not None:
-            read(24)  # A nonempty GGUF must contain a tensor table after its metadata.
-        return arch, gguf_layout(arch, properties)
-
+    except TruncatedMetadata:
+        if not prefix:
+            raise
+    if not arch and (expected_part is None or expected_part[0] == 0):
+        raise ValueError("GGUF architecture is missing.")
+    if arch and arch.lower() == "clip":
+        raise hub.ImportIssue("gguf_model", "Choose a language model instead of a vision projector.")
+    if expected_part is not None:
+        index, count = expected_part
+        defaults = {"split.no": 0, "split.count": 1} if count == 1 else {}
+        if (split.get("split.no", defaults.get("split.no")),
+            split.get("split.count", defaults.get("split.count"))) != (index, count):
+            raise hub.ImportIssue("gguf_parts", "The GGUF header does not match the complete model parts. Select the full model.")
+    if tensors and expected_part is not None:
+        read(24)  # A nonempty GGUF must contain a tensor table after its metadata.
+    return arch, gguf_layout(arch, properties)
 
 def copy_weight(source, target, size, advance, expected=None, *, resume_at=None):
     hasher = hashlib.sha256()
@@ -229,6 +248,16 @@ class ModelLibrary:
         source = body.get("source")
         if source == "hub":
             items = hub.inspect_link(body.get("url"))
+            selected = body.get("variant")
+            index = next((i for i, item in enumerate(items) if item["id"] == selected), 0)
+            item = items[index]
+            first = item["files"][0]
+            try:
+                layout = hub_model_layout(item["repo"], item["revision"], first["path"], first["bytes"])
+            except (OSError, ValueError):
+                layout = None
+            if layout:
+                items[index] = {**item, "kv_layout": layout}
         elif source == "catalog":
             ident = model_id(body.get("id"))
             if ident not in self.catalog:

@@ -56,6 +56,22 @@ Hugging Face links support public repositories and their `tree`, `blob`, and `re
 
 To update an existing Model Server VM, transfer the chosen release source into that guest. From the new release directory **inside the VM**, stop the two guest services with `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`, then rerun `sudo python3 -B install.py model-server --guest-install`. Reopen the panel through the same SSH tunnel. The model library and access keys stay under `/var/lib/robot-model-server`.
 
+### Compare memory before downloading
+
+1. In **Paste a link**, check a public Hugging Face link and select the GGUF variant you want. **Disk** shows how much space the download needs and how much is free on the VM. For a model with multiple parts the check counts all of them.
+2. Follow **Change the context and cache**. Start with the context your task actually needs. Compare F16 and Q8. For a supported layout the panel shows the estimated context cache. For other layouts it labels a general context allowance.
+3. Compare **Estimated RAM** with your current runtime budget. If RAM is tight, try a shorter context. If space on disk is short, use a smaller variant or allocate more disk space before adding it. A model that fits on disk can be stored for later. Activation checks memory again and restricts the guest to one active model.
+
+These are the live preflight estimates at 32,768 context tokens. They include space for runtime work in addition to weights and context.
+
+| Public model and variant | Download | Cache estimate | Total RAM estimate |
+| --- | ---: | ---: | ---: |
+| Qwen3‑30B‑A3B Q4_K_M, F16 | 17.3 GiB | 3.0 GiB | 24.1 GiB |
+| Qwen3‑30B‑A3B Q4_K_M, Q8 | 17.3 GiB | 1.6 GiB | 22.7 GiB |
+| Qwen3‑Coder‑Next Q4_K_M, four parts | 45.1 GiB | General context allowance | 64.1 GiB |
+
+A 32 GiB VM is a practical starting point for the first example when the panel confirms enough available RAM. In a 64 GiB VM try a shorter context first for the second example and use the budget the panel reports. The figures are capacity estimates derived from real public file metadata. Generation speed and answer quality need an activation run with the exact model and workload. [Live receipt](MODEL-HUB-CAPACITY-RESULTS.json) · [Qwen3 phone screen](assets/model-hub-capacity.en.png) · [Coder phone screen](assets/model-hub-hybrid.en.png)
+
 ### Continue a download
 
 After an interrupted Hugging Face transfer, reopen the same VM. In **Add a model**, choose the same catalog entry or check the pinned Hugging Face file link again. **Before adding** shows **Already on disk** under the model name. The disk requirement covers the remaining bytes plus the usual 256 MiB reserve. Select **Continue download**.
