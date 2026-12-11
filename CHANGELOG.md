@@ -2,6 +2,12 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.4 · 2026-12-11
+
+- **Robot X slow-storage recovery.** The previous draft sometimes reported an uncertain journal append after recovering an interrupted write. The same symptom was reproduced with QEMU write throttling. The driver now uses a bounded guest timer deadline. Delayed writes and both durability flushes must complete before acknowledgement. A longer stall remains unacknowledged and blocks further writes in that session. Nine TCG boots verify cold recovery, slow completion, and the stalled path. [Evidence and procedure](docs/ROBOT-X-STORAGE-RESULTS.json)
+- **Hosted package setup.** The first exact main attempt stopped at an HTTP 403 from a third-party package source before QEMU ran. Both guest jobs now use Ubuntu's archive for their Ubuntu packages. The job uploads boot evidence only after reaching the boot step. [Failed run and retry](https://github.com/ZoriyAI/Robot-System/actions/runs/48819339570)
+- **Release continuity.** The `preview.3` tag remains attached to the draft. Its verified JSONL training, signed Ubuntu images, and Model Server recovery ship in this prerelease.
+
 ## 0.2.0-preview.3 · 2026-12-11
 
 - CPU LoRA accepts a local UTF-8 instruction/response JSONL package. It checks data and memory before loading weights, reports held-out loss and greedy answers, and can continue after interruption. [Example and real results](docs/SFT-RESULTS.json)
