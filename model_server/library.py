@@ -12,18 +12,26 @@ from urllib.request import urlopen
 
 if __package__:
     from . import hub_import as hub
+    from .capacity import FULL_ATTENTION_MODELS, GGUF_LAYOUT_KEYS, gguf_layout, memory_profile
     from .common import CHUNK, SLUG, atomic_json, model_id, read_json
-    from .engine import memory, memory_budget, memory_estimate, model_context
+    from .engine import memory, memory_budget, model_context
 else:
     import hub_import as hub
+    from capacity import FULL_ATTENTION_MODELS, GGUF_LAYOUT_KEYS, gguf_layout, memory_profile
     from common import CHUNK, SLUG, atomic_json, model_id, read_json
-    from engine import memory, memory_budget, memory_estimate, model_context
+    from engine import memory, memory_budget, model_context
 
 DISK_RESERVE = 256 * CHUNK
 KNOWN_INCOMPATIBLE = {"glm4moelite"}
+LAYOUT_PROPERTIES = frozenset(f"{arch}.{suffix}" for arch in FULL_ATTENTION_MODELS for suffix in GGUF_LAYOUT_KEYS.values())
 
 
 def gguf_architecture(path, allow_metadata_only=False, expected_part=None):
+    architecture, _ = read_gguf_header(path, allow_metadata_only, expected_part)
+    return architecture
+
+
+def read_gguf_header(path, allow_metadata_only=False, expected_part=None, *, collect_layout=False):
     with path.open("rb") as source:
         size = path.stat().st_size
 
@@ -73,6 +81,7 @@ def gguf_architecture(path, allow_metadata_only=False, expected_part=None):
             raise ValueError("Invalid GGUF header.")
         arch = None
         split = {}
+        properties = {}
         for _ in range(entries):
             key, kind = string(1024), number("I")
             if key == "general.architecture" and kind == 8:
@@ -81,23 +90,32 @@ def gguf_architecture(path, allow_metadata_only=False, expected_part=None):
                     raise ValueError("Invalid GGUF architecture.")
                 if arch in KNOWN_INCOMPATIBLE:
                     raise ValueError(f"This llama.cpp build cannot load {arch}. Use a llama.cpp GGUF export.")
-                if expected_part is None:
-                    return arch
+                if expected_part is None and (not collect_layout or arch not in FULL_ATTENTION_MODELS):
+                    return arch, None
             elif expected_part is not None and key in ("split.no", "split.count") and kind in (2, 4):
                 split[key] = number("H" if kind == 2 else "I")
+            elif collect_layout and key in LAYOUT_PROPERTIES:
+                if kind == 4:
+                    value = number("I")
+                    properties[key] = value if key not in properties else None
+                else:
+                    discard(kind)
+                    properties[key] = None
             else:
                 discard(kind)
         if not arch and (expected_part is None or expected_part[0] == 0):
             raise ValueError("GGUF architecture is missing.")
         if arch and arch.lower() == "clip":
             raise hub.ImportIssue("gguf_model", "Choose a language model instead of a vision projector.")
-        index, count = expected_part
-        defaults = {"split.no": 0, "split.count": 1} if count == 1 else {}
-        if (split.get("split.no", defaults.get("split.no")), split.get("split.count", defaults.get("split.count"))) != (index, count):
-            raise hub.ImportIssue("gguf_parts", "The GGUF header does not match the complete model parts. Select the full model.")
-        if tensors:
+        if expected_part is not None:
+            index, count = expected_part
+            defaults = {"split.no": 0, "split.count": 1} if count == 1 else {}
+            if (split.get("split.no", defaults.get("split.no")),
+                split.get("split.count", defaults.get("split.count"))) != (index, count):
+                raise hub.ImportIssue("gguf_parts", "The GGUF header does not match the complete model parts. Select the full model.")
+        if tensors and expected_part is not None:
             read(24)  # A nonempty GGUF must contain a tensor table after its metadata.
-        return arch
+        return arch, gguf_layout(arch, properties)
 
 
 def copy_weight(source, target, size, advance, expected=None):
@@ -138,18 +156,43 @@ class ModelLibrary:
             raise ValueError("Download or upload this model first.")
         return read_json(path)
 
-    def resources(self, size, context, sample):
+    def for_launch(self, ident):
+        model = self.installed(ident)
+        if "kv_layout" in model or model.get("architecture") not in tuple(FULL_ATTENTION_MODELS):
+            return model
+        # Older manifests already have a verified local path and file size.
+        # Read the first part on demand. A missing or changed file still goes
+        # through the existing activation checks and conservative estimate.
+        try:
+            entry = model["files"][0]
+            if Path(entry["name"]).name != entry["name"]:
+                return model
+            path = self.lib / ident / entry["name"]
+            if path.is_symlink() or path.stat().st_size != entry["bytes"]:
+                return model
+            arch, layout = read_gguf_header(path, allow_metadata_only=len(model["files"]) > 1, collect_layout=True)
+        except (OSError, TypeError, KeyError, IndexError, ValueError):
+            return model
+        if arch == model["architecture"] and layout is not None:
+            return {**model, "kv_layout": layout}
+        return model
+
+    def resources(self, size, context, sample, layout=None, cache_type="f16"):
         stats, cap, disk = sample
-        estimate = memory_estimate(size, context)
+        profile = memory_profile(size, context, layout, cache_type)
+        estimate = profile["estimated"]
         budget = memory_budget(cap, stats["MemAvailable"])
         max_budget = memory_budget(cap, stats["MemTotal"])
         return {"disk": {"required": size + DISK_RESERVE, "available": disk, "fits": size + DISK_RESERVE <= disk},
-                "ram": {"estimated": estimate, "available": stats["MemAvailable"], "budget": budget,
+                "ram": {**profile, "available": stats["MemAvailable"], "budget": budget,
                         "cap": max_budget, "context": context,
                         "fit": "ready" if estimate <= budget else "recheck" if estimate <= max_budget else "short"}}
 
     def preview(self, body, engine_cap):
         context = model_context(body.get("context", 8192))
+        cache_type = body.get("kv_cache", "f16")
+        if cache_type not in ("f16", "q8_0"):
+            raise ValueError("Choose F16 or Q8 context cache.")
         source = body.get("source")
         if source == "hub":
             items = hub.inspect_link(body.get("url"))
@@ -158,6 +201,8 @@ class ModelLibrary:
             if ident not in self.catalog:
                 raise ValueError("Choose a model from the pinned catalog.")
             items = [self.catalog[ident]]
+        elif source == "installed":
+            items = [self.for_launch(body.get("id"))]
         elif source == "file":
             name = hub.upload_identity(body.get("name"))
             size = body.get("bytes")
@@ -173,7 +218,7 @@ class ModelLibrary:
         for item in items:
             label = {key: item[key] for key in ("id", "name", "bytes", "repo", "revision", "url", "file") if key in item}
             label.update(parts=item.get("parts", len(item.get("files", ()))), stored=item["id"] in existing,
-                         **self.resources(item["bytes"], context, sample))
+                         **self.resources(item["bytes"], context, sample, item.get("kv_layout"), cache_type))
             variants.append(label)
         return {"variants": variants}
 
@@ -190,16 +235,20 @@ class ModelLibrary:
     def register(self, stage, item, files):
         self.update(phase="verify")
         if item.get("source") in ("hub", "file"):
-            types = {gguf_architecture(stage / file["name"], allow_metadata_only=len(files) > 1,
-                                       expected_part=(index, len(files))) for index, file in enumerate(files)}
+            headers = [read_gguf_header(stage / file["name"], allow_metadata_only=len(files) > 1,
+                                        expected_part=(index, len(files)), collect_layout=index == 0)
+                       for index, file in enumerate(files)]
+            types = {header[0] for header in headers}
             types.discard(None)  # llama.cpp stores architecture metadata in the first shard only.
             if len(types) != 1:
                 raise hub.ImportIssue("gguf_parts", "The GGUF parts describe different model architectures.")
             arch = types.pop()
+            layout = headers[0][1]
         else:
-            arch = gguf_architecture(stage / files[0]["name"], allow_metadata_only=len(files) > 1)
+            arch, layout = read_gguf_header(stage / files[0]["name"], allow_metadata_only=len(files) > 1,
+                                           collect_layout=True)
         manifest = {key: item[key] for key in ("id", "name", "bytes")}
-        manifest.update(files=files, architecture=arch)
+        manifest.update(files=files, architecture=arch, kv_layout=layout)
         manifest.update({key: item[key] for key in ("repo", "revision", "source") if key in item})
         atomic_json(stage / "manifest.json", manifest)
         self.sync_directory(stage)
