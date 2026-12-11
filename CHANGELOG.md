@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.31 · 2026-12-12
+
+- **Read user JSONL examples by offset.** Corpus preparation used to retain the text of both splits, and training constructed a full list of rows for each epoch. The loader now retains byte offsets and hashes normalized instructions to catch duplicates. The trainer follows the saved shuffled order and reads just the current batch. Validation still reports the line of a malformed or overlong example. [Five-pair memory test](docs/SFT-CORPUS-MEMORY-RESULTS.json) · [Method](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)
+
 ## 0.2.0-preview.30 · 2026-12-12
 
 - **Read a bounded GGUF header before importing from Hugging Face.** The old link preview used a generic context allowance for every choice. It now checks up to 64 KiB of the selected variant at its pinned revision, estimates the supported F16 or Q8 cache, and shows both disk and RAM guidance. The live phone check covered a single-file model, a four-part model, a quantization switch, and a retry after a failed inspection. Full SHA‑256 checks still gate library import. [Test data](docs/MODEL-HUB-CAPACITY-RESULTS.json) · [Guide](docs/MODEL-SERVER.md#compare-memory-before-downloading)

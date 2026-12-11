@@ -155,6 +155,20 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 --run \
 
 The current limits are 16 MiB per split, 16 KiB per line, 10,000 training examples, 2,000 held-out examples, 32–512 tokens per example, and 1–10 epochs. The guest refuses overlong sequences before loading weights. It does not silently shorten an answer. It checks available memory and tokenizes one batch at a time. The receipt records the model revision, both split hashes, effective settings, and peak memory. Use a smaller model, a shorter sequence limit with matching examples, or more guest RAM if the run does not fit.
 
+### How JSONL is read during training
+
+Training VM checks each split and builds a small index of row positions. It then reads just the selected rows for each batch. The seed determines the shuffle. When you continue from a checkpoint, the saved order and cursor select the next rows. The guest checks the exact length of prompts and answers before loading the weights. Shorten the example or increase the selected sequence limit if the guest reports an overlong row.
+
+The comparison script runs JSONL validation in fresh Python processes on 10,000 training and 2,000 held-out synthetic examples. Python traced peak allocations of 21.2 MiB with the earlier loader and 1.5 MiB with the indexed loader, using five alternating pairs. This measures the validation step. Training also allocates memory for the model, optimizer and activations.
+
+~~~bash
+lab=$(mktemp -d)
+git show v0.2.0-preview.30:training/sft_corpus.py > "$lab/previous-loader.py"
+python3 -B docs/experiments/cpu-sft-corpus-memory.py --baseline "$lab/previous-loader.py" --output-dir "$lab/inputs"
+~~~
+
+[Exact results and ranges](SFT-CORPUS-MEMORY-RESULTS.json)
+
 The sample routes requests to a camera, a drive, or a journal. It has 24 training and 12 held-out examples. The frozen model produced **3/12** exact answers. The most-common-answer baseline produced **4/12**. After 24 optimizer steps and reloading the adapter, exact answers rose to **10/12** and held-out loss fell from **2.239372 to 0.320297**. Greedy exact accuracy evaluates up to the first 16 held-out records. The token-weighted loss covers the entire held-out split. Native CPU and Ubuntu QEMU/KVM returned identical final tensors. [Training and recovery receipts](SFT-RESULTS.json)
 
 ## Reproduce training and check 200 requests

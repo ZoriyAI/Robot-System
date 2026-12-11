@@ -1,0 +1,167 @@
+{
+  "scope": "JSONL validation only, CPU, synthetic text, no tokenizer or model. Timings include tracing overhead.",
+  "python": "3.14.4",
+  "total_input_bytes": 12734350,
+  "source_hashes": {
+    "list": "179ae58480926129828388e63fff287d290b8803e45cf84b664e266c94e3fb2b",
+    "index": "8cae64bfb4749a6661216052f3aca6540109cd1192fcaa6e77f1cc43e8e957f8"
+  },
+  "runs": [
+    {
+      "pair": 1,
+      "implementation": "list",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 22262560,
+      "retained_python_bytes": 14852235,
+      "validation_ms_with_tracing": 594,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 1,
+      "implementation": "index",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 1561414,
+      "retained_python_bytes": 118849,
+      "validation_ms_with_tracing": 456,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 2,
+      "implementation": "index",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 1563697,
+      "retained_python_bytes": 121132,
+      "validation_ms_with_tracing": 499,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 2,
+      "implementation": "list",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 22265323,
+      "retained_python_bytes": 14854998,
+      "validation_ms_with_tracing": 537,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 3,
+      "implementation": "list",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 22262540,
+      "retained_python_bytes": 14852215,
+      "validation_ms_with_tracing": 571,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 3,
+      "implementation": "index",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 1560617,
+      "retained_python_bytes": 118052,
+      "validation_ms_with_tracing": 420,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 4,
+      "implementation": "index",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 1563407,
+      "retained_python_bytes": 120842,
+      "validation_ms_with_tracing": 503,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 4,
+      "implementation": "list",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 22269063,
+      "retained_python_bytes": 14858738,
+      "validation_ms_with_tracing": 499,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 5,
+      "implementation": "list",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 22267896,
+      "retained_python_bytes": 14857626,
+      "validation_ms_with_tracing": 574,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    },
+    {
+      "pair": 5,
+      "implementation": "index",
+      "rows": [
+        10000,
+        2000
+      ],
+      "peak_python_bytes": 1563407,
+      "retained_python_bytes": 120842,
+      "validation_ms_with_tracing": 461,
+      "sample_sha256": "6e4839175fc0f96ab5c486cd8623d0a5cd0425bb50a392ca2266f8d21b6e8d7a"
+    }
+  ],
+  "summary": {
+    "list": {
+      "peak_python_bytes": {
+        "median": 22265323,
+        "min": 22262540,
+        "max": 22269063
+      },
+      "retained_python_bytes": {
+        "median": 14854998,
+        "min": 14852215,
+        "max": 14858738
+      },
+      "validation_ms_with_tracing": {
+        "median": 571,
+        "min": 499,
+        "max": 594
+      }
+    },
+    "index": {
+      "peak_python_bytes": {
+        "median": 1563407,
+        "min": 1560617,
+        "max": 1563697
+      },
+      "retained_python_bytes": {
+        "median": 120842,
+        "min": 118052,
+        "max": 121132
+      },
+      "validation_ms_with_tracing": {
+        "median": 461,
+        "min": 420,
+        "max": 503
+      }
+    }
+  }
+}

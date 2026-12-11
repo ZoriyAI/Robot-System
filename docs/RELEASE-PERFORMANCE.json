@@ -252,6 +252,12 @@
       "receipts": [],
       "note": "Checked capacity estimates for actual Hugging Face GGUF files before downloading.",
       "note_ru": "Проверили оценку диска и RAM по метаданным реальных GGUF с Hugging Face."
+    },
+    {
+      "tag": "v0.2.0-preview.31",
+      "receipts": [],
+      "note": "Measured memory for indexed JSONL validation separately from model training.",
+      "note_ru": "Измерили память проверки JSONL с индексом отдельно от дообучения модели."
     }
   ]
 }

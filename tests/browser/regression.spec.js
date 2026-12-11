@@ -744,6 +744,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(startup).toContainText(/123[.,]55/);
     await expect(startup.locator('a[href$="UBUNTU-STARTUP-PHASE-RESULTS.json"]')).toBeVisible();
     await expect(startup.locator('a[href$="FEDORA-FIRMWARE-RESULTS.json"]')).toBeVisible();
+    const sftMemory = page.locator("#sft-corpus-memory");
+    await expect(sftMemory.locator(".bench-row")).toHaveCount(2);
+    await expect(sftMemory).toContainText(/21[.,]2/);
+    await expect(sftMemory.locator('a[href$="SFT-CORPUS-MEMORY-RESULTS.json"]')).toBeVisible();
     const hub = page.locator("#model-hub-capacity");
     await expect(hub.locator(".bench-row")).toHaveCount(2);
     await expect(hub).toContainText(/22[.,]7/);
