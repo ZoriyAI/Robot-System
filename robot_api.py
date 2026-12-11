@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from robot_tasks import EMERGENCY_STOP, TaskCapacity, TaskConflict, identifier
 
 ACTION_PATH = re.compile(r"/v1/devices/([a-z0-9-]+)/actions/([a-z0-9._]+)")
-TASK_CANCEL_PATH = re.compile(r"/v1/tasks/([0-9a-fA-F-]{36})/cancel")
+TASK_UPDATE_PATH = re.compile(r"/v1/tasks/([0-9a-fA-F-]{36})/(cancel|retry)")
 SNAPSHOT_ID_SCHEMA = {"type": "string", "format": "uuid"}
 
 
@@ -29,7 +29,10 @@ def openapi(snapshot, has_tasks=False):
         },
     }
     if has_tasks:
-        paths["/v1/tasks"] = {"post": {
+        paths["/v1/tasks"] = {"get": {
+            "summary": "Read the latest 50 task receipts and their saved commands",
+            "responses": {"200": {"description": "Recent tasks"}},
+        }, "post": {
             "summary": "Submit one current adapter command and get a durable task ID",
             "description": "New tasks require a current snapshot_id except emergency stop. Replays retain their saved status.",
             "requestBody": {"required": True, "content": {"application/json": {"schema": {
@@ -52,6 +55,15 @@ def openapi(snapshot, has_tasks=False):
             "responses": {"200": {"description": "Persisted task status"},
                           "404": {"description": "Unknown task"},
                           "409": {"description": "Emergency stop cannot be cancelled"}},
+        }}
+        paths["/v1/tasks/{id}/retry"] = {"post": {
+            "summary": "Create or read the one retry of a failed or interrupted simulated command",
+            "parameters": [{"name": "id", "in": "path", "required": True,
+                            "schema": SNAPSHOT_ID_SCHEMA}],
+            "responses": {"202": {"description": "Retry attempt with its own task ID"},
+                          "404": {"description": "Unknown task"},
+                          "409": {"description": "Command cannot be retried or its device changed"},
+                          "429": {"description": "Task storage reached its configured limit"}},
         }}
         paths["/v1/tasks/{id}"] = {"get": {
             "summary": "Read persisted task status and result",
@@ -134,6 +146,8 @@ def serving(registry, token, failure_type, bind, tasks=None):
             if not self.authorized():
                 return
             path = urlsplit(self.path).path
+            if tasks is not None and path == "/v1/tasks":
+                return self.send_json(200, {"tasks": tasks.receipts()})
             if tasks and path.startswith("/v1/tasks/"):
                 try:
                     task_id = identifier(path.removeprefix("/v1/tasks/"))
@@ -151,23 +165,39 @@ def serving(registry, token, failure_type, bind, tasks=None):
                 case _:
                     self.send_json(404, {"error": "unknown_path"})
 
+        def renew_task_snapshot(self, command):
+            snapshot = registry.snapshot()
+            if snapshot["profile"] != "simulation":
+                raise TaskConflict("task_not_retryable")
+            for device in snapshot["devices"]:
+                if device["id"] == command["device_id"] and device["generation"] == command["generation"]:
+                    if command["operation"] in {cap["operation"] for cap in device["capabilities"]}:
+                        return snapshot["snapshot_id"]
+            raise TaskConflict("task_device_changed")
+
         def do_POST(self):
             if not self.authorized():
                 return
             path = urlsplit(self.path).path
-            cancel = TASK_CANCEL_PATH.fullmatch(path) if tasks is not None else None
-            if cancel:
+            update = TASK_UPDATE_PATH.fullmatch(path) if tasks is not None else None
+            if update:
+                task, action = update.groups()
                 try:
                     if self.headers.get("Content-Length", "0") != "0" or self.headers.get("Transfer-Encoding"):
                         return self.send_json(400, {"error": "invalid_body"})
-                    item = tasks.cancel(identifier(cancel[1]))
+                    if action == "retry":
+                        item = tasks.retry(identifier(task), self.renew_task_snapshot)
+                    else:
+                        item = tasks.cancel(identifier(task))
                 except TaskConflict as error:
                     return self.send_json(409, {"error": str(error)})
+                except TaskCapacity:
+                    return self.send_json(429, {"error": "task_capacity"})
                 except ValueError:
                     item = None
                 if item is None:
                     return self.send_json(404, {"error": "unknown_task"})
-                return self.send_json(200, item)
+                return self.send_json(202 if action == "retry" else 200, item)
             match = ACTION_PATH.fullmatch(path)
             submit = tasks is not None and path == "/v1/tasks"
             if match is None and not submit:
