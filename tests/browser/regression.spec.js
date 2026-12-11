@@ -597,6 +597,10 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(presets.locator(".bench-row")).toHaveCount(6);
     await expect(presets.locator('a[href$="MODEL-CPU-PRESET-RESULTS.json"]')).toBeVisible();
     await expect(presets.locator('a[href$="MODEL-BENCHMARK-HISTORY-RESULTS.json"]')).toBeVisible();
+    const recovery = page.locator("#robot-x-recovery-replay");
+    await expect(recovery).toHaveAttribute("preload", "none");
+    await expect(recovery).toHaveAttribute("controls", "");
+    await expect(page.locator("#robot-x-recovery-replay-source")).toHaveAttribute("src", /robot-x-console-recovery\.mp4$/);
     const startup = page.locator("#ubuntu-startup");
     await expect(startup.locator(".bench-row")).toHaveCount(2);
     await expect(startup).toContainText(/111[.,]2/);

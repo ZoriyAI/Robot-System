@@ -398,6 +398,10 @@ static void execute(struct journal *journal, const char *line)
         write_text("ticks: ");
         write_number(call(USER_SYS_TICKS, 0, 0));
         write_text("\n");
+#ifdef ROBOT_TEST_USER_FAULT
+    } else if (starts_with(line, "selftest-trap") && line[13] == '\0') {
+        __asm__ volatile("ud2");
+#endif
     } else if (starts_with(line, "probe") && line[5] == '\0') {
         uint64_t result = call(USER_SYS_WRITE, 0x100000, 1);
         write_text(result == UINT64_MAX ? "probe: denied\n" : "probe: failed\n");

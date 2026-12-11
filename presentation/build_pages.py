@@ -22,6 +22,8 @@ MEDIA = {
     "mcp-demo-source": ("src", "mcp-workflow.mp4"),
     "studio-first-demo": ("poster", "studio-first-launch.webp"),
     "studio-first-demo-source": ("src", "studio-first-launch.mp4"),
+    "robot-x-recovery-replay": ("poster", "robot-x-console-recovery.png"),
+    "robot-x-recovery-replay-source": ("src", "robot-x-console-recovery.mp4"),
 }
 
 
@@ -145,6 +147,8 @@ def build_language(destination, language):
     recovery = f"training-resume-phone.{language}.png"
     source = source.replace(f'href="../docs/assets/{skills}"', f'href="{relative}{skills}"')
     source = source.replace(f'href="../docs/assets/{recovery}"', f'href="{relative}{recovery}"')
+    source = source.replace('href="../docs/assets/robot-x-console-recovery.gif"',
+                            f'href="{relative}robot-x-console-recovery.gif"')
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
              "skills-run-preview": ("src", skills), "training-resume-preview": ("src", recovery),
              "model-memory-preview": ("src", f"model-memory.{language}.png"),
@@ -165,6 +169,7 @@ def build(destination):
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
     shutil.copyfile(ROOT / "docs/assets/studio-first-launch.gif", destination / "studio-first-launch.gif")
+    shutil.copyfile(ROOT / "docs/assets/robot-x-console-recovery.gif", destination / "robot-x-console-recovery.gif")
     prototype = destination / "model-server"
     prototype.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "docs/model-server-preview.html", prototype / "index.html")

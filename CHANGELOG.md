@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.10 · 2026-12-11
+
+- **Recover a faulted Robot X console.** An invalid instruction in the ring‑3 console previously stopped the guest. The first such exception now clears the user stack and reenters the immutable console, which reopens the existing state disk. A second exception stops the console. KVM and TCG both reproduced the recovery and confirmed that the saved note and checklist remained readable, a new command worked, and the recovery limit was enforced. The ordinary production boot still performs cold disk recovery. [Checks](docs/ROBOT-X-CONSOLE-RECOVERY-RESULTS.json) · [Design](docs/ARCHITECTURE.en.md#console-exception-recovery)
+
 ## 0.2.0-preview.9 · 2026-12-11
 
 - **Build a private training ISO in Studio.** Creating a JSONL training package previously required the command line. Studio now validates both splits, packages the selected Qwen2 snapshot and CPU dependencies, and makes the resulting ISO available after a reload. Chromium checked both languages. A 20 GiB QEMU/KVM guest consumed the selected ISO, trained for 24 steps and raised exact held-out answers from 3/12 to 10/12. [User guide](docs/CPU-TRAINING.en.md#build-the-training-iso-in-studio) · [Live verification](docs/TRAINING-STUDIO-PACKAGER-RESULTS.json)

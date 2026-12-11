@@ -126,6 +126,12 @@
       "receipts": [],
       "note": "Studio-built JSONL training ISO; the 24-step instruction run differs from the historical 32-step LoRA fixture.",
       "note_ru": "Учебный ISO собран из JSONL в Studio. Этот прогон на 24 шагах отличается от базового теста LoRA на 32 шагах."
+    },
+    {
+      "tag": "v0.2.0-preview.10",
+      "receipts": [],
+      "note": "Robot X console restart verified in KVM and TCG. No new matched CPU LoRA observation.",
+      "note_ru": "Восстановление консоли Robot X проверено в KVM и TCG. Нового сопоставимого прогона LoRA нет."
     }
   ]
 }

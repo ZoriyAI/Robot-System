@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "measured_at_utc": "2026-12-11",
+  "setup": "Owned QEMU x86-64 guests, OVMF, 1 vCPU; dedicated fixture console.",
+  "tests": [
+    {
+      "production_build_id": "4e985884ace830bc",
+      "fixture_build_id": "dce5ad1e65e8d9ab",
+      "accelerator": "tcg",
+      "ring": 3,
+      "restarted": true,
+      "service_after_restart": true,
+      "committed_note_and_checklist": true,
+      "second_fault_stopped": true
+    },
+    {
+      "production_build_id": "4e985884ace830bc",
+      "fixture_build_id": "dce5ad1e65e8d9ab",
+      "accelerator": "kvm",
+      "ring": 3,
+      "restarted": true,
+      "service_after_restart": true,
+      "committed_note_and_checklist": true,
+      "second_fault_stopped": true
+    }
+  ],
+  "production_build_has_no_fixture_command": true,
+  "production_cold_reopen_verified": true
+}
