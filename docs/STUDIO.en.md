@@ -41,6 +41,17 @@ Launching QEMU/KVM also requires virtualization to be enabled and the current us
 
 New Robot X disks hold 1024 entries. An old log can be transferred via **Session Memory**. Studio saves a copy and adds it to the list of available sessions. In this same menu, you can import a new version of the checklist. The source disk is stored separately, along with previous marks and notes. The interface shows occupied space. An existing session can be reopened from Studio after a full app restart. Simultaneous access of multiple guests to one disk is forbidden by QEMU locking.
 
+## Language and skills
+
+The current source opens in English. Use **RU** or **EN** in the header to switch languages. The browser remembers your choice. The current Robot X screen, running guest, and unsaved form inputs stay in place.
+
+1. Open **Skills** and select **Start simulator**. Studio starts a separate Ubuntu guest with a simulated camera and drive.
+2. Select an installed skill and version. Choose **Run in simulator** to send that version to the authenticated task queue.
+3. To edit a skill, choose **Copy into a draft**. Studio suggests the next version. Check the draft with the same validation as `robot_agent.py skill check`, then choose **Publish version**. Local versions live in `.runs/studio-skills/`.
+4. In **Recent simulator tasks**, open the command and result. For an eligible failure, choose **Retry**. The old result stays visible alongside the new attempt's ID.
+
+The **Stop simulator** button closes that guest. The live queue is displayed while its guest is available. [API and allowed skill operations](ROBOT-AGENTS.en.md) · [Chromium and QEMU/KVM receipt](STUDIO-SKILLS-RESULTS.json)
+
 ## Fine-Tuning
 
 Select **Установка → Дообучение на CPU** (Installation → CPU fine-tuning). Select 20, 30, or 50 GiB, or enter a custom memory size. Set the number of vCPUs and virtual disk size. The **Get and Check Ubuntu** button downloads the image and SHA256SUMS from the Ubuntu server or checks an already downloaded standard copy. For your own Ubuntu image, specify the path to `.img`, and save the SHA256SUMS from that release next to it. The installer compares the file before preparing the disk.
@@ -58,7 +69,7 @@ Chromium sent **7 → 1** preflight requests after a single RAM edit with the in
 
 ## Standalone Linux launch
 
-Extract the release ZIP in a writable folder. Run `./start-studio.sh` to open a local browser. Use **Installation** (Setup) to create Robot X or an Ubuntu training VM, **Workspace** to use the guest checklist and notes, and **Utilities and Benchmarks** for diagnostics and numeric evidence. The first Studio release has a Russian UI. The web UI and QEMU execution target Linux x86‑64. VMware export and native VMware execution have separate verification status.
+Extract the release ZIP in a writable folder. Run `./start-studio.sh` to open a local browser. Use **Setup** to create Robot X or an Ubuntu training VM, **Workspace** for the guest checklist and notes, and **Tools and measurements** for diagnostics. The beta.6 ZIP opens in Russian. The language selector and Skills workspace are available from the current source. The web UI and QEMU execution target Linux x86‑64. VMware export and native VMware execution have separate verification status.
 
 ## Launch Cancellation
 

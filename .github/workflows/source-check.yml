@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Validate installer and guest scripts
         run: |
-          python3 -B -m compileall -q -b boot_kernel.py build_iso.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py vm_smoke.py model_server_vm.py model_server training
+          python3 -B -m compileall -q -b benchmark_robot_x.py boot_kernel.py build_iso.py collect_report.py install.py project_watch.py robot_agent.py robot_api.py robot_journal.py robot_runtime.py robot_tasks.py robot_workflow.py studio.py studio_jobs.py studio_preflight.py vm_smoke.py vm_transport.py model_server_vm.py model_server training
           python3 -B install.py --help
           python3 -B build_iso.py --help
           python3 -B studio.py --doctor
@@ -20,6 +20,8 @@ jobs:
           python3 -B -m unittest discover -s tests -v
           python3 -B training/benchmark_table.py | cmp - docs/CPU-LORA.csv
           node --check studio_web/studio.js
+          node --check studio_web/studio-i18n.js
+          node --check studio_web/studio-skills.js
           node --check model_server/dashboard.js
           sh -n start-studio.sh
           sh -n training/benchmark.sh

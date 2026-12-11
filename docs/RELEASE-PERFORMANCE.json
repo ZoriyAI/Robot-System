@@ -63,6 +63,11 @@
       "tag": "v0.2.0-beta.6",
       "receipts": [],
       "note": "This release verifies model import and resource checks. No new matched CPU LoRA observation."
+    },
+    {
+      "tag": "v0.2.0-preview.1",
+      "receipts": [],
+      "note": "This prerelease adds measured Robot X responsiveness. See ROBOT-X-RESPONSE.json. No new matched CPU LoRA observation."
     }
   ]
 }

@@ -5,6 +5,7 @@ on:
     paths:
       - "presentation/**"
       - "docs/RELEASE-PERFORMANCE.json"
+      - "docs/ROBOT-X-RESPONSE.json"
       - "docs/CPU-TRAINING-RESULTS.json"
       - "training/benchmark_table.py"
       - "docs/model-server-preview.html"
@@ -16,6 +17,7 @@ on:
       - "docs/assets/model-agent-comparison.gif"
       - "docs/assets/studio-update.png"
       - "docs/assets/studio-showcase.webp"
+      - "docs/assets/studio-skills.*.webp"
       - "docs/assets/mcp-workflow.mp4"
       - "docs/assets/mcp-workflow-still.png"
       - ".github/workflows/pages.yml"

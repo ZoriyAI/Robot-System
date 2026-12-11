@@ -2,7 +2,27 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
-## Unreleased
+## 0.2.0-preview.1 · 2026-12-11
+
+- Viewfinder Studio defaults to English and switches to Russian in place. The current guest and unsaved form inputs stay open.
+- A Skills workspace publishes immutable skill versions, runs them through the existing simulator queue, and shows original results alongside a single durable retry.
+- The simulator's control socket now works from deeply nested installation folders.
+- Model Server separates its engine lifecycle, GGUF library, and measurements into their own modules.
+- `collect_report.py` records first-run evidence and compares a Model Server library before and after a guest reboot.
+- `benchmark_robot_x.py` measures boot-to-console and journal replies with one boot image and identical initial journal disks. [Five raw repetitions](docs/ROBOT-X-RESPONSE.json)
+
+### Errors, fixes, and verification
+
+| Observed issue | Correction and verification |
+| --- | --- |
+| A simulator installed in a deep folder failed with `AF_UNIX path too long`. The absolute socket address exceeded Linux's limit. | Reused short relative socket binding and descriptor-based connection. Live Studio started its Ubuntu guest from a nested extraction. [Studio run](docs/STUDIO-SKILLS-RESULTS.json) |
+| The simulator stop request reached Ubuntu, but Studio's seven-second grace period could expire before power-off. | The Ubuntu simulator now has a 20-second grace period. Live Studio stopped it with exit code 0 and zero fallback signals. [Studio run](docs/STUDIO-SKILLS-RESULTS.json) |
+| A failed or interrupted task had a saved result but no dedicated retry action. | SQLite records the new attempt and lineage atomically. Six simultaneous API requests and replay after process restart retained one ID. Browser and Ubuntu checks preserve the original error. [Queue test](tests/test_robot_tasks.py) · [Studio run](docs/STUDIO-SKILLS-RESULTS.json) |
+| The header still used a translated product name. | Viewfinder Studio and Model Server keep their product names in both languages. Browser tests check that the language switch preserves the running Robot X session and the form. [Browser regression](tests/browser/regression.spec.js) |
+| Model Server showed a generic measurement failure when a 158-token prompt exceeded a 128-token model context. | The dashboard shows both counts. The native guest returned HTTP 422 with `measurement_context`. A model with a longer context completed the measurement. [Native result](docs/MODEL-SERVER-RUNTIME-RESULTS.json) |
+| Rebuilding the FAT boot image between timings produced different disk bytes. | Build one read-only boot image. Copy the same base journal for each pair and compare SHA-256. Five fresh boots and five reopens passed. [Raw results](docs/ROBOT-X-RESPONSE.json) |
+
+During verification, the extracted GGUF module initially lacked its `re` import. The import was restored and the model tests passed. Playwright's bundled browser path was missing, so the browser checks used installed Chrome. The default local assistant endpoint refused the connection. The running Huihui model supplied the queue review.
 
 - Edited the Russian guides and kept original product names. Documented Model Server as the fourth profile and added a rented-VM verification checklist in both languages.
 - Redesigned the showcase opener with real Robot X and Model Server screens, responsive phone captures, and a keyboard-accessible switch that respects reduced motion.

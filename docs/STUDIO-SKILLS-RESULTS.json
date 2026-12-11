@@ -1,0 +1,20 @@
+{
+  "environment": "Chromium + isolated QEMU/KVM",
+  "english_default": true,
+  "locale_preserved_on_reload": true,
+  "form_and_running_guest_preserved": true,
+  "camera_mode": "640x480",
+  "original_error": "expired_snapshot",
+  "retry_id": "19f0dbf0-87cf-45c1-9852-a666a5a97697",
+  "source_id": "b55ad5e1-9d59-4be3-8198-3dc6610a4e09",
+  "concurrent_replays": 5,
+  "queue_receipts": 3,
+  "skill_version": 2,
+  "immutable_publication_status": 409,
+  "rejected_unsafe_skill_status": 400,
+  "mobile_width": 390,
+  "desktop_width": 1440,
+  "clean_shutdown": true,
+  "shutdown_signal_fallbacks": 0,
+  "scope": "Current source. Browser use against a running fixture-only Ubuntu simulator and separate Robot X guest."
+}

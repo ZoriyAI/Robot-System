@@ -1,0 +1,173 @@
+{
+  "schema": "robot-system/robot-x-response/v1",
+  "observed_at": "2026-12-11T14:14:06.690016+00:00",
+  "environment": {
+    "build_id": "870be548c8836c37",
+    "disk_sha256": "6fa2f542c1dc288dd61e9a644a368376a70c890e1e8badac7908f1be0d84f6b7",
+    "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+    "hypervisor": "QEMU/KVM",
+    "guest_ram_mib": 256,
+    "guest_vcpus": 1,
+    "cpu_affinity": [
+      0,
+      1
+    ],
+    "disk_medium": "tmpfs",
+    "qemu_version": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)",
+    "ovmf_sha256": "0d362a7daf354c9b16cf6b257f6853a3e4e10b274de414060652b33d4e8f3730",
+    "harness_sha256": "5f0cc9286aa861cef9026c11855a65b506fab43eed80253f0bc1bdec30614879",
+    "host_cpu": "13th Gen Intel(R) Core(TM) i5-13400F"
+  },
+  "methods": {
+    "console_ready_ms": "Host clock from starting QEMU to receiving the verified ring-3 console prompt.",
+    "journal_status_ms": "Host elapsed time for one status command and validated journal checklist reply."
+  },
+  "samples": [
+    {
+      "run": 1,
+      "build_id": "870be548c8836c37",
+      "disk_sha256": "6fa2f542c1dc288dd61e9a644a368376a70c890e1e8badac7908f1be0d84f6b7",
+      "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+      "host_load_before": [
+        2.576171875,
+        3.017578125,
+        3.01220703125
+      ],
+      "first_boot": {
+        "console_ready_ms": 520.712137,
+        "journal_status_ms": 156.893681
+      },
+      "cold_reopen": {
+        "console_ready_ms": 517.24482,
+        "journal_status_ms": 124.559005
+      },
+      "journal_recovered": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      }
+    },
+    {
+      "run": 2,
+      "build_id": "870be548c8836c37",
+      "disk_sha256": "6fa2f542c1dc288dd61e9a644a368376a70c890e1e8badac7908f1be0d84f6b7",
+      "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+      "host_load_before": [
+        2.33349609375,
+        2.95068359375,
+        2.98974609375
+      ],
+      "first_boot": {
+        "console_ready_ms": 511.789137,
+        "journal_status_ms": 126.586973
+      },
+      "cold_reopen": {
+        "console_ready_ms": 494.835693,
+        "journal_status_ms": 125.129681
+      },
+      "journal_recovered": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      }
+    },
+    {
+      "run": 3,
+      "build_id": "870be548c8836c37",
+      "disk_sha256": "6fa2f542c1dc288dd61e9a644a368376a70c890e1e8badac7908f1be0d84f6b7",
+      "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+      "host_load_before": [
+        2.46728515625,
+        2.96826171875,
+        2.99560546875
+      ],
+      "first_boot": {
+        "console_ready_ms": 520.871015,
+        "journal_status_ms": 92.151367
+      },
+      "cold_reopen": {
+        "console_ready_ms": 511.816467,
+        "journal_status_ms": 89.950895
+      },
+      "journal_recovered": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      }
+    },
+    {
+      "run": 4,
+      "build_id": "870be548c8836c37",
+      "disk_sha256": "6fa2f542c1dc288dd61e9a644a368376a70c890e1e8badac7908f1be0d84f6b7",
+      "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+      "host_load_before": [
+        2.4296875,
+        2.9521484375,
+        2.990234375
+      ],
+      "first_boot": {
+        "console_ready_ms": 519.633716,
+        "journal_status_ms": 156.572466
+      },
+      "cold_reopen": {
+        "console_ready_ms": 510.491979,
+        "journal_status_ms": 92.068878
+      },
+      "journal_recovered": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      }
+    },
+    {
+      "run": 5,
+      "build_id": "870be548c8836c37",
+      "disk_sha256": "6fa2f542c1dc288dd61e9a644a368376a70c890e1e8badac7908f1be0d84f6b7",
+      "initial_state_sha256": "5bc686a22333e8fe4d689a565966ead30fae713a6aca4543926580bbc7a580aa",
+      "host_load_before": [
+        2.39501953125,
+        2.93603515625,
+        2.98486328125
+      ],
+      "first_boot": {
+        "console_ready_ms": 487.436267,
+        "journal_status_ms": 122.002198
+      },
+      "cold_reopen": {
+        "console_ready_ms": 513.071982,
+        "journal_status_ms": 125.982621
+      },
+      "journal_recovered": {
+        "startup_checklist": true,
+        "session": true,
+        "memory": true
+      }
+    }
+  ],
+  "summary": {
+    "first_boot": {
+      "console_ready_ms": {
+        "median": 519.633716,
+        "min": 487.436267,
+        "max": 520.871015
+      },
+      "journal_status_ms": {
+        "median": 126.586973,
+        "min": 92.151367,
+        "max": 156.893681
+      }
+    },
+    "cold_reopen": {
+      "console_ready_ms": {
+        "median": 511.816467,
+        "min": 494.835693,
+        "max": 517.24482
+      },
+      "journal_status_ms": {
+        "median": 124.559005,
+        "min": 89.950895,
+        "max": 125.982621
+      }
+    }
+  }
+}

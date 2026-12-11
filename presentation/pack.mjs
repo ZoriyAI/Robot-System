@@ -7,6 +7,8 @@ const notices = await Promise.all(["../LICENSE", "../licenses/Motion-MIT.md",
 const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString("base64");
 const assets = await Promise.all([
   ["src", "studio-workspace.png", "image/png"],
+  ["src", "studio-skills.en.webp", "image/webp"],
+  ["src", "studio-skills.ru.webp", "image/webp"],
   ["src", "model-server-import.png", "image/png"],
   ["srcset", "model-server-import-phone.en.png", "image/png"],
   ["srcset", "model-server-import-phone.ru.png", "image/png"],
@@ -20,6 +22,7 @@ const assets = await Promise.all([
 }));
 const english = JSON.parse(await read("english.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
+const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const comparison = modelLab.comparison;
 
 
@@ -35,13 +38,30 @@ function englishPage(page) {
   })
     .replace('<html lang="ru">', '<html lang="en">')
     .replaceAll("model-server-import-phone.ru.png", "model-server-import-phone.en.png")
+    .replaceAll("studio-skills.ru.webp", "studio-skills.en.webp")
+    .replace('width="370" height="1763"', 'width="370" height="1635"')
+    .replace('href="../docs/CHANGELOG.ru.md"', 'href="../CHANGELOG.md"')
     .replace('href="../docs/model-server-preview.html?lang=ru"', 'href="../docs/model-server-preview.html"')
     .replace(/href="\.\.\/docs\/(MODEL-SERVER(?:-DESIGN)?)\.ru\.md"/g, 'href="../docs/$1.md"')
     .replace('href="../docs/README.ru.md" hreflang="ru"', 'href="../docs/README.ru.md" lang="ru" hreflang="ru"')
     .replace('href="complete.html" lang="en" hreflang="en" data-language-switch aria-label="English site">EN',
              'href="complete.ru.html" lang="ru" hreflang="ru" data-language-switch aria-label="Русская версия">RU')
-    .replace(/href="\.\.\/docs\/(CPU-TRAINING|BENCHMARKS|STUDIO|QUICKSTART|DEMONSTRATIONS|ISO|ROBOT-AGENTS|PUBLIC-ROADMAP)\.md"/g,
+    .replace(/href="\.\.\/docs\/(CPU-TRAINING|BENCHMARKS|STUDIO|QUICKSTART|DEMONSTRATIONS|ISO|ROBOT-AGENTS|PUBLIC-ROADMAP|RELEASING)\.md"/g,
              'href="../docs/$1.en.md"');
+}
+
+function robotResponseMeasurements(russian) {
+  const digits = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+  const { console_ready_ms: ready, journal_status_ms: journal } = robotResponse.summary.first_boot;
+  const format = (value) => digits.format(value) + (russian ? " мс" : " ms");
+  const environment = russian ? "Медианы пяти загрузок · QEMU/KVM · 1 vCPU · 256 МиБ"
+    : "Five boots, median · QEMU/KVM · 1 vCPU · 256 MiB";
+  const rows = [[russian ? "До консоли Robot X" : "Robot X console ready", ready.median],
+                [russian ? "Ответ журнала" : "Journal status reply", journal.median]];
+  return '<dl class="studio-measurements">' +
+    rows.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + format(value) + '</dd></div>').join("") +
+    '</dl><p>' + environment + ' · <a href="../docs/ROBOT-X-RESPONSE.json">' +
+    (russian ? "Все замеры" : "All samples") + '</a></p>';
 }
 
 function modelBenchmarks(russian) {
@@ -140,6 +160,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
+    .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")
     .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);

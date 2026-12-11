@@ -4,9 +4,17 @@
 
 Запускайте Robot X в QEMU, проверяйте действия виртуального робота и работайте с языковыми моделями на CPU. В репозитории Robot-System собраны исходники, инструкции и результаты проверок для Linux x86‑64.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.1) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Загрузить ядро](docs/QUICKSTART.md) · [Вызвать навык через MCP](docs/ROBOT-AGENTS.md) · [Повторить обучение на CPU](docs/CPU-TRAINING.md)
+
+## Что нового в preview.1
+
+- **Viewfinder Studio на русском и английском.** Меняйте язык во время работы Robot X. Открытый экран и введённые данные остаются на месте. [Руководство Studio](docs/STUDIO.md#язык-и-навыки)
+- **Навыки и повтор задач.** Выберите или опубликуйте версию навыка, запустите её в Ubuntu-симуляторе и посмотрите ответ. У новой попытки отдельный ID, а прежний результат остаётся в истории. Повторный запрос возвращает ту же попытку. [Живой прогон QEMU/KVM](docs/STUDIO-SKILLS-RESULTS.json) · [API](docs/ROBOT-AGENTS.md#очередь-заданий-через-api)
+- **Независимая проверка.** Соберите контрольную сумму выпуска, параметры среды и наблюдаемый результат в JSON. Для арендованной Ubuntu есть проверка SSH-ключа и сравнение библиотеки Model Server до и после перезагрузки. [Сбор отчёта](docs/RELEASING.md#независимая-проверка) · [Чек-лист Model Server](docs/MODEL-SERVER.ru.md#внешняя-проверка-на-арендованной-vm)
+
+[Исправления и живые экраны](https://zoriyai.github.io/Robot-System/ru/#latest-update) · [Замеры отклика Robot X](docs/BENCHMARKS.md#отклик-robot-x) · [Журнал изменений](docs/CHANGELOG.ru.md)
 
 ## Что нового в beta.6
 
@@ -63,7 +71,7 @@ Robot X запускается и закрывается из Studio, даже �
 
 Бета проверена на Linux x86‑64 и QEMU. Каждый из четырёх режимов запускается в отдельной виртуальной машине. Проверки на физическом роботе и в VMware Workstation запланированы отдельно. [Архитектура](docs/ARCHITECTURE.md) · [Дорожная карта](docs/ROADMAP.md)
 
-### Сервер моделей
+### Model Server
 
 Выберите профиль сервера моделей в Viewfinder Studio и QEMU‑виртуалку от 32 ГиБ. В замерах beta.5 на 32 ГиБ и 4 vCPU Qwen3‑4B ускорилась с **13,66 до 22,28 токена/с** на повторяющемся JSON с N‑gram. Все двенадцать ответов совпали с эталоном. В отдельной лабораторной VM с 64 ГиБ Nemotron 3.5 Bolt 74B‑A9B выдала 5,51 токена/с на коротком CPU‑тесте. [Установка и OpenCode](docs/MODEL-SERVER.ru.md) · [Графики и замеры Linux](docs/MODEL-SERVER-DESIGN.ru.md)
 
@@ -71,7 +79,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -81,7 +89,7 @@ Codex Luna и OpenCode с локальной GPU‑моделью получил
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 

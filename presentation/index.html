@@ -33,14 +33,14 @@
           <p class="hero-lead">Виртуальная лаборатория для роботов и локального ИИ</p>
           <p class="hero-description">Запустите Robot X в QEMU. Подключите OpenCode к модели на CPU.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="#model-server">Открыть Model Server</a>
             <a href="../docs/QUICKSTART.md">Быстрый старт</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.6">v0.2.0-beta.6</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.1">v0.2.0-preview.1</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -130,6 +130,29 @@
         </dl>
       </div>
     </section>
+    <section class="block wrap" id="latest-update" aria-labelledby="latest-update-title">
+      <div class="section-head">
+        <h2 id="latest-update-title">Что изменилось и что исправили</h2>
+        <p>Эти изменения проверены в текущих исходниках. Для прогона использованы отдельные VM Robot X и Ubuntu в QEMU/KVM.</p>
+      </div>
+      <div class="fixes-update">
+        <div>
+          <ul class="flow">
+            <li><b>Новая попытка с отдельным ID</b><span>Навык выбрал режим камеры 640×480. После истечения снимка устройств прежняя ошибка осталась в истории, а пять повторных запросов вернули ID той же новой попытки.</span></li>
+            <li><b>Язык меняется на месте</b><span>Viewfinder Studio открывается на английском. Переключение сохраняет черновик и текущий сеанс Robot X.</span></li>
+            <li><b>Симулятор в глубокой папке</b><span>Длинный путь к распакованному приложению срывал запуск. Симулятор теперь использует короткий адрес сокета и дожидается штатного выключения Ubuntu.</span></li>
+            <li><b>Понятная ошибка замера Model Server</b><span>Тест показал 158 токенов запроса при контексте 128. Панель выводит оба числа. После выбора модели с большим контекстом замер завершился.</span></li>
+          </ul>
+          <div data-robot-response></div>
+          <p class="test"><a href="../docs/STUDIO-SKILLS-RESULTS.json">Прогон Studio</a> · <a href="../docs/MODEL-SERVER-RUNTIME-RESULTS.json">Прогон Model Server</a> · <a href="../docs/CHANGELOG.ru.md">Журнал ошибок и исправлений</a></p>
+          <p class="test"><a href="../docs/RELEASING.md">Как собрать независимый отчёт</a></p>
+        </div>
+        <figure class="fixes-preview">
+          <a href="../docs/assets/studio-skills.ru.webp"><img id="skills-run-preview" src="../docs/assets/studio-skills.ru.webp" width="370" height="1763" loading="lazy" alt="Живой экран Studio с прежней ошибкой, отдельным ID повтора и успешным ответом камеры"></a>
+          <figcaption>Очередь симулятора после новой попытки. Откройте полный снимок.</figcaption>
+        </figure>
+      </div>
+    </section>
     <section class="block wrap" id="kernel">
       <div class="section-head"><span class="label">Robot X</span><h2>Собственное ядро</h2><p>UEFI передаёт управление ядру x86‑64. Ядро запускает непривилегированную консоль и даёт ей доступ к UART и отдельному VirtIO-диску через системные вызовы.</p></div>
       <div class="split">
@@ -203,7 +226,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.6/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.1/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -213,7 +236,7 @@ robot&gt; memory
             <button type="button" class="copy-command" data-copy="training-command" hidden>Скопировать команду обучения</button>
           </article>
           <article class="profile">
-            <span class="label">CPU · Ubuntu</span><h3>Сервер моделей</h3>
+            <span class="label">CPU · Ubuntu</span><h3>Model Server</h3>
             <p>В исходниках доступна VM для llama.cpp. От 32 ГиБ RAM, несколько GGUF на диске, одна активная модель.</p>
             <pre id="model-server-command" tabindex="0" role="region" aria-label="Команда запуска сервера моделей">python3 -B install.py model-server --ram-gib 32 --vcpus 4 --disk-gib 96 --run --open</pre>
             <button type="button" class="copy-command" data-copy="model-server-command" hidden>Скопировать команду сервера моделей</button>

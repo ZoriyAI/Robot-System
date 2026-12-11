@@ -126,3 +126,30 @@ The published verification used QEMU/KVM. Confirm the rented Ubuntu profile with
 5. Close the SSH tunnel, reopen it with the same verified host key, and repeat the OpenCode request. After a clean shutdown and boot, check the model library and the SHA‑256 hashes of the imported files.
 
 Include the tag and commit, VM resources, memory observations, the result of each step, and redacted API replies. [Project discussions](https://github.com/ZoriyAI/Robot-System/discussions) · [Local baseline report](MODEL-IMPORT-RESULTS.json)
+
+### Collect and compare the reports
+
+Check the SSH host fingerprint through the provider console. You can inspect the key offered to your SSH client with `ssh-keyscan` and `ssh-keygen -lf`. Add it to your dedicated known-hosts file after matching the fingerprint. Use `StrictHostKeyChecking=yes` for installation, reconnection, and the tunnel. [OpenSSH host-key guidance](https://man.openbsd.org/ssh-keyscan)
+
+Run the collector **inside** the Ubuntu VM from the source folder. The service user's files require local access on the VM. Run it after importing and testing your model.
+
+~~~bash
+sudo python3 -B collect_report.py --profile model-server --environment rented-ubuntu \
+  --admin-key /var/lib/robot-model-server/admin.key \
+  --model-dir /var/lib/robot-model-server/models --output before.json
+~~~
+
+After booting that VM again, repeat the same command with `--compare before.json --output after.json` in place of `--output before.json`. The report records the change in boot identity, compares registered manifests, and rehashes installed model files. Supply `--operator-checks checks.json` for the human-observed steps. Include only completed observations, marking each true or false from the actual outcome.
+
+~~~json
+{
+  "ssh_host_key_verified": true,
+  "low_memory_refusal_verified": true,
+  "drain_and_switch_verified": true,
+  "open_code_answer_verified": true,
+  "tunnel_reconnect_verified": true,
+  "cold_boot_library_verified": true
+}
+~~~
+
+Review the two reports before sharing them with the provider and plan, tag, full commit, and redacted OpenCode observation. Help the next reader reproduce any failure by including the exact step and symptom. The current [public roadmap](PUBLIC-ROADMAP.en.md) tracks independent acceptance.

@@ -13,11 +13,13 @@ Launch `python3 -B vm_smoke.py --serve`. Take the address from file `api-url`, t
 | Request | Result |
 | --- | --- |
 | `POST /v1/tasks` | HTTP 202 and a saved record with an ID. The body contains `request_id` (UUID), `device_id`, `generation`, `snapshot_id`, `operation`, and `arguments`. |
+| `GET /v1/tasks` | Up to 50 recent receipts with their saved commands. |
 | `GET /v1/tasks/{id}` | `accepted`, `running`, `cancelling`, `cancelled`, `succeeded`, `failed`, or `interrupted`. In a completed record, there is a result or an error. |
 | `POST /v1/tasks/{id}/cancel` | A request without a body. A pending task is cancelled immediately. An executing task transitions to `cancelling` before the adapter commits a change, then the adapter confirms the cancellation. A retry returns the current record. An emergency stop cannot be cancelled. |
-| Retry POST with the same ID and action | Returns the already saved record, even when updating `snapshot_id`. Changing the device, generation, operation, or arguments returns HTTP 409. |
+| Replay the original POST with the same ID | Returns the saved record, including when the caller refreshes `snapshot_id`. Changing the device, generation, operation, or arguments returns HTTP 409. |
+| `POST /v1/tasks/{id}/retry` | Send an empty body. HTTP 202 returns the one new attempt with `retry_of`. Concurrent calls and later replays return the same attempt ID. The original receipt includes `retry.attempt_id`. |
 
-Completed records remain in SQLite upon process restart with the same `--task-db`. Tasks interrupted before a result is recorded receive `interrupted`. To execute the action again, send a separate task with the current device generation. In the graphical report menu, the outcome of the verification run is visible.
+Completed records remain in SQLite upon process restart with the same `--task-db`. Tasks interrupted before a result is recorded receive `interrupted`. Retry is explicit and available for failed or interrupted simulator reads, route planning, and absolute camera mode assignment. It keeps the command and arguments and obtains a fresh lease for the same device generation. If the device was replaced, the service returns HTTP 409. [Viewfinder Studio workflow](STUDIO.en.md#language-and-skills)
 
 Device capabilities return `task_timeout_seconds`. The simulation gives 5 seconds for work before an adapter commits a change. Upon exceeding this, the adapter returns `adapter_timeout` at the next checkpoint. Operations that have already changed the state finish with the saved outcome. The queue holds up to 10,000 IDs and responds with HTTP 429 upon attempting to create a new ID once filled. History and retries of previous requests are available in the original database. For a new session, choose another file `--task-db`.
 
