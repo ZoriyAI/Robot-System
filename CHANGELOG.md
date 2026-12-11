@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0-beta.2 · 2026-12-11
+## Unreleased
 
 - Cancel Studio builds, downloads, simulation, training and Robot X without leaving a running guest process. Studio retains logs and partial artifacts.
 - See requirements beside each operation, with separate checks for build-only activities and KVM-backed launches.
