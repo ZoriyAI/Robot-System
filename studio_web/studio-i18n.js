@@ -61,6 +61,7 @@ const studioCopy = {
   trainingPackageGuide: ["Get the required files and an example", "Где взять файлы и посмотреть пример"],
   trainingSequence: ["Max tokens per example", "Не больше токенов на пример"],
   trainingEpochs: ["Passes over the training data", "Проходов по обучающим данным"],
+  trainingSeed: ["Training seed", "Начальное число (seed)"],
   buildTrainingPackage: ["Build training ISO", "Собрать ISO для обучения"],
   selectedTrainingPackage: ["The package is selected. Check the VM resources and start training when ready.", "Пакет выбран. Проверьте ресурсы VM и запустите обучение."],
   autoTrainHelp: ["Automatic startup requires QEMU/KVM and a LoRA package. The VMware profile creates VMDK and VMX files.", "Автозапуск доступен в QEMU/KVM с LoRA-пакетом. VMware-профиль создаёт VMDK и VMX."],

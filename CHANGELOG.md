@@ -2,6 +2,12 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.26 · 2026-12-12
+
+- **Choose the CPU training seed.** Studio and the offline packager accept an unsigned 32-bit seed, store it in the payload, and include it in checkpoint compatibility checks. The 20 GiB guest ran 32 steps from a sealed ISO with seed 317. The default remains 142 for older packages. [Guest receipt](docs/CPU-TRAINING-SEED-RESULTS.json)
+- **Audit a classification adapter on 200 bilingual requests.** Five alternating pairs with three seeds reloaded every adapter. The model went from 66/200 to 139–154/200. Report accuracy, four-class loss, and confusion counts per language. Validate exact and near lexical overlap with the training and original held-out splits. [Method](docs/CPU-TRAINING.en.md#reproduce-training-and-check-200-requests) · [Runs](docs/CPU-INTENT-AUDIT-RESULTS.json)
+- **Show a real Model Server setup and four measured batch sizes.** The live 390 px walkthrough reaches an exact reply and the OpenCode configuration. The separate 40-request comparison publishes input speed, output speed, wall time and peak RSS. [Walkthrough](https://zoriyai.github.io/Robot-System/#model-server-panel) · [All samples](docs/MODEL-PREFILL-MICROBATCH-RESULTS.json)
+
 ## 0.2.0-preview.25 · 2026-12-11
 
 - **Find unfinished checklist items.** Robot X lists pending records by their original IDs and Studio can filter completed rows while showing the guest's full progress count. [KVM, TCG and phone validation](docs/ROBOT-X-PENDING-RESULTS.json)

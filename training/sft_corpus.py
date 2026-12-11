@@ -9,6 +9,14 @@ MAX_SPLIT_BYTES = 16 * 1024**2
 MAX_LINE_BYTES = 16 * 1024
 MAX_TRAIN = 10_000
 MAX_HELDOUT = 2_000
+DEFAULT_SEED = 142
+MAX_SEED = 2**32 - 1
+
+
+def training_seed(value):
+    if type(value) is not int or not 0 <= value <= MAX_SEED:
+        raise ValueError("Seed must be an integer from 0 to 4294967295.")
+    return value
 
 
 class CorpusError(ValueError):

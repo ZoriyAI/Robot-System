@@ -152,9 +152,13 @@ def build_language(destination, language):
     source = source.replace(f'href="../docs/assets/{training_live}.gif"', f'href="{relative}{training_live}.gif"')
     agent_replay = f"agent-journal-replay.{language}"
     source = source.replace(f'href="../docs/assets/{agent_replay}.gif"', f'href="{relative}{agent_replay}.gif"')
+    server_panel = f"model-server-panel.{language}"
+    source = source.replace(f'href="../docs/assets/{server_panel}.gif"', f'href="{relative}{server_panel}.gif"')
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
              "agent-journal-replay": ("poster", agent_replay + ".png"),
              "agent-journal-replay-source": ("src", agent_replay + ".mp4"),
+             "model-server-panel-video": ("poster", server_panel + ".png"),
+             "model-server-panel-source": ("src", server_panel + ".mp4"),
              "studio-training-live-replay": ("poster", training_live + ".png"),
              "studio-training-live-replay-source": ("src", training_live + ".mp4"),
              "skills-run-preview": ("src", skills), "training-resume-preview": ("src", recovery),
@@ -187,6 +191,8 @@ def build(destination):
     shutil.copyfile(ROOT / "docs/model-server-preview.html", prototype / "index.html")
     image_files = {filename for _, filename in MEDIA.values()} | {"model-agent-comparison.png"}
     image_files.update(f"agent-journal-replay.{language}.{extension}"
+                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
+    image_files.update(f"model-server-panel.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
     image_files.update(f"model-server-import-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-skills.{language}.webp" for language in ("en", "ru"))
