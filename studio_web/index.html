@@ -86,9 +86,16 @@
             <p data-copy="trainingPackageIntro">Use one file to teach the model and a separate file to check it. The ISO keeps both files with your local CPU packages and Qwen2 snapshot.</p>
             <fieldset>
               <legend data-copy="trainingExamples">Examples</legend>
-              <label><span data-copy="trainPath">Training JSONL path</span><input name="train_jsonl" required maxlength="4096" spellcheck="false"></label>
-              <label><span data-copy="evalPath">Held-out JSONL path</span><input name="eval_jsonl" required maxlength="4096" spellcheck="false"></label>
+              <label><span data-copy="trainFile">Training JSONL file</span><input type="file" accept=".jsonl" data-training-file="train_jsonl" aria-describedby="train-file-status"></label>
+              <small id="train-file-status" aria-live="polite" hidden></small>
+              <label><span data-copy="evalFile">Held-out JSONL file</span><input type="file" accept=".jsonl" data-training-file="eval_jsonl" aria-describedby="eval-file-status"></label>
+              <small id="eval-file-status" aria-live="polite" hidden></small>
               <small data-copy="trainingExamplesHelp">Use UTF-8 with one instruction and response per line. Keep the instructions in the two files distinct.</small>
+              <details class="training-file-paths">
+                <summary data-copy="trainingInputPaths">Enter local paths instead</summary>
+                <label><span data-copy="trainPath">Training JSONL path</span><input name="train_jsonl" maxlength="4096" spellcheck="false"></label>
+                <label><span data-copy="evalPath">Held-out JSONL path</span><input name="eval_jsonl" maxlength="4096" spellcheck="false"></label>
+              </details>
             </fieldset>
             <fieldset>
               <legend data-copy="trainingLocalFiles">Local model and dependencies</legend>

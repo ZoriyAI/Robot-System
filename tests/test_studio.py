@@ -1,3 +1,4 @@
+import io
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -63,6 +64,20 @@ class StudioTest(TestCase):
         self.assertEqual(command[command.index("--eval-jsonl") + 1], str(heldout))
         with self.assertRaisesRegex(ValueError, "revision"):
             studio.launch_spec({**data, "revision": "latest"}, self.folder)
+
+    def test_split_upload_uses_a_fresh_file_and_keeps_partial_input_unpublished(self):
+        target = self.folder / "uploads"
+        first = studio.store_training_split(io.BytesIO(b'{"fixture": 1}\n'), 15, target)
+        second = studio.store_training_split(io.BytesIO(b"x"), 1, target)
+        self.assertNotEqual(first.parent, second.parent)
+        self.assertEqual(first.read_bytes(), b'{"fixture": 1}\n')
+        self.assertEqual(second.read_bytes(), b"x")
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            studio.store_training_split(io.BytesIO(b"x"), 2, target)
+        self.assertEqual(sorted(target.glob("*/examples.jsonl")), sorted([first, second]))
+        for incorrect in (0, -1, True, studio.MAX_SPLIT_BYTES + 1):
+            with self.subTest(incorrect=incorrect), self.assertRaisesRegex(ValueError, "size"):
+                studio.store_training_split(io.BytesIO(b"x"), incorrect, target)
 
     def test_client_disconnect_during_status_response_is_normal(self):
         from unittest.mock import Mock

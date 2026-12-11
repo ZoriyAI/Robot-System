@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import secrets
 import sys
+from tempfile import mkdtemp
 import threading
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -18,6 +19,7 @@ from model_server_vm import profile_dir, PROFILE as MODEL_SERVER_PROFILE
 from boot_kernel import project_state_path
 from robot_agent import RobotClient, filename, installed_skills, publish_skill, queue_skill, read_skill, validate_skill
 from robot_tasks import identifier
+from training.sft_corpus import MAX_SPLIT_BYTES
 from ubuntu_image import MAX_METADATA_BYTES, available_image, checked_image, expected_digest, metadata
 from vm_smoke import FIRMWARE, IMAGE, ROOT
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
@@ -341,6 +343,27 @@ def latest_training_package():
     return None
 
 
+def store_training_split(stream, length, root):
+    if type(length) is not int or not 1 <= length <= MAX_SPLIT_BYTES:
+        raise ValueError("training_file_size")
+    if root.is_symlink():
+        raise OSError("Local training directory is a link")
+    root.mkdir(parents=True, mode=0o700, exist_ok=True)
+    folder = Path(mkdtemp(prefix="examples-", dir=root))
+    partial = folder / "upload.part"
+    with partial.open("xb") as output:
+        remaining = length
+        while remaining:
+            chunk = stream.read(min(remaining, 64 * 1024))
+            if not chunk:
+                raise ValueError("training_file_incomplete")
+            output.write(chunk)
+            remaining -= len(chunk)
+    result = folder / "examples.jsonl"
+    partial.rename(result)
+    return result
+
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -402,11 +425,31 @@ class Handler(BaseHTTPRequestHandler):
                         return self.respond(200, result.read_bytes(), "application/json")
         return self.json(404, {"error": "Unknown route"})
 
+    def local_write(self):
+        return (self.headers.get("Host") == self.server.host
+                and self.headers.get("Origin") == self.server.origin
+                and secrets.compare_digest(self.headers.get("X-Studio-Token", ""), self.server.workspace.token))
+
+    def do_PUT(self):
+        if not self.local_write():
+            return self.json(403, {"error": "Open Studio using the printed local address"})
+        if self.path != "/api/training-inputs":
+            return self.json(404, {"error": "Unknown route"})
+        length = self.headers.get("Content-Length", "")
+        if (self.headers.get_content_type() != "application/octet-stream"
+                or self.headers.get("Transfer-Encoding") or not re.fullmatch(r"[0-9]{1,8}", length)):
+            return self.json(400, {"error": "training_file_size"})
+        try:
+            path = store_training_split(self.rfile, int(length), RUNS / "training-inputs")
+        except ValueError as error:
+            return self.json(400, {"error": str(error)})
+        except OSError:
+            return self.json(409, {"error": "training_file_unavailable"})
+        return self.json(201, {"path": str(path)})
+
     def do_POST(self):
         workspace = self.server.workspace
-        if (self.headers.get("Host") != self.server.host
-                or self.headers.get("Origin") != self.server.origin
-                or not secrets.compare_digest(self.headers.get("X-Studio-Token", ""), workspace.token)):
+        if not self.local_write():
             return self.json(403, {"error": "Open Studio using the printed local address"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
