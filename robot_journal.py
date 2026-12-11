@@ -77,7 +77,10 @@ def decode(raw, sequence, magic):
 
 
 def load_records(source):
-    data = source.read_bytes()
+    return parse_records(source.read_bytes())
+
+
+def parse_records(data):
     if len(data) not in VALID_STATE_SIZES:
         raise ValueError("Unsupported source disk size")
     result = []
@@ -115,6 +118,42 @@ def load_records(source):
             pending.remove(int(payload))
         result.append((kind, payload, raw))
     return result
+
+
+def compact_disk(source, destination, keep_notes):
+    if not 0 <= keep_notes <= STATE_SECTORS:
+        raise ValueError(f"Keep between 0 and {STATE_SECTORS} recent notes")
+    original = source.read_bytes()
+    existing = parse_records(original)
+    completed = {int(payload) for kind, payload, _ in existing if kind == DONE}
+    notes = [index for index, (kind, _, _) in enumerate(existing, 1) if kind == NOTE]
+    selected = set(notes[len(notes) - keep_notes:]) if keep_notes else set()
+    latest = {}
+    for index, (kind, _, _) in enumerate(existing, 1):
+        if kind in (SESSION, CHECKLIST_VERSION):
+            latest[kind] = index
+        elif kind == TASK and index not in completed:
+            selected.add(index)
+    selected.update(latest.values())
+    if len(selected) >= STATE_SECTORS:
+        raise ValueError("The snapshot would leave no free journal slots")
+    if source.read_bytes() != original:
+        raise ValueError("The source changed during compaction. Stop the VM before retrying")
+    task_ids = {}
+    records = []
+    for previous_id in sorted(selected):
+        kind, _, raw = existing[previous_id - 1]
+        records.append(raw)
+        if kind == TASK:
+            task_ids[str(previous_id)] = len(records)
+    write_disk(destination, records)
+    return {
+        "source_sha256": hashlib.sha256(original).hexdigest(),
+        "source_records": len(existing),
+        "snapshot_records": len(records),
+        "active_task_ids": task_ids,
+        "history_preserved_in_source": True,
+    }
 
 
 def import_checklist(source, instructions, destination):

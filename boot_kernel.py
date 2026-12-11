@@ -13,7 +13,8 @@ import subprocess
 import time
 
 from robot_journal import (
-    STATE_BYTES, VALID_STATE_SIZES, checklist_records, import_checklist, load_records, write_disk,
+    STATE_BYTES, STATE_SECTORS, VALID_STATE_SIZES, checklist_records, compact_disk,
+    import_checklist, load_records, write_disk,
 )
 
 
@@ -327,6 +328,9 @@ def main():
     mode.add_argument("--image-only", action="store_true", help="Build the x86-64 UEFI and state images")
     mode.add_argument("--grow-state", type=Path, help="Copy a legacy journal to a new 1024-record disk")
     mode.add_argument("--import-checklist", type=Path, help="Copy a saved disk and append a new checklist version")
+    mode.add_argument("--compact-state", type=Path, help="Continue from a snapshot while preserving the original disk")
+    parser.add_argument("--keep-notes", type=int, metavar="COUNT",
+                        help="Recent notes to copy with --compact-state (default 64)")
     parser.add_argument("--accel", choices=("kvm", "tcg"), default="kvm",
                         help="QEMU accelerator; TCG runs without /dev/kvm")
     source = parser.add_mutually_exclusive_group()
@@ -340,9 +344,16 @@ def main():
         parser.error("Growing a legacy disk preserves its checklist and notes")
     if args.import_checklist and not args.instructions:
         parser.error("Importing a checklist requires a new Markdown file via --instructions")
+    if args.keep_notes is not None and not args.compact_state:
+        parser.error("--keep-notes requires --compact-state")
+    if args.keep_notes is not None and not 0 <= args.keep_notes <= STATE_SECTORS:
+        parser.error(f"--keep-notes must be between 0 and {STATE_SECTORS}")
+    if args.compact_state and (args.instructions or args.state_disk or args.prepared_vm):
+        parser.error("--compact-state takes an existing journal without additional inputs")
     if os.uname().machine != "x86_64":
         raise RuntimeError("Building the guest image requires an x86-64 host")
-    if not (args.image_only or args.grow_state or args.import_checklist) and args.accel == "kvm" and not os.access("/dev/kvm", os.R_OK | os.W_OK):
+    build_only = args.image_only or args.grow_state or args.import_checklist or args.compact_state
+    if not build_only and args.accel == "kvm" and not os.access("/dev/kvm", os.R_OK | os.W_OK):
         raise RuntimeError("Running the smoke check requires accessible /dev/kvm")
     host_boot = Path("/proc/sys/kernel/random/boot_id")
     boot_id = host_boot.read_text()
@@ -350,9 +361,16 @@ def main():
     run = ROOT / ".runs" / datetime.now(timezone.utc).strftime("kernel-%Y%m%dT%H%M%S%fZ")
     run.mkdir(parents=True, mode=0o700)
     print(f"Kernel artifacts: {run}", flush=True)
-    if args.grow_state or args.import_checklist:
+    if args.grow_state or args.import_checklist or args.compact_state:
         state_disk = run / "state.img"
-        if args.import_checklist:
+        if args.compact_state:
+            source = project_state_path(args.compact_state)
+            receipt = compact_disk(source, state_disk, args.keep_notes if args.keep_notes is not None else 64)
+            receipt["source"] = str(source.relative_to(ROOT))
+            receipt["snapshot_sha256"] = sha256(state_disk)
+            (run / "compaction.json").write_text(json.dumps(receipt, indent=2) + "\n")
+            print(f"Snapshot retains {receipt['snapshot_records']} of {receipt['source_records']} events.")
+        elif args.import_checklist:
             revision = import_checklist(project_state_path(args.import_checklist), args.instructions, state_disk)
             print(f"Imported checklist revision: {revision}", flush=True)
         else:

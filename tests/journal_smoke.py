@@ -96,9 +96,20 @@ def main():
         assert "memory: Prior committed note" in send("memory")
     assert sha256(legacy) == old
 
-    receipt = {"result": "pass", "accelerator": "tcg", "cold_boots": 4,
+    before_compaction = sha256(tail)
+    compact = subprocess.run([sys.executable, "-B", "boot_kernel.py", "--compact-state", str(tail),
+                              "--keep-notes", "1"], cwd=ROOT, check=True, capture_output=True, text=True)
+    snapshot = Path(next(line.split(": ", 1)[1] for line in compact.stdout.splitlines()
+                         if line.startswith("Guest state disk: ")))
+    with session(snapshot, folder / "snapshot.log") as (_, send):
+        assert "memory: Recovered append" in send("memory")
+        assert "saved #2" in send("remember Snapshot continuation")
+    assert sha256(tail) == before_compaction
+
+    receipt = {"result": "pass", "accelerator": "tcg", "cold_boots": 5,
                "torn_tail_then_append": True, "cold_append_readback": True,
-               "middle_damage_left_intact": True, "legacy_read_left_intact": True}
+               "middle_damage_left_intact": True, "legacy_read_left_intact": True,
+               "compact_snapshot_append": True, "compact_source_unchanged": True}
     (folder / "result.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(folder, receipt)
 

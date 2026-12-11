@@ -3,8 +3,8 @@ import tempfile
 from unittest import TestCase
 
 from robot_journal import (
-    CHECKLIST_VERSION, CURRENT_MAGIC, DONE, LEGACY_STATE_BYTES, NOTE, RECORD_BYTES, STATE_BYTES, TASK,
-    import_checklist, load_records, record, write_disk,
+    CHECKLIST_VERSION, CURRENT_MAGIC, DONE, LEGACY_STATE_BYTES, NOTE, RECORD_BYTES, SESSION, STATE_BYTES, TASK,
+    compact_disk, import_checklist, load_records, record, write_disk,
 )
 
 
@@ -72,3 +72,20 @@ class JournalUpgradeTest(TestCase):
                 stream.write(bytes(RECORD_BYTES))
             with self.assertRaisesRegex(ValueError, "after a blank or interrupted slot"):
                 load_records(disk)
+
+    def test_compaction_keeps_active_state_and_original_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            disk = Path(directory) / "state.img"
+            target = disk.with_name("snapshot.img")
+            items = [(TASK, b"Old task"), (DONE, b"1"), (NOTE, b"Old note"), (TASK, b"Active task"),
+                     (SESSION, b"Prior session"), (NOTE, b"Recent note"), (SESSION, b"Current session"),
+                     (CHECKLIST_VERSION, b"Current revision")]
+            write_disk(disk, [record(i, kind, data) for i, (kind, data) in enumerate(items, 1)])
+            before = disk.read_bytes()
+            summary = compact_disk(disk, target, 1)
+            self.assertEqual(summary["active_task_ids"], {"4": 1})
+            self.assertEqual(summary["source_records"], 8)
+            self.assertEqual(summary["snapshot_records"], 4)
+            self.assertEqual([(kind, data) for kind, data, _ in load_records(target)],
+                             [items[i] for i in (3, 5, 6, 7)])
+            self.assertEqual(disk.read_bytes(), before)
