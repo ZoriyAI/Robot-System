@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.24) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.25) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -12,6 +12,11 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 
 [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 25
+
+- **Show only unfinished Robot X tasks.** Enter `checklist pending` in the console or use the filter in Studio. A QEMU/KVM test completed three tasks, reopened the same disk and kept the original IDs. [Phone view and example](https://zoriyai.github.io/Robot-System/#robot-x-pending) · [Test results](docs/ROBOT-X-PENDING-RESULTS.json)
+- **Close the guest when Studio receives SIGTERM.** The real test confirmed that the managed guest exited and its saved journal hash stayed the same.
 
 ## What’s new in Preview 24
 
@@ -186,7 +191,7 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.24/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.25/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -196,7 +201,7 @@ Open **Workspace** and start a Robot X session. Add a checklist item, close the 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.24/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.25/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 

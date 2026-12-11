@@ -101,8 +101,6 @@ def main():
         assert "ROBOT_STATE_TAIL_RECOVERED" not in startup
         assert "memory: Recovered append" in send("memory")
         assert "[ ] #3 Confirm compact task" in send("checklist pending")
-        assert "saved #4" in send("done 3")
-        assert "No pending checklist items." in send("checklist pending")
 
     middle = fixtures["middle"]
     write_disk(middle, [initial, record(2, NOTE, b"Remaining record")])

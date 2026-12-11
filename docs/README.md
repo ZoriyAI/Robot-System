@@ -8,6 +8,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | --- | --- |
 | Choose a workflow, get Studio running, and check the result | [User guide](USER-GUIDE.en.md) |
 | Boot Robot X or create a training VM | [Quick start](QUICKSTART.en.md) |
+| Show unfinished Robot X tasks after reopening a disk | [Checklist filter](STUDIO.en.md#filter-unfinished-tasks) |
 | Build, diagnose, and use a guest from the browser | [Viewfinder Studio](STUDIO.en.md) |
 | Build or install the UEFI ISO | [ISO installation](ISO.en.md) |
 | Replay the demo and reproduce its commands | [Commands and results](DEMONSTRATIONS.en.md) |

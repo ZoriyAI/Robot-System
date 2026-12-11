@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.25 · 2026-12-11
+
+- **Find unfinished checklist items.** Robot X lists pending records by their original IDs and Studio can filter completed rows while showing the guest's full progress count. [KVM, TCG and phone validation](docs/ROBOT-X-PENDING-RESULTS.json)
+- **Cleanly stop Studio-owned jobs on SIGTERM.** The shutdown now follows Studio's cancellation path. The check confirmed QEMU exited and the saved state disk matched its pre-shutdown digest.
+
 ## 0.2.0-preview.24 · 2026-12-11
 
 - **Replay the same editing task in two agents.** The English and Russian showcase includes the paired timer, tool events, independent scores and the unchanged result of the local timeout. [Test data](docs/AGENT-JOURNAL-REPLAY-RESULTS.json)

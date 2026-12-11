@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "console": {
+    "mode": "semantic",
+    "synthetic_records": 960,
+    "tasks": 8,
+    "result": {
+      "pending_ids": [
+        78,
+        179,
+        302,
+        702,
+        814
+      ],
+      "done_count_at_start": 3,
+      "mirrored_listing_read_only": true,
+      "all_done_survives_cold_kvm": true,
+      "legacy_tcg": true,
+      "legacy_disk_unchanged": true
+    }
+  },
+  "browser": {
+    "schema": 1,
+    "environment": "Real Studio and Robot X booted with QEMU/KVM",
+    "width": 390,
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "start": 3,
+    "remaining_after_one": 2,
+    "empty_after_marking": true,
+    "cold_reopen_preserved_all_three": true,
+    "first_new_pending": 7
+  },
+  "studio_shutdown": {
+    "gradual_shutdown": true,
+    "transport_signal": "SIGTERM",
+    "studio_exit": 0,
+    "active_owned_guest_exited": true,
+    "guest_saved_checkpoint_equal": true,
+    "state_sha256": "593ced5d39f8ceeaef3982f4f6195068ad564c80a110d5cddf72a7d216b3063c"
+  },
+  "implementation_commit": "28bba75",
+  "scope": "Local Linux x86-64, Robot X QEMU/KVM and legacy journal under QEMU/TCG"
+}

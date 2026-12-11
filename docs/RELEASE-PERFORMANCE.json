@@ -216,6 +216,12 @@
       "receipts": [],
       "note": "Recorded agent tool use and a separate three-seed CPU LoRA batching pilot.",
       "note_ru": "Записали работу агентов и проверили группировку примеров на CPU LoRA с тремя начальными значениями."
+    },
+    {
+      "tag": "v0.2.0-preview.25",
+      "receipts": [],
+      "note": "Verified persistent pending checklist and graceful Studio shutdown.",
+      "note_ru": "Проверили незавершённые задачи на сохранённом диске и корректное завершение Studio."
     }
   ]
 }

@@ -58,6 +58,12 @@ Open **Tools and measurements → Host prerequisites**, select **Check again**, 
 
 You can still prepare a Robot X ISO without KVM. For a deliberate software-emulated Robot X boot on Linux, run `python3 -B boot_kernel.py --accel tcg` with QEMU and OVMF installed. Studio reports the missing KVM requirement for its live VM buttons. Generating a VMware configuration and validating a native VMware boot are separate steps. [Quick start](QUICKSTART.en.md#robot-x) · [KVM API reference](https://docs.kernel.org/virt/kvm/api.html)
 
+## Filter unfinished tasks
+
+In **Robot X workspace**, select **Show only unfinished tasks**. Completed tasks are hidden from the checklist, and the progress bar continues to show the count for the whole saved list. Clear the filter to view completed items. Task IDs remain the same when you reopen the disk. The console command is `checklist pending`.
+
+In the live check, Studio showed two pending tasks after marking the first of three complete. Reopening the saved disk preserved all three marks. A new entry used its journal ID in both views. [Report](ROBOT-X-PENDING-RESULTS.json) · [Phone view](assets/robot-x-pending.en.png)
+
 ## Language and skills
 
 The current source opens in English. Use **RU** or **EN** in the header to switch languages. The browser remembers your choice. The current Robot X screen, running guest, and unsaved form inputs stay in place.
