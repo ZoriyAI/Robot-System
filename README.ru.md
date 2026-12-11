@@ -2,7 +2,7 @@
 
 **Лаборатория Linux x86‑64 и QEMU для запуска ядра Robot X, проверки виртуального робота и дообучения моделей на CPU.**
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3) · [Демо](https://zoriyai.github.io/Robot-System/ru/#workflow) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Загрузить ядро](docs/QUICKSTART.md) · [Вызвать навык через MCP](docs/ROBOT-AGENTS.md) · [Повторить обучение на CPU](docs/CPU-TRAINING.md)
 
@@ -28,6 +28,8 @@
 [Команды и расшифровка](docs/DEMONSTRATIONS.md) · [Таблицы и методика](docs/BENCHMARKS.md) · [Интерактивная презентация](https://zoriyai.github.io/Robot-System/ru/)
 
 [MCP → Robot X](docs/DEMONSTRATIONS.md#mcp-и-robot-x--восстановить-итог-задания)
+
+На [витрине](https://zoriyai.github.io/Robot-System/ru/) видны реальное рабочее место Studio, прямая ссылка на ZIP для Linux и короткое [видео MCP → Robot X](https://zoriyai.github.io/Robot-System/ru/#workflow) с управлением воспроизведением и квитанцией JSON. Переключатель EN/RU сохраняет открытый раздел.
 
 ## Что можно запустить
 

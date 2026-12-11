@@ -17,7 +17,7 @@ for (const width of [320, 390, 768, 1440]) {
   test(`English showcase fits a ${width}px viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(defaultSite);
-    await expect(page.getByRole("heading", { level: 1, name: "Viewfinder", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Robot-System", exact: true })).toBeVisible();
     expect(await pageSize(page)).toEqual([width, width]);
     expect(await page.locator(".bar nav").evaluate(nav => nav.scrollWidth <= nav.clientWidth)).toBe(true);
   });
@@ -102,7 +102,7 @@ test("presentation links beta downloads, Studio, ISO and agent documentation", a
     await expect(link).toHaveAttribute("hreflang", language);
   }
   await expect(page.getByRole("link", { name: "Скачать Studio для Linux" }))
-    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3");
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Viewfinder-Studio-linux-x86_64.zip");
   const studioSection = page.locator("#studio");
   for (const [label, file] of [["Studio", "STUDIO"], ["Robot X ISO", "ISO"],
                               ["Skills и MCP", "ROBOT-AGENTS"], ["Дорожная карта", "PUBLIC-ROADMAP"]]) {
@@ -232,7 +232,7 @@ test("Studio renders guest checklist progress without calculating from displayed
   await expect(page.locator("#checklist-count")).toHaveText("2 из 3");
 });
 
-test("both showcases explain the measured Studio changes and render the live screenshot", async ({ page }) => {
+test("both showcases explain the measured Studio changes and render the live hero screenshot", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   for (const [url, title, guide] of [
     [defaultSite, "Pick up where your checklist left off", "STUDIO.en.md"],
@@ -243,7 +243,7 @@ test("both showcases explain the measured Studio changes and render the live scr
     await expect(update.getByRole("heading", { name: title })).toBeVisible();
     await expect(update.locator("dd")).toHaveText(["7 → 1", "1 / 4"]);
     await expect(update.getByRole("link")).toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/blob/main/docs/${guide}`);
-    const image = update.getByRole("img");
+    const image = page.locator("#hero-studio-preview");
     await image.scrollIntoViewIfNeeded();
     await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(1152);
     expect(await pageSize(page)).toEqual([390, 390]);
@@ -273,4 +273,68 @@ test("a late Studio status response cannot replace a newly launched guest", asyn
   await stale;
   await expect(page.locator("#cancel-job")).toBeVisible();
   await expect(page.locator("#new-guest")).toBeDisabled();
+});
+
+test("the phone showcase keeps download, demo, and language access in the first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(site);
+  const actions = page.locator(".hero-actions");
+  const download = actions.getByRole("link", { name: "Скачать Studio для Linux" });
+  const demo = actions.getByRole("link", { name: "Смотреть демо" });
+  const language = page.getByRole("link", { name: "English site" });
+  for (const target of [download, demo, language]) {
+    await expect(target).toBeVisible();
+    const box = await target.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.y + box.height).toBeLessThan(600);
+  }
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "К содержанию" })).toBeFocused();
+  await demo.click();
+  await expect(page).toHaveURL(site + "#workflow");
+  await expect(page.getByRole("heading", { name: "Один ID от MCP до Robot X" })).toBeInViewport();
+  await expect(language).toHaveAttribute("href", defaultSite + "/#workflow");
+  await language.click();
+  await expect(page).toHaveURL(defaultSite + "/#workflow");
+  await expect(page.getByRole("heading", { name: "One task ID from MCP to Robot X" })).toBeInViewport();
+});
+
+test("the real demo plays on demand with native controls and reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const movieRequests = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.endsWith("/mcp-workflow.mp4")) movieRequests.push(request);
+  });
+  await page.goto(defaultSite + "/#workflow");
+  const video = page.locator("#mcp-demo");
+  await expect(video).toHaveAccessibleName("Recording of the MCP and Robot X workflow");
+  await expect(video).toHaveAttribute("controls", "");
+  await expect(video).toHaveAttribute("preload", "none");
+  expect(await video.evaluate(media => [media.autoplay, media.paused, media.currentTime])).toEqual([false, true, 0]);
+  expect(movieRequests).toHaveLength(0);
+  await video.evaluate(media => media.play());
+  await expect.poll(() => video.evaluate(media => media.currentTime)).toBeGreaterThan(0.2);
+  expect(movieRequests.length).toBeGreaterThan(0);
+  await video.evaluate(media => media.pause());
+  expect(await video.evaluate(media => media.paused)).toBe(true);
+  const dimensions = await video.evaluate(media => [media.videoWidth, media.videoHeight]);
+  expect(dimensions).toEqual([780, 424]);
+});
+
+test("showcase essentials remain available without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(defaultSite);
+    await expect(page.getByRole("link", { name: "Download Studio for Linux" })).toBeVisible();
+    await page.getByRole("link", { name: "Watch the demo", exact: true }).click();
+    await expect(page).toHaveURL(defaultSite + "/#workflow");
+    await expect(page.locator("#mcp-demo")).toHaveAttribute("controls", "");
+    await expect(page.getByRole("link", { name: "View the JSON receipt" })).toBeVisible();
+    await page.getByRole("link", { name: "Русская версия", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  } finally {
+    await context.close();
+  }
 });

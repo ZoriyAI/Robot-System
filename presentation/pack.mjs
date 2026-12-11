@@ -5,9 +5,15 @@ const [template, css, script] = await Promise.all(["index.html", "style.css", "m
 const notices = await Promise.all(["../LICENSE", "../licenses/Motion-MIT.md",
   "../licenses/Framer-Motion-MIT.md"].map(read));
 const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString("base64");
-const studio = (await readFile(new URL("../docs/assets/studio-workspace.png", import.meta.url))).toString("base64");
-const workflow = (await readFile(new URL("../docs/assets/mcp-workflow-still.png", import.meta.url))).toString("base64");
-const studioUpdate = (await readFile(new URL("../docs/assets/studio-update.png", import.meta.url))).toString("base64");
+const assets = await Promise.all([
+  ["src", "studio-workspace.png", "image/png"],
+  ["src", "studio-showcase.webp", "image/webp"],
+  ["poster", "mcp-workflow-still.png", "image/png"],
+  ["src", "mcp-workflow.mp4", "video/mp4"],
+].map(async ([attribute, filename, type]) => {
+  const asset = await readFile(new URL(`../docs/assets/${filename}`, import.meta.url));
+  return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
+}));
 const english = JSON.parse(await read("english.json"));
 
 function englishPage(page) {
@@ -22,22 +28,20 @@ function englishPage(page) {
   })
     .replace('<html lang="ru">', '<html lang="en">')
     .replace('href="../docs/README.ru.md" hreflang="ru"', 'href="../docs/README.ru.md" lang="ru" hreflang="ru"')
-    .replace('<a href="complete.html" lang="en" hreflang="en">English site</a>',
-             '<a href="complete.ru.html" lang="ru" hreflang="ru">Русская версия</a>')
+    .replace('href="complete.html" lang="en" hreflang="en" data-language-switch aria-label="English site">EN',
+             'href="complete.ru.html" lang="ru" hreflang="ru" data-language-switch aria-label="Русская версия">RU')
     .replace(/href="\.\.\/docs\/(CPU-TRAINING|BENCHMARKS|STUDIO|QUICKSTART|DEMONSTRATIONS|ISO|ROBOT-AGENTS|PUBLIC-ROADMAP)\.md"/g,
              'href="../docs/$1.en.md"');
 }
 
 for (const [filename, page] of [["complete.html", englishPage(template)], ["complete.ru.html", template]]) {
-  const standalone = page
+  const withMedia = assets.reduce((html, [asset, media]) => html.replace(asset, media), page);
+  const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
-    .replace('src="../docs/assets/studio-workspace.png"', `src="data:image/png;base64,${studio}"`)
-    .replace('src="../docs/assets/studio-update.png"', `src="data:image/png;base64,${studioUpdate}"`)
-    .replace('src="../docs/assets/mcp-workflow-still.png"', `src="data:image/png;base64,${workflow}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")
     .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);
-  if (standalone === page || /<script[^>]+src=/.test(standalone)) {
+  if (standalone === page || /<script[^>]+src=/.test(standalone) || /(?:src|poster)="..\/docs\/assets\//.test(standalone)) {
     throw new Error("Presentation assets were not embedded");
   }
   await writeFile(new URL(filename, import.meta.url), standalone);

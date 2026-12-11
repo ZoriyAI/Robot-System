@@ -11,13 +11,16 @@
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
-  <header>
+  <header class="site-header">
     <div class="wrap bar">
       <a href="#top" class="brand"><i class="mark" aria-hidden="true"></i> Robot-System</a>
       <nav aria-label="Разделы">
-        <a href="#studio">Studio</a><a href="#workflow">MCP</a><a href="#kernel">Ядро</a><a href="#boot">Экраны</a><a href="#profiles">Установка</a><a href="#training">Тесты</a><a href="#roadmap">Планы</a>
+        <a href="#workflow">Демо</a>
+        <a href="#studio">Studio</a>
+        <a href="#profiles">Установка</a>
+        <a href="#documentation">Документы</a>
       </nav>
-      <button type="button" class="motion-toggle" aria-pressed="false" hidden>Без анимации</button>
+      <a class="language-switch" href="complete.html" lang="en" hreflang="en" data-language-switch aria-label="English site">EN</a>
     </div>
     <div class="progress" aria-hidden="true"></div>
   </header>
@@ -25,30 +28,56 @@
     <section class="hero" id="top" aria-labelledby="title">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <div class="label">Robot-System · x86-64</div>
-          <h1 id="title">Видоискатель</h1>
-          <p>Инженерная бета для Linux и QEMU. Robot X, симулятор робота и обучение моделей на CPU работают в отдельных средах. Испытания на физическом роботе впереди.</p>
+          <p class="label">Viewfinder · Linux x86-64 · QEMU</p>
+          <h1 id="title">Robot-System</h1>
+          <p class="hero-lead">Лаборатория робототехники в виртуальной машине</p>
+          <p class="hero-description">Загрузите Robot X, вызовите навык через MCP или дообучите языковую модель на CPU.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3" class="cta">Скачать Studio для Linux</a>
-            <a href="../README.md" class="hero-secondary">Исходники на GitHub</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="../docs/QUICKSTART.md">Быстрый старт</a>
-            <a href="../docs/DEMONSTRATIONS.md">Записи прогонов</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Robot-X-x86_64.iso">Скачать ISO</a>
-            <a href="#profiles">Профили установки</a>
-            <a href="../LICENSE">Некоммерческая лицензия</a>
-          </div>
-          <div class="hero-links">
-            <a href="../docs/README.ru.md" hreflang="ru">Документация на русском</a>
-            <a href="../docs/README.md" lang="en" hreflang="en">English documentation</a>
-            <a href="complete.html" lang="en" hreflang="en">English site</a>
+            <a href="../README.md">GitHub</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3">v0.2.0-beta.3</a>
           </div>
         </div>
-        <figure class="optic" aria-label="Рабочий знак: объектив с рамкой фокусировки" role="img">
-          <div class="optic-ticks" aria-hidden="true"></div><div class="optic-core" aria-hidden="true"></div><div class="cross" aria-hidden="true"></div>
-          <small aria-hidden="true">x86-64</small><small aria-hidden="true">РОБОТ / VM</small>
+        <figure class="hero-capture">
+          <div class="viewfinder-reticle" aria-hidden="true"></div>
+          <a class="capture-frame" href="#studio-update" aria-label="Посмотреть изменения Studio">
+            <div class="capture-header"><span><i class="capture-light" aria-hidden="true"></i> Robot X</span><span class="capture-platform">QEMU/KVM</span></div>
+            <img id="hero-studio-preview" src="../docs/assets/studio-showcase.webp" alt="Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач" width="1152" height="940" fetchpriority="high" decoding="async">
+            <div class="capture-status"><span>Состояние восстановлено с диска</span><span aria-hidden="true">↘</span></div>
+          </a>
+          <figcaption>Реальный скриншот Studio. Версия из исходников.</figcaption>
         </figure>
+      </div>
+    </section>
+    <section class="block light demo" id="workflow" aria-labelledby="demo-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="demo-title">Один ID от MCP до Robot X</h2>
+          <p>Studio вызывает навык виртуальной камеры. После холодной загрузки Robot X читает результат с тем же ID.</p>
+        </div>
+        <div class="demo-grid">
+          <figure class="demo-player">
+            <video id="mcp-demo" controls playsinline preload="none" width="780" height="424" poster="../docs/assets/mcp-workflow-still.png" aria-label="Запись прогона MCP и Robot X">
+              <source id="mcp-demo-source" src="../docs/assets/mcp-workflow.mp4" type="video/mp4">
+            </video>
+            <figcaption>Запись реального прогона QEMU/KVM · 10 с</figcaption>
+          </figure>
+          <div class="demo-details">
+            <ol class="demo-steps">
+              <li><strong>Ubuntu · MCP</strong><p>Виртуальная камера переключилась с 320×240 на 640×480.</p></li>
+              <li><strong>Robot X</strong><p>Гость прочитал тот же ID, заметку и checkpoint с диска после холодной загрузки.</p></li>
+            </ol>
+            <div class="demo-links">
+              <a href="../docs/WORKFLOW-RESULTS.json">Открыть квитанцию JSON</a>
+              <a href="../docs/DEMONSTRATIONS.md">Команды прогона</a>
+              <a href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/mcp-workflow-preview.gif">Смотреть GIF прогона</a>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
     <section class="pathways" aria-label="Что можно проверить">
@@ -62,7 +91,7 @@
       <div class="section-head"><span class="label">Linux x86-64 · QEMU</span><h2>Viewfinder Studio</h2><p>Распакуйте ZIP, запустите <code>./start-studio.sh</code> и откройте рабочее место Robot X в браузере.</p></div>
       <div class="split">
         <figure class="studio-preview">
-          <img src="../docs/assets/studio-workspace.png" alt="Viewfinder Studio с панелью состояния, чек-листом и консолью Robot X" width="1152" height="709" loading="lazy">
+          <img id="studio-workspace-preview" src="../docs/assets/studio-workspace.png" alt="Viewfinder Studio с панелью состояния, чек-листом и консолью Robot X" width="1152" height="709" loading="lazy">
           <figcaption>Рабочее место Robot X в Studio</figcaption>
         </figure>
         <ul class="flow">
@@ -78,34 +107,12 @@
         <div>
           <h2 id="studio-update-title">Следующая сессия начинается с вашего прогресса</h2>
           <p>Studio показывает прогресс, который прочитал Robot X. В учебной VM выберите 20, 30 или 50 ГиБ либо укажите свой объём RAM.</p>
-          <dl class="studio-measurements">
-            <div><dt>Проверки при одной правке RAM</dt><dd>7 → 1</dd></div>
-            <div><dt>Выполнено после холодного запуска</dt><dd>1 / 4</dd></div>
-          </dl>
           <p class="test"><a href="../docs/STUDIO.md">Что изменилось и как проверить</a></p>
         </div>
-        <figure class="studio-preview">
-          <img id="studio-update-preview" src="../docs/assets/studio-update.png" alt="Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач" width="1152" height="940" loading="lazy">
-          <figcaption>Скриншот Studio после повторного открытия диска QEMU/KVM. Возможности доступны в исходниках.</figcaption>
-        </figure>
-      </div>
-    </section>
-    <section class="block light" id="workflow">
-      <div class="wrap">
-        <div class="section-head"><span class="label">Проверено в Studio</span><h2>Один ID от MCP до Robot X</h2><p>Studio вызывает навык виртуальной камеры в Ubuntu. После холодной загрузки Robot X показывает результат с тем же ID.</p></div>
-        <div class="split">
-          <figure class="studio-preview">
-            <img src="../docs/assets/mcp-workflow-still.png" alt="Терминал показывает восстановленный checkpoint Robot X с ID задачи MCP" width="780" height="424" loading="lazy">
-            <figcaption>Кадр из реального прогона QEMU/KVM</figcaption>
-          </figure>
-          <div>
-            <ul class="flow">
-              <li><b>Ubuntu · MCP</b><span>Виртуальная камера переключилась с 320×240 на 640×480.</span></li>
-              <li><b>Robot X</b><span>Гость прочитал тот же ID, заметку и checkpoint с диска после холодной загрузки.</span></li>
-            </ul>
-            <p class="test"><a href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/mcp-workflow-preview.gif">Смотреть GIF прогона</a> · <a href="../docs/WORKFLOW-RESULTS.json">Открыть квитанцию JSON</a></p>
-          </div>
-        </div>
+        <dl class="studio-measurements">
+          <div><dt>Проверки при одной правке RAM</dt><dd>7 → 1</dd></div>
+          <div><dt>Выполнено после холодного запуска</dt><dd>1 / 4</dd></div>
+        </dl>
       </div>
     </section>
     <section class="block wrap" id="kernel">
@@ -181,6 +188,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-beta.3/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -239,6 +247,19 @@ robot&gt; memory
       </div>
     </section>
   </main>
-  <footer><div class="wrap"><p>Robot-System · «Видоискатель» — рабочее название.</p><p><a href="../README.md">Исходники и запуск</a> · <a href="../LICENSE">Лицензия</a></p></div></footer>
+  <footer class="site-footer" id="documentation">
+    <div class="wrap footer-grid">
+      <div>
+        <h2>Документация и исходники</h2>
+        <div class="footer-links">
+          <a href="../docs/README.ru.md" hreflang="ru">Документация на русском</a>
+          <a href="../docs/README.md" lang="en" hreflang="en">English documentation</a>
+          <a href="../README.md">Исходники на GitHub</a>
+          <a href="../LICENSE">Некоммерческая лицензия</a>
+        </div>
+      </div>
+      <button type="button" class="motion-toggle" aria-pressed="false" hidden>Без анимации</button>
+    </div>
+  </footer>
 </body>
 </html>

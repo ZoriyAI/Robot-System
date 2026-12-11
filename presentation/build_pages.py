@@ -9,6 +9,13 @@ import shutil
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_URL = "https://zoriyai.github.io/Robot-System/"
 REPOSITORY = "https://github.com/ZoriyAI/Robot-System"
+MEDIA = {
+    "hero-studio-preview": ("src", "studio-showcase.webp"),
+    "studio-workspace-preview": ("src", "studio-workspace.png"),
+    "mcp-demo": ("poster", "mcp-workflow-still.png"),
+    "mcp-demo-source": ("src", "mcp-workflow.mp4"),
+}
+
 
 
 def documentation_link(match):
@@ -57,9 +64,12 @@ def build_language(destination, language):
     source = source.replace("</head>", "\n".join(tags) + "\n</head>", 1)
     icon = "../favicon.ico" if russian else "favicon.ico"
     source = re.sub(r'href="data:image/x-icon;base64,[^"]+"', f'href="{icon}"', source, count=1)
-    preview = "../studio-update.png" if russian else "studio-update.png"
-    source = re.sub(r'(<img id="studio-update-preview" src=")data:image/png;base64,[^"]+',
-                    lambda match: match[1] + preview, source, count=1)
+    relative = "../" if russian else ""
+    for element, (attribute, filename) in MEDIA.items():
+        pattern = rf'(<[^>]+\bid="{element}"[^>]*?\s{attribute}=")data:[^"]+'
+        source, found = re.subn(pattern, lambda match: match[1] + relative + filename, source, count=1)
+        if found != 1:
+            raise ValueError(f"Missing embedded media: {element}")
     (directory / "index.html").write_text(source, encoding="utf-8")
 
 
@@ -68,6 +78,8 @@ def build(destination):
         build_language(destination, language)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
+    for _, filename in MEDIA.values():
+        shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")
 
 

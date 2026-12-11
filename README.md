@@ -2,7 +2,7 @@
 
 **A Linux x86-64/QEMU lab for booting Robot X, testing virtual robot devices, and fine-tuning language models on CPUs.**
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-beta.3) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -29,7 +29,7 @@ The current source also checks the entire MCP workflow in TCG with a fixed actio
 
 [Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
-[MCP → Robot X walkthrough](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+The [showcase](https://zoriyai.github.io/Robot-System/) opens with the actual Studio workspace, a direct Linux ZIP link, and a short [MCP → Robot X video](https://zoriyai.github.io/Robot-System/#workflow) with playback controls and the matching JSON receipt. The EN/RU switch keeps the current section. [MCP walkthrough and commands](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 
 ## What you can run
 

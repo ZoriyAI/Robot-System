@@ -1,13 +1,13 @@
 # Документация Robot-System
 
-[English documentation](README.md) · [Описание проекта](../README.ru.md) · [Витрина](https://zoriyai.github.io/Robot-System/ru/) · [Обсуждения](https://github.com/ZoriyAI/Robot-System/discussions)
+[English documentation](README.md) · [Описание проекта](../README.ru.md) · [Витрина](https://zoriyai.github.io/Robot-System/ru/) · [Видео сценария](https://zoriyai.github.io/Robot-System/ru/#workflow) · [Обсуждения](https://github.com/ZoriyAI/Robot-System/discussions)
 
 | Задача | Руководство |
 | --- | --- |
 | Запустить Robot X или подготовить учебную VM | [Быстрый старт](QUICKSTART.md) |
 | Собрать, диагностировать и открыть гостя в браузере | [Viewfinder Studio](STUDIO.md) |
 | Собрать или установить UEFI ISO | [Установка из ISO](ISO.md) |
-| Повторить команды из GIF | [Команды и результаты прогонов](DEMONSTRATIONS.md) |
+| Посмотреть демо и повторить команды | [Команды и результаты прогонов](DEMONSTRATIONS.md) |
 | Разобраться в ядре, журнале и границах контуров | [Архитектура](ARCHITECTURE.md) |
 | Вызвать действие виртуального устройства | [Симулятор и HTTP API](ROBOT-SIMULATION.md) |
 | Отправить задание или вызвать навык по MCP | [Задания, навыки и MCP](ROBOT-AGENTS.md) |
