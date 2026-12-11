@@ -8,6 +8,7 @@ let token;
 let active;
 let submitting = false;
 let statusRevision = 0;
+let pendingConsoleWrite;
 let lastSessions = "";
 let lastModelServers = "";
 let lastTrainingSessions = "";
@@ -17,6 +18,9 @@ let latestHost;
 let latestBenchmarks;
 const checks = {};
 const pendingChecks = new Map();
+const consoleFeedback = byId("guest-feedback");
+const consoleFeedbackHome = document.createComment("Guest feedback");
+consoleFeedback.before(consoleFeedbackHome);
 const panels = ["setup", "workspace", "tools", "skills"];
 
 applyStudioLanguage(initialStudioLanguage());
@@ -247,13 +251,29 @@ function renderJob(job) {
   const guestMessage = {
     "probe: denied": "isolationPassed", "probe: failed": "isolationFailed",
     "state disk full": "diskFull", "state unavailable": "diskError",
+    "save uncertain; restart to check disk": "saveUncertain",
     "already done": "alreadyDone", "unknown task": "unknownTask",
   };
-  text("guest-feedback", guestMessage[feedback] ? t(guestMessage[feedback]) :
-    feedback.replace(/^saved #/, t("savedPrefix")).replace(/^ticks: /, t("ticksPrefix")));
+  const message = guestMessage[feedback] ? t(guestMessage[feedback]) :
+    feedback.replace(/^saved #/, t("savedPrefix")).replace(/^ticks: /, t("ticksPrefix"));
+  if (consoleFeedback.textContent !== message) consoleFeedback.textContent = message;
+  consoleFeedback.classList.toggle("error", ["diskFull", "diskError", "saveUncertain"].includes(guestMessage[feedback]));
+  finishConsoleWrite(job, feedback);
   renderWorkspace(job?.snapshot || []);
   updateButtons();
   document.dispatchEvent(new Event("studio-job"));
+}
+
+function finishConsoleWrite(job, feedback) {
+  const pending = pendingConsoleWrite;
+  if (!pending) return;
+  const sameJob = job?.id === pending.id && job.status === "running";
+  if (sameJob && (job.console_attempt < pending.attempt || job.console_attempt === pending.attempt && !job.guest_ready)) return;
+  if (sameJob && job.console_attempt === pending.attempt && feedback.startsWith("saved #")
+      && pending.input.value === pending.value) {
+    pending.input.value = "";
+  }
+  pendingConsoleWrite = null;
 }
 
 function renderStatus(value) {
@@ -289,7 +309,7 @@ async function submit(path, body, message) {
     if (result.kind) renderJob(result);
     else if (active) active.guest_ready = false;
     notice(t(message));
-    return true;
+    return result;
   } catch (error) {
     notice(error.message, true);
     return false;
@@ -300,7 +320,10 @@ async function submit(path, body, message) {
 }
 
 const start = (kind, fields = {}) => submit("/api/jobs", { kind, ...fields }, "jobAccepted");
-const send = (operation, value) => submit("/api/console", { id: active.id, operation, value }, "consoleSent");
+function send(operation, value, form) {
+  (form || consoleFeedbackHome).after(consoleFeedback);
+  return submit("/api/console", { id: active.id, operation, value }, "consoleSent");
+}
 
 byId("robot-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -340,7 +363,11 @@ byId("checklist-version-form").addEventListener("submit", (event) => {
 });
 document.querySelectorAll("[data-operation]").forEach((form) => form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (await send(form.dataset.operation, form.elements.value.value)) form.reset();
+  const input = form.elements.value;
+  const id = active.id;
+  const value = input.value;
+  const accepted = await send(form.dataset.operation, value, form);
+  if (accepted) pendingConsoleWrite = { id, value, input, attempt: accepted.attempt };
 }));
 document.querySelectorAll("[data-command]").forEach((button) => button.addEventListener("click", () => send(button.dataset.command)));
 const serverForm = byId("model-server-form");

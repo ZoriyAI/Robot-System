@@ -510,8 +510,8 @@ class Handler(BaseHTTPRequestHandler):
                     job = workspace.job
                     if not job or data.get("id") != job.workdir.name:
                         raise ValueError("This is no longer the active Robot X session")
-                    job.send(data.get("operation"), data.get("value"))
-                return self.json(202, {"accepted": True})
+                    attempt = job.send(data.get("operation"), data.get("value"))
+                return self.json(202, {"accepted": True, "attempt": attempt})
             return self.json(404, {"error": "Unknown route"})
         except PreflightBlocked as error:
             return self.json(409, {"error": error.report["problems"][0]["message"], "preflight": error.report})

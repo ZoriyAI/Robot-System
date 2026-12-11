@@ -78,6 +78,7 @@ button:disabled { cursor: default; opacity: .55; }
 .records li button { min-width: 2.75rem; flex: none; }
 .records .muted { color: var(--muted); }
 #guest-feedback { display: block; margin-block: .75rem .15rem; overflow-wrap: anywhere; }
+#guest-feedback.error { color: var(--error); font-weight: 650; }
 #notice { margin-top: .8rem; border: 1px solid var(--line); border-left: .25rem solid var(--accent); padding: .55rem .85rem; background: var(--panel); overflow-wrap: anywhere; }
 #notice.error { border-left-color: var(--error); color: var(--error); }
 .bench { margin-top: 1rem; }
