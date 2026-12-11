@@ -244,9 +244,10 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .use-case-glossary dl {grid-template-columns:1fr}
   .mode-explainer {grid-template-columns:1fr}
   .mode-explainer article {padding-inline:0;border-inline:0}
-  .hero-copy h1 {margin:.6rem 0 .75rem}
-  .hero-actions {display:grid;margin-top:1.15rem}
-  .hero-description {margin-top:.55rem;font-size:.96rem}
+  .hero-grid {padding-block:1.65rem 1.5rem}
+  .hero-copy h1 {margin:.55rem 0 .65rem}
+  .hero-actions {display:grid;margin-top:1rem}
+  .hero-description {margin-top:.55rem;font-size:.96rem;line-height:1.45}
   .hero-links {gap:.18rem .62rem;font-size:.8rem}
   .capture-switch button {padding-inline:.46rem;font-size:.8rem}
   .capture-stage {aspect-ratio:1.42}

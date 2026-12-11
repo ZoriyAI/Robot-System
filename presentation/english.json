@@ -264,7 +264,7 @@
   "Очередь симулятора после новой попытки. Откройте полный снимок.": "The simulator queue after retrying a task. Open the full capture.",
   "Robot-System запускает языковые модели на CPU и помогает проверять программы робота в виртуальной машине. Четыре сценария с инструкциями и живыми демо.": "Run language models on CPUs and test robot programs in virtual machines. Robot-System has four guided workflows with live demonstrations.",
   "Модели без видеокарты. Проверка роботов до подключения железа.": "Run AI on CPUs. Test robot software before connecting hardware.",
-  "Запустите модель для OpenCode, попробуйте дообучение на CPU или проверьте программу робота в виртуальной машине. Для каждого сценария есть инструкции и запись реального запуска.": "Host a model for OpenCode, try fine-tuning on a CPU, or test a robot program in a virtual machine. Each workflow has a guide and a recorded run.",
+  "Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.": "Connect a model to OpenCode, try CPU fine-tuning, or test robot commands in a virtual machine.",
   "Выбрать сценарий": "Choose a workflow",
   "Какую задачу вы хотите решить?": "What do you want to do?",
   "Viewfinder Studio — панель, которая открывается в браузере и помогает запустить нужный режим. Каждый режим работает в отдельной виртуальной машине.": "Viewfinder Studio opens in your browser and guides you through setup. Pick the workflow you need. Each runs in its own virtual machine.",
