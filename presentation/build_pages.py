@@ -25,7 +25,7 @@ def build_language(destination, language):
     filename = "complete.ru.html" if russian else "complete.html"
     url = PUBLIC_URL + ("ru/" if russian else "")
     source = (ROOT / "presentation" / filename).read_text(encoding="utf-8")
-    source = re.sub(r'href="\.\./docs/([A-Za-z0-9_.-]+\.md)"', documentation_link, source)
+    source = re.sub(r'href="\.\./docs/([A-Za-z0-9_.-]+\.(?:md|json))"', documentation_link, source)
     source = source.replace('href="../README.md"', f'href="{REPOSITORY}/"')
     source = source.replace('href="../LICENSE"', f'href="{REPOSITORY}/blob/main/LICENSE"')
     if russian:

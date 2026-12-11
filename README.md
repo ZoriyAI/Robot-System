@@ -10,7 +10,7 @@
 
 ## What's new in beta.3
 
-- **One task across Studio, MCP, and Robot X.** Studio verifies the virtual camera mode and saves the task ID and result. Robot X reads them back after a cold boot. [Recording and receipt](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
+- **One task across Studio, MCP, and Robot X.** Studio verifies the virtual camera mode and saves the task ID and result. Robot X reads them back after a cold boot. [Workflow on the showcase](https://zoriyai.github.io/Robot-System/#workflow) · [Recording and receipt](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 - **Journal recovery checks.** Seven real TCG boots cover interrupted writes, legacy migration, and repeated task completion after compaction. [Journal behavior and verification](docs/ARCHITECTURE.en.md#robot-x)
 - **Reproducible device report.** CI boots Ubuntu and compares actual API responses with the published camera, workspace, and stop results. [Reproduction and device data](docs/ROBOT-SIMULATION.en.md#reproduce-api-validation)
 - **Reviewed model operations.** Both language guides list the exact supported operations, and tests reject model-issued movement and stop commands. [Model operation policy](docs/ROBOT-AGENTS.en.md#model-operation-policy)

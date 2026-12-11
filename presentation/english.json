@@ -28,7 +28,6 @@
   "Учебная VM": "Training VM",
   "Дообучить модель на CPU": "Fine-tune a Model on CPU",
   "Сценарий LoRA и измерения на 20–50 ГиБ": "LoRA and measurements at 20–50 GiB",
-  "Соберите образ, откройте консоль Robot X или запустите учебную VM из локального браузера.": "Build an image, open the Robot X console, or start a training VM from your browser.",
   "Viewfinder Studio с панелью состояния, чек-листом и консолью Robot X": "Viewfinder Studio with status panel, checklist, and Robot X console",
   "Рабочее место Robot X в Studio": "Robot X Workspace in Studio",
   "Проверка зависимостей перед запуском, остановка задания и сохранённый журнал.": "Preflight checks, job cancellation, and saved logs.",
@@ -157,5 +156,16 @@
   "Очередь сохраняет ID и результат в SQLite. Задание можно отменить до фиксации изменения. Результат доступен после перезапуска API.": "The queue stores the task ID and result in SQLite. Cancel a task before the adapter commits a change. Results remain readable after an API restart.",
   "Виртуальный аварийный останов": "Virtual emergency stop",
   "Привод сохраняет позицию после команды остановки. Следующая команда движения отклоняется, пока оператор явно не сбросит останов.": "The drive holds its position after an emergency stop. Further movement is rejected until the operator explicitly resets the stop.",
-  "Studio вызвала навык камеры через MCP. Один ID связывает задачу в Ubuntu и checkpoint Robot X после холодной загрузки.": "Studio ran a camera skill over MCP. One task ID connects the Ubuntu result and the Robot X checkpoint after a cold boot."
+  "Studio вызвала навык камеры через MCP. Один ID связывает задачу в Ubuntu и checkpoint Robot X после холодной загрузки.": "Studio ran a camera skill over MCP. One task ID connects the Ubuntu result and the Robot X checkpoint after a cold boot.",
+  "Распакуйте ZIP, запустите": "Extract the ZIP, run",
+  "и откройте рабочее место Robot X в браузере.": "and open the Robot X workspace in your browser.",
+  "Проверено в Studio": "Verified in Studio",
+  "Один ID от MCP до Robot X": "One task ID from MCP to Robot X",
+  "Studio вызывает навык виртуальной камеры в Ubuntu. После холодной загрузки Robot X показывает результат с тем же ID.": "Studio calls a virtual camera skill in Ubuntu. After a cold boot, Robot X shows the result under the same ID.",
+  "Терминал показывает восстановленный checkpoint Robot X с ID задачи MCP": "Terminal showing the recovered Robot X checkpoint with the MCP task ID",
+  "Кадр из реального прогона QEMU/KVM": "Frame from the real QEMU/KVM run",
+  "Виртуальная камера переключилась с 320×240 на 640×480.": "The virtual camera changed from 320×240 to 640×480.",
+  "Гость прочитал тот же ID, заметку и checkpoint с диска после холодной загрузки.": "After a cold boot, the guest read the same ID, note, and checkpoint from the disk.",
+  "Смотреть GIF прогона": "Watch the workflow GIF",
+  "Открыть квитанцию JSON": "View the JSON receipt"
 }

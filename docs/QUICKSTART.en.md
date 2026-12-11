@@ -81,3 +81,6 @@ python3 -B install.py training-vm --hypervisor vmware --ram-gib 50 --vcpus 4
 The installer prints the path to the run directory. Inside are VMDK, seed.iso, and profile.json. The VMware profile also generates training.vmx. For a custom image, pass --ubuntu-image PATH. If needed, pass a public SSH key via --ssh-key PATH.
 
 To launch a ready offline LoRA package in QEMU, pass --lora-payload PATH --run. Assembling a package with a pinned model version, dependencies, and interpreting result.json are described in the [CPU training guide](CPU-TRAINING.en.md). The standard Ubuntu VMDK with SATA is verified in QEMU. Native verification depends on having VMware Workstation.
+## Reproduce the MCP workflow
+
+In Studio, open the simulator check under **Утилиты и замеры** (Utilities and Benchmarks), enable the MCP and Robot X recovery option, and start the check. The result shows the task ID, camera readback, and checkpoint after a cold boot. With Huihui disabled, a fixed action replaces model selection. MCP and both guests still execute the workflow. [GIF and receipt](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)

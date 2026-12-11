@@ -31,6 +31,12 @@ test("English is the default and the language switch opens the Russian showcase"
     .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/blob/main/docs/README.md");
   await expect(page.getByRole("link", { name: "Документация на русском" }))
     .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/blob/main/docs/README.ru.md");
+  const workflow = page.locator("#workflow");
+  await expect(workflow.getByRole("heading", { name: "One task ID from MCP to Robot X" })).toBeVisible();
+  await expect(workflow.getByRole("link", { name: "Watch the workflow GIF" }))
+    .toHaveAttribute("href", "https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/mcp-workflow-preview.gif");
+  await expect(workflow.getByRole("link", { name: "View the JSON receipt" }))
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/blob/main/docs/WORKFLOW-RESULTS.json");
   await page.getByRole("button", { name: "Recovery SAFE" }).click();
   await expect(page.locator("#scene-announcement")).toContainText("Screen 6 of 7");
   await page.getByRole("button", { name: "Disable animation" }).click();
@@ -38,6 +44,8 @@ test("English is the default and the language switch opens the Russian showcase"
   await page.getByRole("link", { name: "Русская версия", exact: true }).click();
   await expect(page).toHaveURL(site);
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await expect(page.locator("#workflow").getByRole("link", { name: "Открыть квитанцию JSON" }))
+    .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/blob/main/docs/WORKFLOW-RESULTS.json");
   await page.getByRole("link", { name: "English site" }).click();
   await expect(page).toHaveURL(defaultSite + "/");
 });

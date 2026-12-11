@@ -6,6 +6,7 @@ const notices = await Promise.all(["../LICENSE", "../licenses/Motion-MIT.md",
   "../licenses/Framer-Motion-MIT.md"].map(read));
 const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString("base64");
 const studio = (await readFile(new URL("../docs/assets/studio-workspace.png", import.meta.url))).toString("base64");
+const workflow = (await readFile(new URL("../docs/assets/mcp-workflow-still.png", import.meta.url))).toString("base64");
 const english = JSON.parse(await read("english.json"));
 
 function englishPage(page) {
@@ -31,6 +32,7 @@ for (const [filename, page] of [["complete.html", englishPage(template)], ["comp
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('href="favicon.ico"', `href="data:image/x-icon;base64,${icon}"`)
     .replace('src="../docs/assets/studio-workspace.png"', `src="data:image/png;base64,${studio}"`)
+    .replace('src="../docs/assets/mcp-workflow-still.png"', `src="data:image/png;base64,${workflow}"`)
     .replace('  <script defer src="motion-app.js"></script>\n', "")
     .replace("</body>", () => `<script>\n${script}</script>\n</body>\n<!--\n${notices.join("\n\n")}\n-->`);
   if (standalone === page || /<script[^>]+src=/.test(standalone)) {

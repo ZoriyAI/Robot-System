@@ -15,7 +15,7 @@
     <div class="wrap bar">
       <a href="#top" class="brand"><i class="mark" aria-hidden="true"></i> Robot-System</a>
       <nav aria-label="Разделы">
-        <a href="#studio">Studio</a><a href="#kernel">Ядро</a><a href="#boot">Экраны</a><a href="#profiles">Установка</a><a href="#training">Тесты</a><a href="#roadmap">Планы</a>
+        <a href="#studio">Studio</a><a href="#workflow">MCP</a><a href="#kernel">Ядро</a><a href="#boot">Экраны</a><a href="#profiles">Установка</a><a href="#training">Тесты</a><a href="#roadmap">Планы</a>
       </nav>
       <button type="button" class="motion-toggle" aria-pressed="false" hidden>Без анимации</button>
     </div>
@@ -59,7 +59,7 @@
       </div>
     </section>
     <section class="block wrap" id="studio">
-      <div class="section-head"><span class="label">Linux x86-64 · QEMU</span><h2>Viewfinder Studio</h2><p>Соберите образ, откройте консоль Robot X или запустите учебную VM из локального браузера.</p></div>
+      <div class="section-head"><span class="label">Linux x86-64 · QEMU</span><h2>Viewfinder Studio</h2><p>Распакуйте ZIP, запустите <code>./start-studio.sh</code> и откройте рабочее место Robot X в браузере.</p></div>
       <div class="split">
         <figure class="studio-preview">
           <img src="../docs/assets/studio-workspace.png" alt="Viewfinder Studio с панелью состояния, чек-листом и консолью Robot X" width="1152" height="709" loading="lazy">
@@ -71,6 +71,24 @@
           <li><b><a href="../docs/ROBOT-AGENTS.md">Skills и MCP</a></b><span>В Ubuntu-симуляторе агент вызывает версионируемый навык через MCP stdio и читает результат из очереди HTTP.</span></li>
           <li><b><a href="../docs/PUBLIC-ROADMAP.md">Дорожная карта</a></b><span>Текущие возможности, планы по VMware, проверке на устройстве и повторению замеров.</span></li>
         </ul>
+      </div>
+    </section>
+    <section class="block light" id="workflow">
+      <div class="wrap">
+        <div class="section-head"><span class="label">Проверено в Studio</span><h2>Один ID от MCP до Robot X</h2><p>Studio вызывает навык виртуальной камеры в Ubuntu. После холодной загрузки Robot X показывает результат с тем же ID.</p></div>
+        <div class="split">
+          <figure class="studio-preview">
+            <img src="../docs/assets/mcp-workflow-still.png" alt="Терминал показывает восстановленный checkpoint Robot X с ID задачи MCP" width="780" height="424" loading="lazy">
+            <figcaption>Кадр из реального прогона QEMU/KVM</figcaption>
+          </figure>
+          <div>
+            <ul class="flow">
+              <li><b>Ubuntu · MCP</b><span>Виртуальная камера переключилась с 320×240 на 640×480.</span></li>
+              <li><b>Robot X</b><span>Гость прочитал тот же ID, заметку и checkpoint с диска после холодной загрузки.</span></li>
+            </ul>
+            <p class="test"><a href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/mcp-workflow-preview.gif">Смотреть GIF прогона</a> · <a href="../docs/WORKFLOW-RESULTS.json">Открыть квитанцию JSON</a></p>
+          </div>
+        </div>
       </div>
     </section>
     <section class="block wrap" id="kernel">
