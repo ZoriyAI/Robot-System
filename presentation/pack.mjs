@@ -83,6 +83,11 @@ const agentReplayMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(
   const movie = await readFile(new URL(`../docs/assets/agent-journal-replay.${language}.mp4`, import.meta.url));
   return [language, movie.toString("base64")];
 })));
+const journalWriteImages = await localizedCapture("journal-write");
+const journalWriteVideos = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const media = await readFile(new URL(`../docs/assets/journal-write.${language}.mp4`, import.meta.url));
+  return [language, media.toString("base64")];
+})));
 const hubCapacity = JSON.parse(await read("../docs/MODEL-HUB-CAPACITY-RESULTS.json"));
 const hubCapacityImages = await localizedCapture("model-hub-capacity");
 const serverPanelImages = await localizedCapture("model-server-panel");
@@ -215,12 +220,19 @@ function journalBackendResults(russian) {
     ? "Это проверка виртуальных контроллеров QEMU. Физические контроллеры и VMware предстоит проверить отдельно."
     : "These runs cover virtual controllers in QEMU. Physical controllers and VMware need separate checks.";
   const guide = russian ? "ARCHITECTURE.md#ошибки-консоли-и-восстановление-журнала" : "ARCHITECTURE.en.md#console-error-policy-and-journal-recovery";
+  const language = russian ? "ru" : "en";
+  const replay = russian ? "Консоль Robot X после зависшей записи" : "The Robot X console after a stalled write";
+  const media = `<figure class="fixes-preview" id="journal-write-replay"><video id="journal-write-video" width="540" height="680" ` +
+    `controls playsinline preload="none" aria-label="${replay}" poster="data:image/png;base64,${journalWriteImages[language]}">` +
+    `<source id="journal-write-source" type="video/mp4" src="data:video/mp4;base64,${journalWriteVideos[language]}"></video>` +
+    `<figcaption>${russian ? "Вывод двух реальных запусков QEMU/KVM. Паузы сокращены." : "Output from two QEMU/KVM runs. Pauses are shortened."} ` +
+    `<a href="../docs/assets/journal-write.${language}.gif">GIF</a> · <a href="../docs/ROBOT-X-JOURNAL-REPLAY-RESULTS.json">${russian ? "Строки консоли" : "Console excerpts"}</a></figcaption></figure>`;
   return `<section class="feature-measurements" id="robot-x-journal-backends" aria-labelledby="journal-backends-title">` +
     `<h3 id="journal-backends-title">${title}</h3><p>${intro}</p><table class="sata-results"><thead><tr>` +
     `<th scope="col">${russian ? "Контроллер" : "Controller"}</th><th scope="col">${russian ? "Загрузок" : "Boots"}</th>` +
     `<th scope="col">${russian ? "Старый журнал" : "Legacy journal"}</th></tr></thead><tbody>${cells}</tbody></table>` +
     `<p class="caption">${limits} <a href="../docs/${guide}">${russian ? "Как повторить" : "Repeat the test"}</a> · ` +
-    `<a href="../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json">${russian ? "Прогоны и проверенные условия" : "Runs and checked conditions"}</a></p></section>`;
+    `<a href="../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json">${russian ? "Прогоны и проверенные условия" : "Runs and checked conditions"}</a></p>${media}</section>`;
 }
 
 function featurePlot(title, subtitle, rows, maximum) {

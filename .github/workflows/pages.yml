@@ -46,6 +46,8 @@ on:
       - "docs/assets/studio-training-package.*.png"
       - "docs/ROBOT-X-CONSOLE-RECOVERY-RESULTS.json"
       - "docs/ROBOT-X-SATA-RESULTS.json"
+      - "docs/ROBOT-X-JOURNAL-REPLAY-RESULTS.json"
+      - "docs/assets/journal-write.*"
       - "docs/assets/robot-x-console-recovery.*"
       - "docs/assets/model-memory.*.png"
       - "docs/CPU-TRAINING-RESULTS.json"

@@ -736,6 +736,9 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(journal.getByRole("row")).toHaveCount(5);
     await expect(journal.getByRole("cell", { name: "9", exact: true })).toHaveCount(4);
     await expect(journal.locator('a[href$="ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"]')).toBeVisible();
+    await expect(journal.locator("video")).toHaveAttribute("preload", "none");
+    await expect(journal.locator("source")).toHaveAttribute("src", /journal-write\.(en|ru)\.mp4$/);
+    await expect(journal.locator('a[href$="ROBOT-X-JOURNAL-REPLAY-RESULTS.json"]')).toBeVisible();
     await expect(recovery).toHaveAttribute("preload", "none");
     await expect(recovery).toHaveAttribute("controls", "");
     await expect(page.locator("#robot-x-recovery-replay-source")).toHaveAttribute("src", /robot-x-console-recovery\.mp4$/);

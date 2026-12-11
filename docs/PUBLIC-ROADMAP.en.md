@@ -9,12 +9,15 @@ Robot-System is an engineering preview for Linux x86‑64 and QEMU. The current 
 | Problem | Workflow and result | How to reproduce |
 | --- | --- | --- |
 | A machine cannot start a live guest | Studio distinguishes missing KVM, access denied, and a driver that fails the API query. Preparing Robot X disks and ISO works without KVM. | [Host diagnostics](STUDIO.en.md#when-kvm-is-unavailable) |
-| Power off or slow storage interrupts saved work | Robot X restores committed records on cold boot. Nine TCG boots validate a slow append, a hung write, and recovery. | [Storage regression](ROBOT-X-STORAGE-RESULTS.json) |
+| Power off or slow storage interrupts saved work | Robot X restores committed records on cold boot. The fault matrix covers 36 QEMU boots on VirtIO and AHCI in KVM and TCG. | [Storage regression](ROBOT-X-JOURNAL-BACKENDS-RESULTS.json) · [Console replay](https://zoriyai.github.io/Robot-System/#journal-write-replay) |
 | A slow connection or lost session interrupts fine-tuning | The JSONL workflow resumes on the same Ubuntu guest disk. A test stopped at step 8 and recovered identical adapter and optimizer/RNG output. | [Recovered training run](SFT-RESULTS.json) · [Guide](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) |
 | Switching a model can leave a coding client disconnected | The 32 GiB local KVM test recovered the previous model and its provider connection after a failed switch. The panel shows a launch estimate and live Linux memory counters for the active model. | [Switching test](MODEL-ACTIVATION-RESULTS.json) · [Model Server guide](MODEL-SERVER.md) |
 | Two clients share one Model Server | One request can wait for up to 12 seconds. In the test the second completed and the third received 429. | [Guest and browser evidence](MODEL-CLIENT-QUEUE-RESULTS.json) |
 | Robot commands need a repeatable first check | Ubuntu serves a virtual camera, drive, Skills and an MCP tool. A guest test verifies the camera result and a separate Robot X boot reads the same task ID. | [Commands and recording](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result) |
 | A retry must preserve the original result | The simulated queue keeps the initial result and one linked retry ID. Studio shows both. | [QEMU and browser run](STUDIO-SKILLS-RESULTS.json) |
+| An external client needs to run a skill published in Studio | Studio and the external MCP client resolved the same task ID to one saved camera result. | [Live shared queue verification](STUDIO-MCP-SHARED-QUEUE-RESULTS.json) |
+| A large model may exceed the VM's disk or RAM | The panel reads bounded metadata for the selected Hugging Face GGUF and estimates disk and RAM separately. | [Pre-download checks](MODEL-SERVER.md#compare-memory-before-downloading) |
+| A large JSONL dataset takes memory just to load | The row index reduced Python validation allocations from 21.2 MiB to 1.5 MiB in five paired tests with 12,000 synthetic rows. | [Method and limits](CPU-TRAINING.en.md#how-jsonl-is-read-during-training) |
 
 ## Work that still needs evidence
 
