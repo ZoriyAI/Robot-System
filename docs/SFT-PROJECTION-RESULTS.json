@@ -1,0 +1,81 @@
+{
+  "schema": "robot-system/sft-projection/v1",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13400F",
+  "threads": 4,
+  "affinity": [
+    4,
+    5,
+    6,
+    7
+  ],
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "model_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+  "batch": 4,
+  "dtype": "float32",
+  "torch": "2.8.0+cpu",
+  "projected_sequence_positions": {
+    "full": 298,
+    "assistant_positions": 3
+  },
+  "loss_abs_delta": 4.76837158203125e-07,
+  "gradient_max_abs_delta": 1.3649463653564453e-05,
+  "gradient_relative_l2": 1.005924897537805e-05,
+  "samples": {
+    "full": [
+      {
+        "elapsed_ms": 11385.468726,
+        "loss": 2.257258892059326
+      },
+      {
+        "elapsed_ms": 11566.928813,
+        "loss": 2.257258892059326
+      },
+      {
+        "elapsed_ms": 11442.964817,
+        "loss": 2.257258892059326
+      },
+      {
+        "elapsed_ms": 11419.16334,
+        "loss": 2.257258892059326
+      },
+      {
+        "elapsed_ms": 11420.538507,
+        "loss": 2.257258892059326
+      }
+    ],
+    "assistant_positions": [
+      {
+        "elapsed_ms": 8271.423562,
+        "loss": 2.257258415222168
+      },
+      {
+        "elapsed_ms": 8253.922019,
+        "loss": 2.257258415222168
+      },
+      {
+        "elapsed_ms": 8359.368653,
+        "loss": 2.257258415222168
+      },
+      {
+        "elapsed_ms": 8291.995851,
+        "loss": 2.257258415222168
+      },
+      {
+        "elapsed_ms": 8331.714487,
+        "loss": 2.257258415222168
+      }
+    ]
+  },
+  "summary": {
+    "full": {
+      "median_ms": 11420.538507,
+      "min_ms": 11385.468726,
+      "max_ms": 11566.928813
+    },
+    "assistant_positions": {
+      "median_ms": 8291.995851,
+      "min_ms": 8253.922019,
+      "max_ms": 8359.368653
+    }
+  }
+}

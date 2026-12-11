@@ -91,6 +91,24 @@ python3 -B benchmark_robot_x.py --baseline /tmp/robot-x-preview1 --workdir /tmp 
 
 [Full measurements and hashes](ROBOT-X-PAIRED-RESPONSE.json) · [Bilingual charts](https://zoriyai.github.io/Robot-System/#kernel-paired-results)
 
+## CPU projection for instruction fine-tuning
+
+The Qwen2 trainer computes the vocabulary scores at positions with assistant targets. Attention still reads the full prompt. The separate native comparison used Qwen2.5‑0.5B‑Instruct in FP32, four threads on the same i5‑13400F, and four examples padded to 298 tokens. Both methods used the same weights, batch, and loss. Five alternating forward/backward repetitions were timed for each.
+
+| Method | Projected positions per sequence | Median | Min–max |
+| --- | ---: | ---: | ---: |
+| Full vocabulary projection across the sequence | 298 | 11.421 s | 11.385–11.567 s |
+| Projection at assistant target positions | 3 | 8.292 s | 8.254–8.359 s |
+
+The measured batch took about 27% less time. The absolute loss difference was 4.77 × 10⁻⁷. The relative L2 difference across trainable gradients was 1.01 × 10⁻⁵. This comparison covers forward and backward on one long batch. [Projection samples](SFT-PROJECTION-RESULTS.json) · [End-to-end training](SFT-RESULTS.json)
+
+~~~bash
+taskset -c 4-7 python3 -B training/benchmark_sft_projection.py /path/to/new-instruction-package/staging \
+  --repetitions 5 --output sft-projection.json
+~~~
+
+Run with the CPU dependencies used to create the example payload. Preserve the same batch, thread count, CPU affinity, and model when comparing results.
+
 ## Release history
 
 For a claim about RAM or hypervisor performance, alternate comparable configurations, run at least five repeats per configuration, and use at least three seeds and 200 independent held-out examples checked for overlap with training. Publish the sample size, median, range, and raw receipts. Native Ubuntu and the VM need the same CPU, model, dataset, and settings.

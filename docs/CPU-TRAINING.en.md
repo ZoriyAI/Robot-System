@@ -103,6 +103,34 @@ Keep `training.vmdk`, `cpu.iso`, `seed.iso`, and `profile.json` together. A chec
 
 Qwen2.5‑0.5B was interrupted after step 8 and resumed to step 32 in an Ubuntu guest with 20 GiB and 4 vCPUs. The final adapter and optimizer/RNG tensors matched an uninterrupted run byte for byte. Both held-out evaluations reached 24/32. [Cold restart results](LORA-RECOVERY-RESULTS.json)
 
+## Fine-tune on your own instructions and answers
+
+Use this workflow when you have examples of requests and the answers you want a model to produce. The tested base is Qwen2.5‑0.5B‑Instruct with a Qwen2 chat template. This is instruction fine-tuning with a LoRA adapter. The original model file stays intact. Prompts and padding are masked in the loss. The assistant answer and its end token are supervised.
+
+1. Create two UTF‑8 JSONL files. Each line contains `instruction` and `response` as nonempty strings. Training uses one file. Evaluation reads the separate held-out file. Keep the held-out instructions out of training. The packager compares normalized instructions across both files to catch exact duplication.
+2. Download the compatible Qwen snapshot and prepare pinned CPU packages using the preceding section. For the public worked example, use [Qwen2.5‑0.5B‑Instruct at revision 7ae5576](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775) and the example files below.
+3. Build the offline ISO, then select it in **Setup → CPU fine-tuning** or use the CLI. The ISO contains a copy of the text files. Keep it alongside your training data. Leave checkpointing off or set a positive interval to make the guest resumable.
+
+~~~json
+{"instruction":"Reply with one category. Request: Read the current frame size.","response":"camera"}
+~~~
+
+~~~bash
+python3 -B training/prepare_lora.py \
+  --packages /path/to/cpu-packages --model-dir /path/to/qwen-instruct \
+  --revision 7ae557604adf67be50417f59c2c2f167def9a775 \
+  --train-jsonl training/examples/route-train.jsonl \
+  --eval-jsonl training/examples/route-heldout.jsonl \
+  --max-sequence-length 96 --sft-epochs 4 --output-dir /path/to/new-instruction-package
+
+python3 -B install.py training-vm --ram-gib 20 --vcpus 4 --run \
+  --lora-payload /path/to/new-instruction-package/lora-cpu.iso --checkpoint-every 4
+~~~
+
+The current limits are 16 MiB per split, 16 KiB per line, 10,000 training examples, 2,000 held-out examples, 32–512 tokens per example, and 1–10 epochs. The guest refuses overlong sequences before loading weights. It does not silently shorten an answer. It checks available memory and tokenizes one batch at a time. The receipt records the model revision, both split hashes, effective settings, and peak memory. Use a smaller model, a shorter sequence limit with matching examples, or more guest RAM if the run does not fit.
+
+The sample routes requests to a camera, a drive, or a journal. It has 24 training and 12 held-out examples. The frozen model produced **3/12** exact answers. The most-common-answer baseline produced **4/12**. After 24 optimizer steps and reloading the adapter, exact answers rose to **10/12** and held-out loss fell from **2.239372 to 0.320297**. Greedy exact accuracy evaluates up to the first 16 held-out records. The token-weighted loss covers the entire held-out split. Native CPU and Ubuntu QEMU/KVM returned identical final tensors. [Training and recovery receipts](SFT-RESULTS.json)
+
 ## Results of 20, 30, and 50 GiB Checks
 
 ### LoRA Results

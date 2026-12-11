@@ -1,0 +1,230 @@
+{
+  "schema": "robot-system/own-corpus-sft/v1",
+  "evidence": "Native CPU and QEMU/KVM Ubuntu on the same i5-13400F with four logical CPUs",
+  "same_final_fields": [
+    "adapter_sha256",
+    "training_state_sha256",
+    "steps",
+    "input_tokens",
+    "heldout_before",
+    "heldout_after",
+    "split_sha256"
+  ],
+  "native": {
+    "elapsed_ms": 41254,
+    "steps": 24,
+    "input_tokens": 5544,
+    "resumed_from_step": null,
+    "checkpoint_every": 4,
+    "training_state_sha256": "4dcb2c1391a674caafbcd44f692adaa8c456203eb5c2bf4c36cc451238cd1df1",
+    "objective": "instruction-sft",
+    "split_sha256": {
+      "train.jsonl": "a7b3eab9d385cfdd542f68806e8f1823b4d2823a192c67ce0860b6d2f722ac7a",
+      "heldout.jsonl": "e489f8eb20fa9b568c4fa1b60720e04b49c68f913810d47a511069f15a76bcad"
+    },
+    "settings": {
+      "epochs": 4,
+      "max_sequence_length": 96,
+      "mode": "instruction-sft"
+    },
+    "estimated_memory_mib": 5244,
+    "max_input_tokens": 62,
+    "max_target_tokens": 3,
+    "seed": 142,
+    "epochs": 4,
+    "batch": 4,
+    "threads": 4,
+    "train_examples": 24,
+    "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "total_parameters": 494573440,
+    "trainable_parameters": 540672,
+    "heldout_before": {
+      "examples": 12,
+      "target_tokens": 28,
+      "loss": 2.239372,
+      "correct_tokens": 16,
+      "generation_examples": 12,
+      "generation_exact": 3,
+      "most_common_baseline_exact": 4
+    },
+    "heldout_after": {
+      "examples": 12,
+      "target_tokens": 28,
+      "loss": 0.320297,
+      "correct_tokens": 26,
+      "generation_examples": 12,
+      "generation_exact": 10,
+      "most_common_baseline_exact": 4
+    },
+    "adapter_reloaded": true,
+    "adapter_sha256": "df530461979de9c32ef050395d7c3929a95d436490dd504a8557777ad848ced0",
+    "model_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "corpus_sha256": "574f98bcb9f3e4d78a069cacf37fb8c6e5ac8ad41d549323e50939f2634c99b3",
+    "peak_rss_kib": 3900364
+  },
+  "qemu": {
+    "architecture": "x86_64",
+    "profile": "training-vm",
+    "ram_gib": 20,
+    "vcpus": 4,
+    "disk_gib": 16,
+    "ubuntu_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+    "target_hypervisor": "qemu",
+    "gpu_passthrough": false,
+    "workload": "cpu-lora",
+    "payload_sha256": "022db2b0e1f50e3dcc3a309f8f91306e12f3c2099258045760e2809b2457aea3",
+    "checkpoint_every": 4,
+    "hypervisor": "QEMU/KVM",
+    "guest_ram_kib": 20475108,
+    "result": "pass",
+    "elapsed_ms": 54033,
+    "steps": 24,
+    "input_tokens": 5544,
+    "resumed_from_step": null,
+    "training_state_sha256": "4dcb2c1391a674caafbcd44f692adaa8c456203eb5c2bf4c36cc451238cd1df1",
+    "objective": "instruction-sft",
+    "split_sha256": {
+      "train.jsonl": "a7b3eab9d385cfdd542f68806e8f1823b4d2823a192c67ce0860b6d2f722ac7a",
+      "heldout.jsonl": "e489f8eb20fa9b568c4fa1b60720e04b49c68f913810d47a511069f15a76bcad"
+    },
+    "settings": {
+      "epochs": 4,
+      "max_sequence_length": 96,
+      "mode": "instruction-sft"
+    },
+    "estimated_memory_mib": 5244,
+    "max_input_tokens": 62,
+    "max_target_tokens": 3,
+    "seed": 142,
+    "epochs": 4,
+    "batch": 4,
+    "threads": 4,
+    "train_examples": 24,
+    "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "total_parameters": 494573440,
+    "trainable_parameters": 540672,
+    "heldout_before": {
+      "examples": 12,
+      "target_tokens": 28,
+      "loss": 2.239372,
+      "correct_tokens": 16,
+      "generation_examples": 12,
+      "generation_exact": 3,
+      "most_common_baseline_exact": 4
+    },
+    "heldout_after": {
+      "examples": 12,
+      "target_tokens": 28,
+      "loss": 0.320297,
+      "correct_tokens": 26,
+      "generation_examples": 12,
+      "generation_exact": 10,
+      "most_common_baseline_exact": 4
+    },
+    "adapter_reloaded": true,
+    "adapter_sha256": "df530461979de9c32ef050395d7c3929a95d436490dd504a8557777ad848ced0",
+    "model_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "corpus_sha256": "574f98bcb9f3e4d78a069cacf37fb8c6e5ac8ad41d549323e50939f2634c99b3",
+    "peak_rss_kib": 3852572
+  },
+  "qemu_interrupted_recovery": {
+    "interrupted_at": 8,
+    "resumed": {
+      "architecture": "x86_64",
+      "profile": "training-vm",
+      "ram_gib": 20,
+      "vcpus": 4,
+      "disk_gib": 16,
+      "ubuntu_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+      "target_hypervisor": "qemu",
+      "gpu_passthrough": false,
+      "workload": "cpu-lora",
+      "payload_sha256": "022db2b0e1f50e3dcc3a309f8f91306e12f3c2099258045760e2809b2457aea3",
+      "checkpoint_every": 4,
+      "hypervisor": "QEMU/KVM",
+      "guest_ram_kib": 20475116,
+      "result": "pass",
+      "elapsed_ms": 42520,
+      "steps": 24,
+      "input_tokens": 5544,
+      "resumed_from_step": 8,
+      "training_state_sha256": "4dcb2c1391a674caafbcd44f692adaa8c456203eb5c2bf4c36cc451238cd1df1",
+      "objective": "instruction-sft",
+      "split_sha256": {
+        "train.jsonl": "a7b3eab9d385cfdd542f68806e8f1823b4d2823a192c67ce0860b6d2f722ac7a",
+        "heldout.jsonl": "e489f8eb20fa9b568c4fa1b60720e04b49c68f913810d47a511069f15a76bcad"
+      },
+      "settings": {
+        "epochs": 4,
+        "max_sequence_length": 96,
+        "mode": "instruction-sft"
+      },
+      "estimated_memory_mib": 5244,
+      "max_input_tokens": 62,
+      "max_target_tokens": 3,
+      "seed": 142,
+      "epochs": 4,
+      "batch": 4,
+      "threads": 4,
+      "train_examples": 24,
+      "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "total_parameters": 494573440,
+      "trainable_parameters": 540672,
+      "heldout_before": {
+        "examples": 12,
+        "target_tokens": 28,
+        "loss": 2.239372,
+        "correct_tokens": 16,
+        "generation_examples": 12,
+        "generation_exact": 3,
+        "most_common_baseline_exact": 4
+      },
+      "heldout_after": {
+        "examples": 12,
+        "target_tokens": 28,
+        "loss": 0.320297,
+        "correct_tokens": 26,
+        "generation_examples": 12,
+        "generation_exact": 10,
+        "most_common_baseline_exact": 4
+      },
+      "adapter_reloaded": true,
+      "adapter_sha256": "df530461979de9c32ef050395d7c3929a95d436490dd504a8557777ad848ced0",
+      "model_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+      "corpus_sha256": "574f98bcb9f3e4d78a069cacf37fb8c6e5ac8ad41d549323e50939f2634c99b3",
+      "peak_rss_kib": 3924660
+    },
+    "same_final_fields": [
+      "adapter_sha256",
+      "training_state_sha256",
+      "steps",
+      "input_tokens",
+      "heldout_before",
+      "heldout_after",
+      "split_sha256"
+    ]
+  },
+  "insufficient_ram_probe": {
+    "guest_ram_gib": 2,
+    "estimate_mib": 5244,
+    "refused_before_loading_weights": true,
+    "checkpoint_emitted": false
+  },
+  "exploratory": [
+    {
+      "model": "Qwen2.5-0.5B (base)",
+      "epochs": 4,
+      "heldout_loss": 4.195626,
+      "generation_exact": 0,
+      "generation_examples": 12
+    },
+    {
+      "model": "Qwen2.5-0.5B (base)",
+      "epochs": 10,
+      "heldout_loss": 3.827654,
+      "generation_exact": 0,
+      "generation_examples": 12
+    }
+  ],
+  "graph_scope": "Example routing corpus, single native and QEMU matched functional observations. This does not measure general task quality."
+}
