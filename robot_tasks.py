@@ -13,6 +13,9 @@ from uuid import UUID
 EMERGENCY_STOP = "drive.emergency_stop"
 ADAPTER_TIMEOUT_SECONDS = 5
 TASK_LIMIT = 10_000
+# Explicit retry scope for the simulator. Do not infer safety from arbitrary operations.
+RETRYABLE_INTERRUPTED = frozenset({"camera.status", "camera.set_mode", "drive.status",
+                                    "drive.safety_status", "drive.plan_to"})
 
 
 class TaskConflict(ValueError):
@@ -150,13 +153,47 @@ class TaskQueue:
 
     def get(self, task_id):
         with closing(self.connect()) as db:
-            row = db.execute("SELECT id,status,created,updated,response FROM tasks WHERE id=?", (task_id,)).fetchone()
+            row = db.execute("SELECT id,status,created,updated,response,command FROM tasks WHERE id=?", (task_id,)).fetchone()
         if row is None:
             return None
         item = dict(row)
+        command = json.loads(item.pop("command"))
         if item["response"] is not None:
             item["response"] = json.loads(item["response"])
+        if item["status"] == "interrupted" and isinstance(command, dict):
+            operation = command.get("operation")
+            if (type(operation) is str and operation in RETRYABLE_INTERRUPTED
+                    and type(command.get("device_id")) is str
+                    and type(command.get("generation")) is int
+                    and type(command.get("arguments")) is dict):
+                item["retry"] = {
+                    "device_id": command["device_id"], "generation": command["generation"],
+                    "operation": operation, "arguments": command["arguments"],
+                    "outcome_unknown": True,
+                }
         return item
+
+    def retry(self, task_id, body):
+        """Explicit fresh attempt; reuse the new UUID if the reply is lost."""
+        original = self.get(task_id)
+        if original is None:
+            return None
+        if original["status"] != "interrupted" or "retry" not in original:
+            raise TaskConflict("task_not_retryable")
+        if body.keys() != {"request_id", "generation", "snapshot_id"}:
+            raise ValueError("Expected new request_id, current generation and snapshot_id")
+        new_id = identifier(body["request_id"])
+        if new_id == task_id:
+            raise TaskConflict("retry_requires_new_id")
+        if type(body["generation"]) is not int or body["generation"] < 1:
+            raise ValueError("Expected current device generation")
+        template = original["retry"]
+        # Use saved inputs, not caller-supplied actions. Never replay automatically.
+        return self.submit({
+            "request_id": new_id, "device_id": template["device_id"],
+            "operation": template["operation"], "arguments": template["arguments"],
+            "generation": body["generation"], "snapshot_id": identifier(body["snapshot_id"]),
+        })
 
     def cancel(self, task_id):
         with self.lock, closing(self.connect()) as db, db:
