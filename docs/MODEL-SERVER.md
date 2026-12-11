@@ -89,7 +89,7 @@ Start with the standard preset and a representative request. Keep the model, pro
 | Make a long reply arrive faster | Generation threads, then the applicable decoding preset | Output tokens per second and a check of the answer. |
 | Choose between a small and larger model | Use each model on the same task with the same expected result | Correctness, elapsed time, and memory on the same machine. |
 
-[Watch the Model Server setup GIF](assets/model-server-setup-preview.gif) · [Watch the measured N-gram comparison](assets/model-server-speed-preview.gif)
+[Watch a live Model Server setup](https://zoriyai.github.io/Robot-System/#model-server-panel) · [Download the setup GIF](assets/model-server-panel.en.gif) · [Watch the measured N-gram comparison](assets/model-server-speed-preview.gif)
 
 Choose **Tool calls for reading and updating** to test two simulated camera actions. The model must read the specified camera and use the returned revision to request the exact new width. The dashboard reports reading and updating separately. Qwen3‑4B passed both actions in three release trials on the 32 GiB CPU VM. Use the recorded OpenCode task to assess a longer coding workflow. [Recorded checks and conditions](MODEL-SERVER-RESULTS.json)
 
@@ -101,6 +101,10 @@ Choose **Tool calls for reading and updating** to test two simulated camera acti
 4. Run each setting at least three times. The most recent six results stay in the tab with the exact settings, prompt and decode rates, whole request time, generated tokens, and the reference check. For an interactive task, prefer the lower whole request time among settings with correct answers. Measure a representative task in OpenCode before using the setting daily.
 
 For a thread sweep, keep the model, context, cache, decoding and repacking fixed. On a four-vCPU guest try two, three and four generation threads, and keep the same prompt thread count. Then fix generation threads and repeat with different prompt thread counts. On an eight-vCPU guest try four, six and eight. The panel's probe runs with prompt caching disabled. Use the shorter context that still fits the instructions, tool results and expected answer. The guest checks RAM again when you apply settings.
+
+### Reading long prompts
+
+During prompt processing, llama.cpp splits input into physical batches (`--ubatch-size`). We compared `128`, `256`, `512` and `1024` in a 32 GiB, four-vCPU guest with Qwen3‑4B, context `8192`, logical batch `2048`, and llama.cpp b13171. Every combination got five interleaved repeats on each of two registry lookups. All 40 answers passed. The median 86-record request took 80.44 s at `512` and 77.92 s at `1024`. The observed ranges overlap. Input throughput was 46.88 and 48.25 tok/s, while output throughput was 6.31 and 6.17 tok/s. Inspect all rows, peak RSS and both timing ranges before using the result for your own deployment. [Charts](https://zoriyai.github.io/Robot-System/#model-prefill-microbatch) · [Raw samples](MODEL-PREFILL-MICROBATCH-RESULTS.json)
 
 - **Generation threads** and **Prompt threads** control separate llama.cpp thread pools. Start with the defaults and compare both the first visible answer and generation speed on a representative prompt.
 - **Weight repacking** defaults to **Auto**. When the engine has enough headroom it normally repacks the weights for CPU use. Auto skips repacking on the measured i5‑13400F, Qwen3‑4B GGUF and eight-thread combination. **Off** is available for comparison.

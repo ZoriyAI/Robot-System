@@ -157,6 +157,33 @@ The current limits are 16 MiB per split, 16 KiB per line, 10,000 training exampl
 
 The sample routes requests to a camera, a drive, or a journal. It has 24 training and 12 held-out examples. The frozen model produced **3/12** exact answers. The most-common-answer baseline produced **4/12**. After 24 optimizer steps and reloading the adapter, exact answers rose to **10/12** and held-out loss fell from **2.239372 to 0.320297**. Greedy exact accuracy evaluates up to the first 16 held-out records. The token-weighted loss covers the entire held-out split. Native CPU and Ubuntu QEMU/KVM returned identical final tensors. [Training and recovery receipts](SFT-RESULTS.json)
 
+## Reproduce training and check 200 requests
+
+In **Prepare the CPU training package**, enter a **Training seed** between `0` and `4294967295`. The CLI equivalent is `--seed 317` on `training/prepare_lora.py`. Keep the same seed, model revision, data and CPU settings when comparing repeated runs. The package report and the training result record the seed. Resume checks the stored payload and seed. Packages made before this field use `142`.
+
+Check the built-in, four-choice intent adapter on a separate set of 200 sample requests. English and Russian each contain 25 requests per intent, including status, diagnostics, stopping and checkpointing. Run these commands from the source directory. The second command requires the locked CPU training dependencies and the exact base model used for the adapter.
+
+```bash
+python3 -B training/intent_audit.py --validate
+python3 -B training/intent_audit.py --threads 4 \
+  --model-dir /path/to/base-model --adapter /path/to/adapter --output intent-audit.json
+```
+
+Read `base` and `adapter` in the report. Compare `correct` out of `total`, four-choice cross-entropy (`loss`), and the confusion counts under `languages`. The validation detects identical normalized requests and flags close lexical matches against both original splits at `0.84` for requests of five or more normalized words. The prompts are synthetic. Use your own untouched review set as well when judging a real workload or a free-form instruction-tuned adapter.
+
+In a 32 GiB QEMU/KVM VM with four vCPUs, we ran a separate comparison on Qwen2.5‑0.5B. Each optimizer update used four examples. The baseline processed all four together. The second variant processed two at a time and accumulated their gradients before the same update. The five pairs alternated order and covered three seeds (`142`, `317`, `812`). We kept the model revision, train split, thread count and evaluation corpus fixed. All ten adapters reloaded successfully.
+
+| Median of five observations per configuration | Four at once | Two at once |
+| --- | ---: | ---: |
+| Optimizer time | 45.50 s | 52.72 s |
+| Input throughput | 187.26 tok/s | 161.62 tok/s |
+| Peak process RSS | 3.94 GiB | 3.74 GiB |
+| Exact intent selections | 140/200 | 140/200 |
+
+The adapters scored 139–154 of 200 across all runs. The base model scored 66 of 200. Peak RSS includes model load and evaluation. Preserve the default batching on systems with enough RAM. The JSON contains ranges, per-language counts, model and dependency identifiers, and guest load. Independent hosts, native versus guest, and the 1.5B profile have separate acceptance criteria.
+
+To regenerate the table, run `python3 -B training/benchmark_table.py --compare docs/CPU-INTENT-AUDIT-RESULTS.json`. The [exact trial program](experiments/cpu-lora-microbatch-trial.py) ran in a scratch directory beside the trainer, checkpoint helper, validation script and corpus. It takes the unpacked offline payload, seed, microbatch and a new output directory in that order. [All runs](CPU-INTENT-AUDIT-RESULTS.json) · [Charts](https://zoriyai.github.io/Robot-System/#intent-audit-results)
+
 ## Results of 20, 30, and 50 GiB Checks
 
 ### LoRA Results

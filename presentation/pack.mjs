@@ -81,6 +81,13 @@ const agentReplayMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(
   const movie = await readFile(new URL(`../docs/assets/agent-journal-replay.${language}.mp4`, import.meta.url));
   return [language, movie.toString("base64")];
 })));
+const serverPanelImages = await localizedCapture("model-server-panel");
+const serverPanelMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const movie = await readFile(new URL(`../docs/assets/model-server-panel.${language}.mp4`, import.meta.url));
+  return [language, movie.toString("base64")];
+})));
+const prefillMicrobatch = JSON.parse(await read("../docs/MODEL-PREFILL-MICROBATCH-RESULTS.json"));
+const intentAudit = JSON.parse(await read("../docs/CPU-INTENT-AUDIT-RESULTS.json"));
 
 
 function englishPage(page) {
@@ -742,6 +749,79 @@ function agentResults(russian) {
     `<a href="../docs/AGENT-JOURNAL-REPLAY-RESULTS.json">${russian ? "Время и оценки" : "Timings and scores"}</a></p></section>`;
 }
 
+function serverPanel(russian) {
+  const lang = russian ? "ru" : "en";
+  const title = russian ? "Настройка Model Server в панели" : "Set up Model Server in the dashboard";
+  const steps = russian ? ["Выберите модель в библиотеке.", "Сверьте оценку RAM и лимит VM.",
+    "Примените настройки к активной модели.", "Измерьте скорость и проверьте ответ.",
+    "Возьмите конфигурацию для подключения OpenCode."]
+    : ["Choose a model from the library.", "Check estimated RAM against the VM budget.",
+      "Apply the settings to the active model.", "Measure the speed and check the answer.",
+      "Copy the OpenCode connection settings."];
+  return `<section class="server-panel" id="model-server-panel" aria-labelledby="server-panel-title">` +
+    `<div><h3 id="server-panel-title">${title}</h3><p>${russian ? "Запись с рабочего сервера Qwen3‑4B в VM с 32 ГиБ. В обоих языках эталонный запрос завершился точным ответом." : "Recorded from a live Qwen3‑4B server in a 32 GiB VM. The reference task returned the exact result in both languages."}</p>` +
+    `<ol>${steps.map(step => `<li>${step}</li>`).join("")}</ol>` +
+    `<p class="caption"><a href="../docs/assets/model-server-panel.${lang}.gif">${russian ? "Запись в GIF" : "GIF recording"}</a> · ` +
+    `<a href="../docs/MODEL-SERVER-PANEL-RESULTS.json">${russian ? "Результаты проверки" : "Verification data"}</a></p></div>` +
+    `<figure class="studio-preview"><video id="model-server-panel-video" width="520" height="1040" controls playsinline preload="none" aria-label="${title}" ` +
+    `poster="data:image/png;base64,${serverPanelImages[lang]}">` +
+    `<source id="model-server-panel-source" type="video/mp4" src="data:video/mp4;base64,${serverPanelMovies[lang]}"></video></figure></section>`;
+}
+
+function prefillMicrobatchResults(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const number = (value) => format.format(value);
+  const rates = russian ? "ток./с" : "tok/s";
+  const seconds = russian ? "с" : "s";
+  const plots = Object.entries(prefillMicrobatch.summary_min_median_max).map(([task, values]) => {
+    const peak = Math.max(...Object.values(values).map(row => row.wall_ms[1]));
+    const input = prefillMicrobatch.samples.find(sample => sample.task === task).input_tokens;
+    const bars = Object.entries(values).map(([size, row]) => {
+      const [low, time, high] = row.wall_ms;
+      const title = russian ? `Диапазон ${number(low / 1000)}–${number(high / 1000)} ${seconds}`
+        : `Range ${number(low / 1000)}–${number(high / 1000)} ${seconds}`;
+      const speeds = russian ? `Вход ${number(row.prompt_tokens_per_second[1])}, ответ ${number(row.generation_tokens_per_second[1])} ${rates}`
+        : `Input ${number(row.prompt_tokens_per_second[1])}, output ${number(row.generation_tokens_per_second[1])} ${rates}`;
+      return `<li title="${title}"><span><code>--ubatch-size ${size}</code></span><b>${number(time / 1000)} ${seconds}</b>` +
+        `<i aria-hidden="true" style="--value:${100 * time / peak}%"></i><small>${speeds}</small></li>`;
+    }).join("");
+    return `<figure class="bench"><figcaption><strong>${russian ? `Поиск по ${task.split("-")[0]} записям` : `${task.split("-")[0]}-record lookup`}</strong>` +
+      `<small>${number(input)} ${russian ? "входных токенов" : "input tokens"}</small></figcaption><ul>${bars}</ul></figure>`;
+  }).join("");
+  return `<section class="measured-workload" id="model-prefill-microbatch" aria-labelledby="prefill-microbatch-title">` +
+    `<h3 id="prefill-microbatch-title">${russian ? "Размер порции при чтении длинного запроса" : "Physical batch size for long prompts"}</h3>` +
+    `<p>${russian ? "Qwen3‑4B, 32 ГиБ, 4 vCPU, по пять повторов на настройку и задачу. Полоса показывает медианное время всего ответа. При 1024 токенах медианы оказались ниже, но диапазоны пересекаются. Все 40 ответов точные." : "Qwen3‑4B, 32 GiB, 4 vCPUs, five repetitions per setting and task. The bars show median end-to-end time. The medians were lower at 1,024 tokens, with overlapping ranges. All 40 replies were exact."}</p>` +
+    `<div class="model-server-plots">${plots}</div><p class="caption"><a href="../docs/MODEL-PREFILL-MICROBATCH-RESULTS.json">${russian ? "Все скорости, время и пиковая память" : "All rates, times and peak memory"}</a></p></section>`;
+}
+
+function intentAuditResults(russian) {
+  const f = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const {summary, successful_pairs: pairs, seeds} = intentAudit.comparison;
+  const rows = [
+    [russian ? "Шаги оптимизатора" : "Optimizer time", "training_seconds", russian ? "с" : "s"],
+    [russian ? "Пик памяти процесса" : "Peak process memory", "rss_gib", russian ? "ГиБ" : "GiB"],
+  ].map(([label, key, units]) => {
+    const max = Math.max(summary.baseline[key].median, summary.candidate[key].median);
+    const bars = [[4, summary.baseline[key]], [2, summary.candidate[key]]].map(([size, data]) =>
+      `<li><span>${russian ? `По ${size} примера` : `${size} examples at once`}</span><b>${f.format(data.median)} ${units}</b>` +
+      `<i aria-hidden="true" style="--value:${100 * data.median / max}%"></i>` +
+      `<small>${russian ? "Диапазон" : "Range"} ${f.format(data.min)}–${f.format(data.max)} ${units}</small></li>`).join("");
+    return `<figure class="bench"><figcaption><strong>${label}</strong></figcaption><ul>${bars}</ul></figure>`;
+  }).join("");
+  const scored = intentAudit.lora.filter(run => run.result === "pass");
+  const baseline = scored.map(run => run.heldout_before.correct);
+  const adapted = scored.map(run => run.heldout_after.correct);
+  const total = scored[0].heldout_before.total;
+  const results = russian ? `Базовая модель верно ответила на ${Math.min(...baseline)} из ${total} запросов. После повторной загрузки адаптера получено ${Math.min(...adapted)}–${Math.max(...adapted)} из ${total}. Числа относятся к синтетическим запросам для четырёх команд.`
+    : `The base model got ${Math.min(...baseline)} of ${total} right. Reloaded adapters scored ${Math.min(...adapted)}–${Math.max(...adapted)} of ${total}. The sample covers synthetic requests for four operator intents.`;
+  const title = russian ? "200 запросов для проверки дообучения" : "200 requests to evaluate training";
+  const intro = russian ? `Qwen2.5‑0.5B, 32 ГиБ, 4 vCPU. ${pairs} чередующихся пар, три начальных числа (${seeds.join(", ")}). В каждом шаге оптимизатор видит четыре примера. Меняется число примеров, которые обрабатываются одновременно.`
+    : `Qwen2.5‑0.5B, 32 GiB, 4 vCPUs. ${pairs} alternating pairs and three seeds (${seeds.join(", ")}). Every optimizer step uses four examples. The comparison changes how many it processes at once.`;
+  return `<section class="measured-workload" id="intent-audit-results" aria-labelledby="intent-audit-title"><h3 id="intent-audit-title">${title}</h3>` +
+    `<p>${intro}</p><div class="model-server-plots">${rows}</div><p>${results}</p>` +
+    `<p class="caption"><a href="../docs/CPU-INTENT-AUDIT-RESULTS.json">${russian ? "Все прогоны, оценки по языкам и методика" : "All runs, scores by language, and method"}</a></p></section>`;
+}
+
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {
   const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
   const standalone = withMedia
@@ -754,6 +834,8 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-client-wait></div>', () => clientQueueResults(russian))
     .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
     .replace('<div data-measured-model-profile></div>', () => measuredProfileResults(russian))
+    .replace('<div data-model-server-recording></div>', () => serverPanel(russian))
+    .replace('<div data-prefill-microbatch></div>', () => prefillMicrobatchResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-pending-checklist></div>', () => pendingChecklistResults(russian))
@@ -765,6 +847,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
+    .replace('<div data-intent-audit></div>', () => intentAuditResults(russian))
     .replace('<div data-training-live></div>', () => trainingLiveResults(russian))
     .replace('<div data-release-inventory></div>', () => releaseInventory(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
