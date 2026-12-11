@@ -42,6 +42,7 @@ A new disk receives an initial list from [BOOT_CHECKLIST.md](../BOOT_CHECKLIST.m
 | Command | Action |
 | --- | --- |
 | checklist | Show the startup list and marks |
+| checklist pending | Show only unfinished tasks with the same IDs used by `done` |
 | task-add TEXT | Add an item |
 | done NUMBER | Mark an item as done |
 | remember TEXT / memory | Save or read a note |

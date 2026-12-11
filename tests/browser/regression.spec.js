@@ -422,12 +422,19 @@ test("Studio starts checkpointed training on the first tap after editing the int
 test("Studio renders guest checklist progress without calculating from displayed rows", async ({ page }) => {
   await page.route("**/api/status", route => route.fulfill({ json: { sessions: [], job: {
     id: "reading", kind: "robot-workspace", status: "running", guest_ready: true, output: "",
-    snapshot: ["journal 9/1024 ready", "checklist-progress 2/3"],
+    snapshot: ["journal 9/1024 ready", "[x] #2 Inspect virtual camera", "[ ] #5 Review map", "checklist-progress 2/3"],
   } } }));
   await page.goto(studio + "/#workspace");
   await expect(page.getByLabel("Checklist progress")).toHaveAttribute("max", "3");
   await expect(page.getByLabel("Checklist progress")).toHaveAttribute("value", "2");
   await expect(page.locator("#checklist-count")).toHaveText("2 of 3");
+  const pending = page.getByRole("checkbox", { name: "Show only unfinished tasks" });
+  await pending.check();
+  await expect(page.locator("#checklist li:visible")).toHaveCount(1);
+  await expect(page.locator("#checklist li:visible")).toContainText("#5 Review map");
+  await expect(page.locator("#checklist-count")).toHaveText("2 of 3");
+  await pending.uncheck();
+  await expect(page.locator("#checklist li:visible")).toHaveCount(2);
 });
 
 test("both showcases explain the measured Studio changes and render the live hero screenshot", async ({ page }) => {
@@ -444,6 +451,11 @@ test("both showcases explain the measured Studio changes and render the live her
     const image = page.locator("#hero-studio-preview");
     await image.scrollIntoViewIfNeeded();
     await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(1152);
+    const pending = page.locator("#robot-x-pending");
+    await expect(pending).toContainText("checklist pending");
+    await expect(pending.locator('a[href$="ROBOT-X-PENDING-RESULTS.json"]')).toBeVisible();
+    await pending.locator("img").scrollIntoViewIfNeeded();
+    await expect.poll(() => pending.locator("img").evaluate(element => element.naturalWidth)).toBe(390);
     expect(await pageSize(page)).toEqual([390, 390]);
   }
 });

@@ -24,6 +24,8 @@ on:
       - "docs/AGENT-JOURNAL-REPLAY-RESULTS.json"
       - "docs/assets/model-client-wait.*.png"
       - "docs/assets/agent-journal-replay.*"
+      - "docs/ROBOT-X-PENDING-RESULTS.json"
+      - "docs/assets/robot-x-pending.*.png"
       - "docs/MODEL-DOWNLOAD-RESUME-RESULTS.json"
       - "docs/MODEL-PROFILE-COMPARISON-RESULTS.json"
       - "docs/MODEL-CPU-MEMORY-MODES.json"

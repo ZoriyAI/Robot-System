@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import secrets
+import signal
 import sys
 from tempfile import mkdtemp
 import threading
@@ -544,6 +545,7 @@ def main():
         print(json.dumps(diagnostics(), indent=2))
         return
     workspace = Workspace()
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     with Server(args.port, workspace) as server:
         print(f"Viewfinder Studio: {server.origin}", flush=True)
         if args.open:
