@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.16 · 2026-12-11
+
+- **Batch held-out answer generation for CPU training.** Training VM uses up to four examples per generation call, preserves per-example answer limits and keeps padding within the chosen context. The before and after tests returned the same decoded answers as the single-example path, including a partial last group. A fresh 20 GiB Training VM ran the normal offline ISO and reloaded the adapter. [Paired timings](docs/SFT-BATCHED-EVAL-RESULTS.json)
+
 ## 0.2.0-preview.15 · 2026-12-11
 
 - **Show memory before activating an installed model.** The panel calculates the context cache for recognized Qwen3 GGUF layouts, includes estimated weights and workspace, and checks the current engine budget. Existing manifests and other formats can still use the general estimate. The selected F16 or Q8 type is checked again on launch. [Six engine readbacks and bilingual browser check](docs/MODEL-KV-CACHE-RESULTS.json)

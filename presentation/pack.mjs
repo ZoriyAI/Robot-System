@@ -32,6 +32,7 @@ const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
 const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
+const sftBatch = JSON.parse(await read("../docs/SFT-BATCHED-EVAL-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
 const training = JSON.parse(await read("../docs/CPU-TRAINING-RESULTS.json"));
 const studioTraining = JSON.parse(await read("../docs/TRAINING-STUDIO-PACKAGER-RESULTS.json"));
@@ -262,6 +263,26 @@ function loraMeasurements(russian) {
     : "These individual observations help you choose a starting model size and RAM allocation. Compare speed with repeated runs under matching settings.";
   return `<section class="cost-card" id="lora-results"><div class="section-head"><h3>${heading}</h3><p class="caption">${summary}</p></div>` +
     `<ul class="lora-results">${samples}</ul><p class="caption">${explanation} · <a href="../docs/CPU-TRAINING-RESULTS.json">${evidence}</a></p></section>`;
+}
+
+function trainingEvaluationResults(russian) {
+  const labels = russian ? ["По одному", "Группами"] : ["One at a time", "Batched"];
+  const scope = russian ? "Qwen2.5‑0.5B · 12 отложенных примеров" : "Qwen2.5‑0.5B · 12 held-out examples";
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 2 });
+  const names = russian ? ["До LoRA", "После LoRA"] : ["Before LoRA", "After LoRA"];
+  const graphs = sftBatch.observations.map(({ median_seconds: result }, index) => {
+    const values = [result.single, result.batch];
+    return featurePlot(names[index], scope, values.map((value, item) =>
+      [labels[item], value, format.format(value) + (russian ? " с" : " s")]), Math.max(...values));
+  }).join("");
+  const heading = russian ? "Быстрее проверка ответов при обучении" : "Faster answer evaluation during training";
+  const text = russian
+    ? "Обе проверки дали одинаковые тексты на всех примерах. В отдельной VM с 20 ГиБ новый ISO обучил адаптер за 24 шага, затем загрузил его заново и повторил проверку. На отложенных примерах результат вырос с 3 до 10 точных ответов из 12."
+    : "Both methods generated identical texts on every example. In a separate 20 GiB VM, the new ISO trained the adapter for 24 steps, reloaded it and reran the checks. Held-out accuracy moved from 3 to 10 exact answers out of 12.";
+  const source = russian ? "Все сравнения и результат ISO" : "All comparisons and the ISO result";
+  return `<section class="feature-measurements" id="training-eval-results"><h3>${heading}</h3>` +
+    `<div class="preset-charts">${graphs}</div><p class="caption">${text} ` +
+    `<a href="../docs/SFT-BATCHED-EVAL-RESULTS.json">${source}</a></p></section>`;
 }
 
 function modelMemoryResults(russian) {
@@ -521,6 +542,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
+    .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
     .replace('<div data-model-memory></div>', () => modelMemoryResults(russian))
     .replace('<div data-activation-results></div>', () => modelActivationResults(russian))

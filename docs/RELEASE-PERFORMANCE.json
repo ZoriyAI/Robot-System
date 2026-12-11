@@ -162,6 +162,12 @@
       "receipts": [],
       "note": "Context-cache memory was verified in Model Server. This release has no new matched CPU LoRA throughput observation.",
       "note_ru": "Подтверждён размер кэша контекста Model Server. Нового сопоставимого замера LoRA на CPU в этом выпуске нет."
+    },
+    {
+      "tag": "v0.2.0-preview.16",
+      "receipts": [],
+      "note": "The instruction model's held-out evaluation was measured independently of the historical 32-step LoRA fixture.",
+      "note_ru": "Проверка ответов модели измерена отдельно от базового теста LoRA на 32 шагах."
     }
   ]
 }
