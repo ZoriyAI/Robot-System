@@ -20,6 +20,8 @@ COMMANDS = {
     "note": "remember", "save": "checkpoint", "timer": "ticks", "isolation": "probe",
 }
 WRITES = {"task", "done", "note", "save"}
+TRAINING_PHASE = re.compile(rb"^ROBOT_LORA_STAGE (preparation|baseline|optimizing|evaluation|reload|complete)$", re.M)
+TRAINING_PROGRESS = re.compile(rb"^ROBOT_LORA_PROGRESS steps=(\d{1,7}) total=(\d{1,7}) tokens=(\d{1,12}) elapsed_ms=(\d{1,12})$", re.M)
 
 
 def read_training_progress(serial):
@@ -27,7 +29,7 @@ def read_training_progress(serial):
         return None
     with serial.open("rb") as stream:
         stream.seek(max(0, serial.stat().st_size - 16384))
-        rows = stream.read().replace(b"\r", b"")
+        rows = stream.read().replace(b"\r", b"").rpartition(b"\n")[0]
     result = {}
     samples = re.findall(rb"^ROBOT_LORA_EPOCH epoch=(\d+) steps=(\d+) last_loss=([.\d]+)$", rows, re.M)
     if samples:
@@ -36,6 +38,14 @@ def read_training_progress(serial):
     checkpoints = re.findall(rb"^ROBOT_LORA_(?:CHECKPOINT|RESUME) step=(\d+)$", rows, re.M)
     if checkpoints:
         result["checkpoint_step"] = int(checkpoints[-1])
+    phases = TRAINING_PHASE.findall(rows)
+    if phases:
+        result["phase"] = phases[-1].decode("ascii")
+    for sample in reversed(TRAINING_PROGRESS.findall(rows)):
+        steps, total, tokens, elapsed = map(int, sample)
+        if 0 < total and steps <= total:
+            result.update(optimizer_steps=steps, total_steps=total, input_tokens=tokens, optimizer_elapsed_ms=elapsed)
+            break
     return result or None
 
 

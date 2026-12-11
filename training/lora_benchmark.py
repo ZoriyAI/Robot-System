@@ -89,6 +89,10 @@ def classification_loss(model, inputs, targets, choices):
     return torch.nn.functional.cross_entropy(choice_logits(model, inputs, choices), targets)
 
 
+def training_progress(steps, total, tokens, elapsed_ms):
+    print(f"ROBOT_LORA_PROGRESS steps={steps} total={total} tokens={tokens} elapsed_ms={elapsed_ms}", flush=True)
+
+
 def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_directory, fingerprint, every, resume):
     optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
                                   lr=LEARNING_RATE)
@@ -102,8 +106,11 @@ def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_direct
         last_checkpoint = None
     resumed_from = progress.steps if resume else None
     carried_ms = progress.elapsed_ms
+    total_steps = epochs * ((len(train_rows) + BATCH - 1) // BATCH)
+    last_report_ms = carried_ms
     model.train()
     start = monotonic()
+    training_progress(progress.steps, total_steps, progress.input_tokens, carried_ms)
     while progress.epoch <= epochs:
         epoch = progress.epoch
         if progress.cursor == 0:
@@ -124,9 +131,14 @@ def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_direct
                 progress.elapsed_ms = carried_ms + round((monotonic() - start) * 1000)
                 last_checkpoint = save_checkpoint(checkpoint_directory, fingerprint, progress, model, optimizer, rng)
                 print(f"ROBOT_LORA_CHECKPOINT step={progress.steps}", flush=True)
+            elapsed_ms = carried_ms + round((monotonic() - start) * 1000)
+            if progress.steps < total_steps and elapsed_ms - last_report_ms >= 2000:
+                training_progress(progress.steps, total_steps, progress.input_tokens, elapsed_ms)
+                last_report_ms = elapsed_ms
         print(f"ROBOT_LORA_EPOCH epoch={epoch} steps={progress.steps} last_loss={loss.item():.6f}", flush=True)
     result = {"elapsed_ms": carried_ms + round((monotonic() - start) * 1000), "steps": progress.steps,
               "input_tokens": progress.input_tokens}
+    training_progress(progress.steps, total_steps, progress.input_tokens, result["elapsed_ms"])
     if last_checkpoint is not None:
         result.update(resumed_from_step=resumed_from, checkpoint_every=every,
                       training_state_sha256=sha256(last_checkpoint / "state.safetensors"))
@@ -134,6 +146,7 @@ def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_direct
 
 
 def run(args):
+    print("ROBOT_LORA_STAGE preparation", flush=True)
     manifest_path = args.payload / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
     for name, wanted in manifest["sha256"].items():
@@ -184,6 +197,7 @@ def run(args):
     total = sum(p.numel() for p in model.parameters())
     if not 0 < trainable < total:
         raise ValueError("Expected the base model to be frozen and the adapter trainable")
+    print("ROBOT_LORA_STAGE baseline", flush=True)
     before = assess(model)
     fingerprint = {
         "payload_sha256": sha256(manifest_path), "model_sha256": manifest["sha256"]["model/model.safetensors"],
@@ -193,8 +207,10 @@ def run(args):
         "seed": SEED, "batch": BATCH, "epochs": epochs, "learning_rate": LEARNING_RATE,
         "threads": threads, "dtype": "float32",
     }
+    print("ROBOT_LORA_STAGE optimizing", flush=True)
     timings = train(model, train_rows, batches_for, loss_for, epochs=epochs, checkpoint_directory=args.output / "checkpoints",
                     fingerprint=fingerprint, every=args.checkpoint_every, resume=args.resume)
+    print("ROBOT_LORA_STAGE evaluation", flush=True)
     after = assess(model)
     adapter = args.output / "adapter"
     staged = Path(tempfile.mkdtemp(prefix=".adapter-", dir=args.output))
@@ -207,6 +223,7 @@ def run(args):
         sync_directory(args.output)
     del model, base
     gc.collect()
+    print("ROBOT_LORA_STAGE reload", flush=True)
     fresh_base = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.float32, local_files_only=True)
     restored = PeftModel.from_pretrained(fresh_base, adapter, local_files_only=True)
     if assess(restored) != after:
@@ -234,6 +251,7 @@ def run(args):
     ready.rename(args.output / "result.json")
     sync_directory(args.output)
     print("ROBOT_LORA_RESULT " + json.dumps(result, allow_nan=False), flush=True)
+    print("ROBOT_LORA_STAGE complete", flush=True)
 
 
 def main():

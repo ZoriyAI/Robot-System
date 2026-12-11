@@ -112,3 +112,12 @@ footer { border-top: 1px solid var(--line); padding: 1rem 0 2.2rem; color: var(-
   footer { display: block; }
   footer a { display: block; }
 }
+
+#training-step-progress {
+  display: block;
+  width: min(100%, 28rem);
+  height: 0.75rem;
+  margin-block: 0.25rem 1rem;
+  accent-color: #69dfca;
+}
+#training-step-progress[hidden] { display: none; }

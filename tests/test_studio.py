@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import studio
 from studio_preflight import inspect_kvm
+from studio_jobs import read_training_progress
 
 
 class StudioTest(TestCase):
@@ -45,6 +46,25 @@ class StudioTest(TestCase):
         self.assertEqual(progress["serial_tail_markers"], ["kernel"])
         self.assertEqual(progress["socket_seconds"], .1)
         self.assertNotIn("unused", progress)
+
+    def test_training_progress_keeps_complete_timings_and_legacy_checkpoint(self):
+        serial = self.folder / "training.log"
+        self.assertIsNone(read_training_progress(serial))
+        serial.write_bytes(b"ROBOT_LORA_EPOCH epoch=1 steps=6 last_loss=0.125000\r\n"
+                           b"ROBOT_LORA_CHECKPOINT step=8\r\n")
+        self.assertEqual(read_training_progress(serial), {"epoch": 1, "steps": 6, "loss": 0.125, "checkpoint_step": 8})
+        with serial.open("ab") as log:
+            log.write(b"ROBOT_LORA_STAGE optimizing\n"
+                      b"ROBOT_LORA_PROGRESS steps=9 total=24 tokens=760 elapsed_ms=3400\n"
+                      b"ROBOT_LORA_PROGRESS steps=30 total=24 tokens=888 elapsed_ms=4000\n"
+                      b"ROBOT_LORA_PROGRESS steps=10 total=24 tokens=900 elapsed_ms=4")
+        self.assertEqual(read_training_progress(serial), {"epoch": 1, "steps": 6, "loss": 0.125, "checkpoint_step": 8,
+                                                          "phase": "optimizing", "optimizer_steps": 9, "total_steps": 24,
+                                                          "input_tokens": 760, "optimizer_elapsed_ms": 3400})
+        with serial.open("ab") as log:
+            log.write(b"700\nROBOT_LORA_STAGE evaluation\n")
+        self.assertEqual(read_training_progress(serial)["optimizer_elapsed_ms"], 4700)
+        self.assertEqual(read_training_progress(serial)["phase"], "evaluation")
 
     def test_build_only_and_bounded_training_arguments(self):
         kind, command = studio.launch_spec({"kind": "robot-install"}, self.folder)
