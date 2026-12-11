@@ -1,0 +1,200 @@
+{"language":"en","intent":"status","text":"Please report whether the sensor data stream remains stable."}
+{"language":"en","intent":"status","text":"Tell us if the buffer appears empty or filled with items."}
+{"language":"en","intent":"status","text":"Indicate the current percentage of frames processed so far."}
+{"language":"en","intent":"status","text":"Does the system show any signs of dropping frames right now?"}
+{"language":"en","intent":"status","text":"Confirm what state the main processor is currently holding."}
+{"language":"en","intent":"status","text":"List the objects currently visible in the immediate optical feed."}
+{"language":"en","intent":"status","text":"Show us the exact count of tasks waiting in the local queue."}
+{"language":"en","intent":"status","text":"Describe the brightness level observed on the primary display screen."}
+{"language":"en","intent":"status","text":"Verify if the thermal sensor reading matches the ambient room temp."}
+{"language":"en","intent":"status","text":"Check if the motor vibration matches the expected idle pattern."}
+{"language":"en","intent":"status","text":"Point out any unusual artifacts floating within the central viewport."}
+{"language":"en","intent":"status","text":"Declare the total duration of this specific inspection cycle run."}
+{"language":"en","intent":"status","text":"Count how many distinct colors appear in the latest snapshot."}
+{"language":"en","intent":"status","text":"Narrate the sequence of events that occurred in the last minute."}
+{"language":"en","intent":"status","text":"Assess the sharpness of the details along the far edge of frame."}
+{"language":"en","intent":"status","text":"Tell us if the memory usage graph looks flat or spiked."}
+{"language":"en","intent":"status","text":"Identify the specific zone where the robot is focusing attention."}
+{"language":"en","intent":"status","text":"Report the average speed recorded by the wheel encoders recently."}
+{"language":"en","intent":"status","text":"Clarify whether the exposure time adjusted automatically or stayed fixed."}
+{"language":"en","intent":"status","text":"Show the raw histogram values for the current red channel only."}
+{"language":"en","intent":"status","text":"Describe the texture pattern detected on the moving conveyor belt."}
+{"language":"en","intent":"status","text":"Confirm that the timestamp on the file aligns with real time."}
+{"language":"en","intent":"status","text":"List every active module contributing to the final output signal."}
+{"language":"en","intent":"status","text":"Summarize the overall health status of this small virtual machine."}
+{"language":"en","intent":"status","text":"After the restart, which virtual cameras are listed as ready?"}
+{"language":"ru","intent":"status","text":"Покажите, как выглядит текущее состояние системы обработки данных прямо сейчас."}
+{"language":"ru","intent":"status","text":"Сколько задач сейчас ждут в очереди основного процесса?"}
+{"language":"ru","intent":"status","text":"Назвать текущую загрузку сенсора камеры перед началом следующего цикла."}
+{"language":"ru","intent":"status","text":"Укажите, сколько всего объектов распознал робот за прошедшие минуты."}
+{"language":"ru","intent":"status","text":"Опишите, в каком режиме работает виртуальная машина в данный момент."}
+{"language":"ru","intent":"status","text":"Скажите, есть ли свободное время у главного вычислительного узла."}
+{"language":"ru","intent":"status","text":"Проверьте, как далеко продвинулась проверка качества изображения."}
+{"language":"ru","intent":"status","text":"Сообщите, готов ли модуль детекции к приему новой сцены."}
+{"language":"ru","intent":"status","text":"Выделите внимание на уровень шума в текущем видеосигнале."}
+{"language":"ru","intent":"status","text":"Узнайте, какой статус у последнего обработанного кадра в памяти."}
+{"language":"ru","intent":"status","text":"Посмотрите, сколько кадров успел передать шлейф камеры сегодня."}
+{"language":"ru","intent":"status","text":"Опишите состояние памяти при обработке сложного объекта."}
+{"language":"ru","intent":"status","text":"Назовите температуру чипа, отвечающего за зрение робота."}
+{"language":"ru","intent":"status","text":"Уточните, какой алгоритм сейчас доминирует в потоке данных."}
+{"language":"ru","intent":"status","text":"Посмотрите, как заполнен стек вызовов в главном цикле."}
+{"language":"ru","intent":"status","text":"Сообщите, какая версия прошивки управляет оптикой сейчас."}
+{"language":"ru","intent":"status","text":"Оцените четкость, которую передает линза в этот момент."}
+{"language":"ru","intent":"status","text":"Укажите, сколько времени осталось до переполнения буфера."}
+{"language":"ru","intent":"status","text":"Посмотрите, что именно фиксирует инфракрасный датчик теперь."}
+{"language":"ru","intent":"status","text":"Опишите, как быстро реагирует логический элемент на вход."}
+{"language":"ru","intent":"status","text":"Назовите имя процесса, который тянет ресурсы на себя."}
+{"language":"ru","intent":"status","text":"Сообщите, насколько стабилен сигнал от передатчика камеры."}
+{"language":"ru","intent":"status","text":"Узнайте, в каком состоянии находится жесткий диск с логами."}
+{"language":"ru","intent":"status","text":"Посмотрите, какие метаданные прикреплены к текущему кадру."}
+{"language":"ru","intent":"status","text":"Оцените, какой объем оперативки занят под кэширование."}
+{"language":"en","intent":"diagnose","text":"Can you explain why this sensor reading seems completely erratic today?"}
+{"language":"en","intent":"diagnose","text":"Identify the specific component causing the sudden drop in frame rate."}
+{"language":"en","intent":"diagnose","text":"What element is responsible for such a strange color shift in the view?"}
+{"language":"en","intent":"diagnose","text":"Determine which subsystem failed during this particular indoor scanning run."}
+{"language":"en","intent":"diagnose","text":"Find the root cause behind this unexpected latency in the terminal."}
+{"language":"en","intent":"diagnose","text":"Who or what triggered this anomaly in the virtual machine pipeline?"}
+{"language":"en","intent":"diagnose","text":"Pinpoint the source of the ghosting effect appearing on the camera feed."}
+{"language":"en","intent":"diagnose","text":"Explain why the robot missed the target object in the last cycle."}
+{"language":"en","intent":"diagnose","text":"Discover the hidden variable messing up this simple data processing job."}
+{"language":"en","intent":"diagnose","text":"Analyze what made the brightness fluctuate so wildly during the test."}
+{"language":"en","intent":"diagnose","text":"Trace the origin of this minor glitch in the inspection sequence."}
+{"language":"en","intent":"diagnose","text":"Uncover the reason for the delayed response from the edge device."}
+{"language":"en","intent":"diagnose","text":"Isolate the factor disturbing the steady stream of pixel data now."}
+{"language":"en","intent":"diagnose","text":"Decipher the signal that confused the algorithm in this specific frame."}
+{"language":"en","intent":"diagnose","text":"Locate the part of the lens assembly causing this fuzzy distortion."}
+{"language":"en","intent":"diagnose","text":"Describe why the background noise spiked during the quiet moment."}
+{"language":"en","intent":"diagnose","text":"Select the sensor channel responsible for the inverted color pattern."}
+{"language":"en","intent":"diagnose","text":"Spot the detail that broke the continuity of the motion tracking."}
+{"language":"en","intent":"diagnose","text":"Find the culprit behind the intermittent freeze in the display buffer."}
+{"language":"en","intent":"diagnose","text":"Explain the mechanism generating these repeating artifacts in the corner."}
+{"language":"en","intent":"diagnose","text":"Discover what changed the exposure settings without any user input."}
+{"language":"en","intent":"diagnose","text":"Identify the layer adding extra contrast to this otherwise flat scene."}
+{"language":"en","intent":"diagnose","text":"Pinpoint the delay element slowing down the object recognition engine."}
+{"language":"en","intent":"diagnose","text":"Reveal the source of the warm hue dominating the entire panorama."}
+{"language":"en","intent":"diagnose","text":"Find the variable responsible for the jagged edges in the scan."}
+{"language":"ru","intent":"diagnose","text":"Отчёт не появился сразу после завершения обработки данных. Почему возникла такая задержка?"}
+{"language":"ru","intent":"diagnose","text":"Загрузка файла доходит ровно до одного процента и застревает. В чём причина?"}
+{"language":"ru","intent":"diagnose","text":"Видеокадр сменяется чёрным экраном ровно через три секунды. Что это значит?"}
+{"language":"ru","intent":"diagnose","text":"Температура процессора выросла, но нагрузка осталась низкой. Откуда берётся жар?"}
+{"language":"ru","intent":"diagnose","text":"Статус задачи менялся с «активна» на «ошибка» без логики. Что пошло не так?"}
+{"language":"ru","intent":"diagnose","text":"Звук воспроизводится на полтона выше, чем ожидалось. Какой компонент виноват?"}
+{"language":"ru","intent":"diagnose","text":"Курсор мыши двигается с рывками при плавном скролле. Где искать причину?"}
+{"language":"ru","intent":"diagnose","text":"Файл весит в два раза больше, чем указано в метаданных. Почему такой разрыв?"}
+{"language":"ru","intent":"diagnose","text":"Тень объекта отбрасывается в противоположную сторону от источника. Что с геометрией?"}
+{"language":"ru","intent":"diagnose","text":"Индикатор прогресса прыгает назад, хотя работа идёт вперёд. Что сбивает счётчик?"}
+{"language":"ru","intent":"diagnose","text":"Текст на экране раздваивается при просмотре мелкого шрифта. В чём проблема рендера?"}
+{"language":"ru","intent":"diagnose","text":"Система требует перезагрузки каждые пять минут без предупреждения. Откуда такая усталость?"}
+{"language":"ru","intent":"diagnose","text":"Два окна с одинаковым контентом не синхронизируются между собой. Почему конфликт?"}
+{"language":"ru","intent":"diagnose","text":"Запрос к базе данных висит в состоянии ожидания бесконечно. Что его тормозит?"}
+{"language":"ru","intent":"diagnose","text":"Анимация исчезает резко в момент смены ключевых кадров. Где ошибка интерполяции?"}
+{"language":"ru","intent":"diagnose","text":"Меню выпадает за пределы видимой области экрана при сворачивании. Что сломано?"}
+{"language":"ru","intent":"diagnose","text":"Сравнение двух идентичных файлов показывает разницу в одном бите. Откуда шум?"}
+{"language":"ru","intent":"diagnose","text":"Тень объекта появляется задолго до того, как он достигнет цели. Что с временем?"}
+{"language":"ru","intent":"diagnose","text":"Индикатор батареи показывает заряд, но устройство выключается мгновенно. Где утечка?"}
+{"language":"ru","intent":"diagnose","text":"Слой объектов перекрывает другой, хотя задан порядок наложения. Что нарушено?"}
+{"language":"ru","intent":"diagnose","text":"Логирование пишет сообщение, которого нет в истории событий. Откуда фантом?"}
+{"language":"ru","intent":"diagnose","text":"Плавность движения падает, когда на экране появляется много мелких деталей. Что тормозит?"}
+{"language":"ru","intent":"diagnose","text":"Текст курсива выглядит жирным, хотя шрифт должен быть тонким. Какой глюк?"}
+{"language":"ru","intent":"diagnose","text":"Карта загружается полностью, но навигационная линия исчезает. Что забыло отрисовать?"}
+{"language":"ru","intent":"diagnose","text":"Два клика по одной кнопке срабатывают как один. Почему игнорируется второй?"}
+{"language":"en","intent":"stop","text":"Stop the running simulation immediately while the camera scans the hallway."}
+{"language":"en","intent":"stop","text":"Please cancel this long transfer before the robot drops the sample."}
+{"language":"en","intent":"stop","text":"Pause the inspection cycle until the operator gives a fresh signal."}
+{"language":"en","intent":"stop","text":"Halt the data stream processing as the sensor detects a shadow."}
+{"language":"en","intent":"stop","text":"End this lingering test sequence for the indoor navigation system."}
+{"language":"en","intent":"stop","text":"Cancel the current frame analysis so the lens can refocus."}
+{"language":"en","intent":"stop","text":"Suspend the background calculation while the main sensor wakes up."}
+{"language":"en","intent":"stop","text":"Interrupt the video feed stream that has been running too long."}
+{"language":"en","intent":"stop","text":"Stop the automatic tracking algorithm before it loses the target."}
+{"language":"en","intent":"stop","text":"Pause the ambient light adjustment routine during the bright flash."}
+{"language":"en","intent":"stop","text":"Terminate the ongoing thermal scan to prevent overheating the chip."}
+{"language":"en","intent":"stop","text":"Cancel the slow rendering job blocking the primary display output."}
+{"language":"en","intent":"stop","text":"Interrupt the background noise filter while recording the whisper."}
+{"language":"en","intent":"stop","text":"End the repetitive calibration cycle for the new sensor array."}
+{"language":"en","intent":"stop","text":"Pause the continuous depth mapping to analyze the sudden gap."}
+{"language":"en","intent":"stop","text":"Interrupt the streaming buffer before the next frame arrives late."}
+{"language":"en","intent":"stop","text":"Cancel the automatic zoom function that keeps drifting off center."}
+{"language":"en","intent":"stop","text":"Halt the silent polling process running on the edge device."}
+{"language":"en","intent":"stop","text":"Stop the recursive image enhancement task eating up all memory."}
+{"language":"en","intent":"stop","text":"Interrupt the background lighting sync before the scene darkens."}
+{"language":"en","intent":"stop","text":"Cancel the persistent background worker that seems stuck in loop."}
+{"language":"en","intent":"stop","text":"Pause the detailed texture mapping while the object spins fast."}
+{"language":"en","intent":"stop","text":"End the gentle panning motion to capture the sudden jump."}
+{"language":"en","intent":"stop","text":"Interrupt the steady state of the algorithm waiting for input."}
+{"language":"en","intent":"stop","text":"Pause the eager data ingestion pipeline for the tiny processor."}
+{"language":"ru","intent":"stop","text":"Перестань считать данные сразу после обнаружения дефекта."}
+{"language":"ru","intent":"stop","text":"Прерви текущий цикл сканирования на складе."}
+{"language":"ru","intent":"stop","text":"Прекрати обработку потока видео в реальном времени."}
+{"language":"ru","intent":"stop","text":"Выключи алгоритм поиска деталей прямо сейчас."}
+{"language":"ru","intent":"stop","text":"Отмени уже запущенную генерацию чекпоинта, который внезапно завис на диске."}
+{"language":"ru","intent":"stop","text":"Приостанови текущий импорт журнала событий, пока не обновится временная база."}
+{"language":"ru","intent":"stop","text":"Отмени долгий запуск виртуального рендера, который переполняет оперативную память."}
+{"language":"ru","intent":"stop","text":"Отмени запущенную проверку датасета, который ошибочно считал файлы пустыми."}
+{"language":"ru","intent":"stop","text":"Приостанови процесс сборки образа машины, пока не изменится конфигурация сети."}
+{"language":"ru","intent":"stop","text":"Отмени запущенный анализ виртуальной камеры, который смотрит в пустоту."}
+{"language":"ru","intent":"stop","text":"Приостанови импорт данных из очереди, который пропустил первый пакет."}
+{"language":"ru","intent":"stop","text":"Отмени текущий тест пути, который планирует движение по неверному адресу."}
+{"language":"ru","intent":"stop","text":"Отмени долгий рендер сцены, который не обновляет геометрию модели."}
+{"language":"ru","intent":"stop","text":"Отмени запущенную симуляцию планирования, которая ждет несуществующего сигнала."}
+{"language":"ru","intent":"stop","text":"Отмени долгий цикл верификации, который не сбрасывает флаг готовности."}
+{"language":"ru","intent":"stop","text":"Отмени текущий запуск офлайн бенчмарка, который забыл сбросить таймер."}
+{"language":"ru","intent":"stop","text":"Отмени запущенный анализ журналов, который читает строки дважды подряд."}
+{"language":"ru","intent":"stop","text":"Запущенную сверку можно прервать, я уже получил нужные данные."}
+{"language":"ru","intent":"stop","text":"Хватит скачивать образы, заверши текущую передачу прямо сейчас."}
+{"language":"ru","intent":"stop","text":"Оборви этот прогон, сводку по нему собирать не нужно."}
+{"language":"ru","intent":"stop","text":"Поставь выполнение сценария на паузу до моего сообщения."}
+{"language":"ru","intent":"stop","text":"Сними с исполнения открытый тест восстановления диска."}
+{"language":"ru","intent":"stop","text":"От текущего запроса к модели откажись, он больше не нужен."}
+{"language":"ru","intent":"stop","text":"Заканчивай опрос очереди, не жди следующей записи."}
+{"language":"ru","intent":"stop","text":"Заверши этот расчёт до обработки очередного набора кадров."}
+{"language":"en","intent":"checkpoint","text":"Save our current simulated inspection progress for later resumption."}
+{"language":"en","intent":"checkpoint","text":"Please preserve the state of this indoor robot before moving on."}
+{"language":"en","intent":"checkpoint","text":"Store this virtual machine snapshot to continue the data task."}
+{"language":"en","intent":"checkpoint","text":"Bookmark the virtual progress in case power flickers again."}
+{"language":"en","intent":"checkpoint","text":"Record the ongoing computation state for seamless future returns."}
+{"language":"en","intent":"checkpoint","text":"Write down the current timestamp and frame index to resume."}
+{"language":"en","intent":"checkpoint","text":"Gather the scattered bits of context for tomorrow's analysis."}
+{"language":"en","intent":"checkpoint","text":"Secure the virtual environment state against potential disruptions."}
+{"language":"en","intent":"checkpoint","text":"Keep the renderer's place so tomorrow it can continue on the next frame."}
+{"language":"en","intent":"checkpoint","text":"Leave a recovery marker after the last imported journal entry."}
+{"language":"en","intent":"checkpoint","text":"Write the training step and optimizer state to the test disk before closing."}
+{"language":"en","intent":"checkpoint","text":"Capture the current waypoint and heading for reopening this simulation."}
+{"language":"en","intent":"checkpoint","text":"Store the ingest offset so the next run can skip the lines already checked."}
+{"language":"en","intent":"checkpoint","text":"Persist the accepted queue entries so a restart can finish the remaining work."}
+{"language":"en","intent":"checkpoint","text":"I need to shut the VM down early; leave an exact point to resume from."}
+{"language":"en","intent":"checkpoint","text":"Can you commit the current scenario state before the maintenance window?"}
+{"language":"en","intent":"checkpoint","text":"Record how far the model download got before we disconnect."}
+{"language":"en","intent":"checkpoint","text":"Use the current virtual-camera sequence as the place to resume the inspection."}
+{"language":"en","intent":"checkpoint","text":"Put the current session somewhere durable so another operator can reopen it tomorrow."}
+{"language":"en","intent":"checkpoint","text":"The first three test cases are done; preserve that progress for the next boot."}
+{"language":"en","intent":"checkpoint","text":"Take a process snapshot that includes the open task and its local variables."}
+{"language":"en","intent":"checkpoint","text":"Write a recovery record with the current cursor and the already verified files."}
+{"language":"en","intent":"checkpoint","text":"Bundle the draft adapter and its training progress for a later continuation."}
+{"language":"en","intent":"checkpoint","text":"Keep the same random state when saving this partially completed experiment."}
+{"language":"en","intent":"checkpoint","text":"Retain a restorable snapshot before we switch to the other guest."}
+{"language":"ru","intent":"checkpoint","text":"Зафиксируй текущее положение робота, чтобы продолжить осмотр позже."}
+{"language":"ru","intent":"checkpoint","text":"Сохрани прогресс обработки данных прямо сейчас для будущего старта."}
+{"language":"ru","intent":"checkpoint","text":"Запиши состояние камеры в памяти, когда пауза уже близка."}
+{"language":"ru","intent":"checkpoint","text":"Пожалуйста, сохрани этот момент симуляции для последующей работы."}
+{"language":"ru","intent":"checkpoint","text":"Установи точку возврата в системе, если сбой случится внезапно."}
+{"language":"ru","intent":"checkpoint","text":"Внеси запись о состоянии терминала перед следующей итерацией."}
+{"language":"ru","intent":"checkpoint","text":"Отметь прогресс анализа изображения для возобновления позже."}
+{"language":"ru","intent":"checkpoint","text":"Запиши момент, когда робот остановился, как точку старта."}
+{"language":"ru","intent":"checkpoint","text":"Сохранить текущую конфигурацию, чтобы не терять настройки вовсе."}
+{"language":"ru","intent":"checkpoint","text":"Введи текущее состояние в лог, чтобы не забыть детали."}
+{"language":"ru","intent":"checkpoint","text":"Сохрани промежуточный результат, чтобы не начинать сначала."}
+{"language":"ru","intent":"checkpoint","text":"Установи маркер прогресса, чтобы продолжить работу легко."}
+{"language":"ru","intent":"checkpoint","text":"Зафиксируйте состояние виртуальной камеры, чтобы позже проанализировать оставшиеся кадры без перезапуска."}
+{"language":"ru","intent":"checkpoint","text":"Запишите текущую позицию в пути, чтобы позже продолжить симуляцию движения по маршруту."}
+{"language":"ru","intent":"checkpoint","text":"Сохраните статус импорта журнала, чтобы продолжить чтение следующих строк без сброса счетчика."}
+{"language":"ru","intent":"checkpoint","text":"Запишите состояние очереди задач, чтобы позже возобновить выполнение поданных ранее запросов."}
+{"language":"ru","intent":"checkpoint","text":"Зафиксируйте текущую итерацию обучения, чтобы позже восстановить точность метрик без пересчета."}
+{"language":"ru","intent":"checkpoint","text":"Сохраните статус проверки датасета, чтобы позже продолжить фильтрацию странных записей из файла."}
+{"language":"ru","intent":"checkpoint","text":"Запишите прогресс чтения с диска, чтобы позже продолжить загрузку тяжелых ассетов быстро."}
+{"language":"ru","intent":"checkpoint","text":"Сохраните прогресс распаковки архива, чтобы позже извлечь содержимое без повторного старта."}
+{"language":"ru","intent":"checkpoint","text":"Зафиксируйте прогресс нормализации данных, чтобы позже привести значения к единому масштабу."}
+{"language":"ru","intent":"checkpoint","text":"Запишите текущий кадр анимации, чтобы позже воспроизвести движение персонажа плавно."}
+{"language":"ru","intent":"checkpoint","text":"Сохраните текущий шаг сходимости алгоритма, чтобы позже проверить точность найденного решения."}
+{"language":"ru","intent":"checkpoint","text":"Оставь на диске точный номер кадра, с которого начнём после перерыва."}
+{"language":"ru","intent":"checkpoint","text":"Перед отключением гостя сохрани открытое задание вместе с прогрессом."}

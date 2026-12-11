@@ -1,0 +1,28 @@
+{
+  "source": "d2b2d83289f9711b4661e0e502d451428bddbaa7",
+  "seed_negative_rejected": true,
+  "package_iso_sha256": "71999b53df836351baa75119bf4f4f2a69a9e78f705f8d262a31879033375f30",
+  "guest": {
+    "seed": 317,
+    "steps": 32,
+    "input_tokens": 8520,
+    "elapsed_ms": 96698,
+    "heldout_before": {
+      "examples": 32,
+      "correct": 14,
+      "loss": 1.509535
+    },
+    "heldout_after": {
+      "examples": 32,
+      "correct": 29,
+      "loss": 0.36902
+    },
+    "peak_rss_kib": 3302408,
+    "adapter_reloaded": true,
+    "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "model_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+    "guest_ram_kib": 20475116,
+    "hypervisor": "QEMU/KVM",
+    "result": "pass"
+  }
+}

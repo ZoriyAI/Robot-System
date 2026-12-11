@@ -15,7 +15,7 @@ from install import VMWARE_IMAGE, checkpoint_payload, saved_training
 from model_server_vm import profile_dir, RUNS, PROFILE as MODEL_SERVER_PROFILE
 from qemu_firmware import installed_firmware
 from training.prepare_lora import MODEL_FILES
-from training.sft_corpus import CorpusError, MAX_SPLIT_BYTES, read_splits
+from training.sft_corpus import CorpusError, DEFAULT_SEED, MAX_SEED, MAX_SPLIT_BYTES, read_splits
 from ubuntu_image import UbuntuImageError, available_image, checked_image, metadata
 from vm_smoke import IMAGE, ROOT
 
@@ -128,6 +128,7 @@ def training_package_options(data):
         options[key] = value
     options["max_sequence_length"] = integer(data, "max_sequence_length", 32, 512)
     options["sft_epochs"] = integer(data, "sft_epochs", 1, 10)
+    options["seed"] = integer({"seed": data.get("seed", DEFAULT_SEED)}, "seed", 0, MAX_SEED)
     return options
 
 

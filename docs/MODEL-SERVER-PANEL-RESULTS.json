@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "environment": "32 GiB QEMU/KVM and 4 vCPUs",
+  "source_hashes": {
+    "runtime.py": "7f044ef96c8a03432f95ae3b17702f16d7e2c59149a629ed498782efb5768f3a",
+    "traffic.py": "0b291728d612dc54c57a0ae65208fe3024596841e4f25b32bde64538f0b01dbc",
+    "dashboard.html": "cb64762f12f6ac1c2c410aff00edf90c904e270ef6a536e463fc243c3f8546bd",
+    "dashboard.js": "32a31dc6214c34d1fa9bf9c14e0c47d5f0e8f6ff9efb9833fdcc5d2479e5fd42"
+  },
+  "phone": [
+    {
+      "language": "en",
+      "width": 390,
+      "stages": [
+        "library",
+        "memory",
+        "settings",
+        "measurement",
+        "opencode"
+      ],
+      "model_id": "qwen3-4b",
+      "context": 4096,
+      "measurement": {
+        "exact": true,
+        "wall_ms": 5672.3,
+        "predicted_per_second": 26.656935108223156
+      },
+      "ram_estimate_bytes": 6447349752,
+      "ram_budget_bytes": 28607861555,
+      "endpoint_suffix": "/v1",
+      "secret_shown": false
+    },
+    {
+      "language": "ru",
+      "width": 390,
+      "stages": [
+        "library",
+        "memory",
+        "settings",
+        "measurement",
+        "opencode"
+      ],
+      "model_id": "qwen3-4b",
+      "context": 4096,
+      "measurement": {
+        "exact": true,
+        "wall_ms": 5537.4,
+        "predicted_per_second": 27.488990659240976
+      },
+      "ram_estimate_bytes": 6447349752,
+      "ram_budget_bytes": 28607861555,
+      "endpoint_suffix": "/v1",
+      "secret_shown": false
+    }
+  ],
+  "original_dashboard_measurements_and_engine_restored": true
+}

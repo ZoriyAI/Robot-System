@@ -6,7 +6,7 @@
 
 | Check | Observed result | What remains to measure |
 | --- | --- | --- |
-| Independent first run | No independent sample is recorded | Fresh Ubuntu and Fedora with a clear start/finish outcome |
+| Independent first run | [Reporting is open](https://github.com/ZoriyAI/Robot-System/discussions/86) | Collect Ubuntu and Fedora results from a fresh Studio launch and a Robot X reopen |
 | Robot X cold recovery | Nine TCG boots in the slow-storage suite. Cold readback and rejected writes are checked in that suite | Repeat on accepted external environments |
 | Training recovery | One intentionally interrupted JSONL run resumed at step 8 to the same final files | More datasets and independent hosts |
 | Forbidden model operations | Movement, emergency stop and reset-stop cases are exercised by the operation policy test | Keep the result scoped to the named virtual cases |

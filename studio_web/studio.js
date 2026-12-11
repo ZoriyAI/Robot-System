@@ -448,6 +448,7 @@ const packageOptions = () => {
     packages: values.packages.value, model_dir: values.model_dir.value, revision: values.revision.value.trim(),
     train_jsonl: values.train_jsonl.value, eval_jsonl: values.eval_jsonl.value,
     max_sequence_length: values.max_sequence_length.valueAsNumber, sft_epochs: values.sft_epochs.valueAsNumber,
+    seed: values.seed.valueAsNumber,
   };
 };
 const resumeTraining = byId("resume-training-form");
