@@ -56,6 +56,14 @@ Hugging Face links support public repositories and their `tree`, `blob`, and `re
 
 To update an existing Model Server VM, transfer the chosen release source into that guest. From the new release directory **inside the VM**, stop the two guest services with `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`, then rerun `sudo python3 -B install.py model-server --guest-install`. Reopen the panel through the same SSH tunnel. The model library and access keys stay under `/var/lib/robot-model-server`.
 
+### Continue a download
+
+After an interrupted Hugging Face transfer, reopen the same VM. In **Add a model**, choose the same catalog entry or check the pinned Hugging Face file link again. **Before adding** shows **Already on disk** under the model name. The disk requirement covers the remaining bytes plus the usual 256 MiB reserve. Select **Continue download**.
+
+The service resumes where the previous file stopped and verifies all GGUF parts before it adds the model. If Hugging Face returns a full file, the service checks whether the VM can restart the transfer while retaining the previous partial file. A local browser upload starts again from the selected file.
+
+A QEMU/KVM test cut a real Qwen3 0.6B transfer at 96 MiB and restarted the dashboard. It fetched the remaining 513.8 MiB with HTTP 206. The full SHA‑256 matched, and the model appeared in the same library. [Run data](MODEL-DOWNLOAD-RESUME-RESULTS.json) · [Phone view](assets/model-download-resume.en.png) · [HTTP range specification](https://www.rfc-editor.org/rfc/rfc9110.html#section-14.4)
+
 ### Keep the current model through setting changes
 
 Applying the same model, context, cache, and thread settings keeps the running engine. The dashboard confirms when the settings are already active. Use **Stop model** followed by **Activate** when you want a fresh load.

@@ -42,6 +42,7 @@ const warmPrefix = JSON.parse(await read("../docs/MODEL-WARM-PREFIX-RESULTS.json
 const repackLab = JSON.parse(await read("../docs/MODEL-CPU-REPACK-RESULTS.json"));
 const kvLab = JSON.parse(await read("../docs/MODEL-KV-CACHE-RESULTS.json"));
 const trafficLab = JSON.parse(await read("../docs/MODEL-TRAFFIC-RESULTS.json"));
+const resumeLab = JSON.parse(await read("../docs/MODEL-DOWNLOAD-RESUME-RESULTS.json"));
 const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const blob = await readFile(new URL(`../docs/assets/${stem}.${language}.png`, import.meta.url));
   return [language, blob.toString("base64")];
@@ -53,6 +54,7 @@ const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RE
 const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
 const studioBootImages = await localizedCapture("studio-boot-stage");
 const trafficImages = await localizedCapture("model-traffic-phone");
+const resumeImages = await localizedCapture("model-download-resume");
 const sataLab = JSON.parse(await read("../docs/ROBOT-X-SATA-RESULTS.json"));
 const comparison = modelLab.comparison;
 
@@ -488,6 +490,28 @@ function clientTrafficResults(russian) {
     `<a href="../docs/MODEL-TRAFFIC-RESULTS.json">${russian ? "Все замеры" : "All timings"}</a></p></div>${image}</div></section>`;
 }
 
+function downloadResumeResults(russian) {
+  const language = russian ? "ru" : "en";
+  const formatter = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  const mib = value => formatter.format(value / 1048576) + (russian ? " МиБ" : " MiB");
+  const { saved_bytes: saved, second_request_bytes: transferred, total_bytes: size } = resumeLab.weights;
+  const rows = russian ? ["Уже на диске", "Докачали"] : ["Already on disk", "Downloaded on retry"];
+  const chart = featurePlot(russian ? "Одна загрузка, два запроса" : "One download across two requests",
+    "Qwen3 0.6B Q8_0 · Hugging Face · QEMU/KVM",
+    [[rows[0], saved, mib(saved)], [rows[1], transferred, mib(transferred)]], size);
+  const heading = russian ? "Докачка GGUF после обрыва" : "Continue an interrupted GGUF download";
+  const text = russian
+    ? "После обрыва связи и перезапуска панели выбрали ту же ревизию. Загрузка продолжилась с сохранённого места. Контрольная сумма готового файла совпала, и модель появилась в библиотеке."
+    : "After the connection dropped and the dashboard restarted, we selected the same revision again. Downloading continued from the saved position. The checksum matched and the model appeared in the library.";
+  const guide = russian ? "MODEL-SERVER.ru.md#продолжите-загрузку" : "MODEL-SERVER.md#continue-a-download";
+  const caption = russian ? "Панель перед продолжением загрузки" : "The dashboard before continuing";
+  const image = `<figure class="fixes-preview"><img loading="lazy" width="298" height="${russian ? 400 : 353}" ` +
+    `src="data:image/png;base64,${resumeImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
+  return `<section class="feature-measurements" id="model-download-resume"><h3>${heading}</h3><div class="fixes-update">` +
+    `<div>${chart}<p class="caption">${text} <a href="../docs/${guide}">${russian ? "Как продолжить" : "How to continue"}</a> · ` +
+    `<a href="../docs/MODEL-DOWNLOAD-RESUME-RESULTS.json">${russian ? "Данные проверки" : "Verification data"}</a></p></div>${image}</div></section>`;
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -587,6 +611,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-repack></div>', () => repackResults(russian))
     .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian))
     .replace('<div data-model-client-traffic></div>', () => clientTrafficResults(russian))
+    .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))
     .replace('<div data-robot-response></div>', () => robotResponseMeasurements(russian))

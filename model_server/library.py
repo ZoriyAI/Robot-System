@@ -2,13 +2,16 @@
 
 from contextlib import contextmanager
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import struct
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
+from uuid import uuid4
 
 if __package__:
     from . import hub_import as hub
@@ -22,6 +25,7 @@ else:
     from engine import memory, memory_budget, model_context
 
 DISK_RESERVE = 256 * CHUNK
+TRANSFER_CHECKPOINT = 64 * CHUNK
 KNOWN_INCOMPATIBLE = {"glm4moelite"}
 LAYOUT_PROPERTIES = frozenset(f"{arch}.{suffix}" for arch in FULL_ATTENTION_MODELS for suffix in GGUF_LAYOUT_KEYS.values())
 
@@ -118,24 +122,53 @@ def read_gguf_header(path, allow_metadata_only=False, expected_part=None, *, col
         return arch, gguf_layout(arch, properties)
 
 
-def copy_weight(source, target, size, advance, expected=None):
+def copy_weight(source, target, size, advance, expected=None, *, resume_at=None):
     hasher = hashlib.sha256()
-    remaining = size
-    with target.open("xb") as output:
-        while remaining:
-            chunk = source.read(min(remaining, CHUNK))
+    offset = resume_at or 0
+    remaining = size - offset
+    mode = "r+b" if resume_at is not None and target.exists() else "xb"
+    with target.open(mode) as output:
+        if os.fstat(output.fileno()).st_size != offset:
+            raise hub.ImportIssue("gguf_changed", "The saved download changed. Check the model again before retrying.")
+        prefix = offset
+        while prefix:
+            chunk = output.read(min(prefix, CHUNK))
             if not chunk:
-                raise hub.ImportIssue("gguf_incomplete", "GGUF transfer ended before the declared file size. Retry the transfer.")
-            output.write(chunk)
+                raise hub.ImportIssue("gguf_changed", "The saved download ended unexpectedly. Check the model again.")
             hasher.update(chunk)
-            remaining -= len(chunk)
-            advance(len(chunk))
-        output.flush()
-        os.fsync(output.fileno())
+            prefix -= len(chunk)
+        output.seek(offset)
+        durable_at = offset
+        try:
+            while remaining:
+                chunk = source.read(min(remaining, CHUNK))
+                if not chunk or len(chunk) > remaining:
+                    raise hub.ImportIssue("gguf_incomplete", "GGUF transfer ended before the declared file size. Retry the transfer.")
+                output.write(chunk)
+                hasher.update(chunk)
+                remaining -= len(chunk)
+                advance(len(chunk))
+                if resume_at is not None and size - remaining - durable_at >= TRANSFER_CHECKPOINT:
+                    output.flush()
+                    os.fsync(output.fileno())
+                    durable_at = size - remaining
+        finally:
+            output.flush()
+            os.fsync(output.fileno())
     actual = hasher.hexdigest()
     if expected and actual != expected:
         raise hub.ImportIssue("gguf_digest", "GGUF SHA-256 does not match the expected file.")
     return actual
+
+
+def saved_length(path, expected_size):
+    try:
+        info = path.stat(follow_symlinks=False)
+    except FileNotFoundError:
+        return 0
+    if not stat.S_ISREG(info.st_mode) or info.st_size > expected_size:
+        raise hub.ImportIssue("gguf_changed", "The saved download has an unexpected file or size. Check the staging directory.")
+    return info.st_size
 
 
 class ModelLibrary:
@@ -219,8 +252,26 @@ class ModelLibrary:
             label = {key: item[key] for key in ("id", "name", "bytes", "repo", "revision", "url", "file") if key in item}
             label.update(parts=item.get("parts", len(item.get("files", ()))), stored=item["id"] in existing,
                          **self.resources(item["bytes"], context, sample, item.get("kv_layout"), cache_type))
+            if source in ("hub", "catalog") and (pending := self.download_cache(item)) is not None:
+                saved = self.cached_size(pending, item)
+                label["resume_bytes"] = saved
+                disk = label["disk"]
+                disk["required"] -= saved
+                disk["fits"] = disk["required"] <= disk["available"]
             variants.append(label)
         return {"variants": variants}
+
+    def download_cache(self, item):
+        if item.get("source") == "ollama" or not hub.COMMIT.fullmatch(item.get("revision", "")):
+            return None
+        identity = [item["repo"], item["revision"], item["files"]]
+        fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        return self.lib / f".download-{model_id(item['id'])}-{fingerprint}"
+
+    def cached_size(self, pending, item):
+        if pending.is_symlink():
+            raise hub.ImportIssue("gguf_changed", "The saved download directory has an unexpected layout.")
+        return sum(saved_length(pending / Path(entry["path"]).name, entry["bytes"]) for entry in item["files"])
 
     @contextmanager
     def stage(self, ident, size):
@@ -263,22 +314,78 @@ class ModelLibrary:
         finally:
             os.close(fd)
 
+    def retain_rejected(self, target):
+        target.rename(self.lib / f".rejected-download-{uuid4().hex}")
+        self.sync_directory(target.parent)
+        self.sync_directory(self.lib)
+
+    def hub_weight(self, item, entry, stage, target):
+        size = entry["bytes"]
+        expected = entry["sha256"]
+        offset = saved_length(target, size)
+        try:
+            if offset == size:
+                return copy_weight(None, target, size, self.progress, expected, resume_at=offset)
+            with hub.open_weight(item["repo"], item["revision"], entry["path"], offset=offset) as source:
+                if offset and source.status == 200:
+                    hub.verify_weight_response(source, size, 0)
+                    needed = item["bytes"] - self.cached_size(stage, item) + offset + DISK_RESERVE
+                    if needed > shutil.disk_usage(self.lib).free:
+                        raise hub.ImportIssue("hub_resume_space", "The source must restart this GGUF. The VM needs more disk space for a full transfer.")
+                    self.retain_rejected(target)
+                    self.progress(-offset)
+                    offset = 0
+                else:
+                    hub.verify_weight_response(source, size, offset)
+                if not offset:
+                    target.touch(mode=0o600, exist_ok=True)
+                    self.sync_directory(stage)
+                sha = copy_weight(source, target, size, self.progress, expected, resume_at=offset)
+                if source.read(1):
+                    raise hub.ImportIssue("gguf_length", "The model server sent extra data beyond the declared GGUF size.")
+                return sha
+        except hub.ImportIssue as error:
+            if error.code in ("gguf_digest", "gguf_length"):
+                self.retain_rejected(target)
+            raise
+        finally:
+            self.sync_directory(stage)
+
     def download_item(self, item):
-        with self.stage(item["id"], item["bytes"]) as stage:
-            files = []
-            for entry in item["files"]:
-                name = Path(entry["path"]).name
+        stage = self.download_cache(item)
+        if stage is None:
+            with self.stage(item["id"], item["bytes"]) as temporary:
+                self.transfer_and_register(item, temporary, resumable=False)
+            return
+        if (self.lib / item["id"]).exists():
+            raise hub.ImportIssue("already_stored", "This model is already in the library.")
+        saved = self.cached_size(stage, item)
+        if item["bytes"] - saved + DISK_RESERVE > shutil.disk_usage(self.lib).free:
+            raise hub.ImportIssue("disk_space", "The guest disk has too little free space. Free space or choose a smaller GGUF.")
+        stage.mkdir(mode=0o700, exist_ok=True)
+        self.sync_directory(self.lib)
+        self.update(phase="transfer", done=saved)
+        self.transfer_and_register(item, stage, resumable=True)
+
+    def transfer_and_register(self, item, stage, *, resumable):
+        files = []
+        for entry in item["files"]:
+            name = Path(entry["path"]).name
+            target = stage / name
+            if resumable:
+                sha = self.hub_weight(item, entry, stage, target)
+            else:
                 if item.get("source") == "ollama":
                     url = f"https://registry.ollama.ai/v2/{item['repo']}/blobs/sha256:{entry['sha256']}"
                     response = urlopen(url, timeout=45)
                 else:
                     response = hub.open_weight(item["repo"], item["revision"], entry["path"])
                 with response as source:
-                    sha = copy_weight(source, stage / name, entry["bytes"], self.progress, entry["sha256"])
+                    sha = copy_weight(source, target, entry["bytes"], self.progress, entry["sha256"])
                     if source.read(1):
                         raise ValueError("The model registry returned extra data beyond the GGUF manifest.")
-                files.append({"name": name, "bytes": entry["bytes"], "sha256": sha})
-            self.register(stage, item, files)
+            files.append({"name": name, "bytes": entry["bytes"], "sha256": sha})
+        self.register(stage, item, files)
 
     def download(self, ident):
         self.download_item(self.catalog[ident])

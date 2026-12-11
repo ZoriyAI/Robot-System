@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.19 · 2026-12-11
+
+- **Continue interrupted Hugging Face downloads.** The guest retains partial GGUF files for the exact revision. A continued transfer checks its byte range, every complete SHA‑256 and GGUF headers before the library entry appears. If the source sends the full file, the transfer can start over when additional disk space permits. [Live VM proof and phone checks](docs/MODEL-DOWNLOAD-RESUME-RESULTS.json)
+
 ## 0.2.0-preview.18 · 2026-12-11
 
 - **Inspect real Model Server requests.** After an external completion, the dashboard can show timing and token counts reported by the engine. The most recent 64 observations are visible with a dashboard key and can be exported as JSON. Request and response content is excluded. [Seven live request records and bilingual browser check](docs/MODEL-TRAFFIC-RESULTS.json)
