@@ -161,6 +161,8 @@ The sample routes requests to a camera, a drive, or a journal. It has 24 trainin
 
 In **Prepare the CPU training package**, enter a **Training seed** between `0` and `4294967295`. The CLI equivalent is `--seed 317` on `training/prepare_lora.py`. Keep the same seed, model revision, data and CPU settings when comparing repeated runs. The package report and the training result record the seed. Resume checks the stored payload and seed. Packages made before this field use `142`.
 
+We built a new offline ISO with seed `317` and booted it with 20 GiB and four KVM vCPUs. The guest reported the same seed, completed 32 optimizer steps, and reloaded the adapter. On the original 32-example test, base and adapter scored 14 and 29. Packaging rejected `-1` before creating the output. [ISO and guest verification](CPU-TRAINING-SEED-RESULTS.json)
+
 Check the built-in, four-choice intent adapter on a separate set of 200 sample requests. English and Russian each contain 25 requests per intent, including status, diagnostics, stopping and checkpointing. Run these commands from the source directory. The second command requires the locked CPU training dependencies and the exact base model used for the adapter.
 
 ```bash
