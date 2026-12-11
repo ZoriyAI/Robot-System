@@ -5,12 +5,56 @@ from datetime import datetime, timezone
 import fcntl
 import json
 import sqlite3
-from threading import Event, Thread
+from threading import Event, Lock, Thread
+from time import monotonic
 from uuid import UUID
+
+
+EMERGENCY_STOP = "drive.emergency_stop"
+ADAPTER_TIMEOUT_SECONDS = 5
+TASK_LIMIT = 10_000
 
 
 class TaskConflict(ValueError):
     """A submission ID was already used for a different command."""
+
+
+class TaskCapacity(ValueError):
+    """The queue cannot accept a new ID without losing existing receipts."""
+
+
+class TaskStopped(Exception):
+    def __init__(self, status, error):
+        self.status = status
+        self.error = error
+
+
+class TaskControl:
+    """Cooperative cancellation and timeout up to the adapter's commit point."""
+
+    def __init__(self, deadline, clock):
+        self.deadline = deadline
+        self.clock = clock
+        self.cancelled = False
+        self.committed = False
+        self.lock = Lock()
+
+    def cancel(self):
+        with self.lock:
+            if self.committed:
+                return False
+            self.cancelled = True
+            return True
+
+    def checkpoint(self, *, commit=False):
+        with self.lock:
+            if self.committed:
+                return
+            if self.cancelled:
+                raise TaskStopped("cancelled", "cancel_requested")
+            if self.clock() >= self.deadline:
+                raise TaskStopped("failed", "adapter_timeout")
+            self.committed = commit
 
 
 def timestamp():
@@ -24,10 +68,16 @@ def identifier(value):
 
 
 class TaskQueue:
-    def __init__(self, path, dispatch, rejected):
+    def __init__(self, path, dispatch, rejected, *,
+                 timeout=ADAPTER_TIMEOUT_SECONDS, limit=TASK_LIMIT, clock=monotonic):
         self.path = path
         self.dispatch = dispatch
         self.rejected = rejected
+        self.timeout = timeout
+        self.limit = limit
+        self.clock = clock
+        self.lock = Lock()
+        self.active = {}
         self.wakeup = Event()
         self.stopping = Event()
         self.thread = Thread(target=self.work, daemon=True)
@@ -49,7 +99,7 @@ class TaskQueue:
                     created TEXT NOT NULL, updated TEXT NOT NULL, response TEXT
                 )""")
                 db.execute("""UPDATE tasks SET status='interrupted', updated=?, response=?
-                           WHERE status IN ('accepted','running')""",
+                           WHERE status IN ('accepted','running','cancelling')""",
                            (timestamp(), '{"error":"runtime_restarted_before_result"}'))
         except (OSError, sqlite3.Error):
             self.owner.close()
@@ -74,10 +124,14 @@ class TaskQueue:
         command = json.dumps(task, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
         now = timestamp()
         with closing(self.connect()) as db, db:
-            db.execute("INSERT OR IGNORE INTO tasks VALUES (?,?, 'accepted', ?, ?, NULL)",
-                       (task_id, command, now, now))
+            db.execute("BEGIN IMMEDIATE")
             result = db.execute("SELECT command FROM tasks WHERE id=?", (task_id,)).fetchone()
-            if result["command"] != command:
+            if result is None:
+                if db.execute("SELECT count(*) FROM tasks").fetchone()[0] >= self.limit:
+                    raise TaskCapacity("task_capacity")
+                db.execute("INSERT INTO tasks VALUES (?,?, 'accepted', ?, ?, NULL)",
+                           (task_id, command, now, now))
+            elif result["command"] != command:
                 raise TaskConflict("request_id already used")
         self.wakeup.set()
         return self.get(task_id)
@@ -92,6 +146,21 @@ class TaskQueue:
             item["response"] = json.loads(item["response"])
         return item
 
+    def cancel(self, task_id):
+        with self.lock, closing(self.connect()) as db, db:
+            row = db.execute("SELECT status,command FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if row is None:
+                return None
+            if json.loads(row["command"]).get("operation") == EMERGENCY_STOP:
+                raise TaskConflict("emergency_stop_cannot_be_cancelled")
+            if row["status"] == "accepted":
+                db.execute("UPDATE tasks SET status='cancelled', updated=?, response=? WHERE id=?",
+                           (timestamp(), '{"error":"cancel_requested"}', task_id))
+            elif row["status"] == "running" and self.active[task_id].cancel():
+                db.execute("UPDATE tasks SET status='cancelling', updated=? WHERE id=?",
+                           (timestamp(), task_id))
+        return self.get(task_id)
+
     def claim(self):
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -103,17 +172,34 @@ class TaskQueue:
     def work(self):
         while not self.stopping.is_set():
             self.wakeup.clear()
-            row = self.claim()
+            with self.lock:
+                row = self.claim()
+                if row is not None:
+                    command = json.loads(row["command"])
+                    timeout = float("inf") if command["operation"] == EMERGENCY_STOP else self.timeout
+                    control = TaskControl(self.clock() + timeout, self.clock)
+                    self.active[row["id"]] = control
             if row is None:
                 self.wakeup.wait(1)
                 continue
             try:
-                response = {"result": self.dispatch(json.loads(row["command"]))}
+                control.checkpoint()
+                response = {"result": self.dispatch(command, control)}
+                control.checkpoint(commit=True)
+                json.dumps(response, allow_nan=False)
                 status = "succeeded"
+            except TaskStopped as failure:
+                response, status = {"error": failure.error}, failure.status
             except self.rejected as failure:
                 response, status = {"error": str(failure)}, "failed"
             except Exception:
                 response, status = {"error": "adapter_failed"}, "failed"
-            with closing(self.connect()) as db, db:
+            with self.lock, closing(self.connect()) as db, db:
+                if status == "failed":
+                    try:
+                        control.checkpoint(commit=True)
+                    except TaskStopped as failure:
+                        response, status = {"error": failure.error}, failure.status
                 db.execute("UPDATE tasks SET status=?, updated=?, response=? WHERE id=?",
                            (status, timestamp(), json.dumps(response, allow_nan=False), row["id"]))
+                self.active.pop(row["id"])

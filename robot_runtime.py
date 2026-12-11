@@ -13,7 +13,7 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 from robot_api import serving
-from robot_tasks import TaskQueue
+from robot_tasks import ADAPTER_TIMEOUT_SECONDS, TaskQueue
 
 
 class Rejected(ValueError):
@@ -34,13 +34,15 @@ class Camera:
             }},
         ]
 
-    def invoke(self, operation, args):
+    def invoke(self, operation, args, control=None):
         if operation == "camera.status" and args == {}:
             return {"mode": self.mode}
         if operation != "camera.set_mode":
             raise Rejected("unsupported_action")
         if set(args) != {"mode"} or args["mode"] not in self.modes:
             raise Rejected("invalid_arguments")
+        if control is not None:
+            control.checkpoint(commit=True)
         self.mode = args["mode"]
         return {"mode": self.mode}
 
@@ -66,15 +68,19 @@ class Drive:
             }},
         ]
 
-    def invoke(self, operation, args):
+    def invoke(self, operation, args, control=None):
         if operation == "drive.status" and args == {}:
             return {"position_m": self.position_m}
         if operation == "drive.safety_status" and args == {}:
             return {"stopped": self.stopped}
         if operation == "drive.emergency_stop" and args == {}:
+            if control is not None:
+                control.checkpoint(commit=True)
             self.stopped = True
             return {"stopped": True}
         if operation == "drive.reset_stop" and args == {}:
+            if control is not None:
+                control.checkpoint(commit=True)
             self.stopped = False
             return {"stopped": False}
         if operation == "drive.plan_to":
@@ -84,9 +90,13 @@ class Drive:
                 raise Rejected("invalid_arguments")
             distance = target - self.position_m
             steps = math.ceil(distance / self.max_distance_m)
+            distances = []
+            for index in range(steps):
+                if control is not None:
+                    control.checkpoint()
+                distances.append(min(self.max_distance_m, distance - index * self.max_distance_m))
             return {"pose": {"x_m": self.position_m, "y_m": 0.0}, "target_x_m": target,
-                    "distances_m": [min(self.max_distance_m, distance - index * self.max_distance_m)
-                                    for index in range(steps)]}
+                    "distances_m": distances}
         if operation != "drive.move":
             raise Rejected("unsupported_action")
         distance = args.get("distance_m")
@@ -96,6 +106,8 @@ class Drive:
             raise Rejected("invalid_arguments")
         if self.stopped:
             raise Rejected("emergency_stop_active")
+        if control is not None:
+            control.checkpoint(commit=True)
         self.position_m += distance
         return {"position_m": self.position_m}
 
@@ -131,13 +143,17 @@ class Registry:
                         "id": device_id,
                         "generation": generation,
                         "kind": adapter.kind,
-                        "capabilities": adapter.capabilities(),
+                        "capabilities": [
+                            {**capability, "task_timeout_seconds": (None if capability["operation"]
+                                                                  == "drive.emergency_stop" else ADAPTER_TIMEOUT_SECONDS)}
+                            for capability in adapter.capabilities()
+                        ],
                     }
                     for device_id, (generation, adapter) in sorted(self.devices.items())
                 ],
             }
 
-    def invoke(self, command):
+    def invoke(self, command, control=None):
         fields = {"device_id", "generation", "operation", "arguments"}
         if not isinstance(command, dict) or command.keys() != fields:
             raise Rejected("invalid_command")
@@ -158,7 +174,10 @@ class Registry:
             emergency = isinstance(current[1], Drive) and operation == "drive.emergency_stop"
             if not emergency and not self.clock() < self.valid_until:
                 raise Rejected("expired_snapshot")
-            return current[1].invoke(operation, args)
+            if control is None:
+                return current[1].invoke(operation, args)
+            control.checkpoint()
+            return current[1].invoke(operation, args, control)
 
 
 def serve(channel, registry):

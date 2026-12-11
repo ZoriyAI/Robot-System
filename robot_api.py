@@ -8,9 +8,10 @@ import re
 from threading import Thread
 from urllib.parse import urlsplit
 
-from robot_tasks import TaskConflict, identifier
+from robot_tasks import TaskCapacity, TaskConflict, identifier
 
 ACTION_PATH = re.compile(r"/v1/devices/([a-z0-9-]+)/actions/([a-z0-9._]+)")
+TASK_CANCEL_PATH = re.compile(r"/v1/tasks/([0-9a-fA-F-]{36})/cancel")
 
 
 def action_path(device, operation):
@@ -38,7 +39,16 @@ def openapi(snapshot, has_tasks=False):
                     "operation": {"type": "string"}, "arguments": {"type": "object"},
                 },
             }}}},
-            "responses": {"202": {"description": "Durable task status"}, "409": {"description": "Submission ID reused"}},
+            "responses": {"202": {"description": "Durable task status"}, "409": {"description": "Submission ID reused"},
+                          "429": {"description": "Task storage reached its configured limit"}},
+        }}
+        paths["/v1/tasks/{id}/cancel"] = {"post": {
+            "summary": "Cancel an accepted task or request cooperative cancellation",
+            "parameters": [{"name": "id", "in": "path", "required": True,
+                            "schema": {"type": "string", "format": "uuid"}}],
+            "responses": {"200": {"description": "Persisted task status"},
+                          "404": {"description": "Unknown task"},
+                          "409": {"description": "Emergency stop cannot be cancelled"}},
         }}
         paths["/v1/tasks/{id}"] = {"get": {
             "summary": "Read persisted task status and result",
@@ -139,6 +149,19 @@ def serving(registry, token, failure_type, bind, tasks=None):
             if not self.authorized():
                 return
             path = urlsplit(self.path).path
+            cancel = TASK_CANCEL_PATH.fullmatch(path) if tasks is not None else None
+            if cancel:
+                try:
+                    if self.headers.get("Content-Length", "0") != "0" or self.headers.get("Transfer-Encoding"):
+                        return self.send_json(400, {"error": "invalid_body"})
+                    item = tasks.cancel(identifier(cancel[1]))
+                except TaskConflict as error:
+                    return self.send_json(409, {"error": str(error)})
+                except ValueError:
+                    item = None
+                if item is None:
+                    return self.send_json(404, {"error": "unknown_task"})
+                return self.send_json(200, item)
             match = ACTION_PATH.fullmatch(path)
             submit = tasks is not None and path == "/v1/tasks"
             if match is None and not submit:
@@ -162,6 +185,8 @@ def serving(registry, token, failure_type, bind, tasks=None):
                     task = tasks.submit(body)
                 except TaskConflict:
                     return self.send_json(409, {"error": "task_id_conflict"})
+                except TaskCapacity:
+                    return self.send_json(429, {"error": "task_capacity"})
                 except ValueError:
                     return self.send_json(400, {"error": "invalid_task"})
                 return self.send_json(202, task)
