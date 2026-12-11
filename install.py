@@ -47,6 +47,8 @@ def prepare_training(args):
         raise ValueError("requested vCPUs exceed the CPUs available to this process")
     if bool(args.finetune) != bool(args.model):
         raise ValueError("--finetune and --model must be supplied together")
+    if args.run_timeout_seconds is not None and not args.run:
+        raise ValueError("--run-timeout-seconds requires --run")
     if args.run and not (args.finetune or args.lora_payload):
         raise ValueError("--run requires a LoRA payload or a CPU-only --finetune binary and --model")
     paths = [path for path in (args.finetune, args.model, args.ssh_key, args.lora_payload) if path]
@@ -122,6 +124,8 @@ def prepare_training(args):
     if args.lora_payload:
         info["workload"] = "cpu-lora"
         info["payload_sha256"] = digest(run / "cpu.iso")
+    if args.run:
+        info["run_timeout_seconds"] = args.run_timeout_seconds or (720 if args.lora_payload else 240)
     if vmware:
         info["storage_transport"] = "ahci"
     (run / "profile.json").write_text(json.dumps(info, indent=2) + "\n")
@@ -164,7 +168,7 @@ def run_benchmark(run, info):
     (run / "qemu-command.json").write_text(json.dumps(command, indent=2) + "\n")
     with (run / "qemu.log").open("w") as log:
         subprocess.run(command, cwd=run, stdout=log, stderr=log, check=True,
-                       timeout=720 if lora else 240)
+                       timeout=info.get("run_timeout_seconds", 720 if lora else 240))
     readback = run / "training-result.log"
     serial = readback.read_text(errors="replace")
     ram = re.search(r"ROBOT_CPU_RAM_KIB=(\d+)", serial)
@@ -236,6 +240,8 @@ def main():
     workloads.add_argument("--lora-payload", type=Path, help="Offline CPU LoRA ISO built by training/prepare_lora.py")
     guest.add_argument("--model", type=Path, help="GGUF supported for training by the supplied executable")
     guest.add_argument("--run", action="store_true", help="Run the training proof in QEMU/KVM")
+    guest.add_argument("--run-timeout-seconds", type=positive,
+                       help="Explicit maximum VM run duration, including boot (LoRA default: 720 s)")
     args = parser.parse_args()
     if platform.machine() != "x86_64":
         parser.error("x86-64 host required")

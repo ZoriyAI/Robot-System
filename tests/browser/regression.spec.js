@@ -338,3 +338,18 @@ test("showcase essentials remain available without JavaScript", async ({ browser
     await context.close();
   }
 });
+
+test("Studio shows CPU training phases before an epoch and individual step counts", async ({ page }) => {
+  let progress = { phase: "load_model" };
+  await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
+  await page.route("**/api/status", route => route.fulfill({ json: {
+    sessions: [], job: { id: "test", kind: "training", status: "running",
+      guest_ready: false, output: "", progress }
+  } }));
+  await page.goto(studio + "/#setup");
+  await expect(page.locator("#job-progress")).toHaveText("Загрузка модели (FP32)");
+  progress = { phase: "training", epoch: 1, steps: 1, total_steps: 32, loss: 1.25 };
+  await expect(page.locator("#job-progress")).toContainText("шагов 1/32");
+  progress = { phase: "verify_adapter" };
+  await expect(page.locator("#job-progress")).toHaveText("Проверка сохранённого адаптера");
+});

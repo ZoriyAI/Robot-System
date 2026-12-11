@@ -154,7 +154,13 @@ function renderJob(job) {
     done: "Готово", error: `Ошибка (${job.exit_code})` }[job.status] : "Ожидание");
   text("artifacts", job ? `Файлы ${job.artifacts} · лог ${job.log}` : "");
   const progress = job?.progress;
-  const stage = progress ? `Эпоха ${progress.epoch} · шагов ${progress.steps} · текущий loss ${number(progress.loss, 6)}` : "";
+  const phases = { prepare_runtime: "Подготовка CPU-среды", verify_payload: "Проверка файлов",
+    prepare_data: "Подготовка данных", load_model: "Загрузка модели (FP32)",
+    evaluate_before: "Проверка качества до обучения", training: "Обучение · ожидание первого шага",
+    evaluate_after: "Проверка качества после обучения", save_adapter: "Сохранение адаптера",
+    reload_adapter: "Повторная загрузка модели", verify_adapter: "Проверка сохранённого адаптера" };
+  const stage = !progress ? "" : progress.epoch == null ? (phases[progress.phase] || "") :
+    `Эпоха ${progress.epoch} · шагов ${progress.steps}${progress.total_steps == null ? "" : "/" + progress.total_steps} · текущий loss ${progress.loss == null ? "нечисловой" : number(progress.loss, 6)}`;
   if (byId("job-progress").textContent !== stage) text("job-progress", stage);
   if (job?.image && job.status === "done" && !training.image.value) {
     training.image.value = job.image;

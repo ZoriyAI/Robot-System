@@ -39,6 +39,17 @@ The project CI also checks the entire MCP workflow in TCG with a fixed action se
 
 The [showcase](https://zoriyai.github.io/Robot-System/) opens with the actual Studio workspace, a direct Linux ZIP link, and a short [MCP → Robot X video](https://zoriyai.github.io/Robot-System/#workflow) with playback controls and the matching JSON receipt. The EN/RU switch keeps the current section. [MCP walkthrough and commands](docs/DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
 
+## Problems Robot-System addresses (verified scope)
+
+| User problem | Current solution and evidence | Limits |
+| --- | --- | --- |
+| Work is lost after reboot | Robot X recovers checklist items, notes and the session from the same VirtIO disk. [Cold boot demonstration](docs/DEMONSTRATIONS.en.md#robot-x--preserve-work-and-restore-it) | QEMU/UEFI guest; not a general host filesystem recovery tool. |
+| A robot command needs an auditable result after restart | Durable task IDs, saved results, replay conflict checks and explicit interrupted status. [Task API and reproduction](docs/ROBOT-AGENTS.en.md) | Ubuntu simulator; not exactly-once physical actuation. |
+| An AI model may request unsafe movement | Reviewed simulator skills exclude movement and stop/reset commands from the model allowlist. [Policy and tests](docs/ROBOT-AGENTS.en.md#model-operation-policy) | Virtual devices only; physical safety is not certified. |
+| No GPU is available for fine-tuning | CPU-only FP32 LoRA training and adapter reload, verified on Qwen2.5 0.5B and 1.5B in QEMU/KVM. [Commands and quality results](docs/CPU-TRAINING.en.md) · [Receipts](docs/CPU-TRAINING-RESULTS.json) | Small four-class benchmark; larger models, arbitrary datasets and speedup from more RAM are not established. |
+
+[Community problem research and open work](docs/PUBLIC-ROADMAP.en.md)
+
 ## What you can run
 
 | Profile | Verified environment | What you can try |
