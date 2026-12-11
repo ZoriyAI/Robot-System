@@ -344,6 +344,15 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .robot-paired { margin: 0 0 2.4rem; }
 .robot-paired .bench { margin-block: .8rem; }
 .robot-paired .bench-row { grid-template-columns: 5.1rem minmax(2rem,1fr) 5.8rem; }
+.sata-results { width: 100%; max-width: 52rem; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; font-size: .92rem; }
+.sata-results :is(th, td) { padding: .72rem .38rem; text-align: left; border-bottom: 1px solid #416062; }
+.sata-results th[scope="col"]:first-child { width: 50%; }
+.sata-results th[scope="row"] { font-weight: 550; overflow-wrap: anywhere; }
+.sata-results td { color: var(--cyan); }
+@media (max-width: 370px) {
+  .sata-results { font-size: .86rem; }
+  .sata-results :is(th, td) { padding-inline: .28rem; }
+}
 .robot-paired .before i::after { background: var(--muted); }
 .robot-paired .before b { color: var(--paper); }
 @media (max-width: 47rem) {
@@ -454,14 +463,14 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
           <p class="hero-description">Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.13/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
             <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.12">v0.2.0-preview.12</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.13">v0.2.0-preview.13</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -689,6 +698,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         </figure>
       </div>
       <section class="robot-paired" id="kernel-paired-results"><h3>Отклик Robot X с 96 задачами</h3><p>Медианы 5 повторов на версию · QEMU/KVM · 1 vCPU · 256 МиБ · <a href="../docs/ROBOT-X-PAIRED-RESPONSE.json">Исходные замеры и диапазоны</a></p><div class="split"><figure class="bench"><figcaption><strong>Первый запуск · До консоли</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>984,7 мс</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.928728407616132"></i><b>914,5 мс</b></div></figure><figure class="bench"><figcaption><strong>Первый запуск · Ответ журнала</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>330,6 мс</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.6807770965883689"></i><b>225,1 мс</b></div></figure></div><div class="split"><figure class="bench"><figcaption><strong>Повторная загрузка · До консоли</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>1 035,3 мс</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.8970318221494452"></i><b>928,7 мс</b></div></figure><figure class="bench"><figcaption><strong>Повторная загрузка · Ответ журнала</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>361,5 мс</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.8309156408428556"></i><b>300,4 мс</b></div></figure></div><details><summary>Замеры со стандартным чек-листом</summary><div class="split"><figure class="bench"><figcaption><strong>Первый запуск · До консоли</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>1 366,2 мс</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.918126109516383"></i><b>1 254,3 мс</b></div></figure><figure class="bench"><figcaption><strong>Первый запуск · Ответ журнала</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:0.723489315023749"></i><b>129 мс</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:1"></i><b>178,3 мс</b></div></figure></div><div class="split"><figure class="bench"><figcaption><strong>Повторная загрузка · До консоли</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:0.980332612866965"></i><b>1 314,2 мс</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:1"></i><b>1 340,6 мс</b></div></figure><figure class="bench"><figcaption><strong>Повторная загрузка · Ответ журнала</strong></figcaption><div class="bench-row before"><span>preview.1</span><i aria-hidden="true" style="--value:1"></i><b>98,5 мс</b></div><div class="bench-row after"><span>preview.2</span><i aria-hidden="true" style="--value:0.9667825819473105"></i><b>95,2 мс</b></div></figure></div></details></section>
+      <section class="feature-measurements" id="robot-x-sata-results" aria-labelledby="robot-x-sata-title"><h3 id="robot-x-sata-title">Журнал Robot X на другом виртуальном диске</h3><p>В отдельной сборке Robot X проверили, как журнал ведёт себя на эмулированном диске SATA. Обычный установщик QEMU использует VirtIO.</p><table class="sata-results"><thead><tr><th scope="col">Проверка</th><th scope="col">KVM</th><th scope="col">TCG</th></tr></thead><tbody><tr><th scope="row">Чек-лист, заметка и сеанс после выключения</th><td>Пройдено</td><td>Пройдено</td></tr><tr><th scope="row">Чужой серийный номер</th><td>Пройдено</td><td>Пройдено</td></tr><tr><th scope="row">Неподходящий формат журнала</th><td>Пройдено</td><td>Пройдено</td></tr></tbody></table><p class="caption">Оба неподходящих образа остались побайтно неизменными. VMware и физические диски требуют отдельных проверок. <a href="../docs/ROBOT-X-SATA-RESULTS.json">Файлы проверки и точный профиль</a> · <a href="../docs/ARCHITECTURE.md#проверка-диска-sata-в-qemu">Что делает драйвер</a></p></section>
       <div class="fixes-update">
         <div>
           <ul class="flow">
@@ -798,7 +808,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.12/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.13/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>

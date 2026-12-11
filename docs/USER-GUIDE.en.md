@@ -82,6 +82,8 @@ Use this when you want to boot Robot X itself and test instructions, the console
 
 Robot X can recover its console once per boot after an invalid instruction. The restart restores committed records. If the console stops again, reopen that VM from its saved disk. [Console recovery and test replay](https://zoriyai.github.io/Robot-System/#robot-x-console-recovery)
 
+The optional QEMU SATA lab checks whether the journal can reopen on an emulated ICH9 disk. The normal ISO continues to use VirtIO. [SATA verification](ARCHITECTURE.en.md#qemu-sata-journal-experiment)
+
 ## How to report an issue you can reproduce
 
 Record which release, workflow, Linux or guest version, RAM and vCPU settings, and last visible status you saw. Open **Run log** or **Download run results** if available. Attach only the relevant output and leave access keys and private files out of a public report. The logs go in that run's `.runs` subfolder. Reusing the same disk and inputs makes it easier to check a retry. [Collect a report](RELEASING.en.md#external-verification) · [GitHub Issues](https://github.com/ZoriyAI/Robot-System/issues)

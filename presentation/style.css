@@ -336,6 +336,15 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .robot-paired { margin: 0 0 2.4rem; }
 .robot-paired .bench { margin-block: .8rem; }
 .robot-paired .bench-row { grid-template-columns: 5.1rem minmax(2rem,1fr) 5.8rem; }
+.sata-results { width: 100%; max-width: 52rem; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; font-size: .92rem; }
+.sata-results :is(th, td) { padding: .72rem .38rem; text-align: left; border-bottom: 1px solid #416062; }
+.sata-results th[scope="col"]:first-child { width: 50%; }
+.sata-results th[scope="row"] { font-weight: 550; overflow-wrap: anywhere; }
+.sata-results td { color: var(--cyan); }
+@media (max-width: 370px) {
+  .sata-results { font-size: .86rem; }
+  .sata-results :is(th, td) { padding-inline: .28rem; }
+}
 .robot-paired .before i::after { background: var(--muted); }
 .robot-paired .before b { color: var(--paper); }
 @media (max-width: 47rem) {

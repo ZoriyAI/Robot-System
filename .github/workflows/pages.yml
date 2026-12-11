@@ -20,6 +20,7 @@ on:
       - "docs/STUDIO-TRAINING-FILE-RESULTS.json"
       - "docs/assets/studio-training-package.*.png"
       - "docs/ROBOT-X-CONSOLE-RECOVERY-RESULTS.json"
+      - "docs/ROBOT-X-SATA-RESULTS.json"
       - "docs/assets/robot-x-console-recovery.*"
       - "docs/assets/model-memory.*.png"
       - "docs/CPU-TRAINING-RESULTS.json"
