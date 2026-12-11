@@ -57,7 +57,7 @@ const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en
 })));
 const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
-const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-SIMULATOR-STARTUP.json"));
+const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-STARTUP-PHASE-RESULTS.json"));
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
 const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
 const studioBootImages = await localizedCapture("studio-boot-stage");
@@ -202,8 +202,8 @@ function featurePlot(title, subtitle, rows, maximum) {
 }
 
 function ubuntuStartupResults(russian) {
-  const { kvm, tcg } = ubuntuStartup.summary;
-  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+  const { kvm, tcg } = ubuntuStartup.local_same_image_series.summary;
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
   const seconds = value => format.format(value) + (russian ? " с" : " s");
   const heading = russian ? "Запуск симулятора Ubuntu" : "Starting the Ubuntu simulator";
   const timing = russian ? "До готовности гостя" : "Time to guest readiness";
@@ -218,9 +218,18 @@ function ubuntuStartupResults(russian) {
   const help = russian ? "Что делать при задержке" : "Troubleshoot a slow start";
   const helpPath = russian ? "ROBOT-SIMULATION.md#если-симулятор-долго-загружается" : "ROBOT-SIMULATION.en.md#when-the-simulator-is-still-starting";
   const evidence = russian ? "Все замеры и диапазоны" : "All timings and ranges";
+  const phase = russian ? "Отчёт сохраняет готовность Ubuntu и итог последующей проверки. В тесте с несовпадающим эталоном он показал `check_contract` после штатного завершения гостя."
+    : "The report retains Ubuntu readiness and the later verification outcome. With an intentionally mismatched reference, it recorded `check_contract` after a clean guest shutdown.";
+  const firmware = russian ? "Штатная прошивка Fedora 45" : "Fedora 45 firmware";
+  const firmwareScope = russian ? "С подписанной прошивкой Fedora на хосте Ubuntu проверили Robot X, симулятор и дообучение на CPU. Отдельный первый запуск на Fedora можно прислать в обсуждение проекта."
+    : "With signed Fedora firmware on an Ubuntu host, we verified Robot X, simulation, and CPU training. The project discussion accepts first-run reports from independent Fedora systems.";
   return `<section class="feature-measurements" id="ubuntu-startup"><h3>${heading}</h3>${plot}` +
-    `<p class="caption">${report} <a href="../docs/UBUNTU-SIMULATOR-STARTUP.json">${evidence}</a> · ` +
-    `<a href="../docs/${helpPath}">${help}</a></p></section>`;
+    `<p>${phase.replace("`check_contract`", "<code>check_contract</code>")}</p>` +
+    `<p class="caption">${report} <a href="../docs/UBUNTU-STARTUP-PHASE-RESULTS.json">${evidence}</a> · ` +
+    `<a href="../docs/${helpPath}">${help}</a></p>` +
+    `<h4 id="fedora-firmware">${firmware}</h4><p>${firmwareScope}</p>` +
+    `<p class="caption"><a href="../docs/FEDORA-FIRMWARE-RESULTS.json">${russian ? "Проверки прошивки" : "Firmware results"}</a> · ` +
+    `<a href="https://github.com/ZoriyAI/Robot-System/discussions/86">${russian ? "Первый запуск" : "Report a first run"}</a></p></section>`;
 }
 
 function studioStartupResults(russian) {

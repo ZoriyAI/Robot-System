@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.27 · 2026-12-12
+
+- **Find the firmware installed on Fedora.** QEMU launch and preflight previously looked only for Ubuntu-style raw firmware paths. They now select the matching Fedora QCOW2 files and copy variables into each guest run. The signed Fedora pair passed Robot X cold recovery, simulator API, and CPU training checks on the Ubuntu host. [Verification](docs/FEDORA-FIRMWARE-RESULTS.json)
+- **Retain simulator failures that occur after Ubuntu starts.** The readiness callback previously prevented a later failure from being stored. Keep the readiness time and record the separate check outcome and phase. The KVM negative control retained `failed` in `check_contract` after the guest shut down normally. [Verification](docs/UBUNTU-STARTUP-PHASE-RESULTS.json)
+
 ## 0.2.0-preview.26 · 2026-12-12
 
 - **Choose the CPU training seed.** Studio and the offline packager accept an unsigned 32-bit seed, store it in the payload, and include it in checkpoint compatibility checks. The 20 GiB guest ran 32 steps from a sealed ISO with seed 317. The default remains 142 for older packages. [Guest receipt](docs/CPU-TRAINING-SEED-RESULTS.json)

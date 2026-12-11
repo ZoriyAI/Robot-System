@@ -351,6 +351,22 @@ test("Studio lets the user start the simulator using TCG", async ({ page }) => {
   expect((await request).postDataJSON()).toEqual({ kind: "simulation", model: false, integrated: false, accelerator: "tcg" });
 });
 
+test("Studio reports a failed check after Ubuntu reached readiness", async ({ page }) => {
+  const result = { accelerator: "kvm", stage: "ready", outcome: "failed", verification_phase: "check_contract",
+    failure: "protocol_or_io_error", ready_seconds: 12.27, serial_tail_markers: ["kernel"] };
+  const job = { id: "late-check", kind: "simulation", status: "error", output: "", simulation_startup: result };
+  await page.route("**/api/preflight", route => route.fulfill({ json: { ready: true, problems: [] } }));
+  await page.route("**/api/jobs", route => route.fulfill({ json: job }));
+  await page.route("**/api/jobs/late-check", route => route.fulfill({ json: job }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(studio + "/#tools");
+  await page.getByRole("button", { name: "Run the check", exact: true }).click();
+  await expect(page.locator("#job-progress")).toContainText("Ubuntu started. A later check failed.");
+  await expect(page.locator("#startup-report")).toHaveAttribute("href", "/api/startup/late-check");
+  await page.locator('[data-language="ru"]').click();
+  await expect(page.locator("#job-progress")).toContainText("Ubuntu загрузилась. Ошибка произошла");
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
 
 test("copy uses the selected preset and command remains readable without JavaScript", async ({ page, context, browser }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: defaultSite });
@@ -716,8 +732,9 @@ test("the training, model activation and Ubuntu startup graphs link to measured 
     await expect(page.locator("#robot-x-recovery-replay-source")).toHaveAttribute("src", /robot-x-console-recovery\.mp4$/);
     const startup = page.locator("#ubuntu-startup");
     await expect(startup.locator(".bench-row")).toHaveCount(2);
-    await expect(startup).toContainText(/111[.,]2/);
-    await expect(startup.locator('a[href$="UBUNTU-SIMULATOR-STARTUP.json"]')).toBeVisible();
+    await expect(startup).toContainText(/123[.,]55/);
+    await expect(startup.locator('a[href$="UBUNTU-STARTUP-PHASE-RESULTS.json"]')).toBeVisible();
+    await expect(startup.locator('a[href$="FEDORA-FIRMWARE-RESULTS.json"]')).toBeVisible();
     const studioStartup = page.locator("#studio-simulator-startup");
     await expect(studioStartup).toContainText(/117[.,]24/);
     await expect(studioStartup.locator('a[href$="HOSTED-SIMULATOR-STARTUP.json"]')).toBeVisible();
