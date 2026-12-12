@@ -2,22 +2,22 @@
   {
     "id": "coding-on-cpu",
     "guide": "#model-server",
-    "proof": "MODEL-TRAFFIC-RESULTS.json",
+    "proof": "OPENCODE-CPU-TOOL-TASK-RESULTS.json",
     "en": {
       "workflow": "Model Server",
       "problem": "I want to use a coding model without a GPU",
       "action": "Start a model in an Ubuntu VM and connect OpenCode through an SSH tunnel.",
-      "evidence": "In a 32 GiB QEMU guest, OpenCode used its file-reading tool and returned the expected value. A longer coding case timed out. A complete read, edit, and test task is tracked on the roadmap.",
+      "evidence": "Qwen3.8‑27B Q4_K_M read, edited, and passed the test in 3/3 OpenCode sessions through Main on one 32 GiB KVM CPU Node. A final reply arrived in 2/3 sessions. Sessions with a final reply took 260.8–291.9 seconds on the isolated Python fixture.",
       "guideLabel": "Connect OpenCode",
-      "proofLabel": "File-reading test and timings"
+      "proofLabel": "Tool calls and end-to-end timings"
     },
     "ru": {
       "workflow": "Model Server",
       "problem": "Хочу помощника по коду, а видеокарты нет",
       "action": "Запустите модель в виртуальной Ubuntu и подключите OpenCode через SSH.",
-      "evidence": "В гостевой системе QEMU с 32 ГиБ OpenCode прочитал файл инструментом и вернул ожидаемое значение. Более сложная задача превысила лимит времени. Сценарий с правкой и тестом есть в дорожной карте.",
+      "evidence": "Qwen3.8‑27B Q4_K_M прочитала файлы, сделала правку и прошла тест в 3 из 3 сессий OpenCode через Main и одну ноду KVM с 32 ГиБ. Итоговый ответ пришёл в 2 из 3 сессий. Сессии с итоговым ответом заняли 260,8–291,9 с.",
       "guideLabel": "Подключить OpenCode",
-      "proofLabel": "Чтение файла и замеры"
+      "proofLabel": "Вызовы инструментов и полное время"
     }
   },
   {

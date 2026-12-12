@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "date": "2026-12-12",
+  "issue": 95,
+  "client": "OpenCode 1.19.0",
+  "profile": "fresh OpenCode project, title disabled, temperature 0.1, at most 6 steps",
+  "routing": "OpenCode to Main to one QEMU/KVM CPU Node",
+  "node": {
+    "ram_gib": 32,
+    "vcpus": 6,
+    "threads": 6,
+    "context": 8192,
+    "kv_cache": "f16",
+    "max_output_tokens": 512
+  },
+  "model": {
+    "name": "Qwen3.8-27B Q4_K_M",
+    "id": "qwen38-27b-q4-k-m",
+    "sha256": "f5f1dd8920d417aac2718b0bda3403da274301efdd6760b4f0f4b864ff2ad57d"
+  },
+  "fixture": {
+    "task": "Fix a budget predicate to reserve space for the answer and accept an exact fit.",
+    "allowed_read": [
+      "budget.py",
+      "test_budget.py"
+    ],
+    "allowed_edit": [
+      "budget.py"
+    ],
+    "allowed_command": "python3 -B -m unittest test_budget",
+    "case_count": 5
+  },
+  "preliminary": [
+    {
+      "result": "canceled_git_discovery",
+      "elapsed_seconds": 252.032,
+      "completed_tools": [],
+      "client_exit": -15
+    },
+    {
+      "result": "node_wait_timeout",
+      "elapsed_seconds": 38.522,
+      "completed_tools": [],
+      "client_exit": 1
+    }
+  ],
+  "fresh_sessions": [
+    {
+      "session": 1,
+      "started_at_utc": "2026-12-12T05:54:39.678000+00:00",
+      "client_exit": 0,
+      "elapsed_seconds": 260.829,
+      "completed_tools": [
+        "read",
+        "read",
+        "edit",
+        "bash"
+      ],
+      "node_requests": [
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 75957.8,
+          "queue_ms": 0,
+          "first_text_ms": null,
+          "input_tokens": 2951,
+          "output_tokens": 124,
+          "decode_tokens_per_second": 2.0894900028860444
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 86601.5,
+          "queue_ms": 0,
+          "first_text_ms": null,
+          "input_tokens": 3441,
+          "output_tokens": 99,
+          "decode_tokens_per_second": 2.092359390993605
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 44475.4,
+          "queue_ms": 0,
+          "first_text_ms": null,
+          "input_tokens": 3561,
+          "output_tokens": 81,
+          "decode_tokens_per_second": 2.073320759852362
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 51200.9,
+          "queue_ms": 0,
+          "first_text_ms": 8837.7,
+          "input_tokens": 3678,
+          "output_tokens": 88,
+          "decode_tokens_per_second": 2.0535552576667775
+        }
+      ],
+      "test_before_failed": true,
+      "test_after_passed_independently": true,
+      "test_unchanged": true,
+      "test_sha256": "0104ab2f01314d771df978bdda1b7358ad4dd3bc7282245a3756f5bb4b0fff16",
+      "command_exit": 0,
+      "tool_workflow_passed": true,
+      "result": "passed",
+      "actual_change": {
+        "before": "return incoming < context",
+        "after": "return incoming + reserved_output <= context",
+        "independent_checks": 5
+      }
+    },
+    {
+      "session": 2,
+      "started_at_utc": "2026-12-12T05:59:12.370000+00:00",
+      "client_exit": null,
+      "elapsed_seconds": 390.165,
+      "completed_tools": [
+        "read",
+        "read",
+        "edit",
+        "bash"
+      ],
+      "node_requests": [
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 77062.1,
+          "queue_ms": 0,
+          "first_text_ms": null,
+          "input_tokens": 2951,
+          "output_tokens": 124,
+          "decode_tokens_per_second": 2.103759793322533
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 193576.6,
+          "queue_ms": 0,
+          "first_text_ms": 40393.2,
+          "input_tokens": 3441,
+          "output_tokens": 315,
+          "decode_tokens_per_second": 2.04984311029615
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 45015.1,
+          "queue_ms": 0,
+          "first_text_ms": null,
+          "input_tokens": 3777,
+          "output_tokens": 81,
+          "decode_tokens_per_second": 2.014877756610927
+        }
+      ],
+      "test_before_failed": true,
+      "test_after_passed_independently": true,
+      "test_unchanged": true,
+      "test_sha256": "0104ab2f01314d771df978bdda1b7358ad4dd3bc7282245a3756f5bb4b0fff16",
+      "command_exit": 0,
+      "tool_workflow_passed": true,
+      "result": "test_passed_client_incomplete",
+      "actual_change": {
+        "before": "return incoming < context",
+        "after": "return incoming + reserved_output <= context",
+        "independent_checks": 5
+      }
+    },
+    {
+      "session": 3,
+      "started_at_utc": "2026-12-12T06:05:42.985000+00:00",
+      "client_exit": 0,
+      "elapsed_seconds": 291.94,
+      "completed_tools": [
+        "read",
+        "read",
+        "edit",
+        "bash"
+      ],
+      "node_requests": [
+        {
+          "outcome": "interrupted",
+          "status": 200,
+          "wall_ms": 73923.1,
+          "queue_ms": 0,
+          "first_text_ms": 7572.0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "decode_tokens_per_second": null
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 79525.0,
+          "queue_ms": 0,
+          "first_text_ms": null,
+          "input_tokens": 2951,
+          "output_tokens": 124,
+          "decode_tokens_per_second": 2.0729556343001554
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 108493.4,
+          "queue_ms": 0,
+          "first_text_ms": 38983.8,
+          "input_tokens": 3441,
+          "output_tokens": 127,
+          "decode_tokens_per_second": 1.8126721840763422
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 43636.9,
+          "queue_ms": 0,
+          "first_text_ms": null,
+          "input_tokens": 3589,
+          "output_tokens": 81,
+          "decode_tokens_per_second": 2.081202539639429
+        },
+        {
+          "outcome": "completed",
+          "status": 200,
+          "wall_ms": 56364.1,
+          "queue_ms": 0,
+          "first_text_ms": 7353.0,
+          "input_tokens": 3706,
+          "output_tokens": 101,
+          "decode_tokens_per_second": 2.040379435489038
+        }
+      ],
+      "test_before_failed": true,
+      "test_after_passed_independently": true,
+      "test_unchanged": true,
+      "test_sha256": "0104ab2f01314d771df978bdda1b7358ad4dd3bc7282245a3756f5bb4b0fff16",
+      "command_exit": 0,
+      "tool_workflow_passed": true,
+      "result": "passed",
+      "actual_change": {
+        "before": "return incoming < context",
+        "after": "return incoming + reserved_output <= context",
+        "independent_checks": 5
+      }
+    }
+  ],
+  "passes": 2,
+  "tool_workflow_passes": 3,
+  "scope": "Measured the full client task on this warm model and isolated fixture. Kept the test unchanged. No user project data, request text, tools arguments, credentials or local addresses are retained in this report."
+}

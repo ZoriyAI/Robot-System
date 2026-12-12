@@ -13,7 +13,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
 
-[![Viewfinder Studio with a real Robot X checklist and note](docs/assets/studio-showcase.webp)](https://zoriyai.github.io/Robot-System/#studio-update)
+[![Viewfinder Studio with a real Robot X checklist and note](docs/assets/studio-showcase.en.webp)](https://zoriyai.github.io/Robot-System/#studio-update)
 
 ## Start with Viewfinder Studio
 
@@ -43,6 +43,8 @@ Robot-System is a **Linux/QEMU prerelease**. Each of the four profiles runs in a
 Run the Model Server installation profile from Viewfinder Studio with a QEMU VM from 32 GiB. In beta.5 measurements on a 4-vCPU, 32 GiB VM, Qwen3‑4B generated **22.28 tokens/s** in the repeated JSON test with N‑gram decoding, up from **13.66 tokens/s**. All twelve replies matched. In the separate 64 GiB lab, Nemotron 3.5 Bolt 74B‑A9B reached 5.51 tokens/s on the short CPU test. [Installation and OpenCode](docs/MODEL-SERVER.md) · [Charts and Linux measurements](docs/MODEL-SERVER-DESIGN.md)
 
 Codex Luna and OpenCode with a resident local GPU model each received the same camera-journal repair. The recorded run shows file reads, edits, and test results. Luna passed **10/10** independent checks, and the local OpenCode run passed **9/10**. [Watch the side-by-side GIF](docs/assets/model-agent-comparison.en.gif) · [Benchmark conditions and CPU result](docs/MODEL-SERVER-DESIGN.md#the-same-task-in-codex-luna-and-opencode)
+
+**Local OpenCode tool task.** Qwen3.8‑27B Q4_K_M read, edited, and passed the test in 3/3 OpenCode sessions through Main on one 32 GiB KVM CPU Node. A final reply arrived in 2/3 sessions. Sessions with a final reply took 260.8–291.9 seconds. [Task, timings and changes](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
 ## What’s new in Release Candidate 2
 

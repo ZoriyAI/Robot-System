@@ -104,6 +104,64 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
   });
 }
 
+for (const [lang, url, width] of [["en", defaultSite, 1440], ["ru", site, 320]]) {
+  test("the measured charts and cluster stages work in " + lang, async ({ page }) => {
+    await page.setViewportSize({ width, height: 840 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(url + "#model-thread-comparison");
+    const comparison = page.locator("#model-thread-comparison");
+    await comparison.locator(":scope > summary").click();
+    const graph = comparison.locator("canvas");
+    await expect(graph).toBeVisible();
+    await expect.poll(() => graph.evaluate(canvas => {
+      const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] === 120 && pixels[i + 1] === 225 && pixels[i + 2] === 210 && pixels[i + 3] === 255) return true;
+      }
+      return false;
+    })).toBe(true);
+    const filter = comparison.getByRole("combobox");
+    await filter.selectOption("generation_tokens");
+    await expect(graph).toHaveAttribute("aria-label", lang === "en" ? "Text generation · 8 tokens" : "Генерация ответа · 8 токенов");
+    const numbers = comparison.locator("#model-comparison-source");
+    await numbers.locator("summary").press("Enter");
+    await expect(numbers).toContainText(lang === "en" ? "unmeasured" : "не измеряли");
+    await expect(numbers.locator("dd")).toHaveCount(modelServerLab.comparison.models.length * 2);
+
+    const task = page.locator("#cpu-tool-task");
+    const longest = task.getByRole("button", { name: lang === "en" ? "Largest request" : "Самый длинный запрос" });
+    await longest.press("Enter");
+    await expect(longest).toHaveAttribute("aria-pressed", "true");
+    await expect(task.locator("#cpu-tool-time")).toBeHidden();
+    await expect(task.locator("#cpu-tool-input .bench-row")).toHaveCount(3);
+
+    const cluster = page.locator("#model-cluster");
+    const overload = cluster.getByRole("button", { name: lang === "en" ? "Busy node or refusal" : "Очередь и отказ" });
+    await overload.press("Enter");
+    await expect(overload).toHaveAttribute("aria-pressed", "true");
+    const advice = cluster.locator("#cluster-stage-overload");
+    await expect(advice).toBeVisible();
+    await expect(advice).toContainText("429");
+    expect(await advice.evaluate(node => node.getAnimations().length)).toBe(0);
+    expect(await pageSize(page)).toEqual([width, width]);
+  });
+}
+
+test("measured CPU comparisons have a numeric fallback without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(defaultSite + "#model-thread-comparison");
+    const comparison = page.locator("#model-thread-comparison");
+    await comparison.locator(":scope > summary").click();
+    await comparison.locator("#model-comparison-source summary").click();
+    await expect(comparison.getByText("Qwen3-4B Q4_K_M").first()).toBeVisible();
+    await expect(comparison.locator("canvas")).toBeHidden();
+  } finally {
+    await context.close();
+  }
+});
+
 const demonstrations = JSON.parse(readFileSync(new URL("../../presentation/demonstrations.json", import.meta.url), "utf8"));
 
 for (const [lang, base] of [["en", defaultSite], ["ru", site]]) {
@@ -652,6 +710,7 @@ test("both showcases show the Studio preview in the first screen at 320 pixels",
     const preview = page.locator("#hero-studio-preview");
     await expect(preview).toBeInViewport({ ratio: .5 });
     await expect.poll(() => preview.evaluate(image => image.naturalWidth)).toBe(1152);
+    await expect(preview).toHaveAttribute("src", url === site ? /studio-showcase\.webp$/ : /studio-showcase\.en\.webp$/);
   }
 });
 

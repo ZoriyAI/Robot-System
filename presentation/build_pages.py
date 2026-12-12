@@ -167,7 +167,8 @@ def build_language(destination, language):
                             f'data-gif="{relative}{cluster_flow}.gif"', source, count=1)
     if found != 1:
         raise ValueError("Missing cluster animation")
-    media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
+    hero = "studio-showcase.webp" if russian else "studio-showcase.en.webp"
+    media = {**MEDIA, "hero-studio-preview": ("src", hero), "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
              "cluster-node32-preview": ("src", cluster_node + ".png"),
              "cluster-flow-preview": ("src", cluster_flow + ".png"),
              "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
@@ -221,6 +222,7 @@ def build(destination):
     image_files.update(f"journal-write.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("mp4", "png"))
     image_files.update(f"model-server-import-phone.{language}.png" for language in ("en", "ru"))
+    image_files.add("studio-showcase.en.webp")
     image_files.update(f"studio-skills.{language}.webp" for language in ("en", "ru"))
     image_files.update(f"training-resume-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-training-live.{language}.{extension}"
