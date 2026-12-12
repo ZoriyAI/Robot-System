@@ -1028,7 +1028,9 @@ test("cluster preview explains the placement gates and local storage checks on a
   for (const [language, url] of [["en", defaultSite + "/"], ["ru", site]]) {
     await page.goto(url + "#model-cluster");
     const preview = page.locator("#model-cluster");
-    await expect(preview.getByRole("heading")).toBeVisible();
+    await expect(preview.locator("#model-cluster-title")).toBeVisible();
+    await expect(preview.locator("#cluster-flow-preview")).toBeVisible();
+    await expect(preview.locator(`a[href$="cluster-flow.${language}.gif"]`)).toBeVisible();
     const flint = preview.locator("details").filter({hasText:"Flint 1.1"});
     const nodeTable = flint.getByRole("table");
     await expect(nodeTable).toBeHidden();

@@ -236,6 +236,12 @@
     ],
     "reserved_by_mcp": false,
     "opencode_mcp_connected": true,
-    "opencode_skill_discovered": true
+    "opencode_skill_discovered": true,
+    "local_agent_round_trip": {
+      "local_agent_called_main_mcp": true,
+      "selected_tool": "cluster_status",
+      "readback_context": 8192,
+      "answer_matches_context": true
+    }
   }
 }
