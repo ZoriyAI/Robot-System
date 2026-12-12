@@ -13,6 +13,11 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
 
+## Cluster development after Preview 36
+
+- Prepare separate Workstation guests on NAT with static IPv4, gateway and DNS defined during first boot. Bridged networking is also available. A Workstation boot and guest internet access still need verification. [Setup and checks](docs/MODEL-CLUSTER.en.md#prepare-workstation-guests)
+- Connect OpenCode to explicitly attached replicas through one authenticated loopback address. A live check routed three streamed completions to two llama.cpp processes and kept serving after one exited. [Gateway setup and evidence](docs/MODEL-CLUSTER.en.md#connect-ready-replicas)
+
 ## What’s new in Preview 36
 
 - **Model Server cluster development.** Preview node placement, synchronize a GGUF package between local datastores, and verify an image of the custom storage volume. The design covers central management, one OpenCode endpoint, routing and role migration. [Showcase](https://zoriyai.github.io/Robot-System/#model-cluster) · [Architecture and checks](docs/MODEL-CLUSTER.en.md)

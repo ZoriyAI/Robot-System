@@ -1,11 +1,14 @@
 """Loopback OpenAI gateway for explicitly attached, matching cluster replicas."""
 
+import argparse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from pathlib import Path
 from secrets import compare_digest
-from threading import Lock
+from threading import Event, Lock, Thread
 from time import monotonic
 
 from .common import CHUNK, model_id
@@ -13,6 +16,7 @@ from .cluster_plan import digest
 
 MAX_INPUT_BYTES = 2 * CHUNK
 SOCKET_TIMEOUT = 45
+UPSTREAM_TIMEOUT = 420
 REPORT_TTL = 30.0
 
 
@@ -141,10 +145,12 @@ class Handler(BaseHTTPRequestHandler):
             name=model_id(parsed["model"])
         except (ValueError,KeyError,TypeError,RecursionError):
             return self.reply(400,{"error":{"message":"Send bounded JSON with a model ID."}})
+        except TimeoutError:
+            return self.reply(408,{"error":{"message":"Reading the request body timed out."}})
         worker,reason=self.server.pool.take(name)
         if worker is None:
             return self.reply(429 if reason=="replicas_busy" else 503,{"error":{"code":reason}},retry=2)
-        upstream=HTTPConnection("127.0.0.1",worker.port,timeout=SOCKET_TIMEOUT)
+        upstream=HTTPConnection("127.0.0.1",worker.port,timeout=UPSTREAM_TIMEOUT)
         try:
             try:
                 upstream.request("POST",self.path,body=body,headers={
@@ -173,3 +179,76 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             upstream.close()
             self.server.pool.finish(worker)
+
+
+def worker_ready(replica):
+    peer = HTTPConnection("127.0.0.1", replica.port, timeout=2)
+    try:
+        peer.request("GET", "/v1/models", headers={"Authorization": "Bearer " + replica.token})
+        with peer.getresponse() as reply:
+            if reply.status != 200:
+                return False
+            body = reply.read(CHUNK + 1)
+            if len(body) > CHUNK:
+                return False
+            return any(item["id"] == replica.model for item in json.loads(body)["data"])
+    except (OSError, HTTPException, ValueError, KeyError, TypeError, RecursionError):
+        return False
+    finally:
+        peer.close()
+
+
+def serve(config, port):
+    def token(relative_path):
+        return (config.parent / relative_path).read_text(encoding="ascii").strip()
+
+    settings = json.loads(config.read_text(encoding="utf-8"))
+    client_key = token(settings["client_key_file"])
+    replicas = [Replica(item["node"], item["model"], item["revision"], item["port"], token(item["key_file"]))
+                for item in settings["replicas"]]
+    if not 1 <= len(replicas) <= 64:
+        raise ValueError("Configure between 1 and 64 explicitly attached workers.")
+    credentials = {client_key, *(replica.token for replica in replicas)}
+    if (len(credentials) != len(replicas) + 1 or len({item.node for item in replicas}) != len(replicas)
+            or len({item.port for item in replicas}) != len(replicas)):
+        raise ValueError("Client and worker credentials, node names and worker ports must be distinct.")
+    pool = RoutingPool()
+    for item in replicas:
+        pool.report(item, ready=False)
+    stop = Event()
+
+    def refresh():
+        with ThreadPoolExecutor(max_workers=min(16, len(replicas))) as probes:
+            while not stop.is_set():
+                for item, ready in zip(replicas, probes.map(worker_ready, replicas), strict=True):
+                    pool.report(item, ready=ready)
+                stop.wait(3)
+
+    with Gateway(pool, client_key, port) as gateway:
+        monitor = Thread(target=refresh, name="cluster-readiness", daemon=True)
+        monitor.start()
+        print(f"Cluster gateway: http://127.0.0.1:{gateway.server_port}/v1", flush=True)
+        try:
+            gateway.serve_forever()
+        finally:
+            stop.set()
+            monitor.join(timeout=10)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path, help="JSON describing preconfigured local workers or SSH forwards")
+    parser.add_argument("--port", type=int, default=18790)
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("Choose a gateway port from 1 through 65535.")
+    try:
+        serve(args.config, args.port)
+    except KeyboardInterrupt:
+        pass
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        parser.exit(1, f"Cluster gateway configuration error: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

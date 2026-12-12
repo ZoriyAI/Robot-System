@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## Unreleased
+
+- Prepare NAT or bridged Workstation profiles and assign IPv4 at first boot without DHCP. Workstation returned error -19 when launched from a session with `NoNewPrivs=1`. Verify the guest route, DNS and HTTPS from a successful boot. [Runbook](docs/MODEL-CLUSTER.en.md#prepare-workstation-guests)
+- Serve streamed requests through one authenticated loopback gateway. Two local llama.cpp processes completed three requests, including one after the first process exited. [Instructions and scope](docs/MODEL-CLUSTER.en.md#connect-ready-replicas)
+
 ## 0.2.0-preview.36 · 2026-12-12
 
 - **Node placement preview.** Check the RAM budget, missing bytes, disk, engine match, and report freshness. The test uses verified GGUF identities with fixture node reports.

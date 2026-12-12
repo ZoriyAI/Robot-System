@@ -1,0 +1,27 @@
+{
+  "engine_probe": {
+    "engine": "llama.cpp b13171",
+    "model_revision": "66967fbece6dbe97886593fdbb73589584927e29119ec31f08090732d1861739",
+    "scope": "Two independent localhost CPU engines. Alpha exited before the third streamed completion.",
+    "workers_completed": {
+      "alpha": 1,
+      "beta": 2
+    },
+    "sse_bytes": [
+      3752,
+      3770,
+      3771
+    ]
+  },
+  "opencode_probe": {
+    "client": "1.19.0",
+    "scope": "Actual OpenCode through one loopback gateway to two synthetic model workers",
+    "exit": 0,
+    "reply_has_worker_name": true,
+    "calls": {
+      "alpha": 1,
+      "beta": 1
+    },
+    "distinct_worker_credentials": true
+  }
+}
