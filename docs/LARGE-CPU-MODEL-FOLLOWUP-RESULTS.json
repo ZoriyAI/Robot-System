@@ -602,7 +602,214 @@
         }
       }
     },
-    "corrected_attempt": null
+    "corrected_attempt": {
+      "status": "measured",
+      "guest_exit_verified": true,
+      "case": {
+        "id": "memory_schedule",
+        "score": [
+          0,
+          4
+        ],
+        "finish": "stop",
+        "plain_json": true,
+        "reasoning_chars": 0,
+        "stream_done": true,
+        "wall_s": 101.225,
+        "checks": [
+          {
+            "name": "schedule",
+            "pass": false,
+            "expected": [
+              [
+                "B",
+                0,
+                3
+              ],
+              [
+                "A",
+                0,
+                4
+              ],
+              [
+                "E",
+                3,
+                5
+              ],
+              [
+                "C",
+                4,
+                7
+              ],
+              [
+                "D",
+                5,
+                7
+              ],
+              [
+                "G",
+                7,
+                8
+              ],
+              [
+                "F",
+                7,
+                9
+              ],
+              [
+                "H",
+                9,
+                11
+              ]
+            ],
+            "actual": [
+              [
+                "B",
+                0,
+                3
+              ],
+              [
+                "A",
+                0,
+                4
+              ],
+              [
+                "E",
+                3,
+                5
+              ],
+              [
+                "C",
+                5,
+                8
+              ],
+              [
+                "G",
+                8,
+                9
+              ],
+              [
+                "D",
+                9,
+                11
+              ],
+              [
+                "F",
+                11,
+                13
+              ],
+              [
+                "H",
+                13,
+                15
+              ]
+            ]
+          },
+          {
+            "name": "peak_gib",
+            "pass": false,
+            "expected": 16,
+            "actual": 14
+          },
+          {
+            "name": "completed_at",
+            "pass": false,
+            "expected": 11,
+            "actual": 15
+          },
+          {
+            "name": "started_while_higher_priority_eligible_job_did_not_fit",
+            "pass": false,
+            "expected": [
+              "E",
+              "D"
+            ],
+            "actual": []
+          }
+        ],
+        "prompt_sha256": "5fda3f4ab78979f335733597e64c12240840b8d9adfb606fcf3083b079022a6c",
+        "visible_response": "{\"schedule\":[[\"B\",0,3],[\"A\",0,4],[\"E\",3,5],[\"C\",5,8],[\"G\",8,9],[\"D\",9,11],[\"F\",11,13],[\"H\",13,15]],\"peak_gib\":14,\"completed_at\":15,\"started_while_higher_priority_eligible_job_did_not_fit\":[]}",
+        "first_visible_s": 55.281,
+        "prefill_tokens": 341,
+        "generated_tokens": 94,
+        "generation_tokens_s": 2.024238360727373,
+        "prefill_tokens_s": 6.168816073944748,
+        "draft_tokens": 90,
+        "accepted_draft_tokens": 63
+      },
+      "response_format": {
+        "type": "json_schema",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "schedule": {
+              "type": "array",
+              "minItems": 8,
+              "maxItems": 8,
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "A",
+                      "B",
+                      "C",
+                      "D",
+                      "E",
+                      "F",
+                      "G",
+                      "H"
+                    ]
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                ],
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "peak_gib": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "completed_at": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "started_while_higher_priority_eligible_job_did_not_fit": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D",
+                  "E",
+                  "F",
+                  "G",
+                  "H"
+                ]
+              }
+            }
+          },
+          "required": [
+            "schedule",
+            "peak_gib",
+            "completed_at",
+            "started_while_higher_priority_eligible_job_did_not_fit"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
   },
   "product_proxy_traffic": {
     "route": "/v1/chat/completions",

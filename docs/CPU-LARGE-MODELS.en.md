@@ -84,6 +84,8 @@ To reproduce, add `--spec-type draft-mtp --spec-draft-n-max 3` to the llama.cpp 
 
 The first JSON-schema request returned HTTP 500 before generation. The engine rejected boolean `false` at `schedule.items.items`. The repaired schema omits that field.
 
+The corrected request passed 0/4 checks, with valid JSON. It finished in 101.22 s.
+
 ### Flint 1.1 · 4,096-token cap
 
 We compared two output caps with temperature 0, the same prompts, and an 8,192-token context. The only change was the grader’s `--max-tokens 4096` parameter. The publisher recommends at least 32,768 output tokens with different generation settings for hard problems. This experiment uses its stated context. [RecursiveSI model card](https://huggingface.co/RecursiveSI/flint-v1.1)
