@@ -169,6 +169,8 @@ python3 -B docs/experiments/cpu-sft-corpus-memory.py --baseline "$lab/previous-l
 
 [Exact results and ranges](SFT-CORPUS-MEMORY-RESULTS.json)
 
+The indexed trainer also completed a fresh 24-step run from a sealed offline ISO on an Ubuntu KVM guest configured with 20 GiB and four vCPUs. The native run used the same four physical CPU threads and guest-equivalent memory cap. After reloading, the two adapters matched each other and the earlier run byte for byte. Exact answers went from 3 to 10 of 12 on the existing test. The report gives the ISO, weight and split hashes, and both environments. [Actual indexed training](SFT-INDEXED-TRAINING-RESULTS.json)
+
 The sample routes requests to a camera, a drive, or a journal. It has 24 training and 12 held-out examples. The frozen model produced **3/12** exact answers. The most-common-answer baseline produced **4/12**. After 24 optimizer steps and reloading the adapter, exact answers rose to **10/12** and held-out loss fell from **2.239372 to 0.320297**. Greedy exact accuracy evaluates up to the first 16 held-out records. The token-weighted loss covers the entire held-out split. Native CPU and Ubuntu QEMU/KVM returned identical final tensors. [Training and recovery receipts](SFT-RESULTS.json)
 
 ## Reproduce training and check 200 requests
