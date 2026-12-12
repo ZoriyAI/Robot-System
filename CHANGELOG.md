@@ -4,7 +4,7 @@
 
 ## Unreleased showcase changes
 
-- Moved tower controls directly below the battlefield. Selecting an existing tower displays its level and the exact gold shortfall, and takes precedence over hero targeting. Verified level two and three with touch and wave rewards.
+- Fixed tower upgrades that appeared unavailable on phones. The inspector sat below the initial viewport, the upgrade button was disabled without explaining a gold shortfall, and hero targeting captured taps on occupied pads. The inspector now follows the map, shows the exact gold shortfall, and opens when the player taps an existing tower, even while targeting. On 320×640 and 390×844 mobile viewports, coordinate taps bought levels two and three with gold earned in live waves.
 - Preview the next wave and its bounty. Fixed the simulation step at 60 Hz after a test at different tick rates changed an otherwise identical battle. Added top-down fantasy boards and a real recording that shows a hero skill funding a tower upgrade.
 - Defeated enemies show their gold reward. An active-wave test spends a kill bounty on a tower upgrade. Added a nine-game mechanics study with developer sources. [Design research](examples/beaconline/DESIGN-RESEARCH.en.md)
 - Three playable hero classes can move on the map, attack in range and spend earned XP on two training tracks. Older campaign saves retain progress, settings and Ivo. All three ComfyUI sprites use foreground alpha verified in the game. [Hero movement](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html#playable-heroes)
