@@ -212,9 +212,14 @@ function launch(index: number) {
     tile.style.left = (at[0] / SIZE.width * 100) + "%";
     tile.style.top = (at[1] / SIZE.height * 100) + "%";
     tile.addEventListener("click", () => {
-      if (aiming) { cast(at); return; }
-      if (placingHero) { orderHero(at); return; }
-      slot = position; repaintHud(true);
+      if (!current?.builds.has(position)) {
+        if (aiming) { cast(at); return; }
+        if (placingHero) { orderHero(at); return; }
+      }
+      aiming = false;
+      placingHero = false;
+      slot = position;
+      repaintHud(true);
     });
     pads.append(tile);
   }
@@ -304,6 +309,7 @@ function repaintHud(force = false) {
   text("next-wave", phase === "wave" ? "Отбиваем волну" : "Начать волну " + (game.wave + 1));
   const active = game.builds.get(slot);
   const upgrade = game.upgradeCost(slot);
+  let actionPrice: number | null = null;
   button("sell").hidden = !active;
   button("sell").disabled = !game.canAct();
   if (active) {
@@ -315,23 +321,30 @@ function repaintHud(force = false) {
         (guard.recovery > 0 && guard.health <= 0 ? " · пополнение через " + Math.ceil(guard.recovery) + " с" : "")
       : " · урон " + info.damage + " · дальность " + info.range;
     text("selected-slot", label + detail);
-    text("build", upgrade === null ? "Максимальный уровень" : "Усилить за " + upgrade + " ◈");
+    actionPrice = upgrade;
+    text("build", upgrade === null ? "Максимальный уровень" : "Усилить до " + (active.level + 1) + " · " + upgrade + " ◈");
     button("build").disabled = upgrade === null || board.gold < upgrade || !game.canAct();
     text("sell", "Вернуть " + Math.floor(active.spent * .55) + " ◈");
   } else {
     const tower = TOWERS[chosen];
-    text("selected-slot", slot >= 0 ? "Площадка " + (slot + 1) + " · " + tower.description : "Выберите площадку на карте.");
+    text("selected-slot", slot >= 0 ? "Площадка " + (slot + 1) + " · " + tower.description : "Коснитесь площадки или башни на карте.");
     text("build", "Построить за " + tower.tiers[0].cost + " ◈");
     const unreachable = chosen === "barracks" && slot >= 0 && !game.canPostGuards(slot);
     if (unreachable) text("selected-slot", "Отсюда воины не достают до тропы. Поставьте казарму ближе к дороге.");
-    button("build").disabled = slot < 0 || unreachable || board.gold < tower.tiers[0].cost || !game.canAct();
+    if (slot >= 0 && !unreachable) actionPrice = tower.tiers[0].cost;
+    button("build").disabled = actionPrice === null || board.gold < actionPrice || !game.canAct();
   }
+  const missing = actionPrice === null ? 0 : Math.max(0, actionPrice - board.gold);
+  const goldStatus = get("tower-gold-status");
+  const warning = missing > 0 && game.canAct() ? "Не хватает " + missing + " ◈. Золото дают враги." : "";
+  if (goldStatus.textContent !== warning) goldStatus.textContent = warning;
   for (const option of document.querySelectorAll<HTMLButtonElement>("[data-tower]"))
     option.setAttribute("aria-pressed", String(chosen === option.dataset.tower));
   for (const tile of document.querySelectorAll<HTMLButtonElement>("[data-slot]")) {
     const position = Number(tile.dataset.slot);
     const tower = game.builds.get(position);
     tile.classList.toggle("occupied", !!tower);
+    tile.dataset.level = tower ? String(tower.level) : "";
     tile.setAttribute("aria-pressed", String(position === slot));
     tile.setAttribute("aria-label", "Площадка " + (position + 1) + (tower ?
       ": " + TOWERS[tower.kind].name + ", уровень " + tower.level : ", свободна"));
@@ -394,7 +407,7 @@ button("sell").onclick = () => {
 button("ability").onclick = () => {
   aiming = !aiming;
   placingHero = false;
-  if (aiming) text("feedback", "Выберите область на карте. Способность сработает, если в радиусе есть цель.");
+  if (aiming) text("feedback", "Коснитесь земли рядом с врагами, чтобы применить навык.");
   repaintHud(true);
 };
 button("move-hero").onclick = () => {
