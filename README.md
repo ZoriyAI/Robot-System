@@ -16,6 +16,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 ## What’s new in Preview 36
 
 - **Model Server cluster development.** Preview node placement, synchronize a GGUF package between local datastores, and verify an image of the custom storage volume. The design covers central management, one OpenCode endpoint, routing and role migration. [Showcase](https://zoriyai.github.io/Robot-System/#model-cluster) · [Architecture and checks](docs/MODEL-CLUSTER.en.md)
+- **Flint 1.1 completed one previously unanswered SQL task.** In a 64 GiB KVM guest with six pinned vCPUs and llama.cpp b13171, Flint Q8_0 passed all three SQLite checks in 142.44 seconds with a 1,024-token reasoning budget and a 4,096-token output cap. [Method](docs/CPU-LARGE-MODELS.en.md) · [Recorded result](docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json)
 
 ## What’s new in Preview 35
 
