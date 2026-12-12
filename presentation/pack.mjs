@@ -61,6 +61,7 @@ const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefi
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-STARTUP-PHASE-RESULTS.json"));
 const journalBackends = JSON.parse(await read("../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"));
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
+const hostedFollowup = JSON.parse(await read("../docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json"));
 const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
 const studioBootImages = await localizedCapture("studio-boot-stage");
 const pendingChecklist = JSON.parse(await read("../docs/ROBOT-X-PENDING-RESULTS.json"));
@@ -221,6 +222,9 @@ function journalBackendResults(russian) {
     : "These runs cover virtual controllers in QEMU. Physical controllers and VMware need separate checks.";
   const guide = russian ? "ARCHITECTURE.md#ошибки-консоли-и-восстановление-журнала" : "ARCHITECTURE.en.md#console-error-policy-and-journal-recovery";
   const language = russian ? "ru" : "en";
+  const studio = russian
+    ? "Studio оставляет текст в форме до подтверждения и показывает предупреждение рядом с полем."
+    : "Studio keeps your text in the form until the guest confirms the save and shows the warning beside the field.";
   const replay = russian ? "Консоль Robot X после зависшей записи" : "The Robot X console after a stalled write";
   const media = `<figure class="fixes-preview" id="journal-write-replay"><video id="journal-write-video" width="540" height="680" ` +
     `controls playsinline preload="none" aria-label="${replay}" poster="data:image/png;base64,${journalWriteImages[language]}">` +
@@ -232,7 +236,8 @@ function journalBackendResults(russian) {
     `<th scope="col">${russian ? "Контроллер" : "Controller"}</th><th scope="col">${russian ? "Загрузок" : "Boots"}</th>` +
     `<th scope="col">${russian ? "Старый журнал" : "Legacy journal"}</th></tr></thead><tbody>${cells}</tbody></table>` +
     `<p class="caption">${limits} <a href="../docs/${guide}">${russian ? "Как повторить" : "Repeat the test"}</a> · ` +
-    `<a href="../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json">${russian ? "Прогоны и проверенные условия" : "Runs and checked conditions"}</a></p>${media}</section>`;
+    `<a href="../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json">${russian ? "Прогоны и проверенные условия" : "Runs and checked conditions"}</a></p>${media}` +
+    `<p class="caption">${studio} <a href="../docs/STUDIO-JOURNAL-WRITE-RESULTS.json">${russian ? "Проверка панели" : "Studio verification"}</a></p></section>`;
 }
 
 function featurePlot(title, subtitle, rows, maximum) {
@@ -260,6 +265,10 @@ function ubuntuStartupResults(russian) {
   const evidence = russian ? "Все замеры и диапазоны" : "All timings and ranges";
   const phase = russian ? "Отчёт сохраняет готовность Ubuntu и итог последующей проверки. В тесте с несовпадающим эталоном он показал `check_contract` после штатного завершения гостя."
     : "The report retains Ubuntu readiness and the later verification outcome. With an intentionally mismatched reference, it recorded `check_contract` after a clean guest shutdown.";
+  const range = `${seconds(hostedFollowup.min_ready_seconds)}–${seconds(hostedFollowup.max_ready_seconds)}`;
+  const followup = russian
+    ? `В GitHub Actions ${hostedFollowup.total_ready} гостей TCG дошли до готовности за ${range}. У ${hostedFollowup.with_explicit_verdict} есть итог проверки API или MCP.`
+    : `On GitHub Actions, ${hostedFollowup.total_ready} TCG guests reached readiness in ${range}. ${hostedFollowup.with_explicit_verdict} receipts also record the API or MCP verdict.`;
   const firmware = russian ? "Штатная прошивка Fedora 45" : "Fedora 45 firmware";
   const firmwareScope = russian ? "С подписанной прошивкой Fedora на хосте Ubuntu проверили Robot X, симулятор и дообучение на CPU. Отдельный первый запуск на Fedora можно прислать в обсуждение проекта."
     : "With signed Fedora firmware on an Ubuntu host, we verified Robot X, simulation, and CPU training. The project discussion accepts first-run reports from independent Fedora systems.";
@@ -267,6 +276,7 @@ function ubuntuStartupResults(russian) {
     `<p>${phase.replace("`check_contract`", "<code>check_contract</code>")}</p>` +
     `<p class="caption">${report} <a href="../docs/UBUNTU-STARTUP-PHASE-RESULTS.json">${evidence}</a> · ` +
     `<a href="../docs/${helpPath}">${help}</a></p>` +
+    `<p class="caption">${followup} <a href="../docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json">${russian ? "Замеры на раннерах GitHub" : "GitHub runner timings"}</a></p>` +
     `<h4 id="fedora-firmware">${firmware}</h4><p>${firmwareScope}</p>` +
     `<p class="caption"><a href="../docs/FEDORA-FIRMWARE-RESULTS.json">${russian ? "Проверки прошивки" : "Firmware results"}</a> · ` +
     `<a href="https://github.com/ZoriyAI/Robot-System/discussions/86">${russian ? "Первый запуск" : "Report a first run"}</a></p></section>`;

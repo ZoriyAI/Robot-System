@@ -7,6 +7,8 @@
 - **Document the first contribution and a failed check.** Both guides show how to isolate a change, capture the correct Actions attempt and revert a merged change through a new PR. [Contributor guide](CONTRIBUTING.md#first-pull-request)
 - **Verify a published skill through both Studio and MCP.** The same task ID returned the stored camera result over stdio. The shared queue kept its original record count. [Verification](docs/STUDIO-MCP-SHARED-QUEUE-RESULTS.json)
 - **Replay a stalled write on both virtual controllers.** See the original console responses and the later readback. The attempted record reached disk in both runs even though Robot X could not confirm it at the time. [Console excerpts](docs/ROBOT-X-JOURNAL-REPLAY-RESULTS.json)
+- **Wait for the journal response before clearing a draft.** Studio cleared the form when the HTTP request was accepted and missed the guest's uncertain-save message. It now tracks the specific console attempt and keeps the draft if that attempt has no save confirmation. A throttled QEMU write verified both languages and cold recovery of the same disk. [Before and after](docs/STUDIO-JOURNAL-WRITE-RESULTS.json)
+- **Record hosted Ubuntu startup after the phase reporting change.** Five exact main runs kept ten boot receipts. The earlier failures still have generic timeout logs. The newer reports expose the readiness stage and the later verification outcome. [Hosted records and run IDs](docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json)
 
 ## 0.2.0-preview.30 · 2026-12-12
 

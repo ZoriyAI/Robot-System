@@ -18,6 +18,8 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 - **Send a first PR or investigate a failed GitHub check.** The contributor guide walks through a separate worktree, the exact Actions attempt, and reversing a merged change through a new PR. [First contribution](CONTRIBUTING.md#first-pull-request)
 - **Use a Studio skill from MCP.** An external MCP client submitted the camera skill r2 with the same task ID as Studio and received its saved result. [How to use the same queue](docs/ROBOT-AGENTS.en.md#mcp-for-a-model-or-external-agent)
 - **Watch Robot X reopen the journal after a stalled write.** Two QEMU console replays show what VirtIO and AHCI report during the stall and which records return after restart. [Phone replay](https://zoriyai.github.io/Robot-System/#journal-write-replay)
+- **Keep a draft when the guest cannot confirm a write.** Studio reports the error beside the form and keeps your text until the guest confirms the save. [Live before and after](docs/STUDIO-JOURNAL-WRITE-RESULTS.json)
+- **See how long Ubuntu starts on GitHub’s runners.** Ten TCG guests reached readiness in **113.58–151.46 s**. Eight of the receipts also recorded the subsequent API or MCP workflow verdict. [Hosted timings](docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json)
 
 ## What’s new in Preview 30
 
