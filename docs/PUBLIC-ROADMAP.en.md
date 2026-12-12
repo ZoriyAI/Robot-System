@@ -9,22 +9,43 @@ Robot-System is an engineering preview for Linux x86‑64 and QEMU. The current 
 | Problem | Workflow and result | How to reproduce |
 | --- | --- | --- |
 | A machine cannot start a live guest | Studio distinguishes missing KVM, access denied, and a driver that fails the API query. Preparing Robot X disks and ISO works without KVM. | [Host diagnostics](STUDIO.en.md#when-kvm-is-unavailable) |
-| Power off or slow storage interrupts saved work | Robot X restores committed records on cold boot. Nine TCG boots validate a slow append, a hung write, and recovery. | [Storage regression](ROBOT-X-STORAGE-RESULTS.json) |
+| Power off or slow storage interrupts saved work | Robot X restores committed records on cold boot. The fault matrix covers 36 QEMU boots on VirtIO and AHCI in KVM and TCG. | [Storage regression](ROBOT-X-JOURNAL-BACKENDS-RESULTS.json) · [Console replay](https://zoriyai.github.io/Robot-System/#journal-write-replay) |
 | A slow connection or lost session interrupts fine-tuning | The JSONL workflow resumes on the same Ubuntu guest disk. A test stopped at step 8 and recovered identical adapter and optimizer/RNG output. | [Recovered training run](SFT-RESULTS.json) · [Guide](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) |
 | Switching a model can leave a coding client disconnected | The 32 GiB local KVM test recovered the previous model and its provider connection after a failed switch. The panel shows a launch estimate and live Linux memory counters for the active model. | [Switching test](MODEL-ACTIVATION-RESULTS.json) · [Model Server guide](MODEL-SERVER.md) |
 | Two clients share one Model Server | One request can wait for up to 12 seconds. In the test the second completed and the third received 429. | [Guest and browser evidence](MODEL-CLIENT-QUEUE-RESULTS.json) |
 | Robot commands need a repeatable first check | Ubuntu serves a virtual camera, drive, Skills and an MCP tool. A guest test verifies the camera result and a separate Robot X boot reads the same task ID. | [Commands and recording](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result) |
 | A retry must preserve the original result | The simulated queue keeps the initial result and one linked retry ID. Studio shows both. | [QEMU and browser run](STUDIO-SKILLS-RESULTS.json) |
+| An external client needs to run a skill published in Studio | Studio and the external MCP client resolved the same task ID to one saved camera result. | [Live shared queue verification](STUDIO-MCP-SHARED-QUEUE-RESULTS.json) |
+| A large model may exceed the VM's disk or RAM | The panel reads bounded metadata for the selected Hugging Face GGUF and estimates disk and RAM separately. | [Pre-download checks](MODEL-SERVER.md#compare-memory-before-downloading) |
+| A large JSONL dataset takes memory just to load | The row index reduced Python validation allocations from 21.2 MiB to 1.5 MiB in five paired tests with 12,000 synthetic rows. | [Method and limits](CPU-TRAINING.en.md#how-jsonl-is-read-during-training) |
 
 ## Work that still needs evidence
 
 | Problem to close | Passing result | Where to follow |
 | --- | --- | --- |
 | Unclear first start on another computer | An independent reader finishes the Linux installation unaided and shares the release and outcome. Start with Ubuntu and Fedora. | [External verification](RELEASING.en.md#external-verification) |
-| An occasional Ubuntu TCG start stalls in CI | Five fresh local starts per accelerator passed. Phase-aware startup receipts now include the API verdict. Collect a failing hosted receipt to locate the original stall. | [Results](UBUNTU-STARTUP-PHASE-RESULTS.json) · [#37](https://github.com/ZoriyAI/Robot-System/issues/37) |
+| An occasional Ubuntu TCG start stalls in CI | Five local starts per accelerator passed. Ten subsequent TCG guests in GitHub Actions reached readiness, and eight reports include the later verdict. A failing hosted receipt would locate the original stall. | [Local runs](UBUNTU-STARTUP-PHASE-RESULTS.json) · [Hosted runs](UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json) · [#37](https://github.com/ZoriyAI/Robot-System/issues/37) |
 | Model Server behavior on an independently rented VM | The operator verifies SSH, memory admission, switching, OpenCode and library recovery on the same VM. | [Provider verification](MODEL-SERVER.md#verify-on-a-rented-vm) |
 | Native VMware or physical robot | Verify the VMX and cold reopen in VMware Workstation. Physical devices need a specific board, adapter and a separately verified stop protocol. | [#33](https://github.com/ZoriyAI/Robot-System/issues/33) · [Compatibility roadmap](ROADMAP.en.md#verification-on-separate-test-systems) |
 | Users need a speed and memory estimate for their setup | Repeat each workload under matched hardware and settings. Keep sample sizes, failures, median, range and quality with the result. | [#22](https://github.com/ZoriyAI/Robot-System/issues/22) · [Benchmark guide](BENCHMARKS.en.md) |
 | Model commands cross tool and device boundaries | Keep the simulator operation allowlist explicit. Extend verified kernel fault containment and device checks against documented user problems. | [#54](https://github.com/ZoriyAI/Robot-System/issues/54) · [Virtual operation policy](ROBOT-AGENTS.en.md#model-operation-policy) |
+
+## Tasks from user problems
+
+These tasks extend the verified workflows above. The two highest-priority first steps are to check memory headroom and finish an actual OpenCode edit.
+
+| What blocks the user | What would confirm a fix | GitHub issue |
+| --- | --- | --- |
+| Will this GGUF and context fit? | Compare the preview estimate with a successful launch and observed guest memory. Show a lower-context option before loading an over-budget model. | [#93](https://github.com/ZoriyAI/Robot-System/issues/93) |
+| Why did requests get slower after a settings change? | Compare the exact task, correctness, time to first text and generation speed. Suggest a matching measured profile when the evidence supports it. | [#94](https://github.com/ZoriyAI/Robot-System/issues/94) |
+| Can my local model complete an edit in OpenCode? | Finish a small read, edit and test task in three fresh OpenCode sessions with a verified diff. | [#95](https://github.com/ZoriyAI/Robot-System/issues/95) |
+| How much time is left for CPU training? | Compare a live duration range to a completed run and a resumed run. Show when the sample is too small. | [#96](https://github.com/ZoriyAI/Robot-System/issues/96) |
+| Why did the simulator reject my command? | Display a reason and replay the same rejection in three fresh guests with matching deterministic results. | [#97](https://github.com/ZoriyAI/Robot-System/issues/97) |
+| Why can't my MCP client discover the simulator tools? | Check a clean and a deliberately misconfigured setup with the real stdio handshake and a read-only request. | [#98](https://github.com/ZoriyAI/Robot-System/issues/98) |
+| Which workflow steps need an internet connection? | Observe a local request with the installed guest offline and verify the separately initiated model import destinations. | [#99](https://github.com/ZoriyAI/Robot-System/issues/99) |
+| How do I repeat a public benchmark? | Link comparisons to their settings and commands. Repeat inference and training measurements from a downloaded release. | [#100](https://github.com/ZoriyAI/Robot-System/issues/100) |
+| How do I use the adapter I just trained? | Use a verified adapter with the pinned base in Model Server. Detect an incompatible base before activation. | [#101](https://github.com/ZoriyAI/Robot-System/issues/101) |
+
+Host report export and shared skill recovery are already available. Independent platforms remain in [#33](https://github.com/ZoriyAI/Robot-System/issues/33). New device profiles, model families and additional clients need a named user scenario and their own tests.
 
 An external report with the release, system, steps, and observed outcome helps close one of these items. [Report an issue](https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml) · [Discuss your first run](https://github.com/ZoriyAI/Robot-System/discussions)

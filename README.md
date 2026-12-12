@@ -4,14 +4,22 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.30) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.31) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
 [User guide](docs/USER-GUIDE.en.md) · [Choose a workflow](https://zoriyai.github.io/Robot-System/#use-cases) · [Model Server and OpenCode](docs/MODEL-SERVER.md) · [Simulator and MCP](docs/ROBOT-SIMULATION.en.md) · [CPU training](docs/CPU-TRAINING.en.md) · [Boot Robot X](docs/QUICKSTART.en.md)
 
 
-[How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+[Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 31
+- **Prepare large instruction datasets with less Python memory.** Training VM indexes JSONL rows and reads selected examples in batches. During validation of 12,000 synthetic records, median peak Python allocations fell from **21.2 MiB to 1.5 MiB** across five alternating pairs. [Chart](https://zoriyai.github.io/Robot-System/#sft-corpus-memory) · [Guest and native training](docs/SFT-INDEXED-TRAINING-RESULTS.json) · [Method and data](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)
+- **Send a first PR or investigate a failed GitHub check.** The contributor guide walks through a separate worktree, the exact Actions attempt, and reversing a merged change through a new PR. [First contribution](CONTRIBUTING.md#first-pull-request)
+- **Use a Studio skill from MCP.** An external MCP client submitted the camera skill r2 with the same task ID as Studio and received its saved result. [How to use the same queue](docs/ROBOT-AGENTS.en.md#mcp-for-a-model-or-external-agent)
+- **Watch Robot X reopen the journal after a stalled write.** Two QEMU console replays show what VirtIO and AHCI report during the stall and which records return after restart. [Phone replay](https://zoriyai.github.io/Robot-System/#journal-write-replay)
+- **Keep a draft when the guest cannot confirm a write.** Studio reports the error beside the form and keeps your text until the guest confirms the save. [Live before and after](docs/STUDIO-JOURNAL-WRITE-RESULTS.json)
+- **See how long Ubuntu starts on GitHub’s runners.** Ten TCG guests reached readiness in **113.58–151.46 s**. Eight of the receipts also recorded the subsequent API or MCP workflow verdict. [Hosted timings](docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json)
 
 ## What’s new in Preview 30
 
@@ -215,7 +223,7 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.30/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.31/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -225,7 +233,7 @@ Open **Workspace** and start a Robot X session. Add a checklist item, close the 
 
 [![Viewfinder Studio with a live Robot X checklist, notes, and recovery](docs/assets/studio-workspace.png)](docs/STUDIO.en.md)
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.30/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.31/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Checklist after a cold boot
 

@@ -32,11 +32,14 @@ const assets = await Promise.all([
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
 }));
 const english = JSON.parse(await read("english.json"));
+const problems = JSON.parse(await read("user-problems.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
 const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
+const sftCorpusMemory = JSON.parse(await read("../docs/SFT-CORPUS-MEMORY-RESULTS.json"));
+const indexedTraining = JSON.parse(await read("../docs/SFT-INDEXED-TRAINING-RESULTS.json"));
 const sftBatch = JSON.parse(await read("../docs/SFT-BATCHED-EVAL-RESULTS.json"));
 const trainingLive = JSON.parse(await read("../docs/STUDIO-TRAINING-LIVE-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
@@ -60,6 +63,7 @@ const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefi
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-STARTUP-PHASE-RESULTS.json"));
 const journalBackends = JSON.parse(await read("../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"));
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
+const hostedFollowup = JSON.parse(await read("../docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json"));
 const hostedStartup = JSON.parse(await read("../docs/HOSTED-SIMULATOR-STARTUP.json"));
 const studioBootImages = await localizedCapture("studio-boot-stage");
 const pendingChecklist = JSON.parse(await read("../docs/ROBOT-X-PENDING-RESULTS.json"));
@@ -82,6 +86,11 @@ const agentReplayMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(
   const movie = await readFile(new URL(`../docs/assets/agent-journal-replay.${language}.mp4`, import.meta.url));
   return [language, movie.toString("base64")];
 })));
+const journalWriteImages = await localizedCapture("journal-write");
+const journalWriteVideos = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const media = await readFile(new URL(`../docs/assets/journal-write.${language}.mp4`, import.meta.url));
+  return [language, media.toString("base64")];
+})));
 const hubCapacity = JSON.parse(await read("../docs/MODEL-HUB-CAPACITY-RESULTS.json"));
 const hubCapacityImages = await localizedCapture("model-hub-capacity");
 const serverPanelImages = await localizedCapture("model-server-panel");
@@ -93,14 +102,51 @@ const prefillMicrobatch = JSON.parse(await read("../docs/MODEL-PREFILL-MICROBATC
 const intentAudit = JSON.parse(await read("../docs/CPU-INTENT-AUDIT-RESULTS.json"));
 
 
+function escapeMarkup(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+function userProblems(russian) {
+  const language = russian ? "ru" : "en";
+  const copy = russian ? {
+    title: "Какие проблемы решает Robot-System",
+    introduction: "Найдите свою задачу и откройте инструкцию или запись проверки. Здесь собраны результаты для Linux x86-64 и виртуальных машин QEMU.",
+    columns: ["Ваша задача", "Что можно сделать", "Что проверили"],
+    roadmapLabel: "Открытые задачи и критерии проверки",
+    roadmapFile: "PUBLIC-ROADMAP.md",
+  } : {
+    title: "Problems Robot-System solves",
+    introduction: "Find your situation and open the guide or test record. These results cover Linux x86-64 and QEMU virtual machines.",
+    columns: ["Your situation", "What you can do", "What we verified"],
+    roadmapLabel: "Open user problems and acceptance criteria",
+    roadmapFile: "PUBLIC-ROADMAP.en.md",
+  };
+  const headers = copy.columns.map(column => `<th scope="col" role="columnheader">${column}</th>`).join("");
+  const rows = problems.map(entry => {
+    const {workflow, problem, action, evidence, guideLabel, proofLabel} = entry[language];
+    return `<tr role="row" id="problem-${escapeMarkup(entry.id)}">` +
+      `<th scope="row" role="rowheader"><span class="problem-workflow">${escapeMarkup(workflow)}</span>${escapeMarkup(problem)}</th>` +
+      `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${copy.columns[1]}</span>` +
+      `<p>${escapeMarkup(action)}</p><a href="${escapeMarkup(entry.guide)}">${escapeMarkup(guideLabel)}</a></td>` +
+      `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${copy.columns[2]}</span>` +
+      `<p>${escapeMarkup(evidence)}</p><a href="../docs/${escapeMarkup(entry.proof)}">${escapeMarkup(proofLabel)}</a></td></tr>`;
+  }).join("\n");
+  return `<section class="block problem-section" id="user-problems" aria-labelledby="user-problems-title"><div class="wrap">` +
+    `<header class="section-head"><h2 id="user-problems-title">${copy.title.replace("Robot-System", '<span class="product-name">Robot-System</span>')}</h2><p id="user-problems-description">${copy.introduction}</p></header>` +
+    `<table class="problem-table" role="table" aria-labelledby="user-problems-title" aria-describedby="user-problems-description">` +
+    `<thead role="rowgroup"><tr role="row">${headers}</tr></thead><tbody role="rowgroup">${rows}</tbody></table>` +
+    `<p class="problem-roadmap"><a href="../docs/${copy.roadmapFile}#${russian ? "задачи-по-проблемам-пользователей" : "tasks-from-user-problems"}">` +
+    `${copy.roadmapLabel}</a></p></div></section>`;
+}
+
 function englishPage(page) {
   // Translate static text and attribute values before inlining scripts and styles.
   return page.replace(/(?<=>)[^<>]+(?=<)|(?<==")[^"]+(?=")/gu, segment => {
     const phrase = segment.trim();
     if (!/\p{Script=Cyrillic}/u.test(phrase)) return segment;
     if (!Object.hasOwn(english, phrase)) throw new Error(`Missing English translation: ${phrase}`);
-    const translated = english[phrase].replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    const translated = escapeMarkup(english[phrase]);
     return segment.replace(phrase, () => translated);
   })
     .replace('<html lang="ru">', '<html lang="en">')
@@ -214,12 +260,23 @@ function journalBackendResults(russian) {
     ? "Это проверка виртуальных контроллеров QEMU. Физические контроллеры и VMware предстоит проверить отдельно."
     : "These runs cover virtual controllers in QEMU. Physical controllers and VMware need separate checks.";
   const guide = russian ? "ARCHITECTURE.md#ошибки-консоли-и-восстановление-журнала" : "ARCHITECTURE.en.md#console-error-policy-and-journal-recovery";
+  const language = russian ? "ru" : "en";
+  const studio = russian
+    ? "Studio оставляет текст в форме до подтверждения и показывает предупреждение рядом с полем."
+    : "Studio keeps your text in the form until the guest confirms the save and shows the warning beside the field.";
+  const replay = russian ? "Консоль Robot X после зависшей записи" : "The Robot X console after a stalled write";
+  const media = `<figure class="fixes-preview" id="journal-write-replay"><video id="journal-write-video" width="540" height="680" ` +
+    `controls playsinline preload="none" aria-label="${replay}" poster="data:image/png;base64,${journalWriteImages[language]}">` +
+    `<source id="journal-write-source" type="video/mp4" src="data:video/mp4;base64,${journalWriteVideos[language]}"></video>` +
+    `<figcaption>${russian ? "Вывод двух реальных запусков QEMU/KVM. Паузы сокращены." : "Output from two QEMU/KVM runs. Pauses are shortened."} ` +
+    `<a href="../docs/assets/journal-write.${language}.gif">GIF</a> · <a href="../docs/ROBOT-X-JOURNAL-REPLAY-RESULTS.json">${russian ? "Строки консоли" : "Console excerpts"}</a></figcaption></figure>`;
   return `<section class="feature-measurements" id="robot-x-journal-backends" aria-labelledby="journal-backends-title">` +
     `<h3 id="journal-backends-title">${title}</h3><p>${intro}</p><table class="sata-results"><thead><tr>` +
     `<th scope="col">${russian ? "Контроллер" : "Controller"}</th><th scope="col">${russian ? "Загрузок" : "Boots"}</th>` +
     `<th scope="col">${russian ? "Старый журнал" : "Legacy journal"}</th></tr></thead><tbody>${cells}</tbody></table>` +
     `<p class="caption">${limits} <a href="../docs/${guide}">${russian ? "Как повторить" : "Repeat the test"}</a> · ` +
-    `<a href="../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json">${russian ? "Прогоны и проверенные условия" : "Runs and checked conditions"}</a></p></section>`;
+    `<a href="../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json">${russian ? "Прогоны и проверенные условия" : "Runs and checked conditions"}</a></p>${media}` +
+    `<p class="caption">${studio} <a href="../docs/STUDIO-JOURNAL-WRITE-RESULTS.json">${russian ? "Проверка панели" : "Studio verification"}</a></p></section>`;
 }
 
 function featurePlot(title, subtitle, rows, maximum) {
@@ -247,6 +304,10 @@ function ubuntuStartupResults(russian) {
   const evidence = russian ? "Все замеры и диапазоны" : "All timings and ranges";
   const phase = russian ? "Отчёт сохраняет готовность Ubuntu и итог последующей проверки. В тесте с несовпадающим эталоном он показал `check_contract` после штатного завершения гостя."
     : "The report retains Ubuntu readiness and the later verification outcome. With an intentionally mismatched reference, it recorded `check_contract` after a clean guest shutdown.";
+  const range = `${seconds(hostedFollowup.min_ready_seconds)}–${seconds(hostedFollowup.max_ready_seconds)}`;
+  const followup = russian
+    ? `В GitHub Actions ${hostedFollowup.total_ready} гостей TCG дошли до готовности за ${range}. У ${hostedFollowup.with_explicit_verdict} есть итог проверки API или MCP.`
+    : `On GitHub Actions, ${hostedFollowup.total_ready} TCG guests reached readiness in ${range}. ${hostedFollowup.with_explicit_verdict} receipts also record the API or MCP verdict.`;
   const firmware = russian ? "Штатная прошивка Fedora 45" : "Fedora 45 firmware";
   const firmwareScope = russian ? "С подписанной прошивкой Fedora на хосте Ubuntu проверили Robot X, симулятор и дообучение на CPU. Отдельный первый запуск на Fedora можно прислать в обсуждение проекта."
     : "With signed Fedora firmware on an Ubuntu host, we verified Robot X, simulation, and CPU training. The project discussion accepts first-run reports from independent Fedora systems.";
@@ -254,6 +315,7 @@ function ubuntuStartupResults(russian) {
     `<p>${phase.replace("`check_contract`", "<code>check_contract</code>")}</p>` +
     `<p class="caption">${report} <a href="../docs/UBUNTU-STARTUP-PHASE-RESULTS.json">${evidence}</a> · ` +
     `<a href="../docs/${helpPath}">${help}</a></p>` +
+    `<p class="caption">${followup} <a href="../docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json">${russian ? "Замеры на раннерах GitHub" : "GitHub runner timings"}</a></p>` +
     `<h4 id="fedora-firmware">${firmware}</h4><p>${firmwareScope}</p>` +
     `<p class="caption"><a href="../docs/FEDORA-FIRMWARE-RESULTS.json">${russian ? "Проверки прошивки" : "Firmware results"}</a> · ` +
     `<a href="https://github.com/ZoriyAI/Robot-System/discussions/86">${russian ? "Первый запуск" : "Report a first run"}</a></p></section>`;
@@ -661,6 +723,31 @@ function hubCapacityResults(russian) {
     `loading="lazy" src="data:image/png;base64,${hubCapacityImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></div></section>`;
 }
 
+function sftCorpusMemoryResults(russian) {
+  const title = russian ? "Когда своих примеров много" : "When you have many training examples";
+  const stats = sftCorpusMemory.summary;
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 1 });
+  const memory = value => format.format(value / 1024 ** 2) + (russian ? " МиБ" : " MiB");
+  const values = [stats.list.peak_python_bytes.median, stats.index.peak_python_bytes.median];
+  const plot = featurePlot(russian ? "Пик памяти Python при проверке JSONL" : "Peak Python allocation while checking JSONL",
+    russian ? "12 000 синтетических строк · медианы 5 пар" : "12,000 synthetic lines · median of 5 pairs",
+    [[russian ? "Список строк" : "List of rows", values[0], memory(values[0])],
+     [russian ? "Индекс строк" : "Row index", values[1], memory(values[1])]], values[0]);
+  const text = russian
+    ? "Training VM запоминает позиции строк и читает нужную порцию с диска. Для оценки используются отдельные примеры. На графике память Python во время проверки файлов. Память весов и оптимизатора измеряется при обучении."
+    : "Training VM stores row positions and reads the next batch from disk. Evaluation uses a separate set of examples. The chart covers Python allocations during file validation. Model and optimizer memory is measured during training.";
+  const count = indexedTraining.qemu.heldout_after.generation_exact;
+  const total = indexedTraining.qemu.heldout_after.generation_examples;
+  const recorded = russian ? `В полном прогоне с 20 ГиБ адаптер совпал на хосте и в KVM. После обучения он дал ${count}/${total} точных ответов.`
+    : `In the complete 20 GiB run, host and KVM adapters matched. The trained adapter gave ${count}/${total} exact answers.`;
+  const guide = russian ? "CPU-TRAINING.md#как-training-vm-читает-jsonl" : "CPU-TRAINING.en.md#how-jsonl-is-read-during-training";
+  return `<section class="measured-workload" id="sft-corpus-memory" aria-labelledby="sft-corpus-memory-title">` +
+    `<h3 id="sft-corpus-memory-title">${title}</h3><div class="fixes-update"><div><p>${text}</p>` +
+    `<p class="caption"><a href="../docs/${guide}">${russian ? "Как подготовить свои примеры" : "Prepare your own examples"}</a> · ` +
+    `<a href="../docs/SFT-CORPUS-MEMORY-RESULTS.json">${russian ? "Замеры памяти" : "Memory tests"}</a></p>` +
+    `<p class="caption">${recorded} <a href="../docs/SFT-INDEXED-TRAINING-RESULTS.json">${russian ? "Проверка обучения" : "Training proof"}</a></p></div>${plot}</div></section>`;
+}
+
 function releaseInventory(russian) {
   const title = russian ? "Что входит в выпуск" : "What comes in the release";
   const explanation = russian
@@ -676,6 +763,7 @@ function releaseInventory(russian) {
     `<a href="${url}/PREVIEW-VERIFICATION.json">${russian ? "Отчёт о сборке и запуске" : "Build and boot report"}</a> · ` +
     `<a href="${url}/Robot-System.cdx.json">${russian ? "Скачать перечень SBOM" : "Download the SBOM"}</a> · ` +
     `<a href="../docs/${guide}">${russian ? "Повторить сборку" : "Rebuild from the Git tag"}</a> · ` +
+    `<a href="${russian ? "../docs/CONTRIBUTING.ru.md#первый-pull-request" : "https://github.com/ZoriyAI/Robot-System/blob/main/CONTRIBUTING.md#first-pull-request"}">${russian ? "Первый pull request" : "First pull request"}</a> · ` +
     `<a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">${russian ? "Проверка зависимостей" : "Dependency verification"}</a></p></div></section>`;
 }
 
@@ -894,6 +982,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
   const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
+    .replace('<div data-user-problems></div>', () => userProblems(russian))
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
     .replace('<div data-model-repack></div>', () => repackResults(russian))
@@ -916,6 +1005,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
+    .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))
     .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
     .replace('<div data-intent-audit></div>', () => intentAuditResults(russian))
     .replace('<div data-training-live></div>', () => trainingLiveResults(russian))

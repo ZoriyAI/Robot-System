@@ -6,6 +6,7 @@ from functools import partial
 import gc
 import hashlib
 from importlib.metadata import version
+from itertools import batched
 import json
 import os
 from pathlib import Path
@@ -64,8 +65,8 @@ def load_corpus(path):
 
 
 def batches(examples, tokenizer):
-    for start in range(0, len(examples), BATCH):
-        prompts, labels = zip(*examples[start:start + BATCH], strict=True)
+    for rows in batched(examples, BATCH):
+        prompts, labels = zip(*rows, strict=True)
         inputs = tokenizer(prompts, padding=True, return_tensors="pt")
         yield inputs, torch.tensor(labels)
 
@@ -95,7 +96,7 @@ def training_progress(steps, total, tokens, elapsed_ms):
 
 
 def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_directory, fingerprint, every, resume,
-          seed=DEFAULT_SEED):
+          seed=DEFAULT_SEED, read_rows=None):
     optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
                                   lr=LEARNING_RATE)
     rng = random.Random(seed)
@@ -117,8 +118,9 @@ def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_direct
         epoch = progress.epoch
         if progress.cursor == 0:
             rng.shuffle(progress.order)
-        remaining = [train_rows[index] for index in progress.order[progress.cursor:]]
-        for inputs, targets in batches_for(remaining):
+        remaining = progress.order[progress.cursor:]
+        rows = read_rows(remaining) if read_rows is not None else (train_rows[index] for index in remaining)
+        for inputs, targets in batches_for(rows):
             optimizer.zero_grad(set_to_none=True)
             loss = loss_for(model, inputs, targets)
             loss.backward()
@@ -149,6 +151,7 @@ def train(model, train_rows, batches_for, loss_for, *, epochs, checkpoint_direct
 
 def run(args):
     print("ROBOT_LORA_STAGE preparation", flush=True)
+    started_preparation = monotonic()
     manifest_path = args.payload / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
     seed = training_seed(manifest.get("seed", DEFAULT_SEED))
@@ -167,6 +170,7 @@ def run(args):
     epochs = EPOCHS
     corpus_hash = manifest["sha256"]["intents.json"]
     details = {}
+    read_rows = None
     if sft_config := manifest.get("objective"):
         if not isinstance(sft_config, dict) or sft_config.get("mode") != "instruction-sft":
             raise ValueError("Unknown offline LoRA objective.")
@@ -180,8 +184,11 @@ def run(args):
         corpus_hash = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
         details = {"objective": "instruction-sft", "split_sha256": hashes, "settings": sft_config,
                    "estimated_memory_mib": estimated_mib, "max_input_tokens": objective.max_input,
-                   "max_target_tokens": objective.max_target}
+                   "max_target_tokens": objective.max_target, "truncated_examples": 0,
+                   "preparation_ms": round((monotonic() - started_preparation) * 1000),
+                   "preparation_peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
         train_rows = objective.train_rows
+        read_rows = train_rows.rows
         epochs, batches_for, loss_for = objective.epochs, objective.batches, supervised_loss
         assess = objective.evaluate
     else:
@@ -212,7 +219,8 @@ def run(args):
     }
     print("ROBOT_LORA_STAGE optimizing", flush=True)
     timings = train(model, train_rows, batches_for, loss_for, epochs=epochs, checkpoint_directory=args.output / "checkpoints",
-                    fingerprint=fingerprint, every=args.checkpoint_every, resume=args.resume, seed=seed)
+                    fingerprint=fingerprint, every=args.checkpoint_every, resume=args.resume, seed=seed,
+                    read_rows=read_rows)
     print("ROBOT_LORA_STAGE evaluation", flush=True)
     after = assess(model)
     adapter = args.output / "adapter"

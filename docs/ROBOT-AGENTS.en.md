@@ -61,6 +61,8 @@ python3.12 -m venv .venv-robot
 
 Specify the same command in the MCP-client settings. `devices` reads the guest's capabilities, `skills` shows current versions, `submit_skill` queues the selected version, and `task_status` returns the saved response. In the test, the official SDK client called `camera-status.r1` via the MCP process, read the final status, and obtained the camera mode from the Ubuntu VM.
 
+The dashboard and an external MCP client use the same task queue. To list and invoke a version you published in Studio, add `--skills-dir /path/to/Robot-System/.runs/studio-skills` to the MCP command and point it to the same running simulator. Studio published and ran camera skill r2, then the MCP client submitted that version with the same task ID and read the saved 640×480 result. The queue still contained three records. [Live Studio and MCP check](STUDIO-MCP-SHARED-QUEUE-RESULTS.json)
+
 The server uses a token file and the guest address on `127.0.0.1`. For network access, a separately allowed authentication and placement scheme is needed. [SDK Transport Documentation](https://py.sdk.modelcontextprotocol.io/run/)
 ### Recover the result in Robot X
 

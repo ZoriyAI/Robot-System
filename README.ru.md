@@ -4,12 +4,20 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.30) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.31) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
-[Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+[Какие проблемы решает Robot-System](https://zoriyai.github.io/Robot-System/ru/#user-problems) · [Публичная дорожная карта](docs/PUBLIC-ROADMAP.md) · [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 31
+- **Меньше памяти на подготовку большого набора инструкций.** Training VM строит индекс строк JSONL и читает нужные примеры порциями. На 12 000 синтетических записей медианный пик памяти, выделенной Python при проверке файлов, снизился с **21,2 до 1,5 МиБ** за пять чередующихся пар. [График](https://zoriyai.github.io/Robot-System/ru/#sft-corpus-memory) · [Дообучение в госте и на хосте](docs/SFT-INDEXED-TRAINING-RESULTS.json) · [Методика и данные](docs/CPU-TRAINING.md#как-training-vm-читает-jsonl)
+- **Первый PR и разбор упавшей проверки GitHub.** В руководстве есть отдельная рабочая папка, сохранение конкретной попытки Actions и откат через новый PR. [Как участвовать](docs/CONTRIBUTING.ru.md#первый-pull-request)
+- **Вызывайте навык Studio через MCP.** Внешний MCP-клиент отправил версию r2 навыка камеры с тем же ID задачи, что и Studio, и получил сохранённый результат. [Как работать с общей очередью](docs/ROBOT-AGENTS.md#mcp-для-модели-или-внешнего-агента)
+- **Как Robot X заново открывает журнал после зависшей записи.** В двух запусках QEMU видно, что сообщают VirtIO и AHCI при сбое и какие записи возвращаются после перезапуска. [Запись на телефоне](https://zoriyai.github.io/Robot-System/ru/#journal-write-replay)
+- **Studio сохраняет черновик при проблеме с диском.** Если гость не подтвердил запись, текст остаётся в поле, а рядом появляется предупреждение. [Живая проверка до и после](docs/STUDIO-JOURNAL-WRITE-RESULTS.json)
+- **Сколько стартует Ubuntu на раннерах GitHub.** Десять гостей TCG дошли до готовности за **113,58–151,46 с**. В восьми отчётах есть и итог проверки API или MCP. [Замеры GitHub](docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json)
 
 ## Что нового в Preview 30
 
@@ -215,7 +223,7 @@ Robot X запускается и закрывается из Studio, даже �
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.30/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.31/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -225,7 +233,7 @@ Robot X запускается и закрывается из Studio, даже �
 
 [![Viewfinder Studio с чек-листом, заметками и восстановленным состоянием Robot X](docs/assets/studio-workspace.png)](docs/STUDIO.md)
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.30/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.31/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ### Чек-лист после холодной загрузки
 

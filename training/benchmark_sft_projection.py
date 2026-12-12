@@ -1,6 +1,7 @@
 """Compare full and assistant-only vocabulary projection on a fixed CPU SFT batch."""
 
 import argparse
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -43,7 +44,7 @@ def sample(payload, repeats):
     tokenizer = AutoTokenizer.from_pretrained(directory, local_files_only=True)
     objective = InstructionObjective(payload, tokenizer, {"max_sequence_length": 512, "epochs": 1}, 4)
     extra = " Before each test, keep the fixture configuration fixed and record the expected outcome." * 16
-    extended = [(prompt + extra, answer) for prompt, answer in objective.train_rows[:4]]
+    extended = [(prompt + extra, answer) for prompt, answer in islice(objective.train_rows, 4)]
     inputs, labels = next(objective.batches(extended))
     base = AutoModelForCausalLM.from_pretrained(directory, dtype=torch.float32, local_files_only=True)
     model = get_peft_model(base, LoraConfig(r=8, lora_alpha=16, lora_dropout=0,

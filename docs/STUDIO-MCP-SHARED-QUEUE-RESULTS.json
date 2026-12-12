@@ -1,0 +1,25 @@
+{
+  "environment": "Chromium + isolated QEMU/KVM",
+  "english_default": true,
+  "locale_preserved_on_reload": true,
+  "form_and_running_guest_preserved": true,
+  "camera_mode": "640x480",
+  "original_error": "expired_snapshot",
+  "retry_id": "fae14a28-23aa-4277-bf61-82a1d85236b4",
+  "source_id": "395c7f25-3cb2-4b13-8e7b-12f7e04e01b7",
+  "concurrent_replays": 5,
+  "executions_in_queue": 3,
+  "skill_version": 2,
+  "mcp": {
+    "r2_submitted_through_mcp_stdio": true,
+    "same_ui_task_id": "f467ce86-c59d-4be4-ae2e-14727825bdeb",
+    "stored_status": "succeeded",
+    "stored_camera_mode": "640x480"
+  },
+  "immutable_publication_status": 409,
+  "rejected_unsafe_skill_status": 400,
+  "mobile_width": 390,
+  "desktop_width": 1440,
+  "clean_shutdown": true,
+  "source_commit": "550cee7a39e31160fbbcc264bce96d962bb3621b"
+}

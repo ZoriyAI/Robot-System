@@ -25,6 +25,18 @@ class StudioTest(TestCase):
         with self.assertRaises(ValueError):
             studio.launch_spec({**selection, "checklist_language": "../arbitrary"}, self.folder)
 
+    def test_console_feedback_keeps_an_uncertain_save_through_refresh(self):
+        job = studio.Job.__new__(studio.Job)
+        job.kind = "robot-workspace"
+        job.collecting = None
+        job.feedback = "saved #2"
+        job.inspect_line("save uncertain; restart to check disk")
+        job.inspect_line("ROBOT_WORKSPACE_BEGIN")
+        job.inspect_line("state unavailable")
+        job.inspect_line("ROBOT_WORKSPACE_END")
+        self.assertEqual(job.feedback, "save uncertain; restart to check disk")
+        self.assertEqual(job.snapshot, ["state unavailable"])
+
     def test_simulator_uses_tcg_only_when_selected(self):
         selection = {"kind": "simulation", "live": True}
         _, command = studio.launch_spec(selection, self.folder)

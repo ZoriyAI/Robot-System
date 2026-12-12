@@ -1,0 +1,32 @@
+{
+  "before_source": "81306442fd91c62bd5d28b10c280898c66b039ad",
+  "after_source": "0cf6030f61093026d3cad1a6d56afbc10c5e7ede",
+  "before": {
+    "scope": "Studio browser with isolated QEMU/KVM VirtIO and a 32 byte/s test write limit",
+    "state": "before",
+    "status_when_sent": 202,
+    "guest_reported_uncertainty": true,
+    "guest_feedback": "",
+    "draft_preserved": false,
+    "bilingual_feedback": false,
+    "readback_of_confirmed_note": true,
+    "same_disk": true,
+    "uncertain_note_on_disk": true,
+    "viewport": 390,
+    "clean_shutdown": true
+  },
+  "after": {
+    "scope": "Studio browser with isolated QEMU/KVM VirtIO and a 32 byte/s test write limit",
+    "state": "after",
+    "status_when_sent": 202,
+    "guest_reported_uncertainty": true,
+    "guest_feedback": "save uncertain; restart to check disk",
+    "draft_preserved": true,
+    "bilingual_feedback": true,
+    "readback_of_confirmed_note": true,
+    "same_disk": true,
+    "uncertain_note_on_disk": true,
+    "viewport": 390,
+    "clean_shutdown": true
+  }
+}

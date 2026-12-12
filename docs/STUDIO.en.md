@@ -73,6 +73,12 @@ In **Robot X workspace**, select **Show only unfinished tasks**. Completed tasks
 
 In the live check, Studio showed two pending tasks after marking the first of three complete. Reopening the saved disk preserved all three marks. A new entry used its journal ID in both views. [Report](ROBOT-X-PENDING-RESULTS.json) · [Phone view](assets/robot-x-pending.en.png)
 
+### When Robot X cannot confirm a save
+
+Studio keeps the text in the form until the guest confirms the write. If the save is uncertain, Studio shows the warning beside the form. Stop the guest, reopen the same session and look for the entry before retrying. An uncertain write can still reach disk. The latest open of a disk is the entry you will see in the session picker.
+
+The live VirtIO check throttled writes on a disposable test disk. The form retained the draft and displayed the warning in English and Russian. Reopening the same disk returned the earlier confirmed note. [Before and after](STUDIO-JOURNAL-WRITE-RESULTS.json) · [Robot X journal replay](https://zoriyai.github.io/Robot-System/#journal-write-replay)
+
 ## Language and skills
 
 The current source opens in English. Use **RU** or **EN** in the header to switch languages. The browser remembers your choice. The current Robot X screen, running guest, and unsaved form inputs stay in place.
@@ -82,7 +88,7 @@ The current source opens in English. Use **RU** or **EN** in the header to switc
 3. To edit a skill, choose **Copy into a draft**. Studio suggests the next version. Check the draft with the same validation as `robot_agent.py skill check`, then choose **Publish version**. Local versions live in `.runs/studio-skills/`.
 4. In **Recent simulator tasks**, open the command and result. For an eligible failure, choose **Retry**. The old result stays visible alongside the new attempt's ID.
 
-The **Stop simulator** button closes that guest. The live queue is displayed while its guest is available. [API and allowed skill operations](ROBOT-AGENTS.en.md) · [Chromium and QEMU/KVM receipt](STUDIO-SKILLS-RESULTS.json)
+The **Stop simulator** button closes that guest. The live queue is displayed while its guest is available. [API and allowed skill operations](ROBOT-AGENTS.en.md) · [Chromium and QEMU/KVM receipt](STUDIO-SKILLS-RESULTS.json) · [Matching Studio and MCP task ID](STUDIO-MCP-SHARED-QUEUE-RESULTS.json)
 
 ## Fine-Tuning
 

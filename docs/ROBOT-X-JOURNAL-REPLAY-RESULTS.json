@@ -1,0 +1,47 @@
+{
+  "source_commit": "e17b7592abf18a6df99f35e2424bb0624d345385",
+  "equivalent_kernel_user_tree_in_preview29": "550cee7a39e31160fbbcc264bce96d962bb3621b",
+  "capture": "Actual serial excerpts after a stalled write and cold boot in QEMU/KVM. Pauses are condensed.",
+  "evidence": {
+    "virtio": [
+      {
+        "capture_sha256": "11f0d73366a1767ad326c153cfcf3204e5d2a5f4ae0d0bd175f84b6739b4de3e",
+        "console": [
+          "robot> remember Do not acknowledge an uncertain save",
+          "ROBOT_BLOCK_TIMEOUT operation=1 sector=4",
+          "save uncertain; restart to check disk",
+          "robot> remember Must stay fail closed",
+          "state unavailable"
+        ]
+      },
+      {
+        "capture_sha256": "ae57b31dec0c5eb4e88439c77fbb2882665b27a7eec39699bb2e60fb622bd791",
+        "console": [
+          "robot> memory",
+          "memory: Prior committed note",
+          "memory: Do not acknowledge an uncertain save"
+        ]
+      }
+    ],
+    "ahci": [
+      {
+        "capture_sha256": "9794ea13c8d0f70079b2cba53a4122c64060aa65bf14bb64854b876f7e2b3861",
+        "console": [
+          "robot> remember Do not acknowledge an uncertain save",
+          "ROBOT_AHCI_COMMAND_FAILED",
+          "save uncertain; restart to check disk",
+          "robot> remember Must stay fail closed",
+          "state unavailable"
+        ]
+      },
+      {
+        "capture_sha256": "505b1bb556af25214a6580944c6286f90c1d93e1cc03216c6c5ce91e32e30874",
+        "console": [
+          "robot> memory",
+          "memory: Prior committed note",
+          "memory: Do not acknowledge an uncertain save"
+        ]
+      }
+    ]
+  }
+}

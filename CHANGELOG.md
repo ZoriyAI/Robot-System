@@ -2,6 +2,16 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.31 · 2026-12-12
+
+- **Find your problem on the showcase.** The new table takes each situation to a useful action and its recorded verification. It links to the open user problems and their acceptance criteria. Both languages work with the same links to run evidence. [Showcase](https://zoriyai.github.io/Robot-System/#user-problems) · [Roadmap](docs/PUBLIC-ROADMAP.en.md#tasks-from-user-problems)
+- **Read user JSONL examples by offset.** Corpus preparation used to retain the text of both splits, and training constructed a full list of rows for each epoch. The loader now retains byte offsets and hashes normalized instructions to catch duplicates. The trainer follows the saved shuffled order and reads just the current batch. Validation still reports the line of a malformed or overlong example. [Five-pair memory test](docs/SFT-CORPUS-MEMORY-RESULTS.json) · [Reloaded adapter in both environments](docs/SFT-INDEXED-TRAINING-RESULTS.json) · [Method](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)
+- **Document the first contribution and a failed check.** Both guides show how to isolate a change, capture the correct Actions attempt and revert a merged change through a new PR. [Contributor guide](CONTRIBUTING.md#first-pull-request)
+- **Verify a published skill through both Studio and MCP.** The same task ID returned the stored camera result over stdio. The shared queue kept its original record count. [Verification](docs/STUDIO-MCP-SHARED-QUEUE-RESULTS.json)
+- **Replay a stalled write on both virtual controllers.** See the original console responses and the later readback. The attempted record reached disk in both runs even though Robot X could not confirm it at the time. [Console excerpts](docs/ROBOT-X-JOURNAL-REPLAY-RESULTS.json)
+- **Wait for the journal response before clearing a draft.** Studio cleared the form when the HTTP request was accepted and missed the guest's uncertain-save message. It now tracks the specific console attempt and keeps the draft if that attempt has no save confirmation. A throttled QEMU write verified both languages and cold recovery of the same disk. [Before and after](docs/STUDIO-JOURNAL-WRITE-RESULTS.json)
+- **Record hosted Ubuntu startup after the phase reporting change.** Five exact main runs kept ten boot receipts. The earlier failures still have generic timeout logs. The newer reports expose the readiness stage and the later verification outcome. [Hosted records and run IDs](docs/UBUNTU-HOSTED-STARTUP-FOLLOWUP-RESULTS.json)
+
 ## 0.2.0-preview.30 · 2026-12-12
 
 - **Read a bounded GGUF header before importing from Hugging Face.** The old link preview used a generic context allowance for every choice. It now checks up to 64 KiB of the selected variant at its pinned revision, estimates the supported F16 or Q8 cache, and shows both disk and RAM guidance. The live phone check covered a single-file model, a four-part model, a quantization switch, and a retry after a failed inspection. Full SHA‑256 checks still gate library import. [Test data](docs/MODEL-HUB-CAPACITY-RESULTS.json) · [Guide](docs/MODEL-SERVER.md#compare-memory-before-downloading)

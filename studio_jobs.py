@@ -72,6 +72,7 @@ class Job:
         self.collecting = None
         self.snapshot = []
         self.feedback = ""
+        self.console_attempt = 0
         self.exit_requested = False
         self.guest_exited = False
         self.finished = False
@@ -154,7 +155,7 @@ class Job:
         elif self.collecting is not None:
             self.collecting.append(line)
         elif (line.startswith(("saved #", "ticks: ", "probe: ", "state "))
-              or line in ("already done", "unknown task", "text required")):
+              or line in ("already done", "unknown task", "text required", "save uncertain; restart to check disk")):
             self.feedback = line
 
     def interrupt(self, sig=signal.SIGINT):
@@ -267,6 +268,9 @@ class Job:
             except OSError as error:
                 self.busy = False
                 raise ValueError("The guest console closed") from error
+            self.feedback = ""
+            self.console_attempt += 1
+            return self.console_attempt
 
     def write(self, command):
         self.busy = True
@@ -284,6 +288,7 @@ class Job:
                 "id": self.workdir.name, "kind": self.kind, "status": self.status(),
                 "guest_ready": self.ready and not self.busy and not self.finished and self.cancellation is None,
                 "guest_exited": self.guest_exited, "snapshot": self.snapshot, "feedback": self.feedback,
+                "console_attempt": self.console_attempt,
                 "exit_code": self.exit_code, "output": "".join(self.output)[-48000:],
                 "artifacts": str(self.artifacts or self.workdir),
                 "log": str(self.workdir / "job.log"),

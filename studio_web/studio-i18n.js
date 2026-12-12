@@ -192,6 +192,7 @@ const studioCopy = {
   isolationFailed: ["The memory isolation check failed.", "Проверка изоляции завершилась ошибкой."],
   diskFull: ["The journal is full. Your current disk is saved. Open a new session to add records.", "Журнал заполнен. Текущий диск сохранён. Для новых записей откройте новую сессию."],
   diskError: ["The guest could not read or write the journal.", "Гость не смог прочитать или записать журнал."],
+  saveUncertain: ["Could not confirm the save. Reopen the same session and check its journal before retrying.", "Не удалось подтвердить запись. Откройте ту же сессию и проверьте журнал перед повтором."],
   alreadyDone: ["This task is already complete.", "Эта задача уже выполнена."],
   unknownTask: ["The guest could not find that task.", "Гость не нашёл задачу."],
   savedPrefix: ["Saved to disk #", "Записано в диск #"],
