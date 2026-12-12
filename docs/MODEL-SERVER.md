@@ -62,6 +62,10 @@ To update an existing Model Server VM, transfer the chosen release source into t
 2. Follow **Change the context and cache**. Start with the context your task actually needs. Compare F16 and Q8. For a supported layout the panel shows the estimated context cache. For other layouts it labels a general context allowance.
 3. Compare **Estimated RAM** with your current runtime budget. If RAM is tight, try a shorter context. If space on disk is short, use a smaller variant or allocate more disk space before adding it. A model that fits on disk can be stored for later. Activation checks memory again and restricts the guest to one active model.
 
+If the estimate exceeds the current budget, the panel suggests the largest smaller context that fits the same estimate when one is available. Enter that number in **Performance settings** and check again. The suggestion uses the current VM budget. An active model can change the amount of available memory, so activation checks again before loading.
+
+A 390 px dashboard test used real Hugging Face metadata and a supplied 23 GiB budget. For Qwen3‑30B‑A3B Q4, F16 at 32,768 tokens estimated 24.15 GiB. The panel suggested 19,456 tokens, estimated at 22.93 GiB. The next step at 20,480 estimated 23.02 GiB. Changing to Q8 at 32,768 estimated 22.74 GiB. These values describe the metadata check. The separate launch calibration is tracked in issue 93. [Dashboard test](MODEL-CONTEXT-FIT-RESULTS.json) · [Launch calibration](https://github.com/ZoriyAI/Robot-System/issues/93)
+
 These are the live preflight estimates at 32,768 context tokens. They include space for runtime work in addition to weights and context.
 
 | Public model and variant | Download | Cache estimate | Total RAM estimate |

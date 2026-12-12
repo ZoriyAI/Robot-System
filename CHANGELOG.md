@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.32 · 2026-12-12
+
+- **Suggest a smaller context when the RAM estimate exceeds the budget.** The panel shows a value that fits the same current estimate. Tested at 390 pixels in both languages with real Hugging Face metadata, supplied 23 GiB, and a check of the next context step. [Recorded check](docs/MODEL-CONTEXT-FIT-RESULTS.json)
+- **Measure the 1.5B CPU LoRA trade-off.** Five alternating pairs in QEMU/KVM measured peak RSS, optimizer time, input throughput and 200 held-out intent selections. [Paired summary](docs/CPU-LORA-15B-PAIRED-SUMMARY.json)
+
 ## 0.2.0-preview.31 · 2026-12-12
 
 - **Find your problem on the showcase.** The new table takes each situation to a useful action and its recorded verification. It links to the open user problems and their acceptance criteria. Both languages work with the same links to run evidence. [Showcase](https://zoriyai.github.io/Robot-System/#user-problems) · [Roadmap](docs/PUBLIC-ROADMAP.en.md#tasks-from-user-problems)
