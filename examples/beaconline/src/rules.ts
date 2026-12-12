@@ -40,7 +40,8 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
     }
 
     const speedMult = e.slow > 0 ? 0.5 : 1.0;
-    e.distance += e.speed * speedMult * dt;
+    const nextDistance = e.distance + e.speed * speedMult * dt;
+    e.distance = Math.min(nextDistance, e.haltAt ?? nextDistance);
 
     const route = routes[e.route];
     if (e.distance >= route.total) {
@@ -51,6 +52,7 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
 
   // 3. Towers fire
   for (const tower of state.towers) {
+    if (tower.kind === "barracks") continue;
     if (tower.cooldown > 0) {
       tower.cooldown -= dt;
       if (tower.cooldown < 0) tower.cooldown = 0;
@@ -81,7 +83,8 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
       const targetPos = positionOn(routes[bestEnemy.route], bestEnemy.distance);
       state.shots.push({ from: pos, to: targetPos, kind: tower.kind, ttl: 0.15 });
 
-      const baseDamage = Math.max(1, s.damage - bestEnemy.armor);
+      const armor = tower.kind === "frost" ? bestEnemy.armor * .3 : bestEnemy.armor;
+      const baseDamage = Math.max(1, s.damage - armor);
 
       if (tower.kind === "arc" && s.splash > 0) {
         // Splash damage

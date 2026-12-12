@@ -1,6 +1,6 @@
 export type Point = readonly [number, number];
 export type Route = { points: Point[]; spans: number[]; total: number };
-export type TowerKind = "pulse" | "arc" | "frost";
+export type TowerKind = "pulse" | "arc" | "frost" | "barracks";
 export type EnemyKind = "scout" | "ram" | "swarm" | "boss";
 export type Tier = 1 | 2 | 3;
 export type HeroKind = "mira" | "ivo";
@@ -15,6 +15,7 @@ export interface Enemy {
   armor: number;
   reward: number;
   slow: number;
+  haltAt?: number;
   leak: number;
 }
 
@@ -24,6 +25,7 @@ export interface Tower {
   level: Tier;
   cooldown: number;
   spent: number;
+  guard?: { route: number; distance: number; health: number; recovery: number; engaged: number };
 }
 
 export interface TowerStats {

@@ -1,12 +1,12 @@
 :root {
   color-scheme: dark;
   font-family: system-ui, sans-serif;
-  --bg:#091321; --panel:#121f34; --raised:#16273e; --edge:#35506d;
-  --ink:#eef7fa; --muted:#adc0d4; --teal:#74efdb; --gold:#ffd28c;
+  --bg:#141c16; --panel:#202820; --raised:#2a3529; --edge:#736347;
+  --ink:#f8efd6; --muted:#c5ccb3; --teal:#f2d69c; --gold:#ffe0a0;
 }
 * {box-sizing:border-box}
 [hidden] {display:none!important}
-body {margin:0;min-height:100vh;background:radial-gradient(ellipse at 30% -10%,#213658,var(--bg) 42rem);color:var(--ink)}
+body {margin:0;min-height:100vh;background:radial-gradient(ellipse at 30% -10%,#3b4429,var(--bg) 42rem);color:var(--ink)}
 img {display:block;max-width:100%;object-fit:cover}
 h1,h2,p {margin:0}
 h1,h2 {line-height:1.04;letter-spacing:-.04em}
@@ -22,7 +22,7 @@ button:hover {border-color:var(--teal)}
 button:disabled {opacity:.45;cursor:default}
 :focus-visible {outline:3px solid var(--gold);outline-offset:2px}
 .primary {background:var(--teal);color:#091a24;border-color:var(--teal)}
-.quiet {background:#182942}
+.quiet {background:#293429}
 .topbar,.menu-section,.mission-head,.game-layout,.credits {width:min(74rem,100%);margin-inline:auto}
 .topbar {display:flex;justify-content:space-between;align-items:center;gap:.45rem;padding:.6rem clamp(.65rem,3vw,1.5rem)}
 .brand {color:var(--ink);text-decoration:none;letter-spacing:.12em;font-size:.8rem;font-weight:850}
@@ -33,11 +33,11 @@ button:disabled {opacity:.45;cursor:default}
   min-height:clamp(23rem,54vw,31rem);width:min(74rem,calc(100% - 1.2rem));margin:0 auto;
   display:flex;align-items:end;padding:clamp(1.15rem,5vw,3.7rem);overflow:hidden;border-radius:1rem;
   border:1px solid var(--edge);
-  background:linear-gradient(90deg,#0a1728f7 3%,#0a1728a3 46%,#0a172815 92%),
-      var(--cover-art, url("assets/coast.webp")) center 52% / cover, #183147;
+  background:linear-gradient(90deg,#131b15ef 3%,#111914a4 42%,#11191408 90%),
+      var(--cover-art, url("art/moon-grove.webp")) center 52% / cover, #183147;
 }
 .cover-copy {max-width:39ch;display:grid;gap:.85rem;justify-items:start}
-.cover h1 {font-size:clamp(2.7rem,8vw,5.1rem)}
+.cover h1 {font-family:Georgia,serif;font-size:clamp(2.8rem,8vw,5.6rem);font-weight:600;color:#ffeac0;text-shadow:0 2px 16px #0b100c}
 .cover p:not(.eyebrow) {color:#e0eeef}
 .eyebrow {color:var(--teal);font-size:.72rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
 .menu-section {padding:1.7rem clamp(.65rem,3vw,1.5rem) .3rem}
@@ -71,7 +71,7 @@ button:disabled {opacity:.45;cursor:default}
   width:44px;height:44px;padding:0;min-height:44px;display:grid;place-items:center;
   background:transparent;border:0;border-radius:50%;color:#def7f2;
 }
-.pad::before {content:"+";display:grid;place-items:center;width:24px;height:24px;border:1px solid #89b8bb;border-radius:50%;background:#0e293bc7;font-weight:800}
+.pad::before {content:"+";display:grid;place-items:center;width:24px;height:24px;border:1px solid #89b8bb;border-radius:50%;background:#2f4625de;font-weight:800}
 .pad.occupied::before {content:"";background:transparent;border-color:transparent}
 .pad[aria-pressed="true"]::before {border-color:var(--gold);color:var(--gold)}
 .field-actions,.build-actions,.dialog-actions {display:flex;gap:.38rem;flex-wrap:wrap}
@@ -84,14 +84,14 @@ button:disabled {opacity:.45;cursor:default}
 .operator h2 {font-size:1.18rem}
 .operator p:last-child {font-size:.77rem;color:var(--muted)}
 .build-title {font-size:1rem}
-.tower-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
+.tower-choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
 .tower-choice {min-width:0;font-size:.73rem;padding:.25rem;line-height:1.15}
 .tower-choice img {width:100%;aspect-ratio:1;border-radius:.34rem;margin-bottom:.2rem}
 .tower-choice small {display:block;color:var(--gold)}
-.build-selection {padding:.38rem;border-radius:.55rem;background:#0d1b2b}
+.build-selection {padding:.38rem;border-radius:.55rem;background:#172016}
 #selected-slot {min-height:2.15em;font-size:.75rem;color:var(--muted)}
 .build-actions .primary {flex:1}
-dialog {width:min(32rem,calc(100vw - 1.1rem));max-height:90dvh;overflow:auto;border:1px solid var(--edge);border-radius:1rem;background:#16253a;color:var(--ink);padding:1rem}
+dialog {width:min(32rem,calc(100vw - 1.1rem));max-height:90dvh;overflow:auto;border:1px solid var(--edge);border-radius:1rem;background:#252d22;color:var(--ink);padding:1rem}
 dialog::backdrop {background:#050b16dd}
 dialog h2 {font-size:1.65rem;margin-bottom:.6rem}
 dialog p,dialog li {color:var(--muted)}
@@ -104,7 +104,7 @@ dialog li {margin-block:.4rem}
 #briefing {padding:0;width:min(43rem,calc(100vw - 1.1rem));overflow:hidden}
 #briefing-art {height:clamp(12rem,35vw,19rem);background:var(--scene-art) center/cover,#183553}
 #briefing[open] #briefing-art {animation:arrive 2.8s ease-out both}
-.dialog-copy {position:relative;padding:1rem;background:#16253a}
+.dialog-copy {position:relative;padding:1rem;background:#252d22}
 .dialog-copy p {margin-bottom:.45rem}
 .dialog-copy .eyebrow {color:var(--teal)}
 .dialog-copy .primary {margin-top:.45rem}
@@ -115,9 +115,10 @@ dialog li {margin-block:.4rem}
   .game-layout {grid-template-columns:1fr}
   .cover {
     min-height:24rem;
-    background:linear-gradient(0deg,#091624 1%,#091624be 50%,#09162418 100%),
-        var(--cover-art, url("assets/coast.webp")) center/cover,#16354c;
+    background:linear-gradient(0deg,#151c14 0%,#151c149c 44%,#11191408 93%),
+        var(--cover-art, url("art/moon-grove.webp")) 71% 44%/cover,#293924;
   }
+  .tower-choices {grid-template-columns:repeat(2,minmax(0,1fr))}
   .tower-choice {display:grid;grid-template-columns:minmax(24px,34px) 1fr;align-items:center;gap:.2rem;text-align:left}
   .tower-choice img {grid-row:1/3;margin:0}
   .tower-choice small {align-self:start}

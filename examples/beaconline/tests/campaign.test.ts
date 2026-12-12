@@ -31,6 +31,34 @@ assert.ok(lab.upgrade(0));
 assert.equal(lab.builds.get(0)?.level, 2);
 assert.ok(lab.sell(0));
 assert.equal(lab.board.towers.length, 0);
+const garrison = new Battle({
+  name:"Застава", story:"", routes:[[[0,100],[600,100]]], pads:[[200,140],[200,400]], waves:[[]],
+}, 0, "mira", 0);
+assert.equal(garrison.canPostGuards(1), false);
+assert.equal(garrison.build(1, "barracks"), false);
+assert.equal(garrison.board.gold, 220);
+assert.equal(garrison.build(0, "barracks"), true);
+assert.equal(garrison.start(), true);
+const walker = { ...marker, health: 200, maxHealth: 200, distance: 199, speed: 50 };
+const foot = [ { ...walker }, { ...walker }, { ...walker } ];
+const boss: Enemy = { ...walker, kind: "boss" };
+const imp: Enemy = { ...walker, kind: "swarm" };
+garrison.board.enemies.push(...foot, boss, imp);
+garrison.tick(.04);
+assert.deepEqual(foot.map(unit => unit.distance), [200, 200, 201]);
+assert.equal(boss.distance, 201);
+assert.equal(imp.distance, 201);
+const guard = garrison.builds.get(0)!.guard!;
+assert.equal(guard.engaged, 2);
+assert.ok(guard.health < 100);
+assert.ok(garrison.upgrade(0));
+assert.equal(garrison.builds.get(0)?.level, 2);
+guard.health = 0;
+guard.recovery = 5;
+garrison.tick(.04);
+assert.ok(foot[0].distance > 200);
+assert.equal(guard.engaged, 0);
+
 const defeat = new Battle(SECTORS[0],0,"mira",0);
 for(let j=0;j<4&&defeat.canAct();j++){
   defeat.start();
@@ -53,7 +81,9 @@ for (const [index, sector] of SECTORS.entries()) {
     buildPlan.push("wave:"+wave);
     for (const [i,pad] of ranks.entries()) {
       if (battle.builds.has(pad)) continue;
-      const kind=i%3===0?"arc":i%3===1?"pulse":"frost";
+      const order = index === 2 ? ["arc","pulse","frost","arc","barracks","pulse"] as const :
+        ["arc","pulse","barracks","frost"] as const;
+      const kind = order[i % order.length];
       if(battle.build(pad,kind)) buildPlan.push("tower:"+pad+":"+kind);
     }
     for (const pad of ranks) {

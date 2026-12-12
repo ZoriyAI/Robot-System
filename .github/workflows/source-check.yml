@@ -34,7 +34,7 @@ jobs:
           npm --prefix presentation run build
           python3 -B build_release_sbom.py --tag v0.0.0-ci --output "$RUNNER_TEMP/Robot-System.cdx.json"
           git diff --exit-code -- presentation/motion-app.js presentation/complete.html presentation/complete.ru.html
-      - name: Verify and rebuild Beaconline
+      - name: Verify and rebuild Moonward
         run: |
           npm --prefix examples/beaconline ci --ignore-scripts --no-audit --no-fund
           npm --prefix examples/beaconline run typecheck

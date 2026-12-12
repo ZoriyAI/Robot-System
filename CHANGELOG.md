@@ -4,8 +4,9 @@
 
 ## Unreleased showcase changes
 
-- Published Beaconline as a playable CPU Node workload. The initial rule generation reached the 1,050-token output cap. A narrow continuation supplied the missing function tail, and the integrated campaign passed 13 waves in a Chromium touchscreen playtest. [Case and measurements](https://zoriyai.github.io/Robot-System/play/beaconline/notes.en.html)
-- The campaign draft put build pads too close to the paths and spawned the boss before the finale. Adjusted the layouts and moved the boss to the last wave. Both ComfyUI render attempts waited for shared RAM, so the published game uses its own reproducible artwork. [Test record](examples/beaconline/public/evidence.json)
+- Published Moonward as a playable CPU Node workload. The initial rule generation reached the 1,050-token output cap. A narrow continuation supplied the missing function tail, and the integrated campaign passed 13 waves in a Chromium touchscreen playtest. [Case and measurements](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html)
+- Reworked the case as an original fantasy game called Moonward, with guard positioning, archers, frost mages, ballistas and new illustrations. Cancelling a restart now returns to the pause dialog. A browser regression covers the Escape path.
+- The campaign draft put build pads too close to the paths and spawned the boss before the finale. Adjusted the layouts and moved the boss to the last wave. Both ComfyUI render attempts waited for shared RAM, so the published game uses original ImageGen illustrations. [Test record](examples/beaconline/public/evidence.json)
 
 - Added a short English and Russian guided tour featuring the four workflows and native, keyboard-accessible cluster steps. Studio links point to the current release ZIP, and recordings open on demand. [Tour](https://zoriyai.github.io/Robot-System/tour/)
 

@@ -3,10 +3,10 @@ import { site } from "./playwright.config.js";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-test("Beaconline opens from the tour, accepts touch input and saves preferences", async ({ page, request }) => {
+test("Moonward opens from the tour, accepts touch input and saves preferences", async ({ page, request }) => {
   await page.goto(site + "/ru/tour/");
   await page.locator("#beaconline").getByRole("link", { name: "Играть" }).tap();
-  await expect(page.getByRole("heading", { name: "Рубеж маяка" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Печать Луны" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
   await page.getByRole("button", { name: "Настройки", exact: true }).first().tap();
@@ -15,7 +15,7 @@ test("Beaconline opens from the tour, accepts touch input and saves preferences"
   await page.reload();
   await expect(page.locator("html")).toHaveClass("reduce-motion");
   await page.getByRole("button", { name: "Начать кампанию" }).tap();
-  await expect(page.locator("#briefing-title")).toHaveText("Свет в тумане");
+  await expect(page.locator("#briefing-title")).toHaveText("Лунная роща");
   await page.locator("#briefing-start").tap();
 
   const gold = page.locator("#gold");
@@ -28,7 +28,15 @@ test("Beaconline opens from the tour, accepts touch input and saves preferences"
   await page.locator("#next-wave").tap();
   await expect(page.locator("#next-wave")).toBeDisabled();
 
-  const evidence = await request.get(site + "/play/beaconline/evidence.json");
+  await page.getByRole("button", { name: "Пауза", exact: true }).tap();
+  await page.locator("#restart").tap();
+  await expect(page.locator("#briefing")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#pause-dialog")).toBeVisible();
+  await page.locator("#resume").tap();
+  await expect(page.locator("#pause-dialog")).toBeHidden();
+
+  const evidence = await request.get(site + "/play/moonward/evidence.json");
   expect(evidence.ok()).toBe(true);
   expect((await evidence.json()).browser_playtest.report.map(sector => sector.liveBrowserWin)).toEqual([true, true, true]);
 });

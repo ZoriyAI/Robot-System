@@ -13,7 +13,7 @@
 
 [![Экран Viewfinder Studio с реальным чек-листом и заметкой Robot X](docs/assets/studio-showcase.webp)](https://zoriyai.github.io/Robot-System/ru/#studio-update)
 
-**Практическая проверка · Рубеж маяка.** Qwen3.8‑27B на CPU-ноде за Main написала часть боевых правил оригинальной браузерной стратегии. В отчёте описаны обрыв первого ответа, его продолжение и прохождение трёх секторов касаниями в Chromium. [Отчёт и замеры](https://zoriyai.github.io/Robot-System/play/beaconline/notes.html) · [Играть](https://zoriyai.github.io/Robot-System/play/beaconline/) · [Исходники](examples/beaconline/)
+**Практическая проверка · Печать Луны.** Qwen3.8‑27B на CPU-ноде за Main написала часть боевых правил оригинальной браузерной стратегии. В отчёте описаны обрыв первого ответа, его продолжение и прохождение трёх секторов касаниями в Chromium. В игре есть щитоносцы, лучники, маги и баллисты. [Отчёт и замеры](https://zoriyai.github.io/Robot-System/play/moonward/notes.html) · [Играть](https://zoriyai.github.io/Robot-System/play/moonward/) · [Исходники](examples/beaconline/)
 
 ## Первый запуск в браузере
 

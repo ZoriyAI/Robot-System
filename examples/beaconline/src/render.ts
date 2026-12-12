@@ -1,13 +1,19 @@
-import { ENEMIES, HEROES, SCENE_COLORS, SIZE, statsFor, TOWERS } from "./content";
+import { ENEMIES, GUARDS, HEROES, SCENE_COLORS, SIZE, statsFor, TOWERS } from "./content";
 import { positionOn } from "./rules";
 import type { Battle } from "./battle";
 import type { Point } from "./types";
 
-const icons = Object.fromEntries(["pulse", "arc", "frost", "scout", "ram", "swarm", "boss"].map(kind => {
+const icons = Object.fromEntries(["pulse", "arc", "frost", "barracks", "scout", "ram", "swarm", "boss"].map(kind => {
   const image = new Image();
-  image.src = "./assets/" + kind + ".webp";
+  image.src = "./art/" + kind + ".webp";
   return [kind, image];
 })) as Record<string, HTMLImageElement>;
+
+const grounds = ["moon-grove", "ashen-pass", "rift-heart"].map(key => {
+  const image = new Image();
+  image.src = "./art/" + key + ".webp";
+  return image;
+});
 
 function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -47,23 +53,22 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
   }
   ctx.setTransform(width / SIZE.width, 0, 0, height / SIZE.height, 0, 0);
   const field = ctx.createLinearGradient(0, 0, SIZE.width, SIZE.height);
-  field.addColorStop(0, "#151e35"); field.addColorStop(1, "#091a28");
+  field.addColorStop(0, "#344a2d"); field.addColorStop(1, "#16221c");
   ctx.fillStyle = field; ctx.fillRect(0, 0, SIZE.width, SIZE.height);
   const accent = SCENE_COLORS[game.index];
-  ctx.strokeStyle = "#62bba523"; ctx.lineWidth = 1;
-  for (let x = 20; x < SIZE.width; x += 40) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, SIZE.height); ctx.stroke();
-  }
-  for (let y = 20; y < SIZE.height; y += 40) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(SIZE.width, y); ctx.stroke();
+  const terrain = grounds[game.index];
+  if (terrain.complete && terrain.naturalWidth) {
+    ctx.globalAlpha = .48;
+    ctx.drawImage(terrain, 0, 0, SIZE.width, SIZE.height);
+    ctx.globalAlpha = 1;
   }
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   for (const route of game.routes) {
     ctx.beginPath();
     route.points.forEach(([x, y], index) => index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
-    ctx.strokeStyle = "#2b4f59"; ctx.lineWidth = 37; ctx.stroke();
-    ctx.strokeStyle = "#314557"; ctx.lineWidth = 30; ctx.stroke();
-    ctx.strokeStyle = "#7ea7ae"; ctx.lineWidth = 2; ctx.setLineDash([6, 13]);
+    ctx.strokeStyle = "#2b2119"; ctx.lineWidth = 37; ctx.stroke();
+    ctx.strokeStyle = "#73604a"; ctx.lineWidth = 30; ctx.stroke();
+    ctx.strokeStyle = "#f0c88b89"; ctx.lineWidth = 2; ctx.setLineDash([6, 13]);
     ctx.lineDashOffset = reduced ? 0 : -age * 18; ctx.stroke(); ctx.setLineDash([]);
     const [x1, y1] = route.points[0];
     const [x2, y2] = route.points[route.points.length - 1];
@@ -79,11 +84,26 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
   }
   for (const tower of game.board.towers) {
     sprite(ctx, tower.kind, ...tower.at, 24, TOWERS[tower.kind].color);
+    const guard = tower.guard;
+    if (guard && guard.health > 0) {
+      const [x, y] = positionOn(game.routes[guard.route], guard.distance);
+      const troops = GUARDS[tower.level - 1].capacity;
+      for (let soldier = 0; soldier < troops; soldier++) {
+        const offset = (soldier - (troops - 1) / 2) * 14;
+        const at = x + offset;
+        ctx.fillStyle = "#412d21";
+        ctx.fillRect(at - 5, y - 16, 10, 19);
+        ctx.fillStyle = soldier < guard.engaged ? "#fff4c3" : "#deba75";
+        ctx.beginPath();
+        ctx.moveTo(at - 6, y - 14); ctx.lineTo(at + 6, y - 14); ctx.lineTo(at, y - 2); ctx.closePath(); ctx.fill();
+        disc(ctx, at, y - 20, 4, "#dce3d4");
+      }
+    }
     for (let i = 0; i < tower.level; i++) disc(ctx, tower.at[0] + (i - (tower.level - 1)/2) * 8, tower.at[1] + 30, 2.8, "#edf8fc");
   }
   for (const enemy of game.board.enemies) {
     const [x, y] = positionOn(game.routes[enemy.route], enemy.distance);
-    const radius = enemy.kind === "boss" ? 33 : enemy.kind === "ram" ? 17 : 12;
+    const radius = enemy.kind === "boss" ? 43 : enemy.kind === "ram" ? 22 : 17;
     sprite(ctx, enemy.kind, x, y, radius, ENEMIES[enemy.kind].color);
     if (enemy.slow > 0) {
       ctx.beginPath(); ctx.arc(x, y, radius + 6, 0, Math.PI * 2); ctx.strokeStyle = "#e0caff"; ctx.lineWidth = 2; ctx.stroke();

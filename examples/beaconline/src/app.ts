@@ -1,17 +1,17 @@
 import { Battle } from "./battle";
 import { BeaconAudio } from "./audio";
-import { HEROES, INITIAL_PROFILE, SCENE_KEYS, SECTORS, SIZE, TOWERS, XP_RANKS, validateSector } from "./content";
+import { GUARDS, HEROES, INITIAL_PROFILE, SCENE_KEYS, SECTORS, SIZE, TOWERS, XP_RANKS, validateSector } from "./content";
 import { paint } from "./render";
 import type { HeroKind, Point, Profile, TowerKind } from "./types";
 
-const storageKey = "beaconline-campaign-v1";
+const storageKey = "moonward-campaign-v1";
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = (id: string) => get<HTMLButtonElement>(id);
 const dialog = (id: string) => get<HTMLDialogElement>(id);
 const input = (id: string) => get<HTMLInputElement>(id);
 const text = (id: string, value: string | number) => { get(id).textContent = String(value); };
 const variants: HeroKind[] = ["mira", "ivo"];
-const towerKinds: TowerKind[] = ["pulse", "arc", "frost"];
+const towerKinds: TowerKind[] = ["barracks", "pulse", "frost", "arc"];
 
 function load(): Profile {
   try {
@@ -40,6 +40,7 @@ let speed = 1;
 let aiming = false;
 let paused = false;
 let nextSector = 0;
+let briefingReturn: "pause-dialog" | "result" | null = null;
 let castPoint: Point | null = null;
 let castAt = 0;
 let last = 0;
@@ -50,7 +51,7 @@ function save() {
 }
 
 function asset(name: string, image: HTMLImageElement): void {
-  image.src = "./assets/" + name + ".webp";
+  image.src = "./art/" + name + ".webp";
 }
 function image(name: string) {
   const element = document.createElement("img");
@@ -79,7 +80,7 @@ function renderMenu() {
     card.dataset.sector = String(index);
     card.disabled = index > profile.cleared;
     const status = card.disabled ? "Откроется после предыдущей миссии" :
-      profile.best[index] ? "Маяк сохранён · " + profile.best[index] + "/16" : sector.waves.length + " волн";
+      profile.best[index] ? "Печать устояла · " + profile.best[index] + "/16" : sector.waves.length + " волн";
     card.append(image(SCENE_KEYS[index]), nameWithDetail(sector.name, status));
     card.addEventListener("click", () => brief(index));
     list.append(card);
@@ -117,7 +118,8 @@ function menu() {
   window.scrollTo(0, 0);
 }
 
-function brief(index: number) {
+function brief(index: number, returnTo: typeof briefingReturn = null) {
+  briefingReturn = returnTo;
   const sector = SECTORS[index];
   if (!sector || index > profile.cleared) return;
   audio.unlock();
@@ -125,7 +127,7 @@ function brief(index: number) {
   text("briefing-index", "Сектор " + (index + 1) + " из " + SECTORS.length);
   text("briefing-title", sector.name);
   text("briefing-copy", sector.story);
-  get("briefing-art").style.setProperty("--scene-art", 'url("assets/' + SCENE_KEYS[index] + '.webp")');
+  get("briefing-art").style.setProperty("--scene-art", 'url("art/' + SCENE_KEYS[index] + '.webp")');
   dialog("briefing").showModal();
 }
 
@@ -141,7 +143,7 @@ function labels() {
     option.title = tower.description;
     const heading = document.createTextNode(tower.name);
     const price = document.createElement("small");
-    price.textContent = tower.tiers[0].cost + " ⚡";
+    price.textContent = tower.tiers[0].cost + " ◈";
     option.append(image(kind), heading, price);
     option.addEventListener("click", () => { chosen = kind; repaintHud(true); });
     grid.append(option);
@@ -190,7 +192,7 @@ function updateAimState() {
 function cast(at: Point) {
   if (!current || !aiming) return;
   if (!current.cast(at)) {
-    text("feedback", "Выберите место ближе к машинам.");
+    text("feedback", "Выберите место ближе к противникам.");
     return;
   }
   audio.effect("ability");
@@ -206,7 +208,7 @@ function repaintHud(force = false) {
   const { board, phase } = game;
   const clock = Math.ceil(game.ability);
   const signature = [board.lives,board.gold,board.kills,board.enemies.length,game.pending,game.wave,phase,clock,slot,chosen,
-    slot < 0 ? "-" : game.builds.get(slot)?.level,speed,aiming].join("/");
+    slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming].join("/");
   if (signature === lastHud && !force) return;
   lastHud = signature;
   text("lives", board.lives);
@@ -228,8 +230,13 @@ function repaintHud(force = false) {
   button("sell").disabled = !game.canAct();
   if (active) {
     const info = TOWERS[active.kind].tiers[active.level - 1];
-    text("selected-slot", TOWERS[active.kind].name + " · уровень " + active.level + " · урон " + info.damage +
-      " · дальность " + info.range);
+    const label = TOWERS[active.kind].name + " · уровень " + active.level;
+    const guard = active.guard;
+    const detail = guard
+      ? " · щитоносцы " + GUARDS[active.level - 1].capacity + " · строй " + Math.max(0, Math.ceil(guard.health)) +
+        (guard.recovery > 0 && guard.health <= 0 ? " · пополнение через " + Math.ceil(guard.recovery) + " с" : "")
+      : " · урон " + info.damage + " · дальность " + info.range;
+    text("selected-slot", label + detail);
     text("build", upgrade === null ? "Максимальный уровень" : "Усилить за " + upgrade);
     button("build").disabled = upgrade === null || board.gold < upgrade || !game.canAct();
     text("sell", "Вернуть " + Math.floor(active.spent * .55));
@@ -237,7 +244,9 @@ function repaintHud(force = false) {
     const tower = TOWERS[chosen];
     text("selected-slot", slot >= 0 ? "Площадка " + (slot + 1) + " · " + tower.description : "Выберите площадку на карте.");
     text("build", "Построить за " + tower.tiers[0].cost);
-    button("build").disabled = slot < 0 || board.gold < tower.tiers[0].cost || !game.canAct();
+    const unreachable = chosen === "barracks" && slot >= 0 && !game.canPostGuards(slot);
+    if (unreachable) text("selected-slot", "Отсюда воины не достают до тропы. Поставьте казарму ближе к дороге.");
+    button("build").disabled = slot < 0 || unreachable || board.gold < tower.tiers[0].cost || !game.canAct();
   }
   for (const option of document.querySelectorAll<HTMLButtonElement>("[data-tower]"))
     option.setAttribute("aria-pressed", String(chosen === option.dataset.tower));
@@ -262,23 +271,32 @@ function complete(game: Battle) {
     save();
   }
   audio.effect(won ? "win" : "loss");
-  text("result-kicker", won ? "Сектор удержан" : "Связь с сектором потеряна");
-  text("result-title", won ? game.index === SECTORS.length - 1 ? "Маяк выстоял" : "Победа" : "Маяк погас");
-  text("result-detail", won ? "Маяк: " + game.board.lives + "/16. Накопленный опыт: " + profile.xp + "."
+  text("result-kicker", won ? "Сектор удержан" : "Круг обороны разбит");
+  text("result-title", won ? game.index === SECTORS.length - 1 ? "Разлом запечатан" : "Победа" : "Печать разрушена");
+  text("result-detail", won ? "Печать: " + game.board.lives + "/16. Накопленный опыт: " + profile.xp + "."
     : "Попробуйте сгруппировать башни у поворота, добавить замедление и вовремя применить способность героя.");
   text("result-next", won ? game.index === SECTORS.length - 1 ? "В кампанию" : "Следующая миссия" : "Переиграть миссию");
   dialog("result").showModal();
 }
 
 button("continue").onclick = () => brief(Math.min(profile.cleared, SECTORS.length - 1));
-button("briefing-start").onclick = () => { dialog("briefing").close(); launch(nextSector); };
+button("briefing-start").onclick = () => {
+  briefingReturn = null;
+  dialog("briefing").close();
+  launch(nextSector);
+};
+dialog("briefing").addEventListener("close", () => {
+  const returnTo = briefingReturn;
+  briefingReturn = null;
+  if (returnTo && !dialog(returnTo).open) dialog(returnTo).showModal();
+});
 button("open-help").onclick = () => dialog("help").showModal();
 button("open-settings").onclick = () => showSettings();
 button("pause-settings").onclick = () => { dialog("pause-dialog").close(); showSettings(); };
 button("next-wave").onclick = () => {
   if (!current?.start()) return;
   audio.effect("wave");
-  text("feedback", "Башни открыли огонь. Можно строить и усиливать оборону во время волны.");
+  text("feedback", "Защита вступила в бой. Строить и улучшать можно и во время волны.");
   repaintHud(true);
 };
 button("build").onclick = () => {
@@ -292,7 +310,7 @@ button("build").onclick = () => {
   }
 };
 button("sell").onclick = () => {
-  if (current?.sell(slot)) { text("feedback", "Площадка освобождена. Часть энергии возвращена."); repaintHud(true); }
+  if (current?.sell(slot)) { text("feedback", "Площадка освобождена. Часть золота возвращена."); repaintHud(true); }
 };
 button("ability").onclick = () => {
   aiming = !aiming;
@@ -308,14 +326,14 @@ button("speed").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1;
 button("pause").onclick = () => { if (!current) return; paused = true; dialog("pause-dialog").showModal(); };
 button("resume").onclick = () => { paused = false; dialog("pause-dialog").close(); };
 dialog("pause-dialog").addEventListener("cancel", () => { paused = false; });
-button("restart").onclick = () => { if (!current) return; dialog("pause-dialog").close(); brief(current.index); };
+button("restart").onclick = () => { if (!current) return; dialog("pause-dialog").close(); brief(current.index, "pause-dialog"); };
 button("menu").onclick = () => { dialog("pause-dialog").close(); menu(); };
 button("result-menu").onclick = () => { dialog("result").close(); menu(); };
 button("result-next").onclick = () => {
   if (!current) return;
   dialog("result").close();
   if (current.phase === "won" && current.index === SECTORS.length - 1) { menu(); return; }
-  brief(current.index + (current.phase === "won" ? 1 : 0));
+  brief(current.index + (current.phase === "won" ? 1 : 0), "result");
 };
 dialog("result").addEventListener("cancel", (event) => event.preventDefault());
 

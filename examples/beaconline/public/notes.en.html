@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091321">
-  <title>Beaconline · Local model workload</title>
+  <title>Moonward · Local model workload</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="./"><span aria-hidden="true">◆</span> BEACONLINE</a><div><a href="notes.html" lang="ru">Русский</a> · <a href="./">Play</a></div></header>
+  <header class="topbar"><a class="brand" href="./"><span aria-hidden="true">◆</span> MOONWARD</a><div><a href="notes.html" lang="ru">Русский</a> · <a href="./">Play</a></div></header>
   <main class="lab-notes">
     <p class="eyebrow">Robot-System · Local model workload</p>
-    <h1>How we made Beaconline</h1>
-    <p>Beaconline is an original touchscreen tower defense with three sectors and 13 waves. We used it to test how a local CPU model handles a code deliverable and what it takes to finish when an answer reaches its output cap.</p>
+    <h1>How we made Moonward</h1>
+    <p>Moonward is an original touchscreen tower defense with three sectors and 13 waves. We used it to test how a local CPU model handles a code deliverable and what it takes to finish when an answer reaches its output cap.</p>
     <section>
       <h2>What each contributor did</h2>
       <dl class="results">
@@ -21,7 +21,7 @@
         <dt>Huihui 9B on the workstation</dt>
         <dd>With the retrieved post and first-party references supplied to it, the resident model proposed three sectors and their wave schedule. It generated 1,307 tokens in 54.9 seconds. Integration adjusted the mobile build pads and moved the boss to the final wave.</dd>
         <dt>Integration and graphics</dt>
-        <dd>Codex integrated the rules and authored the progression, menus, touch controls, graphical interface and audio. Twelve original procedural WebP assets supply portraits, towers, enemies, the boss and mission art. Web Audio synthesizes the music and effects.</dd>
+        <dd>Codex integrated the rules and authored the progression, menus, touch controls, graphical interface and audio. The fantasy revision adds barracks, archers, mages and ballistas. Thirteen WebP assets derived from original ImageGen artwork supply the portraits, towers, foes, boss and mission art. Web Audio synthesizes the music and effects.</dd>
         <dt>ComfyUI on RTX 5090</dt>
         <dd>The full and lighter attempts both waited for shared RAM including active reservations, with about 28 GiB of VRAM free. Neither attempt supplied artwork to this build.</dd>
       </dl>
@@ -43,9 +43,9 @@
       <h2>Touchscreen playthrough</h2>
       <p>The Chromium touchscreen run at 390 × 844 cleared all three sectors and 13 waves with 16 integrity left in each sector. Reloading preserved 145 XP, access to Ivo, and preferences. The test advanced the browser clock to make the selected strategy repeatable.</p>
       <div class="playtest-photos">
-        <figure><img loading="lazy" src="assets/playtest-menu.webp" width="390" height="844" alt="Campaign menu and hero portraits"><figcaption>Campaign menu</figcaption></figure>
-        <figure><img loading="lazy" src="assets/playtest-briefing.webp" width="390" height="844" alt="First mission briefing set on the coast"><figcaption>First mission briefing</figcaption></figure>
-        <figure><img loading="lazy" src="assets/playtest-battle.webp" width="390" height="844" alt="Towers on the map as a wave starts"><figcaption>Sector defense</figcaption></figure>
+        <figure><img loading="lazy" src="art/playtest-menu.webp" width="390" height="844" alt="Campaign menu and hero portraits"><figcaption>Campaign menu</figcaption></figure>
+        <figure><img loading="lazy" src="art/playtest-briefing.webp" width="390" height="844" alt="First mission briefing set on the coast"><figcaption>First mission briefing</figcaption></figure>
+        <figure><img loading="lazy" src="art/playtest-battle.webp" width="390" height="844" alt="Towers on the map as a wave starts"><figcaption>Sector defense</figcaption></figure>
       </div>
     </section>
     <section>
@@ -53,10 +53,11 @@
       <ul>
         <li><a href="https://x.com/cnemalek/status/2129475063481041215">The user's RAEA reference post</a> and <a href="https://github.com/shinyobjectz/raea">the RAEA repository</a> informed the rendering discussion. The game ships as a static TypeScript and Canvas build.</li>
         <li><a href="https://www.ironhidegames.com/News/Details/532">Ironhide's tower defense design notes</a> describe the links between build sites, gold and wave composition.</li>
-        <li><a href="https://store.steampowered.com/app/2239150/Thronefall/">The Thronefall developer page</a> describes the prepare-and-defend loop. Beaconline has original maps, heroes, art and rules.</li>
+        <li><a href="https://store.steampowered.com/app/2239150/Thronefall/">The Thronefall developer page</a> describes the prepare-and-defend loop. Moonward has original maps, heroes, art and rules.</li>
+        <li><a href="https://www.ironhidegames.com/News/Details/504">Ironhide’s tower roles</a> and its <a href="https://support.ironhidegames.com/support/solutions/articles/4000223657-paladin-barracks-skills-breakdown-defend-the-lines-in-kingdom-rush-battles">guide to infantry interdiction</a> informed the original tower roster and the guard tests.</li>
       </ul>
     </section>
-    <p><a href="./">Play Beaconline in Russian</a></p>
+    <p><a href="./">Play Moonward in Russian</a></p>
   </main>
 </body>
 </html>
