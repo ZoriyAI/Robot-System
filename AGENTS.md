@@ -10,3 +10,4 @@
 - Explain the visitor's problem and the first usable outcome before naming components. For each profile, keep a plain-language entry, a detailed walkthrough with requirements, tested boundaries, and evidence, and matching English and Russian navigation.
 
 - Call the project monitoring role the local agent in user-facing documentation and status reports.
+- Keep external research prompts, comparison drafts, and working research notes outside version control. Publish runnable examples, user guides, and measured case results with the project.
