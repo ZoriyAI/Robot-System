@@ -24,8 +24,14 @@ class WorkerHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
-        chunk={"choices":[{"delta":{"content":self.server.name}}]}
-        self.wfile.write(b"data: "+json.dumps(chunk).encode()+b"\n\n")
+        base={"id":"cluster-fixture","object":"chat.completion.chunk","model":body["model"],"created":1}
+        chunks=[{**base,"choices":[{"index":0,"delta":{"role":"assistant","content":self.server.name},
+                                   "finish_reason":None}]}]
+        if not body.get("short"):
+            chunks.extend([{**base,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]},
+                           {**base,"choices":[],"usage":{"prompt_tokens":4,"completion_tokens":1,"total_tokens":5}}])
+        for chunk in chunks:
+            self.wfile.write(b"data: "+json.dumps(chunk).encode()+b"\n\n")
         if not body.get("short"):
             self.wfile.write(b"data: [DONE]\n\n")
 
@@ -78,10 +84,12 @@ class GatewayTest(unittest.TestCase):
         with self.assertRaises(HTTPError) as denied:
             self.query("/v1/models",token="wrong")
         self.assertEqual(denied.exception.code,401)
+        denied.exception.close()
         leased=[self.pool.take("cpu-model")[0] for _ in range(2)]
         with self.assertRaises(HTTPError) as busy:
             self.query("/v1/chat/completions",{"model":"cpu-model"})
         self.assertEqual(busy.exception.code,429)
+        busy.exception.close()
         for worker in leased:
             self.pool.finish(worker)
         self.time+=30
@@ -89,6 +97,7 @@ class GatewayTest(unittest.TestCase):
         with self.assertRaises(HTTPError) as stale:
             self.query("/v1/chat/completions",{"model":"cpu-model"})
         self.assertEqual(stale.exception.code,503)
+        stale.exception.close()
 
     def test_a_partial_stream_is_not_replayed_and_mismatched_revisions_are_refused(self):
         result=self.query("/v1/chat/completions",{"model":"cpu-model","short":True})
