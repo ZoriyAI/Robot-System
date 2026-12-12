@@ -2,6 +2,12 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-rc.2 · 2026-12-12
+
+- The English and Russian READMEs lead with the current download and quick start. The showcase moves the Studio screen into the first phone viewport.
+- **Next step** in Model Server links to the relevant action from import through OpenCode setup and request inspection.
+- **Context too small** shows llama.cpp’s input and context token counts in the private dashboard and JSON export. Previously this rejection appeared as a generic engine error in the summary. [Request diagnostics](docs/MODEL-SERVER.md#inspect-client-requests)
+
 ## 0.2.0-rc.1 · 2026-12-12
 
 - An interrupted deployment can resume after an upload reveals the GGUF cache layout. Placement uses that layout without changing the original operation identity. Main refreshes a held lease before any Node mutation and stops if renewal fails.

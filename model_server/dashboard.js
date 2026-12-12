@@ -550,6 +550,7 @@ function paintTraffic() {
   const rate = value => Number.isFinite(value) ? fmt.format(value) + t(" tokens/s", " ток./с") : "—";
   const verdict = {
     completed: t("Completed", "Завершён"), interrupted: t("Interrupted", "Прерван"), engine_error: t("Engine error", "Ошибка движка"),
+    context_length_exceeded: t("Context too small", "Запрос не помещается в контекст"),
     switching: t("Switch in progress", "Идёт смена модели"), queue_full: t("Waiting place occupied", "Место в очереди занято"),
     wait_timeout: t("Wait limit reached", "Истекло время ожидания"),
   };
@@ -569,6 +570,14 @@ function paintTraffic() {
     metrics.textContent = t("Input and output tokens ", "Токены ввода и вывода ") +
       token(row.input_tokens) + " → " + token(row.output_tokens);
     li.append(title, numbers, metrics);
+    if (row.outcome === "context_length_exceeded") {
+      const hint = document.createElement("span");
+      hint.textContent = t("Request / engine context: ", "Запрос / контекст движка: ") +
+        token(row.input_tokens) + " / " + token(row.context) + t(" tokens. ", " токенов. ") +
+        t("Start a new OpenCode session, send fewer files or tool results, or check RAM before raising the context.",
+          "Начните новую сессию OpenCode, передайте меньше файлов или результатов инструментов либо проверьте RAM перед увеличением контекста.");
+      li.append(hint);
+    }
     if (row.output_limit_before_reply) {
       const hint = document.createElement("span");
       hint.textContent = t(
@@ -660,6 +669,40 @@ function jobText(job) {
   }[job.phase] || "";
 }
 
+function paintFirstRun() {
+  const { active, job, models } = snapshot;
+  let target, label, description;
+  if (job?.state === "running" || sending) {
+    target = "runtime-heading";
+    label = t("See operation", "Перейти к статусу");
+    description = t("Model Server is working. Follow its progress in the runtime panel.",
+      "Model Server выполняет операцию. Ход работы показан в панели активной модели.");
+  } else if (active && apiKey && connectedId === active.id) {
+    target = "traffic-heading";
+    label = t("Inspect client requests", "Посмотреть запросы клиентов");
+    description = t("Keep the tunnel open and send a short question from OpenCode. Look for its result below.",
+      "Оставьте туннель открытым и задайте в OpenCode короткий вопрос. Результат запроса появится в списке.");
+  } else if (active) {
+    target = "connect-heading";
+    label = t("Set up OpenCode", "Подключить OpenCode");
+    description = t("A model is running. Choose your OpenCode version and prepare the configuration.",
+      "Модель запущена. Выберите свою версию OpenCode и подготовьте настройки.");
+  } else if (models.length) {
+    target = "library-heading";
+    label = t("Open model library", "Открыть библиотеку моделей");
+    description = t("Activate a model from your library before connecting OpenCode.",
+      "Активируйте модель из библиотеки, чтобы подключить OpenCode.");
+  } else {
+    target = "import-heading";
+    label = t("Choose a model source", "Выбрать источник модели");
+    description = t("Start with a small catalog model, a public Hugging Face link, or a GGUF file.",
+      "Выберите небольшую модель из каталога, открытую ссылку Hugging Face или файл GGUF.");
+  }
+  assign("first-run-description", description);
+  assign("first-run-action", label);
+  by("first-run-action").href = "#" + target;
+}
+
 function paint() {
   if (!snapshot) return;
   memoryPlanner();
@@ -710,6 +753,7 @@ function paint() {
   if (!locked) connection();
   cards(snapshot, locked);
   paintImport(locked);
+  paintFirstRun();
 }
 
 async function measure() {
@@ -823,7 +867,7 @@ by("connect").addEventListener("click", async () => {
     const result = await api("/manage/connect");
     connectedId = result.active.id;
     apiKey = result.key;
-    connection();
+    paint();
   } catch (error) {
     assign("message", error.message);
   }
@@ -891,6 +935,11 @@ by("import-add").addEventListener("click", async () => {
 by("workload").addEventListener("change", paintMeasurements);
 by("load-measured-profile").addEventListener("click", loadMeasuredProfile);
 by("export-measurements").addEventListener("click", exportMeasurements);
+by("first-run-action").addEventListener("click", event => {
+  const target = by(event.currentTarget.hash.slice(1));
+  if (target.id === "traffic-heading") by("request-traffic").open = true;
+  target.focus({ preventScroll: true });
+});
 by("request-traffic").addEventListener("toggle", loadTraffic);
 by("export-traffic").addEventListener("click", () => {
   if (trafficReport?.records.length) downloadJson("robot-system-recent-requests.json", trafficReport);

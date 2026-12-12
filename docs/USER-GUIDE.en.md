@@ -39,6 +39,8 @@ Use this when you already have a language model or want to try a model from the 
 
 [Compare settings measured on this VM](MODEL-SERVER.md#use-settings-measured-on-this-vm)
 
+Use **Next step** to jump to the relevant section at each stage. If a request exceeds the context window, **Recent client requests** shows both counts. Start a new session, share fewer files, or check RAM before raising the context.
+
 **What success looks like.** The dashboard shows the active ID and your OpenCode session receives text. If the VM is closed, choose the same saved VM on the next launch to reuse the library. A connection error usually means checking the active ID, tunnel address, then the key. If memory is insufficient, use a smaller model or lower the requested context and check the panel estimate again.
 
 **For larger models or a rented VM.** The 32 GiB starting point is for the tested profile. A larger GGUF and a longer context use more memory. With rented Ubuntu, install the guest recipe inside that VM and connect from your own computer over SSH. The guides identify the verified local results and the open provider acceptance. Compare time to first response, generation speed, and correctness on the task you use. [Rented Ubuntu instructions](MODEL-SERVER.md#set-up-a-rented-ubuntu-vm) · [Model measurements and conditions](MODEL-SERVER-DESIGN.md)

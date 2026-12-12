@@ -294,6 +294,12 @@
       "receipts": [],
       "note": "Deployed a real 32 GiB KVM node from Main, improved OpenCode routing, and added Main MCP and its OpenCode skill.",
       "note_ru": "Развернули модель с Main на живой ноде KVM с 32 ГиБ, улучшили маршрутизацию OpenCode, добавили MCP и навык."
+    },
+    {
+      "tag": "v0.2.0-rc.2",
+      "receipts": [],
+      "note": "Put the actual Studio screen and quick start up front. Guided Model Server setup and reported input-size rejections in client diagnostics.",
+      "note_ru": "Подняли реальный экран Studio и быстрый старт. Добавили подсказки по настройке Model Server и показ причины отказа при длинном запросе."
     }
   ]
 }
