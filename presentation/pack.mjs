@@ -115,7 +115,7 @@ function userProblems(russian) {
     roadmapLabel: "Открытые задачи и критерии проверки",
     roadmapFile: "PUBLIC-ROADMAP.md",
   } : {
-    title: "Problems Robot-System helps you solve",
+    title: "Problems Robot-System solves",
     introduction: "Find your situation and open the guide or test record. These results cover Linux x86-64 and QEMU virtual machines.",
     columns: ["Your situation", "What you can do", "What we verified"],
     roadmapLabel: "Open user problems and acceptance criteria",
@@ -132,7 +132,7 @@ function userProblems(russian) {
       `<p>${escapeMarkup(evidence)}</p><a href="../docs/${escapeMarkup(entry.proof)}">${escapeMarkup(proofLabel)}</a></td></tr>`;
   }).join("\n");
   return `<section class="block problem-section" id="user-problems" aria-labelledby="user-problems-title"><div class="wrap">` +
-    `<header class="section-head"><h2 id="user-problems-title">${copy.title}</h2><p id="user-problems-description">${copy.introduction}</p></header>` +
+    `<header class="section-head"><h2 id="user-problems-title">${copy.title.replace("Robot-System", '<span class="product-name">Robot-System</span>')}</h2><p id="user-problems-description">${copy.introduction}</p></header>` +
     `<table class="problem-table" role="table" aria-labelledby="user-problems-title" aria-describedby="user-problems-description">` +
     `<thead role="rowgroup"><tr role="row">${headers}</tr></thead><tbody role="rowgroup">${rows}</tbody></table>` +
     `<p class="problem-roadmap"><a href="../docs/${copy.roadmapFile}#${russian ? "задачи-по-проблемам-пользователей" : "tasks-from-user-problems"}">` +

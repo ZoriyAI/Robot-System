@@ -178,6 +178,8 @@ p {max-width:65ch}
 .light .mode-explainer a {color:#154e44}
 
 .problem-section {background:#0e1920;border-block:1px solid var(--line)}
+.problem-section h2 {font-size:clamp(2rem,4.4vw,4rem)}
+.problem-section .product-name {white-space:nowrap}
 .problem-table {
   width:100%;margin-block:1.6rem .8rem;border-collapse:collapse;table-layout:fixed;
   text-align:start;color:#e8f2ef;font-size:.94rem;line-height:1.5;
