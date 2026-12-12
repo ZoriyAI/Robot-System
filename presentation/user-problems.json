@@ -217,7 +217,7 @@
       "workflow": "Training VM",
       "problem": "I cannot tell how much training is left",
       "action": "Check Latest run for the range after the optimizer has gathered recent step timings.",
-      "evidence": "Studio recalculated the estimate after resuming at step 8 in a 20 GiB QEMU/KVM guest. The receipt compares the ranges with elapsed optimizer time. A separate regression covers long logs.",
+      "evidence": "In a 20 GiB VM, Studio refreshed the range after resume. In long logs, the stage marker could roll out of the last 16 KiB and hide the estimate. A 249-record test verifies that fresh optimizer timings keep it visible until evaluation.",
       "guideLabel": "Open Training VM",
       "proofLabel": "Actual estimate ranges and elapsed time"
     },
@@ -225,7 +225,7 @@
       "workflow": "Training VM",
       "problem": "Неясно, сколько ещё ждать окончания обучения",
       "action": "В блоке последнего запуска появится диапазон, когда оптимизатор соберёт свежие замеры.",
-      "evidence": "В отдельной VM QEMU/KVM с 20 ГиБ Studio заново рассчитала диапазон после возобновления с шага 8. В отчёте оценки сверены с фактическим временем. Длинный журнал проверен отдельным тестом.",
+      "evidence": "В VM с 20 ГиБ Studio обновила прогноз после возобновления. В длинном журнале прогноз исчезал, когда отметка этапа выходила за пределы последних 16 КиБ. Тест с 249 записями проверяет, что свежие замеры удерживают прогноз до этапа оценки качества.",
       "guideLabel": "Перейти к Training VM",
       "proofLabel": "Оценки и фактическое время"
     }

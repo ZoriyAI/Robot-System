@@ -196,5 +196,16 @@
       ],
       "count_inside": 5
     }
+  },
+  "long_log_regression": {
+    "environment": "Python unittest, synthetic serial log with 249 completed-step records, no live VM timing",
+    "symptom": "phase and estimate disappeared when the optimizing marker aged out of the last 16384 bytes",
+    "resolution": "infer the optimizer phase from the latest complete unfinished optimizer progress when the phase marker is absent; an explicit evaluation stage takes precedence",
+    "command": "python3 -B -m unittest discover -s tests -p test_studio.py -k marker_leaving",
+    "test": "tests/test_studio.py::StudioTest.test_training_eta_survives_optimizer_phase_marker_leaving_the_log_tail",
+    "before_fix": "KeyError: phase",
+    "after_fix": "pass",
+    "estimate_seconds_with_751_steps_left": 751,
+    "estimate_hidden_during_evaluation": true
   }
 }

@@ -22,7 +22,7 @@
 ## 0.2.0-rc.3 · 2026-12-13
 
 - **Training VM.** Studio estimates optimizer time left from recent step timings and collects a fresh sample after resuming. Before launch, the training form links to measured examples. The receipt compares displayed ranges against elapsed optimizer time in both runs. [Measurements](docs/TRAINING-ETA-RESULTS.json)
-- **Long Training VM jobs.** Studio could lose the estimate once the optimizer stage marker left the last 16 KiB of the log. It now uses fresh, unfinished optimizer progress when that marker ages out. A 249-record regression also verifies that evaluation clears the estimate.
+- **Long Training VM jobs.** Studio could lose the estimate once the optimizer stage marker left the last 16 KiB of the log. It now uses fresh, unfinished optimizer progress when that marker ages out. A 249-record regression also verifies that evaluation clears the estimate. [Regression and commands](docs/TRAINING-ETA-RESULTS.json)
 - **Simulator.** Failed task details explain the reason and show a command for a disposable replay. Three Ubuntu QEMU/KVM guests returned the same digest for six refusals. An additional guest verified both Studio languages and a read-only MCP connection check. [Evidence](docs/SIMULATOR-REJECTIONS-RESULTS.json)
 
 ## 0.2.0-rc.2 · 2026-12-12
