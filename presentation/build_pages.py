@@ -158,7 +158,13 @@ def build_language(destination, language):
     source = source.replace(f'href="../docs/assets/{journal_write}.gif"', f'href="{relative}{journal_write}.gif"')
     cpu_replay = f"cpu-model-sql-replay.{language}"
     source = source.replace(f'href="../docs/assets/{cpu_replay}.gif"', f'href="{relative}{cpu_replay}.gif"')
+    cluster_node = f"cluster-node32.{language}"
+    source = source.replace(f'href="../docs/assets/{cluster_node}.gif"', f'href="{relative}{cluster_node}.gif"')
+    cluster_flow = f"cluster-flow.{language}"
+    source = source.replace(f'href="../docs/assets/{cluster_flow}.gif"', f'href="{relative}{cluster_flow}.gif"')
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
+             "cluster-node32-preview": ("src", cluster_node + ".png"),
+             "cluster-flow-preview": ("src", cluster_flow + ".png"),
              "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
              "cpu-model-sql-replay-source": ("src", cpu_replay + ".mp4"),
              "journal-write-video": ("poster", journal_write + ".png"),
@@ -205,6 +211,10 @@ def build(destination):
                        for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
     image_files.update(f"cpu-model-sql-replay.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
+    image_files.update(f"cluster-node32.{language}.{extension}"
+                       for language in ("en", "ru") for extension in ("gif", "png"))
+    image_files.update(f"cluster-flow.{language}.{extension}"
+                       for language in ("en", "ru") for extension in ("gif", "png"))
     image_files.update(f"journal-write.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
     image_files.update(f"model-server-import-phone.{language}.png" for language in ("en", "ru"))

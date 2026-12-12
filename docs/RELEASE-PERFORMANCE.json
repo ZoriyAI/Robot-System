@@ -288,6 +288,12 @@
       "receipts": [],
       "note": "Verified cluster placement, resumed local sync and reopened a Robot-System datastore image.",
       "note_ru": "Проверили размещение, возобновление локальной синхронизации и повторное открытие образа Robot-System."
+    },
+    {
+      "tag": "v0.2.0-preview.37",
+      "receipts": [],
+      "note": "Deployed a real 32 GiB KVM node from Main, improved OpenCode routing, and added Main MCP and its OpenCode skill.",
+      "note_ru": "Развернули модель с Main на живой ноде KVM с 32 ГиБ, улучшили маршрутизацию OpenCode, добавили MCP и навык."
     }
   ]
 }

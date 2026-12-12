@@ -4,15 +4,17 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.36) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.37) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Какие проблемы решает Robot-System](https://zoriyai.github.io/Robot-System/ru/#user-problems) · [Публичная дорожная карта](docs/PUBLIC-ROADMAP.md) · [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
 
-## Разработка кластера после Preview 36
+## Что нового в Preview 37
 
+- **OpenCode запрашивает состояние Main через MCP.** Инструменты показывают готовые ноды и окна контекста и объясняют план размещения. Скилл объясняет, когда вызывать каждый инструмент. [Подключение и скилл](docs/CLUSTER-MCP.md)
+- **Развёртывание модели с Main на рабочей ноде.** Гость Ubuntu/KVM с 32 ГиБ получил Qwen3.8 27B Q4_K_M за 73,72 с и запустил модель за 15,08 с. При повторном развёртывании использовалась сохранённая копия, по сети передано 0 байт. [Настройка и живая GIF](docs/CLUSTER-QUICKSTART.md) · [Результаты проверки](docs/CLUSTER-NODE32-RESULTS.json)
 - Установщик готовит отдельные ВМ Workstation. Для NAT можно задать постоянный IPv4-адрес, шлюз и DNS при первом запуске. Доступен и сетевой мост. Запуск в Workstation и интернет из гостя предстоит проверить. [Настройка сети](docs/MODEL-CLUSTER.md#подготовка-вм-в-workstation)
 - OpenCode подключается к указанным репликам по одному локальному адресу. В живом прогоне шлюз передал три запроса двум процессам llama.cpp и продолжил работу после отключения одного из них. [Настройка и результаты](docs/MODEL-CLUSTER.md#подключение-готовых-реплик)
 

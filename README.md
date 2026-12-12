@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.36) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.37) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -13,8 +13,10 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
 
-## Cluster development after Preview 36
+## What’s new in Preview 37
 
+- **Let OpenCode inspect Main.** The read-only MCP reports ready Nodes and context windows and explains a model placement plan. The bundled OpenCode skill shows when to call each tool. [Setup and skill](docs/CLUSTER-MCP.en.md)
+- **Deploy a model from Main to a real Node.** One 32 GiB Ubuntu/KVM guest received Qwen3.8 27B Q4_K_M in 73.72 seconds and activated it in 15.08 seconds. A later deployment reused the matching file with zero bytes transferred. [Setup and live GIF](docs/CLUSTER-QUICKSTART.en.md) · [Recorded results](docs/CLUSTER-NODE32-RESULTS.json)
 - Prepare separate Workstation guests on NAT with static IPv4, gateway and DNS defined during first boot. Bridged networking is also available. A Workstation boot and guest internet access still need verification. [Setup and checks](docs/MODEL-CLUSTER.en.md#prepare-workstation-guests)
 - Connect OpenCode to explicitly attached replicas through one authenticated loopback address. A live check routed three streamed completions to two llama.cpp processes and kept serving after one exited. [Gateway setup and evidence](docs/MODEL-CLUSTER.en.md#connect-ready-replicas)
 

@@ -328,6 +328,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .bench {margin:0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;background:#101e26}
 .bench figcaption {display:grid;gap:.25rem;margin-bottom:1rem}
 .bench figcaption small,.bench p {color:var(--muted)}
+.bench > img, main figure video {display:block;max-width:100%;height:auto}
 .bench p {font-size:.81rem;margin-top:.9rem}
 .bench-row {display:grid;grid-template-columns:4.2rem minmax(3rem,1fr) 5.6rem;align-items:center;gap:.5rem;margin:.6rem 0}
 .bench-row i {display:block;height:.8rem;border-radius:1rem;background:#274346;overflow:hidden}

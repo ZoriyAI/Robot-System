@@ -2,6 +2,8 @@
 
 [Русский](MODEL-CLUSTER.md) · [Interactive preview](https://zoriyai.github.io/Robot-System/#model-cluster) · [Placement and storage evidence](CLUSTER-PREVIEW-RESULTS.json)
 
+[Deploy from Main to one real Node](CLUSTER-QUICKSTART.en.md) · [32 GiB KVM observations](CLUSTER-NODE32-RESULTS.json)
+
 The **Server** is the management center. It owns the model registry, node inventory, datastores, placement history and the OpenCode endpoint. A **Node** is an execution host. It reports resources, pulls the approved package, checks it locally and runs its active model. Each workload starts with a CPU GGUF and an explicit context size.
 
 | Problem | What the center provides |

@@ -86,6 +86,19 @@ def reserve(registry, operation_id, deployment, inventory, now):
             return result_for(db,ident,plan)
 
 
+def refresh_reservation(registry, ident, now, *, release=False):
+    """Keep one unexpired deployment reservation alive or release it on exit."""
+    now_ms = epoch_ms(now)
+    with closing(prepare_database(registry)) as db, db:
+        if release:
+            db.execute("UPDATE reservation SET state='released' WHERE id=? AND state='held'", (ident,))
+            return
+        updated = db.execute("UPDATE reservation SET expires_ms=? WHERE id=? AND state='held' AND expires_ms>?",
+                             (epoch_ms(now + RESERVATION_TTL), ident, now_ms))
+        if updated.rowcount != 1:
+            raise RuntimeError("The deployment lost its reservation. Check the node before retrying.")
+
+
 def snapshot_registry(registry, destination):
     """Copy a consistent local registry into a newly created inactive file."""
     if not registry.is_file() or registry.is_symlink():
