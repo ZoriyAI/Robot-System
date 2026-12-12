@@ -17,6 +17,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Call an action on a virtual device | [Simulator and HTTP API](ROBOT-SIMULATION.en.md) |
 | Submit a task or call a skill over MCP | [Tasks, Skills, and MCP](ROBOT-AGENTS.en.md) |
 | Fine-tune a model on a CPU | [CPU training guide](CPU-TRAINING.en.md) |
+| Export a trained adapter and run it in Model Server | [Verified LoRA workflow](ADAPTER-EXPORT.en.md) |
 | Continue an interrupted CPU training run | [Studio and CLI recovery](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) · [Verification](LORA-RECOVERY-RESULTS.json) |
 | Run a CPU model for OpenCode on a separate VM | [Model Server guide](MODEL-SERVER.md) · [Measurements](MODEL-SERVER-DESIGN.md) |
 | Plan nodes and move model files | [Cluster and datastore](MODEL-CLUSTER.en.md) |

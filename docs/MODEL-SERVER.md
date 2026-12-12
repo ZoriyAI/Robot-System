@@ -2,6 +2,8 @@
 
 [На русском](MODEL-SERVER.ru.md) · [Documentation](README.md) · [Measured performance and candidate models](MODEL-SERVER-DESIGN.md)
 
+The pinned Qwen2.5-0.5B Training VM adapter can be checked and exported to one GGUF for Model Server. [Export guide and tested example](ADAPTER-EXPORT.en.md)
+
 The **Model Server** profile uses Ubuntu 24.04 x86‑64 and the bundled installation recipe for the CPU build of llama.cpp. Start with **32 GiB of VM RAM**. Use 64 GiB when you want more room for larger weights and context. GGUF files stay on the virtual disk between runs. One model serves requests at a time. OpenCode runs its project tools on your computer.
 
 Choose this workflow when your model is already trained and you want it to answer requests. For an initial check, run a small model in QEMU and connect OpenCode. You can try a different model from the same library once that route works. [User guide](USER-GUIDE.en.md#model-server)

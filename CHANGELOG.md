@@ -19,6 +19,10 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.4 · 2026-12-13
+
+- **Training VM to Model Server.** Verify the pinned Qwen2.5 base and Training VM adapter, then export one importable F16 GGUF. On 12 held-out routing prompts, the same Model Server guest scored 3 with the base and 10 with the exported model. A base checksum mismatch was refused before changing the active model. [Guide](docs/ADAPTER-EXPORT.en.md) · [Test receipt](docs/ADAPTER-EXPORT-RESULTS.json)
+
 ## 0.2.0-rc.3 · 2026-12-13
 
 - **Training VM.** Studio estimates optimizer time left from recent step timings and collects a fresh sample after resuming. Before launch, the training form links to measured examples. The receipt compares displayed ranges against elapsed optimizer time in both runs. [Measurements](docs/TRAINING-ETA-RESULTS.json)

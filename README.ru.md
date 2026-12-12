@@ -4,7 +4,7 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.3/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.4/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
@@ -13,13 +13,15 @@
 
 [![Экран Viewfinder Studio с реальным чек-листом и заметкой Robot X](docs/assets/studio-showcase.webp)](https://zoriyai.github.io/Robot-System/ru/#studio-update)
 
+**Перенос обученного адаптера.** Проверьте соответствие базы Qwen2.5, сохраните модель в GGUF и загрузите её в Model Server. На контрольных запросах маршрутизации результат вырос с 3 до 10 правильных ответов из 12. [Инструкция](docs/ADAPTER-EXPORT.md) · [Протокол](docs/ADAPTER-EXPORT-RESULTS.json)
+
 **Дообучение и симулятор.** Viewfinder Studio оценивает время до окончания шагов оптимизатора по текущим замерам, в том числе в долгих запусках. Для известных отказов симулятора она объясняет причину и показывает, как её повторить. [Время обучения](docs/CPU-TRAINING.md#оцените-сколько-ещё-будет-идти-обучение) · [Повторить отказ](docs/ROBOT-SIMULATION.md#повторите-отказ-в-симуляторе)
 
 **Практическая проверка · Печать Луны.** Qwen3.8‑27B на CPU-ноде за Main написала часть боевых правил оригинальной браузерной стратегии. Иллюстрацию щитоносца сделали через Huihui 9B и ComfyUI на RTX 5090. В отчёте описаны обрыв первого ответа, его продолжение и прохождение трёх секторов касаниями в Chromium. В игре четыре вида построек и управляемые герои трёх классов с навыками и улучшениями за опыт. Перед волной видно состав врагов и возможную награду. За добытое золото можно улучшать башни прямо в бою. Коснитесь башни, чтобы под картой увидеть её уровень, цену и сколько золота не хватает. [Отчёт и замеры](https://zoriyai.github.io/Robot-System/play/moonward/notes.html) · [Играть](https://zoriyai.github.io/Robot-System/play/moonward/) · [Исходники](examples/beaconline/)
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.3/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.4/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -27,7 +29,7 @@
 
 Откройте **Рабочее место**, запустите Robot X, добавьте задачу и после завершения откройте ту же сессию. В разделе **Установка** можно импортировать ISO или подготовить учебную VM.
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.3/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.4/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Что можно запустить
 

@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "issue": 101,
+  "scope": "One pinned Qwen2.5-0.5B-Instruct adapter, 12 synthetic held-out routing requests.",
+  "environment": {
+    "model_server_source": "2618b8d0383b9b3067c847354730d89e2fc930ca",
+    "guest": "Ubuntu 24.04.5 on QEMU/KVM",
+    "guest_ram_gib": 40,
+    "vcpu": 6,
+    "engine_threads": 4,
+    "context_tokens": 1024,
+    "temperature": 0,
+    "max_output_tokens": 10,
+    "gpu_passthrough": false
+  },
+  "export": {
+    "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "base_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "base_weights_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "adapter_sha256": "df530461979de9c32ef050395d7c3929a95d436490dd504a8557777ad848ced0",
+    "adapter_format": "PEFT safetensors",
+    "status": "exported",
+    "llama_cpp_commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+    "format": "merged GGUF F16",
+    "file": "model-with-lora-f16.gguf",
+    "bytes": 994156352,
+    "sha256": "9e5b587eee71acc097d915edbedcffc61c43d927a1efdbe90dee50f8e8f19cf4"
+  },
+  "heldout": {
+    "source": "../training/examples/route-heldout.jsonl",
+    "sha256": "e489f8eb20fa9b568c4fa1b60720e04b49c68f913810d47a511069f15a76bcad",
+    "cases": 12,
+    "base_exact": 3,
+    "merged_exact": 10,
+    "expected": [
+      "camera",
+      "mobility",
+      "memory",
+      "camera",
+      "mobility",
+      "memory",
+      "camera",
+      "mobility",
+      "memory",
+      "camera",
+      "mobility",
+      "memory"
+    ],
+    "base_answers": [
+      "route the operator request.",
+      "route the operator request.",
+      "camera",
+      "camera",
+      "camera",
+      "route the operator request.",
+      "camera",
+      "route the operator request.",
+      "camera",
+      "camera",
+      "route the operator request.",
+      "route the operator request."
+    ],
+    "merged_answers": [
+      "camera",
+      "mobility",
+      "memory",
+      "camera",
+      "camera",
+      "memory",
+      "camera",
+      "memory",
+      "memory",
+      "camera",
+      "mobility",
+      "memory"
+    ]
+  },
+  "separate_cpu_llama_check": {
+    "contexts_tokens": 512,
+    "attached_exact": 10,
+    "merged_exact": 10,
+    "matching_answers": 12
+  },
+  "refusal": {
+    "input": "Base tokenizer_config.json with different SHA-256",
+    "stage": "CLI compatibility check before conversion and import",
+    "active_model_unchanged": true
+  }
+}
