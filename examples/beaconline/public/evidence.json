@@ -408,7 +408,247 @@
     "duration_seconds": 9.78,
     "tokens": 293,
     "finish_reason": "stop",
-    "source_scope": "seven fantasy or adjacent tower defense titles; developer documentation and published changes",
+    "source_scope": "nine fantasy or adjacent defense games; primary developer sources plus a measured in-game economy and simulation probe",
     "adoption": "The local proposals on hero positioning and optional biome modifiers informed selected experiments. The release implements visible gold and three hero roles; the other experiments remain documented."
+  },
+  "battle_redesign": {
+    "forecast": "Types, active lanes, counters and potential kill bounty before each wave",
+    "local_forecast_code": {
+      "model": "huihui_ai/qwen3.5-abliterated:9b",
+      "seconds": 8.531,
+      "tokens": 257,
+      "finish_reason": "stop"
+    },
+    "additional_local_review": {
+      "model": "huihui_ai/qwen3.5-abliterated:9b",
+      "seconds": 6.802,
+      "tokens": 193,
+      "finish_reason": "stop"
+    },
+    "reference_game_count": 9,
+    "comfyui_boards": {
+      "grove": {
+        "seconds": 7.395,
+        "sha256": "cc5025917b204e11557e813f62c52b4d10fd28ccff887ed419bae31517460d5c"
+      },
+      "pass": {
+        "seconds": 2.419,
+        "sha256": "448d6fdaf2e2e8f9ea02be31c385cd59e68186cb9b595170a8e6f29e8e3a1702"
+      },
+      "rift": {
+        "seconds": 2.403,
+        "sha256": "94fb26093159f11984d0b76f336f635675393cf58bb44d8812dad257e2ca81aa"
+      }
+    },
+    "source_and_sink_probe": [
+      {
+        "name": "Лунная роща",
+        "starting": 220,
+        "waveBounties": [
+          72,
+          117,
+          72,
+          124
+        ],
+        "killTotal": 385,
+        "stageCompletionGold": 140
+      },
+      {
+        "name": "Пепельный перевал",
+        "starting": 245,
+        "waveBounties": [
+          117,
+          120,
+          130,
+          81
+        ],
+        "killTotal": 448,
+        "stageCompletionGold": 168
+      },
+      {
+        "name": "Сердце Разлома",
+        "starting": 295,
+        "waveBounties": [
+          117,
+          120,
+          130,
+          81,
+          197
+        ],
+        "killTotal": 645,
+        "stageCompletionGold": 245
+      }
+    ],
+    "first_upgrade": {
+      "startingDefenseCost": 165,
+      "remaining": 55,
+      "firstScoutBounty": 12,
+      "upgrade": 64,
+      "afterBounty": 67,
+      "afterUpgrade": 3
+    },
+    "simulation_comparison": {
+      "variable_steps_probe": [
+        {
+          "fps": 30,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.233
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 73.2
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 105.767
+            }
+          ]
+        },
+        {
+          "fps": 60,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.817
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.283
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 102.25
+            }
+          ]
+        },
+        {
+          "fps": 120,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 38.533
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.975
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 100.308
+            }
+          ]
+        }
+      ],
+      "fixed_step_hz": 60,
+      "synthetic_display_cadences": [
+        {
+          "fps": 30,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.817
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.283
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 102.25
+            }
+          ]
+        },
+        {
+          "fps": 60,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.817
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.283
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 102.25
+            }
+          ]
+        },
+        {
+          "fps": 120,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.817
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.283
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 102.25
+            }
+          ]
+        }
+      ]
+    },
+    "recorded_first_wave": {
+      "viewport": [
+        390,
+        844
+      ],
+      "touch": true,
+      "fps": 12,
+      "frames": 87,
+      "starts": 30,
+      "stomp": 49,
+      "upgraded": 63,
+      "startingGoldAfterBuilds": 55,
+      "goldBeforeUpgrade": 103,
+      "goldAfterUpgrade": 39,
+      "upgradeOccurredDuringWave": true,
+      "skill": "Лунный топот",
+      "errors": []
+    }
   }
 }

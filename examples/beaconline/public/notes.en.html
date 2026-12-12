@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091321">
   <title>Moonward · Local model workload</title>
-  <link rel="stylesheet" href="style.css?v=heroes-1">
+  <link rel="stylesheet" href="style.css?v=heroes-2">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="./"><span aria-hidden="true">◆</span> MOONWARD</a><div><a href="notes.html" lang="ru">Русский</a> · <a href="./">Play</a></div></header>
@@ -58,13 +58,18 @@
     <section id="playable-heroes">
       <h2>Playable heroes</h2>
       <p>Radan fights up close and slows ground troops with a stomp. Mira’s moon flare strikes groups, while Liora attacks farthest and pierces armor through an enemy line. Spend the experience from first-time wins on basic attacks or active abilities. Ivo still unlocks after the first sector.</p>
-      <p>The hero walks to the chosen spot and attacks nearby enemies. The recording shows Radan receiving a touch command. A separate full playthrough cleared all 13 waves with the three roles and retained the earned upgrade after reload.</p>
+      <p>The hero walks to the chosen spot and attacks nearby enemies. The recording shows Radan moving and casting by touch. The player buys the level-two archer tower with gold earned in the same wave. A separate full playthrough cleared all 13 waves with the three roles and retained the earned upgrade after reload.</p>
       <figure class="hero-demo">
-        <video controls playsinline preload="metadata" poster="art/hero-movement.webp" aria-label="Recording of Radan moving">
-          <source src="art/hero-movement.mp4" type="video/mp4">
+        <video controls playsinline preload="metadata" poster="art/hero-movement.webp?v=fight-2" aria-label="Moon Grove fight · a skill, gold and a tower upgrade">
+          <source src="art/hero-movement.mp4?v=fight-2" type="video/mp4">
         </video>
-        <figcaption>Recording of Radan moving</figcaption>
+        <figcaption>Moon Grove fight · a skill, gold and a tower upgrade</figcaption>
       </figure>
+    </section>
+    <section id="battle-design">
+      <h2>Economy and physics</h2>
+      <p>Players can see each upcoming enemy type, its counter and the potential bounty. Combat uses a fixed 60 Hz step. An identical build plan produces matching simulation outcomes with synthetic display cadences of 30, 60 and 120 frames per second.</p>
+      <p>ComfyUI supplied the new top-down terrain art. Game rules define the routes and build sites.</p>
     </section>
     <section>
       <h2>Design references</h2>

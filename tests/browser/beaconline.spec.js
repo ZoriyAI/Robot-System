@@ -82,8 +82,9 @@ test("three hero roles can be selected and a warrior moves on the map using touc
   await expect(page.locator("#operator-name")).toHaveText("Радан");
   await expect(page.locator("#ability")).toHaveText("Лунный топот");
   const map = page.locator("#board");
-  const bounds = await map.boundingBox();
   await page.locator("#move-hero").tap();
+  await map.scrollIntoViewIfNeeded();
+  const bounds = await map.boundingBox();
   await page.touchscreen.tap(bounds.x + bounds.width * .14, bounds.y + bounds.height * .75);
   await expect(page.locator("#hero-status")).toHaveText("В движении");
   await page.clock.runFor(4_800);
@@ -93,6 +94,7 @@ test("three hero roles can be selected and a warrior moves on the map using touc
   await page.clock.runFor(500);
   await page.locator("#next-wave").tap();
   await page.locator("#move-hero").tap();
+  await map.scrollIntoViewIfNeeded();
   const battleMap = await map.boundingBox();
   await page.touchscreen.tap(battleMap.x + battleMap.width * .71, battleMap.y + battleMap.height * .76);
   await expect(page.locator("#hero-status")).toHaveText("В движении");
@@ -131,8 +133,11 @@ test("enemy bounty pays for a tower upgrade before the wave finishes", async ({ 
   }
   const gold = page.locator("#gold");
   await expect(gold).toHaveText("55");
+  await expect(page.locator("#wave-preview")).toContainText("Теневые волки ×6");
+  await expect(page.locator("#wave-preview")).toContainText("До 72");
   await expect(page.locator("#build")).toBeDisabled();
   await page.locator("#next-wave").tap();
+  await expect(page.locator("#wave-preview")).toBeHidden();
 
   for (let tick = 0; tick < 24 && await page.locator("#build").isDisabled(); tick++) {
     await page.clock.runFor(300);

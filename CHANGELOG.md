@@ -4,7 +4,8 @@
 
 ## Unreleased showcase changes
 
-- Defeated enemies show their gold reward. An active-wave test spends a kill bounty on a tower upgrade. Added a seven-game mechanics study with developer sources. [Design research](examples/beaconline/DESIGN-RESEARCH.en.md)
+- Preview the next wave and its bounty. Fixed the simulation step at 60 Hz after a test at different tick rates changed an otherwise identical battle. Added top-down fantasy boards and a real recording that shows a hero skill funding a tower upgrade.
+- Defeated enemies show their gold reward. An active-wave test spends a kill bounty on a tower upgrade. Added a nine-game mechanics study with developer sources. [Design research](examples/beaconline/DESIGN-RESEARCH.en.md)
 - Three playable hero classes can move on the map, attack in range and spend earned XP on two training tracks. Older campaign saves retain progress, settings and Ivo. All three ComfyUI sprites use foreground alpha verified in the game. [Hero movement](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html#playable-heroes)
 - ComfyUI completed the local model's shield-bearer illustration after archiving dormant temporary files and briefly unloading Huihui 9B. The first sample failed visual review. The selected Turbo render is in the help dialog and both case pages.
 - Published Moonward as a playable CPU Node workload. The initial rule generation reached the 1,050-token output cap. A narrow continuation supplied the missing function tail, and the integrated campaign passed 13 waves in a Chromium touchscreen playtest. [Case and measurements](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html)

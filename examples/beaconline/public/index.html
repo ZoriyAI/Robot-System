@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#111910">
   <meta name="description" content="Печать Луны — браузерная кампания Tower Defense в трёх секторах.">
   <title>Печать Луны · Moonward</title>
-  <link rel="stylesheet" href="style.css?v=heroes-1">
-  <script defer src="game.js?v=heroes-1"></script>
+  <link rel="stylesheet" href="style.css?v=heroes-2">
+  <script defer src="game.js?v=heroes-2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -59,6 +59,11 @@
             <canvas tabindex="0" id="board" aria-label="Карта обороны. Нажмите на землю или используйте стрелки, чтобы переместить героя."></canvas>
             <div id="pads"></div>
           </div>
+          <section id="wave-preview" class="wave-preview" aria-labelledby="wave-preview-title" hidden>
+            <div class="wave-preview-head"><h2 id="wave-preview-title">Следующая волна</h2><span id="wave-bounty"></span></div>
+            <ul id="wave-threats"></ul>
+            <p id="wave-hint"></p>
+          </section>
           <div class="field-actions">
             <button type="button" class="primary" id="next-wave">Начать волну</button>
             <button type="button" id="speed" class="quiet" aria-label="Скорость боя">×1</button>

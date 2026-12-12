@@ -1,7 +1,9 @@
 import { Battle } from "./battle";
+import { BattleClock } from "./clock";
 import { BeaconAudio } from "./audio";
-import { GUARDS, INITIAL_PROFILE, SCENE_KEYS, SECTORS, SIZE, TOWERS, XP_RANKS, validateSector } from "./content";
+import { ENEMIES, GUARDS, INITIAL_PROFILE, SCENE_KEYS, SECTORS, SIZE, TOWERS, XP_RANKS, validateSector } from "./content";
 import { paint } from "./render";
+import { ENEMY_NAMES, summarizeWave } from "./forecast";
 import { HEROES, HERO_ORDER, purchaseTalent, restoreTalents, talentPrice, TALENTS, unspentXp } from "./heroes";
 import type { Point, Profile, TowerKind } from "./types";
 
@@ -35,6 +37,7 @@ function load(): Profile {
 const profile = load();
 const audio = new BeaconAudio(profile);
 const canvas = get<HTMLCanvasElement>("board");
+const battleClock = new BattleClock();
 const mediaMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let current: Battle | null = null;
 let chosen: TowerKind = "pulse";
@@ -185,6 +188,7 @@ function labels() {
 
 function launch(index: number) {
   current = new Battle(SECTORS[index], index, profile.hero, profile.xp, profile.talents[profile.hero]);
+  battleClock.reset();
   paused = false;
   aiming = false;
   placingHero = false;
@@ -233,6 +237,7 @@ function cast(at: Point) {
     return;
   }
   audio.effect("ability");
+  text("feedback", "Навык применён.");
   castPoint = at; castAt = performance.now();
   aiming = false;
   updateAimState();
@@ -246,6 +251,32 @@ function orderHero(at: Point) {
   repaintHud(true);
 }
 
+const waveRewards = {
+  scout:ENEMIES.scout.reward, ram:ENEMIES.ram.reward, swarm:ENEMIES.swarm.reward, boss:ENEMIES.boss.reward,
+};
+
+function repaintForecast(game: Battle) {
+  const panel = get("wave-preview");
+  panel.hidden = game.phase !== "prep";
+  if (panel.hidden || panel.dataset.wave === String(game.wave) && panel.dataset.sector === String(game.index)) return;
+  panel.dataset.wave = String(game.wave);
+  panel.dataset.sector = String(game.index);
+  const forecast = summarizeWave(game.sector.waves[game.wave] ?? [], waveRewards);
+  const list = get("wave-threats");
+  list.replaceChildren();
+  for (const type of forecast.types) {
+    const threat = document.createElement("li");
+    threat.textContent = ENEMY_NAMES[type.kind] + " ×" + type.count;
+    list.append(threat);
+  }
+  text("wave-bounty", "До " + forecast.gold + " ◈ за врагов");
+  const has = (kind: string) => forecast.types.some(type => type.kind === kind);
+  const counter = has("swarm") ? "Бесы пролетают мимо казармы. Подойдут лучники или маги." :
+    has("boss") ? "Король проходит мимо щитоносцев. Сосредоточьте дальний огонь." :
+      has("ram") ? "Броню големов лучше пробивают маги." : "Волков можно остановить щитоносцами у поворота.";
+  text("wave-hint", (forecast.lanes > 1 ? "Угроза на двух тропах. " : "") + counter);
+}
+
 function repaintHud(force = false) {
   if (!current) return;
   const game = current;
@@ -255,6 +286,7 @@ function repaintHud(force = false) {
     slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming,placingHero,Boolean(game.destination)].join("/");
   if (signature === lastHud && !force) return;
   lastHud = signature;
+  repaintForecast(game);
   text("lives", board.lives);
   text("gold", board.gold);
   text("wave", Math.min(game.wave + 1, game.sector.waves.length) + "/" + game.sector.waves.length);
@@ -429,22 +461,18 @@ for (const id of ["music", "effects", "volume", "reduced"]) {
 dialog("settings").addEventListener("close", () => {
   if (current && paused && !dialog("pause-dialog").open) dialog("pause-dialog").showModal();
 });
-document.addEventListener("visibilitychange", () => { last = performance.now(); });
+document.addEventListener("visibilitychange", () => { last = performance.now(); battleClock.reset(); });
 
 function animate(now: number) {
-  const delta = Math.min(.08, (now - (last || now)) / 1000);
+  const delta = (now - (last || now)) / 1000;
   last = now;
   const modal = document.querySelector("dialog[open]");
   audio.tick(!document.hidden && (!modal || modal.id === "briefing") && !paused);
   if (current && !get("game").hidden) {
     if (!paused && !modal && !document.hidden) {
       const before = current.phase;
-      let remainder = delta * speed;
-      while (remainder > .0001) {
-        const step = Math.min(.045, remainder);
-        current.tick(step);
-        remainder -= step;
-      }
+      const game = current;
+      battleClock.advance(delta, speed, step => game.tick(step));
       if (before === "wave" && current.phase !== "wave") aiming = false;
       if (!current.canAct()) placingHero = false;
       if (before === "wave" && current.phase === "prep") {

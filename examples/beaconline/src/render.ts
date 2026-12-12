@@ -10,7 +10,7 @@ const icons = Object.fromEntries(["pulse", "arc", "frost", "barracks", "scout", 
   return [kind, image];
 })) as Record<string, HTMLImageElement>;
 
-const grounds = ["moon-grove", "ashen-pass", "rift-heart"].map(key => {
+const grounds = ["map-grove", "map-pass", "map-rift"].map(key => {
   const image = new Image();
   image.src = "./art/" + key + ".webp";
   return image;
@@ -65,7 +65,7 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
   const accent = SCENE_COLORS[game.index];
   const terrain = grounds[game.index];
   if (terrain.complete && terrain.naturalWidth) {
-    ctx.globalAlpha = .48;
+    ctx.globalAlpha = .75;
     ctx.drawImage(terrain, 0, 0, SIZE.width, SIZE.height);
     ctx.globalAlpha = 1;
   }

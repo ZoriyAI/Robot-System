@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import { Battle } from "../src/battle";
+import { BattleClock } from "../src/clock";
 import { INITIAL_PROFILE, SECTORS, statsFor, validateSector } from "../src/content";
+import { summarizeWave } from "../src/forecast";
 import { combatStep, positionOn } from "../src/rules";
 import { HEROES, purchaseTalent, restoreTalents, unspentXp } from "../src/heroes";
 import type { Combat, Enemy, HeroKind, Point, Profile, Route, Sector } from "../src/types";
+
+for (const frameRate of [30, 60, 120]) {
+  const clock = new BattleClock();
+  let ticks = 0;
+  for (let frame = 0; frame < frameRate * 3; frame++)
+    clock.advance(1 / frameRate, 1, step => { assert.equal(step, 1 / 60); ticks++; });
+  assert.equal(ticks, 180, frameRate + " display cadence");
+}
 
 const distance = (a: Point, b: Point) => Math.hypot(a[0]-b[0], a[1]-b[1]);
 const path: Route = {points:[[0,0], [100,0], [100,100]], spans:[100,100], total:200};
@@ -13,6 +23,12 @@ assert.deepEqual(positionOn(path, 999), [100,100]);
 assert.deepEqual(SECTORS.map(s => s.waves.length), [4,4,5]);
 assert.ok(SECTORS.every(validateSector));
 assert.equal(SECTORS[2].waves.at(-1)!.filter(g=>g[0]==="boss").reduce((n,g)=>n+g[1],0),1);
+
+const rewards = { scout:12, ram:19, swarm:9, boss:95 };
+assert.deepEqual(summarizeWave([["swarm",4,1,0],["ram",2,1,1],["swarm",1,1,1]], rewards), {
+  types:[{kind:"swarm",count:5},{kind:"ram",count:2}],gold:83,lanes:2,
+});
+assert.deepEqual(summarizeWave([], rewards), { types:[], gold:0, lanes:0 });
 
 const marker: Enemy = {kind:"scout",route:0,distance:10,health:1,maxHealth:1,speed:2,armor:0,reward:13,slow:0,leak:1};
 const isolated: Combat = { enemies:[marker], towers:[{at:[0,0],kind:"pulse",level:1,cooldown:0,spent:65}],

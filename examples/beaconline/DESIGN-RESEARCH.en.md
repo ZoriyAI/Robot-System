@@ -15,6 +15,8 @@ Review dated 12 December 2026. The comparison uses developer changelogs, design 
 | **Element TD 2** | Elements combine into different tower abilities and upgrade paths. Distinct biomes, enemy waves and modifiers change what an effective defense looks like. [Developer press kit](https://www.eletd.com/press) | Try a small, legible interaction before building a large tree. A frosted armored enemy could briefly become vulnerable to a ballista bolt. Check the behavior across all three maps. |
 | **GemCraft – Frostborn Wrath** | Gems and spells can modify defenses, riskier waves trade danger for experience, and fixed-loadout trials isolate a tactical puzzle. [Developer overview](https://store.steampowered.com/app/1106530/GemCraft/) | Try an optional wave modifier or a fixed-loadout challenge only after the base campaign passes consistently. Keep failure and recovery understandable. |
 | **Dungeon Defenders: Awakened** | Movable combat heroes, placeable defenses, equipment, levels and co-op share a single match loop. [Chromatic Games overview](https://store.steampowered.com/app/1101190/Dungeon_Defenders_Awakened/) | Class identity and arena positioning can carry the core loop. Separate evaluation would be needed for equipment and multiplayer on phones. |
+| **The King is Watching** | Prioritize resource production or training through limited simultaneous attention. [Hypnohead overview](https://store.steampowered.com/app/2753900/The_King_is_Watching/) | Budget a choice across few actions. A single visible trade-off is easier to understand than a second upgrade currency. |
+| **Dwerve** | Moving in boss fights, turret and trap trees, and deliberate positioning are part of the same loop. [Half Human Games overview](https://store.steampowered.com/app/1132760/) | Test one visibly telegraphed attack and a short move before adding terrain hazards. |
 
 ## Implemented and verified
 
@@ -22,11 +24,29 @@ Review dated 12 December 2026. The comparison uses developer changelogs, design 
 - **Hero progression.** Normal attacks and active skills have independent training tiers. First-time wins give campaign XP. Purchasing a tier preserves lifetime rank and persists through reload. The player can command warriors, mages and archers on the map.
 - **Enemy counters and campaign.** Ground mobs can be held by guards. Flying mobs and the boss bypass those guards. Mages chip through armor, archers deal sustained fire, and ballistas cover groups. A three-role touch playthrough completed all 13 waves. [Playtest record](public/evidence.json)
 
+## Economy and combat physics in numbers
+
+Gold is produced by the starting reserve, successful kills and cleared waves. It is spent on placing and leveling towers. Hero XP is a separate campaign budget. Modeling each source and sink makes it possible to tune the timing of a purchase. [Machinations resource model](https://machinations.io/why-machinations) · [Genesis stage balance](https://www.ironhidegames.com/News/Details/540)
+
+| Sector | Start | Gold available from kills by wave | Clear bonuses | Maximum stage gold |
+| --- | ---: | --- | ---: | ---: |
+| Moon Grove | 220 | 72 / 117 / 72 / 124 | 140 | 745 |
+| Ashen Pass | 245 | 117 / 120 / 130 / 81 | 168 | 861 |
+| Heart of the Rift | 295 | 117 / 120 / 130 / 81 / 197 | 245 | 1,185 |
+
+A ballista and archer tower cost 165 at the start of Moon Grove, leaving 55. A scout gives 12 gold, taking the player to 67, enough to buy the archer upgrade for 64. Readable bounties and a forecast communicate when the player can make that choice.
+
+Enemy motion is expressed as distance along an authored path. Infantry stops at a guard line while the squad can still fight. Hero movement is a bounded command to a point. Archers, mages and ballistas apply damage when the game resolves the shot. The beams and bolts on screen are feedback. [Distance-based path following](https://docs.godotengine.org/en/stable/classes/class_pathfollow2d.html) · [Projectile overlap model](https://docs.godotengine.org/en/stable/tutorials/physics/using_area_2d.html)
+
+The Ashen Pass probe previously ended at integrity **16 / 14 / 14** with the same starting plan stepped at **30 / 60 / 120 Hz**. With the 60 Hz simulation clock all three synthetic display cadences now finish the identical plan at **14** after **79.283 simulated seconds**. The same experiment yields matching results in the other two sectors. This probe uses stationary automatic attacks. The separate touchscreen playthrough uses hero movement and clears the campaign at full integrity. [Fixed simulation timestep](https://new.gafferongames.com/post/fix_your_timestep/) · [Measured receipt](public/evidence.json)
+
+A possible physics experiment is a short projectile flight for heavy bolts, with damage applied at impact. At 520 map units per second a 168-unit shot takes 0.323 seconds. In that time a fast flying foe can move about 28 map units. That gives a real reason to slow or intercept enemies first. Compare misses, perceived delay and wave integrity against the current immediate-impact version before adopting it. Very fast projectiles should be tested along the swept segment. [Continuous collision detection](https://docs.unity3d.com/es/2021.1/Manual/ContinuousCollisionDetection.html)
+
 ## Candidate experiments
 
 | Order | Original experiment | Playtest |
 | --- | --- | --- |
-| 1 | **Wave forecast.** Show a few icons for fast, flying, armored and boss threats before starting. | Players should identify the next threat and choose at least one appropriate defense without opening a second menu. |
+| 1 | **Evaluate the wave forecast.** The build already shows enemy types and potential bounty before a wave. | Observe whether players change their defense after reading the forecast and understand the hint without opening help. |
 | 2 | **Frost and fracture.** Frost briefly weakens a golem against one ballista hit. | Script a hit from each tower alone and a combined hit. The combo applies once and leaves archer and barracks strategies viable. |
 | 3 | **Rift pulse.** Telegraph one boss shockwave and give the hero time to move to safer ground. | Players can see the warning, issue a touch move and recover without a precision gesture. |
 | 4 | **A frostbound variant.** Preview an optional map modifier before the fight. | The default campaign remains clear. The variant creates a measurable change in tower placement or class selection on the same route. |
