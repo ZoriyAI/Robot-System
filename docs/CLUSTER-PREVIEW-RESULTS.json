@@ -1,0 +1,379 @@
+{
+  "schema": 1,
+  "placement_scope": "Verified model identities and simulated inventory of node reports.",
+  "sync_scope": "Separate local datastores with deterministic synthetic files, via normal command lines.",
+  "placement": [
+    {
+      "identity": "Qwen3.8-27B Q8_0",
+      "inventory": {
+        "deployment": {
+          "id": "qwen38",
+          "context": 8192,
+          "kv_cache": "f16",
+          "engine_build": "b13171-9dfd06783e12",
+          "replicas": 2,
+          "blobs": [
+            {
+              "sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348",
+              "bytes": 29047086048
+            }
+          ]
+        },
+        "nodes": [
+          {
+            "id": "lab-32",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 33285996544,
+            "engine_limit_bytes": 29205777612,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": []
+          },
+          {
+            "id": "lab-48",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 50465865728,
+            "engine_limit_bytes": 43808666419,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": []
+          },
+          {
+            "id": "lab-64-a",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 67645734912,
+            "engine_limit_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": [
+              "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348"
+            ]
+          },
+          {
+            "id": "lab-64-b",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 67645734912,
+            "engine_limit_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": []
+          },
+          {
+            "id": "lab-stale",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:42:00+00:00",
+            "ram_available_bytes": 67645734912,
+            "engine_limit_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": []
+          },
+          {
+            "id": "lab-disk-low",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 67645734912,
+            "engine_limit_bytes": 58411555225,
+            "disk_available_bytes": 12884901888,
+            "cached_sha256": []
+          }
+        ]
+      },
+      "report": {
+        "schema": 1,
+        "operation": "placement_preview",
+        "deployment": "qwen38",
+        "context": 8192,
+        "kv_cache": "f16",
+        "weight_bytes": 29047086048,
+        "estimated_ram_bytes": 36563278816,
+        "requested_replicas": 2,
+        "selected_nodes": [
+          "lab-64-a",
+          "lab-64-b"
+        ],
+        "unplaced_replicas": 0,
+        "candidates": [
+          {
+            "node": "lab-64-a",
+            "eligible": true,
+            "reasons": [],
+            "engine_budget_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 0,
+            "disk_needed_bytes": 0
+          },
+          {
+            "node": "lab-64-b",
+            "eligible": true,
+            "reasons": [],
+            "engine_budget_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 29047086048,
+            "disk_needed_bytes": 29315521504
+          },
+          {
+            "node": "lab-48",
+            "eligible": true,
+            "reasons": [],
+            "engine_budget_bytes": 43808666419,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 29047086048,
+            "disk_needed_bytes": 29315521504
+          },
+          {
+            "node": "lab-disk-low",
+            "eligible": false,
+            "reasons": [
+              "disk"
+            ],
+            "engine_budget_bytes": 58411555225,
+            "disk_available_bytes": 12884901888,
+            "download_bytes": 29047086048,
+            "disk_needed_bytes": 29315521504
+          },
+          {
+            "node": "lab-stale",
+            "eligible": false,
+            "reasons": [
+              "heartbeat_outside_window"
+            ],
+            "engine_budget_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 29047086048,
+            "disk_needed_bytes": 29315521504
+          },
+          {
+            "node": "lab-32",
+            "eligible": false,
+            "reasons": [
+              "ram"
+            ],
+            "engine_budget_bytes": 29205777612,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 29047086048,
+            "disk_needed_bytes": 29315521504
+          }
+        ]
+      }
+    },
+    {
+      "identity": "Flint 1.1 Q8_0",
+      "inventory": {
+        "deployment": {
+          "id": "flint11",
+          "context": 8192,
+          "kv_cache": "f16",
+          "engine_build": "b13171-9dfd06783e12",
+          "replicas": 2,
+          "blobs": [
+            {
+              "sha256": "32f914d5bc3c8762f4fa4b4c3565042350365db79d51e9e523b6fb509ae6684b",
+              "bytes": 42350360320
+            }
+          ]
+        },
+        "nodes": [
+          {
+            "id": "lab-32",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 33285996544,
+            "engine_limit_bytes": 29205777612,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": []
+          },
+          {
+            "id": "lab-48",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 50465865728,
+            "engine_limit_bytes": 43808666419,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": []
+          },
+          {
+            "id": "lab-64-a",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 67645734912,
+            "engine_limit_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": [
+              "32f914d5bc3c8762f4fa4b4c3565042350365db79d51e9e523b6fb509ae6684b"
+            ]
+          },
+          {
+            "id": "lab-64-b",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 67645734912,
+            "engine_limit_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": []
+          },
+          {
+            "id": "lab-stale",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:42:00+00:00",
+            "ram_available_bytes": 67645734912,
+            "engine_limit_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "cached_sha256": []
+          },
+          {
+            "id": "lab-disk-low",
+            "state": "idle",
+            "engine_build": "b13171-9dfd06783e12",
+            "observed_at": "2026-12-12T02:44:00+00:00",
+            "ram_available_bytes": 67645734912,
+            "engine_limit_bytes": 58411555225,
+            "disk_available_bytes": 12884901888,
+            "cached_sha256": []
+          }
+        ]
+      },
+      "report": {
+        "schema": 1,
+        "operation": "placement_preview",
+        "deployment": "flint11",
+        "context": 8192,
+        "kv_cache": "f16",
+        "weight_bytes": 42350360320,
+        "estimated_ram_bytes": 49866553088,
+        "requested_replicas": 2,
+        "selected_nodes": [
+          "lab-64-a",
+          "lab-64-b"
+        ],
+        "unplaced_replicas": 0,
+        "candidates": [
+          {
+            "node": "lab-64-a",
+            "eligible": true,
+            "reasons": [],
+            "engine_budget_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 0,
+            "disk_needed_bytes": 0
+          },
+          {
+            "node": "lab-64-b",
+            "eligible": true,
+            "reasons": [],
+            "engine_budget_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 42350360320,
+            "disk_needed_bytes": 42618795776
+          },
+          {
+            "node": "lab-disk-low",
+            "eligible": false,
+            "reasons": [
+              "disk"
+            ],
+            "engine_budget_bytes": 58411555225,
+            "disk_available_bytes": 12884901888,
+            "download_bytes": 42350360320,
+            "disk_needed_bytes": 42618795776
+          },
+          {
+            "node": "lab-stale",
+            "eligible": false,
+            "reasons": [
+              "heartbeat_outside_window"
+            ],
+            "engine_budget_bytes": 58411555225,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 42350360320,
+            "disk_needed_bytes": 42618795776
+          },
+          {
+            "node": "lab-48",
+            "eligible": false,
+            "reasons": [
+              "ram"
+            ],
+            "engine_budget_bytes": 43808666419,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 42350360320,
+            "disk_needed_bytes": 42618795776
+          },
+          {
+            "node": "lab-32",
+            "eligible": false,
+            "reasons": [
+              "ram"
+            ],
+            "engine_budget_bytes": 29205777612,
+            "disk_available_bytes": 85899345920,
+            "download_bytes": 42350360320,
+            "disk_needed_bytes": 42618795776
+          }
+        ]
+      }
+    }
+  ],
+  "local_sync": {
+    "fixture_bytes": 6291456,
+    "manifest_sha256": "a1df9dd92078f83913dfbb69c70537fbf3431ba258c6f38771cdabbfc4c9c8dc",
+    "synced_bytes": 6225920,
+    "resumed_bytes": 65536,
+    "reused_bytes_after_reassignment": 6291456,
+    "bytes_copied_after_reassignment": 0,
+    "image_bytes": 6299648,
+    "image_sha256": "593d1b5a8a119f544a203f52b806c9cf907bd96df5e4126f485734e67babe31e",
+    "image_verified_after_reopen": true,
+    "payload_corruption_refused": true,
+    "truncation_refused": true
+  },
+  "local_registry": {
+    "held_nodes": [
+      "lab-64-a",
+      "lab-64-b"
+    ],
+    "snapshot_opened": true,
+    "snapshot_activated": false,
+    "concurrent_writers_test": "One provisional reservation per node",
+    "scope": "transactional local registry, no network control plane"
+  },
+  "guest_volume": {
+    "ubuntu_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+    "same_immutable_image": true,
+    "transport": "read-only VirtIO block on verified KVM Ubuntu",
+    "boots": [
+      {
+        "boot": 1,
+        "ram_gib": 2,
+        "vcpus": 2,
+        "guest_ready_s": 42.497,
+        "guest_confirmed_read_only": true,
+        "image_sha256": "593d1b5a8a119f544a203f52b806c9cf907bd96df5e4126f485734e67babe31e",
+        "files_verified": 2,
+        "format_version": 1,
+        "guest_closed": true
+      },
+      {
+        "boot": 2,
+        "ram_gib": 2,
+        "vcpus": 2,
+        "guest_ready_s": 44.737,
+        "guest_confirmed_read_only": true,
+        "image_sha256": "593d1b5a8a119f544a203f52b806c9cf907bd96df5e4126f485734e67babe31e",
+        "files_verified": 2,
+        "format_version": 1,
+        "guest_closed": true
+      }
+    ]
+  }
+}

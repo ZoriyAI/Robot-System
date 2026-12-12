@@ -38,6 +38,7 @@ const problems = JSON.parse(await read("user-problems.json"));
 const contextFit = JSON.parse(await read("../docs/MODEL-CONTEXT-FIT-RESULTS.json"));
 const largeCpuModels = JSON.parse(await read("../docs/LARGE-CPU-MODEL-RESULTS.json"));
 const largeCpuTuning = JSON.parse(await read("../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json"));
+const clusterPreview = JSON.parse(await read("../docs/CLUSTER-PREVIEW-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -472,6 +473,10 @@ function largeCpuTuningResults(russian) {
     ? (russian ? "В панели можно выбрать лимит перед экспортом настроек. OpenCode 1.19.0 отправил оба проверенных значения, 1024 и 4096."
       : "Set the limit in the dashboard before exporting. OpenCode 1.19.0 sent both tested values, 1,024 and 4,096.")
     : "";
+  const bounded = largeCpuTuning.flint_reasoning_budget?.case;
+  const boundedNote = bounded ? (russian
+    ? `Отдельный лимит рассуждения 1024 дал Flint ${bounded.score.join("/")} проверок SQL за ${number.format(bounded.wall_s)} с.`
+    : `A separate 1,024-token reasoning limit let Flint pass ${bounded.score.join("/")} SQL checks in ${number.format(bounded.wall_s)} s.`) : "";
   const proxyNote = proxy?.accepted_observation
     ? (russian ? "На реальном запросе к Flint панель сохранила факт исчерпания лимита до ответа без записи текста."
       : "On a live Flint request, the dashboard recorded the limit before reply without retaining response text.")
@@ -481,8 +486,68 @@ function largeCpuTuningResults(russian) {
   const raw = russian ? "Время, токены и ответы" : "Timings, tokens, and answers";
   return `<section id="large-cpu-followups" class="feature-measurements" aria-labelledby="large-cpu-followups-title">` +
     `<h3 id="large-cpu-followups-title">${headline}</h3><div class="model-server-plots">${plot}${qualityPlot}</div><p>${mtpNote}</p>` +
-    `${table}<p class="caption">${escapeMarkup(schemaNote)} ${clientNote} ${proxyNote}</p>` +
+    `${table}<p class="caption">${escapeMarkup(schemaNote)} ${escapeMarkup(boundedNote)} ${clientNote} ${proxyNote}</p>` +
     `<p class="caption"><a href="../docs/${guide}">${report}</a> · <a href="../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json">${raw}</a></p></section>`;
+}
+
+function modelClusterPreview(russian) {
+  const word = (en, ru) => russian ? ru : en;
+  const fmt = new Intl.NumberFormat(russian ? "ru" : "en", {maximumFractionDigits: 2});
+  const gib = bytes => fmt.format(bytes / 1024 ** 3) + word(" GiB", " ГиБ");
+  const title = word("One center for Model Server nodes", "Один центр для нод Model Server");
+  const caption = word(
+    "The preview uses these two verified GGUF identities and an illustrative node inventory. Open a placement to see why a node would be chosen.",
+    "В примере используются две проверенные модели GGUF и тестовые сведения о нодах. Откройте вариант, чтобы увидеть, почему выбрана нода.");
+  const gates = {
+    ram: word("Insufficient RAM", "Мало RAM"),
+    disk: word("Insufficient disk", "Мало места"),
+    heartbeat_outside_window: word("Stale report", "Отчёт устарел"),
+    engine_mismatch: word("Engine build differs", "Другая версия движка"),
+    node_busy: word("Node busy", "Нода занята"),
+    node_offline: word("Node offline", "Нода отключена"),
+    node_draining: word("In maintenance", "Обслуживание"),
+  };
+  const headers = [word("Node", "Нода"), word("Engine RAM budget", "Бюджет RAM"), word("Missing files", "Передать"), word("Plan", "Решение")];
+  const storage = clusterPreview.local_sync;
+  const syncFigure = featurePlot(
+    word("Bytes transferred for the sample package", "Передача файлов тестового комплекта"),
+    word("Local sync test · two synthetic artifacts", "Локальная проверка · два синтетических файла"), [
+      [word("Full package", "Весь комплект"), storage.fixture_bytes, fmt.format(storage.fixture_bytes / 1024 ** 2) + word(" MiB", " МиБ")],
+      [word("After changing the source", "После смены источника"), storage.bytes_copied_after_reassignment, "0" + word(" MiB", " МиБ")],
+    ], storage.fixture_bytes);
+  const profiles = clusterPreview.placement.map(entry => {
+    const report = entry.report;
+    const rows = report.candidates.map(node => {
+      const decision = report.selected_nodes.includes(node.node) ? word("Selected", "Выбрана")
+        : node.eligible ? word("Eligible", "Подходит") : node.reasons.map(reason => gates[reason]).join(" · ");
+      return `<tr role="row"><th scope="row" role="rowheader">${escapeMarkup(node.node)}</th>` +
+        [gib(node.engine_budget_bytes), gib(node.download_bytes), decision].map((value, index) =>
+          `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${headers[index + 1]}</span>${escapeMarkup(value)}</td>`).join("") + "</tr>";
+    }).join("");
+    const estimate = word("Estimated minimum for admission", "Оценка памяти для проверки");
+    return `<details><summary>${escapeMarkup(entry.identity)} · ${gib(report.estimated_ram_bytes)}</summary>` +
+      `<p class="caption">${estimate} · ${gib(report.estimated_ram_bytes)}. ${word("Context", "Контекст")} ${fmt.format(report.context)}.</p>` +
+      `<table class="problem-table" role="table"><thead role="rowgroup"><tr role="row">` +
+      headers.map(label => `<th scope="col" role="columnheader">${label}</th>`).join("") +
+      `</tr></thead><tbody role="rowgroup">${rows}</tbody></table></details>`;
+  }).join("");
+  const proof = word(
+    "The local test resumed 64 KiB, reused the same package after a datastore change, and reopened the custom image with verified checksums. Altered and truncated images were refused.",
+    "Локальная проверка продолжила загрузку с 64 КиБ, использовала тот же комплект после смены хранилища и повторно открыла собственный образ с проверкой хешей. Изменённый и обрезанный образы получили отказ.");
+  const guest = clusterPreview.guest_volume?.boots.length === 2
+    ? word(" Two separate Ubuntu boots in QEMU/KVM verified that same read-only VirtIO image.",
+           " Такой же образ дважды открыт и сверён в Ubuntu на отдельном диске VirtIO только для чтения.")
+    : "";
+  const registry = clusterPreview.local_registry?.snapshot_opened
+    ? word(" The local registry restored both planned reservations from its SQLite snapshot.",
+           " Снимок локального реестра SQLite открылся с обоими резервированиями.")
+    : "";
+  const move = word("Plan a node move, Server relocation, or Node promotion", "Перенос ноды, смена сервера и повышение ноды");
+  const target = word("MODEL-CLUSTER.en.md", "MODEL-CLUSTER.md");
+  return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
+    `<h3 id="model-cluster-title">${title}</h3><p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
+    `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
 }
 
 function ubuntuStartupResults(russian) {
@@ -1237,6 +1302,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-measured-model-profile></div>', () => measuredProfileResults(russian))
     .replace('<div data-model-server-recording></div>', () => serverPanel(russian))
     .replace('<div data-large-cpu-models></div>', () => largeCpuModelResults(russian) + largeCpuTuningResults(russian))
+    .replace('<div data-model-cluster></div>', () => modelClusterPreview(russian))
     .replace('<div data-prefill-microbatch></div>', () => prefillMicrobatchResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))

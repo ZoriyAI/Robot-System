@@ -19,6 +19,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Fine-tune a model on a CPU | [CPU training guide](CPU-TRAINING.en.md) |
 | Continue an interrupted CPU training run | [Studio and CLI recovery](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) · [Verification](LORA-RECOVERY-RESULTS.json) |
 | Run a CPU model for OpenCode on a separate VM | [Model Server guide](MODEL-SERVER.md) · [Measurements](MODEL-SERVER-DESIGN.md) |
+| Plan nodes and move model files | [Cluster and datastore](MODEL-CLUSTER.en.md) |
 | Compare large GGUFs in a 64 GiB VM | [Tasks, charts, and reproduction](CPU-LARGE-MODELS.en.md) |
 | Understand waiting and retries with multiple clients | [Model Server request queue](MODEL-SERVER.md#when-a-client-waits-for-its-turn) |
 | Add models by catalog, Hugging Face link, or GGUF file | [Import and capacity checks](MODEL-SERVER.md#store-and-activate-a-gguf) · [Real import GIF](assets/model-server-import-preview.gif) |

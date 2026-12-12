@@ -282,6 +282,12 @@
       "receipts": [],
       "note": "Measured the 64 GiB CPU model follow-ups and checked exported OpenCode output budgets.",
       "note_ru": "Измерили повторные прогоны на CPU с 64 ГиБ и проверили экспорт лимита OpenCode."
+    },
+    {
+      "tag": "v0.2.0-preview.36",
+      "receipts": [],
+      "note": "Verified cluster placement, resumed local sync and reopened a Robot-System datastore image.",
+      "note_ru": "Проверили размещение, возобновление локальной синхронизации и повторное открытие образа Robot-System."
     }
   ]
 }

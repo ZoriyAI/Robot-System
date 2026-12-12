@@ -1022,3 +1022,24 @@ test("OpenCode export uses the selected output budget and follows the active con
   await expect(page.locator("#client-output-max")).toContainText("Максимум");
   expect(await pageSize(page)).toEqual([390, 390]);
 });
+
+test("cluster preview explains the placement gates and local storage checks on a phone", async ({ page }) => {
+  await page.setViewportSize({width: 390, height: 844});
+  for (const [language, url] of [["en", defaultSite + "/"], ["ru", site]]) {
+    await page.goto(url + "#model-cluster");
+    const preview = page.locator("#model-cluster");
+    await expect(preview.getByRole("heading")).toBeVisible();
+    const flint = preview.locator("details").filter({hasText:"Flint 1.1"});
+    const nodeTable = flint.getByRole("table");
+    await expect(nodeTable).toBeHidden();
+    await flint.locator("summary").click();
+    await expect(nodeTable).toBeVisible();
+    await expect(nodeTable.getByRole("row").filter({hasText:"lab-48"}))
+      .toContainText(language === "ru" ? "Мало RAM" : "Insufficient RAM");
+    await expect(nodeTable.getByRole("row").filter({hasText:"lab-64-a"}))
+      .toContainText(language === "ru" ? "Выбрана" : "Selected");
+    await expect(preview).toContainText(language === "ru" ? "64 КиБ" : "64 KiB");
+    await expect(preview.locator('a[href$="CLUSTER-PREVIEW-RESULTS.json"]')).toBeVisible();
+    expect(await pageSize(page)).toEqual([390, 390]);
+  }
+});
