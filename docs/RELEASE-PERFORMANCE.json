@@ -264,6 +264,12 @@
       "receipts": [],
       "note": "Verified a context suggestion before download and benchmarked Qwen2.5-1.5B separately on 32 GiB.",
       "note_ru": "Проверили подсказку по контексту до скачивания и отдельно измерили Qwen2.5-1.5B на 32 ГиБ."
+    },
+    {
+      "tag": "v0.2.0-preview.33",
+      "receipts": [],
+      "note": "Added the MCP connection doctor and compared CPU LoRA on the host and in KVM.",
+      "note_ru": "Добавили проверку подключения MCP и сравнили LoRA на хосте и в KVM."
     }
   ]
 }

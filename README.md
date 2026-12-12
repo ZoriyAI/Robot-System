@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.32) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.33) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -12,6 +12,11 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 33
+
+- **Find out why an MCP client cannot discover simulator tools.** The CLI checks the Python dependency, configuration files, stdio handshake, discovered tools and a read-only simulator request. Eight cases passed. [Command and verification](docs/ROBOT-AGENTS.en.md#diagnose-a-connection-that-cannot-list-tools)
+- **Compare native and KVM CPU training.** Five matching Qwen2.5‑0.5B pairs produced identical adapters. Median optimizer time was 43.92 s on the host and 47.30 s in the guest. [Chart and conditions](https://zoriyai.github.io/Robot-System/#cpu-training-native-kvm)
 
 ## What’s new in Preview 32
 

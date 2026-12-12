@@ -511,7 +511,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <p class="hero-lead">Run AI on CPUs. Test robot software before connecting hardware.</p>
           <p class="hero-description">Connect a model to OpenCode, try CPU fine-tuning, or test robot commands in a virtual machine.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.32/Viewfinder-Studio-linux-x86_64.zip" class="cta">Download Studio for Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.33/Viewfinder-Studio-linux-x86_64.zip" class="cta">Download Studio for Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Watch the demo</a>
           </div>
           <div class="hero-links">
@@ -519,7 +519,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
             <a href="#user-problems">Problems it solves</a>
             <a href="../docs/USER-GUIDE.en.md">User guide</a>
             <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.32">v0.2.0-preview.32</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.33">v0.2.0-preview.33</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -869,7 +869,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Build verified</span><h3>Robot X</h3><p>UEFI boot disk, custom kernel, and separate state disk, verified in QEMU. Physical device support depends on the board and storage controller.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Robot X build command">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Copy Robot X command</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.32/Robot-X-x86_64.iso">Download the ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.33/Robot-X-x86_64.iso">Download the ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Training VM</h3><p>Choose RAM and vCPUs. The installer creates a VMDK and NoCloud seed. The VMware profile generates a VMX for standard Ubuntu with SATA. Validation runs use QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Guest memory" hidden>
@@ -977,7 +977,7 @@ robot&gt; memory
       </div>
       <p class="caption"><a href="../docs/BENCHMARKS.en.md">Full tables and CSV export</a> · <a href="../docs/STUDIO.en.md">Studio guide</a> · <a href="../docs/ISO.en.md">Bootable ISO</a> · <a href="../docs/CPU-TRAINING.en.md">CPU training method</a></p>
     </section>
-    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>What comes in the release</h2><p>The Git tag ties the Studio ZIP, bootable ISO and verification report to one commit. The report shows whether Studio opened from the archive and Robot X recovered its saved state on the same disk.</p><p>The CycloneDX inventory lists published versions and hashes for MCP, CPU LoRA, the showcase build, browser tests, and llama.cpp. We verified 28 MCP wheels and 47 training wheels. The offline installation ran an MCP skill and rejected a test copy with changed bytes.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.32/SHA256SUMS">SHA-256</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.32/PREVIEW-VERIFICATION.json">Build and boot report</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.32/Robot-System.cdx.json">Download the SBOM</a> · <a href="../docs/RELEASING.en.md#rebuild-and-verify-a-tagged-release">Rebuild from the Git tag</a> · <a href="https://github.com/ZoriyAI/Robot-System/blob/main/CONTRIBUTING.md#first-pull-request">First pull request</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Dependency verification</a></p></div></section>
+    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>What comes in the release</h2><p>The Git tag ties the Studio ZIP, bootable ISO and verification report to one commit. The report shows whether Studio opened from the archive and Robot X recovered its saved state on the same disk.</p><p>The CycloneDX inventory lists published versions and hashes for MCP, CPU LoRA, the showcase build, browser tests, and llama.cpp. We verified 28 MCP wheels and 47 training wheels. The offline installation ran an MCP skill and rejected a test copy with changed bytes.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.33/SHA256SUMS">SHA-256</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.33/PREVIEW-VERIFICATION.json">Build and boot report</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-preview.33/Robot-System.cdx.json">Download the SBOM</a> · <a href="../docs/RELEASING.en.md#rebuild-and-verify-a-tagged-release">Rebuild from the Git tag</a> · <a href="https://github.com/ZoriyAI/Robot-System/blob/main/CONTRIBUTING.md#first-pull-request">First pull request</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Dependency verification</a></p></div></section>
     <section class="block boot" id="roadmap">
       <div class="wrap">
         <div class="section-head"><span class="label">Roadmap</span><h2>Model and devices</h2><p>Studio ran a camera skill over MCP. One task ID connects the Ubuntu result and the Robot X checkpoint after a cold boot.</p></div>
