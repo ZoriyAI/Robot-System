@@ -18,6 +18,7 @@
 | Дообучить модель на CPU | [Руководство по дообучению](CPU-TRAINING.md) |
 | Продолжить прерванное дообучение | [Восстановление через Studio и CLI](CPU-TRAINING.md#как-продолжить-прерванное-дообучение-на-cpu) · [Результаты проверки](LORA-RECOVERY-RESULTS.json) |
 | Запустить модель на CPU и подключить OpenCode | [Model Server](MODEL-SERVER.ru.md) · [Замеры скорости](MODEL-SERVER-DESIGN.ru.md) |
+| Сравнить большие GGUF в VM с 64 ГиБ | [Задания, графики и воспроизведение](CPU-LARGE-MODELS.md) |
 | Разобрать ожидание и повторы запросов | [Очередь Model Server](MODEL-SERVER.ru.md#если-клиент-ждёт-своей-очереди) |
 | Добавить модель из каталога, по ссылке Hugging Face или из файла GGUF | [Загрузка моделей](MODEL-SERVER.ru.md#загрузка-и-запуск-моделей) · [Сценарий на витрине](https://zoriyai.github.io/Robot-System/ru/#model-server) |
 | Сверить измерения | [Методика и таблицы](BENCHMARKS.md) · [CSV](CPU-LORA.csv) · [JSON](CPU-TRAINING-RESULTS.json) |

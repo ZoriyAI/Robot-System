@@ -330,6 +330,7 @@
   "Симулятор робота": "Robot simulator",
   "Откройте «Навыки» в Studio и запустите виртуальную камеру и привод. CLI подходит для повторяемой проверки HTTP API и MCP.": "Open Skills in Studio and start the virtual camera and drive. Use the CLI for repeatable HTTP API and MCP checks.",
   "Инструкция запуска и ответы API": "Launch instructions and API responses",
+  "Замеры двух моделей на 64 ГиБ": "Two 64 GiB model benchmarks",
   "Как выбрать конфигурацию Model Server": "How to choose a Model Server configuration",
   "Ваш редактор здесь, модель на выбранной VM": "Your editor stays here, the model runs on your VM",
   "Model Server подходит, если нужен помощник для кода или текста без собственной мощной видеокарты. OpenCode открывает файлы на вашем компьютере. Запрос обрабатывает llama.cpp в Linux VM, к которой вы подключаетесь через SSH. Для работы достаточно настроить туннель и добавить сгенерированную конфигурацию OpenCode.": "Use Model Server to run an assistant for code or text using CPUs. OpenCode opens files on your computer. llama.cpp handles the request on the Linux VM you reach over SSH. Start the tunnel and add the generated OpenCode configuration.",

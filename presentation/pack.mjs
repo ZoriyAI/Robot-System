@@ -36,6 +36,7 @@ const nativeTraining = JSON.parse(await read("../docs/CPU-LORA-NATIVE-KVM-RESULT
 const mcpDoctor = JSON.parse(await read("../docs/MCP-DOCTOR-RESULTS.json"));
 const problems = JSON.parse(await read("user-problems.json"));
 const contextFit = JSON.parse(await read("../docs/MODEL-CONTEXT-FIT-RESULTS.json"));
+const largeCpuModels = JSON.parse(await read("../docs/LARGE-CPU-MODEL-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -320,6 +321,83 @@ function featurePlot(title, subtitle, rows, maximum) {
   const bars = rows.map(([label, value, measurement]) =>
     `<div class="bench-row"><span>${label}</span><i aria-hidden="true" style="--value:${value / maximum}"></i><b>${measurement}</b></div>`).join("");
   return `<figure class="bench"><figcaption><strong>${title}</strong><small>${subtitle}</small></figcaption>${bars}</figure>`;
+}
+
+function largeCpuModelResults(russian) {
+  const heading = russian ? "Две большие модели в VM с 64 ГиБ" : "Two large models in a 64 GiB VM";
+  const conditions = russian
+    ? "QEMU/KVM · Intel Core i5‑13400F · 6 vCPU · CPU · контекст 8192"
+    : "QEMU/KVM · Intel Core i5‑13400F · 6 vCPUs · CPU only · 8,192 context";
+  const intro = russian
+    ? "Проверили две модели Q8_0 на одинаковых заданиях. Каждая модель работала одна в новой VM. В таблице видны пройденные проверки, время полного ответа и скорость генерации."
+    : "Two Q8_0 models attempted the same tasks. Each model ran alone in a fresh VM. The table shows the checks passed, end-to-end response time, and generation speed.";
+  const labels = {
+    queue_sql: russian ? "SQL для отчёта по очереди" : "Queue report in SQL",
+    memory_schedule: russian ? "Расписание с лимитом RAM" : "RAM-constrained schedule",
+    incident_readback: russian ? "Разбор сбоев по журналам" : "Incident analysis from logs",
+  };
+  const models = largeCpuModels.models;
+  const number = new Intl.NumberFormat(russian ? "ru" : "en", {maximumFractionDigits: 2});
+  const memoryUnit = russian ? " ГиБ" : " GiB";
+  const speedUnit = russian ? " ток./с" : " tok/s";
+  const missing = russian ? "Замер отсутствует" : "No observation";
+  const modelPlots = [
+    [russian ? "Пик памяти процесса" : "Peak process RSS",
+      model => model.memory_observed_kib == null ? null : model.memory_observed_kib / (1024 * 1024), memoryUnit,
+      largeCpuModels.configuration.virtual_ram_gib],
+    [russian ? "Медианная скорость генерации движка" : "Median engine generation speed",
+      model => model.observed_decode_median, speedUnit],
+  ].map(([title, value, unit, scale]) => {
+    const observed = models.map(model => [model.name, value(model)]).filter(([, metric]) => Number.isFinite(metric));
+    if (!observed.length) return "";
+    return featurePlot(title, conditions, observed.map(([name, metric]) => [name, metric, number.format(metric) + unit]),
+      scale ?? Math.max(...observed.map(([, metric]) => metric)));
+  }).join("");
+  const scenarioRows = Object.entries(labels).map(([id, label]) => {
+    const cells = models.map(model => {
+      const task = model.tasks.find(task => task.id === id);
+      const score = task ? task.score.join("/") : missing;
+      const duration = task?.wall_s == null ? "" : number.format(task.wall_s) + (russian ? " с" : " s");
+      const speed = task?.generated_tokens_s == null ? "" : number.format(task.generated_tokens_s) + speedUnit;
+      const stats = [duration, speed].filter(Boolean).join(" · ");
+      return `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${escapeMarkup(model.name)}</span>` +
+        `<strong>${escapeMarkup(score)}</strong>${stats ? `<p>${escapeMarkup(stats)}</p>` : ""}</td>`;
+    }).join("");
+    return `<tr role="row"><th scope="row" role="rowheader">${label}</th>${cells}</tr>`;
+  }).join("");
+  const outcomes = models.filter(model => model.status !== "measured").map(model => {
+    const status = russian ? "Сценарий остался без полного замера. Этап и причина указаны в отчёте."
+      : "This model lacks a complete measurement. The report records the phase and reason.";
+    return `<p>${escapeMarkup(model.name)} · ${status}</p>`;
+  }).join("");
+  const limit = largeCpuModels.configuration.max_reply_tokens;
+  const clippedSchedule = models.filter(model => model.tasks.some(task =>
+    task.id === "memory_schedule" && !task.plain_json && task.finish === "length" && task.score[0] === 0));
+  const clippedNames = new Intl.ListFormat(russian ? "ru" : "en").format(clippedSchedule.map(model => model.name));
+  const scheduleNote = clippedSchedule.length === 0 ? "" : russian
+    ? `Исчерпан лимит в ${limit} токенов до корректного расписания в JSON (${clippedNames}).`
+    : `${clippedNames} reached the ${limit}-token limit before producing a valid schedule in JSON.`;
+  const noVisibleAnswers = models.filter(model => model.tasks.length > 0 &&
+    model.tasks.every(task => task.first_visible_s == null && task.reasoning_chars > 0 && task.finish === "length"));
+  const noVisibleNames = new Intl.ListFormat(russian ? "ru" : "en").format(noVisibleAnswers.map(model => model.name));
+  const visibleNote = noVisibleAnswers.length === 0 ? "" : russian
+    ? `Во всех заданиях ${noVisibleNames} генерировала только рассуждение, без видимого ответа.`
+    : `Across all tasks, ${noVisibleNames} generated reasoning only and no visible answer.`;
+  const notes = russian
+    ? "В таблице по одному прогону на задание. Пик RSS — память процесса llama.cpp. Полное время включает обработку запроса."
+    : "The table has one run per task. Peak RSS measures the llama.cpp process. End-to-end time includes prompt processing.";
+  const report = russian ? "Условия, ответы и проверка" : "Settings, answers, and scoring";
+  const raw = russian ? "Данные всех прогонов" : "All run data";
+  const guide = russian ? "CPU-LARGE-MODELS.md" : "CPU-LARGE-MODELS.en.md";
+  const tableTitle = russian ? "Баллы, время ответа и скорость по задачам" : "Scores, end-to-end time, and speed by task";
+  return `<section class="feature-measurements" id="large-cpu-models" aria-labelledby="large-cpu-models-title">` +
+    `<h3 id="large-cpu-models-title">${heading}</h3><p>${intro}</p><div class="model-server-plots">${modelPlots}</div>` +
+    `<table class="problem-table" role="table" aria-label="${tableTitle}"><thead role="rowgroup"><tr role="row">` +
+    `<th scope="col" role="columnheader">${russian ? "Задача" : "Task"}</th>` +
+    models.map(model => `<th scope="col" role="columnheader">${escapeMarkup(model.name)}</th>`).join("") +
+    `</tr></thead><tbody role="rowgroup">${scenarioRows}</tbody></table>${outcomes}` +
+    `<p class="caption">${escapeMarkup(visibleNote)} ${escapeMarkup(scheduleNote)} ${notes}</p>` +
+    `<p class="caption"><a href="../docs/${guide}">${report}</a> · <a href="../docs/LARGE-CPU-MODEL-RESULTS.json">${raw}</a></p></section>`;
 }
 
 function ubuntuStartupResults(russian) {
@@ -1073,6 +1151,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
     .replace('<div data-measured-model-profile></div>', () => measuredProfileResults(russian))
     .replace('<div data-model-server-recording></div>', () => serverPanel(russian))
+    .replace('<div data-large-cpu-models></div>', () => largeCpuModelResults(russian))
     .replace('<div data-prefill-microbatch></div>', () => prefillMicrobatchResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))

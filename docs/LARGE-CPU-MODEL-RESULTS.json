@@ -1,0 +1,573 @@
+{
+  "schema": 1,
+  "run_scope": "QEMU/KVM CPU-only llama.cpp, one cold guest and one run per task per model",
+  "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)",
+  "ubuntu_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+  "host_processor": "Intel Core i5-13400F",
+  "host_cpu_ids": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10
+  ],
+  "benchmark_script_sha256": "d2f7d359878a95c31743f0c2b4683072569c4cc113c2afe5a91dc04c4c19ce11",
+  "configuration": {
+    "virtual_ram_gib": 64,
+    "vcpus": 6,
+    "context_tokens": 8192,
+    "gpu_layers": 0,
+    "threads": 6,
+    "batch_threads": 6,
+    "parallel_slots": 1,
+    "quantization": "Q8_0",
+    "mmap": false,
+    "repack": false,
+    "max_reply_tokens": 480,
+    "seed": 42,
+    "temperature": 0,
+    "requested_thinking": false
+  },
+  "models": [
+    {
+      "source": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-Q8_0.gguf",
+      "source_revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+      "bytes": 29047086048,
+      "sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348",
+      "id": "qwen38",
+      "name": "Qwen3.8-27B Q8_0",
+      "filename": "Qwen3.8-27B-Q8_0.gguf",
+      "status": "measured",
+      "ram_configured_gib": 64,
+      "model_file_read_only": true,
+      "memory_observed_kib": 30152360,
+      "load_ready_s": 280.241,
+      "exit_verified": true,
+      "guest_ram_kib": 65847756,
+      "guest_swap_kib": 0,
+      "vcpus": 6,
+      "guest_kernel": "6.8.0-155-generic",
+      "engine_version": "version: 1.1.1-dev (build 13171, commit 88405c1af)\nbuilt with GNU 11.4.0 for Linux x86_64",
+      "engine_sha256": "cadf98b72412985bf5504a512f158d7e422a14db81c07c1d14e0b55b8de81527",
+      "storage_transport": "virtio-9p",
+      "no_gpu": true,
+      "host_start_available_bytes": 58151890944,
+      "host_min_available_bytes": 24748957696,
+      "tasks": [
+        {
+          "id": "queue_sql",
+          "score": [
+            3,
+            3
+          ],
+          "wall_s": 217.763,
+          "first_visible_s": 30.824,
+          "input_tokens_s": 7.013,
+          "generated_tokens_s": 1.391,
+          "prompt_tokens": 216,
+          "generated_tokens": 261,
+          "prompt_sha256": "8337d84e689380e0a7834680fc540f5b4886a680d71b9f1a07209ea63a572841",
+          "plain_json": true,
+          "finish": "stop",
+          "stream_done": true,
+          "visible_response": "{\n  \"sql\": \"WITH ranked AS (\\n  SELECT \\n    seq, \\n    request, \\n    attempt, \\n    project, \\n    workflow, \\n    state, \\n    elapsed_ms,\\n    ROW_NUMBER() OVER (\\n      PARTITION BY request \\n      ORDER BY attempt DESC, seq DESC\\n    ) AS rn\\n  FROM events\\n),\\nauthoritative AS (\\n  SELECT \\n    project, \\n    request, \\n    workflow, \\n    state, \\n    elapsed_ms\\n  FROM ranked\\n  WHERE rn = 1\\n),\\nfiltered AS (\\n  SELECT \\n    project, \\n    request, \\n    elapsed_ms\\n  FROM authoritative\\n  WHERE state = 'succeeded'\\n    AND workflow IN ('model', 'training')\\n),\\nproject_counts AS (\\n  SELECT \\n    project,\\n    COUNT(*) AS ok,\\n    SUM(elapsed_ms) AS ms\\n  FROM filtered\\n  GROUP BY project\\n  HAVING COUNT(*) >= 2\\n)\\nSELECT \\n  project,\\n  ok,\\n  ms\\nFROM project_counts\\nORDER BY ms DESC, project ASC\"\n}",
+          "checks": [
+            {
+              "name": "database_1",
+              "pass": true,
+              "expected": [
+                [
+                  "alpha",
+                  2,
+                  315
+                ],
+                [
+                  "bravo",
+                  2,
+                  315
+                ]
+              ],
+              "actual": [
+                [
+                  "alpha",
+                  2,
+                  315
+                ],
+                [
+                  "bravo",
+                  2,
+                  315
+                ]
+              ]
+            },
+            {
+              "name": "database_2",
+              "pass": true,
+              "expected": [
+                [
+                  "alpha",
+                  2,
+                  100
+                ],
+                [
+                  "bravo",
+                  2,
+                  100
+                ]
+              ],
+              "actual": [
+                [
+                  "alpha",
+                  2,
+                  100
+                ],
+                [
+                  "bravo",
+                  2,
+                  100
+                ]
+              ]
+            },
+            {
+              "name": "database_3",
+              "pass": true,
+              "expected": [
+                [
+                  "second",
+                  3,
+                  123
+                ],
+                [
+                  "first",
+                  2,
+                  100
+                ]
+              ],
+              "actual": [
+                [
+                  "second",
+                  3,
+                  123
+                ],
+                [
+                  "first",
+                  2,
+                  100
+                ]
+              ]
+            }
+          ],
+          "reasoning_chars": 0,
+          "error": null
+        },
+        {
+          "id": "memory_schedule",
+          "score": [
+            0,
+            4
+          ],
+          "wall_s": 411.783,
+          "first_visible_s": 54.482,
+          "input_tokens_s": 6.34,
+          "generated_tokens_s": 1.341,
+          "prompt_tokens": 341,
+          "generated_tokens": 480,
+          "prompt_sha256": "5fda3f4ab78979f335733597e64c12240840b8d9adfb606fcf3083b079022a6c",
+          "plain_json": false,
+          "finish": "length",
+          "stream_done": true,
+          "visible_response": "To solve this scheduling problem, we simulate the system state over time, processing events (arrivals and completions) in chronological order.\n\n**System Parameters:**\n- Workers: 2\n- Total RAM: 16 GiB\n\n**Jobs:**\n- A: [0, 4, 8, 50, []]\n- B: [0, 3, 6, 60, []]\n- C: [1, 3, 11, 90, []]\n- D: [2, 2, 4, 70, []]\n- E: [0, 2, 5, 80, [\"B\"]]\n- F: [1, 2, 8, 75, [\"A\",\"E\"]]\n- G: [0, 1, 6, 95, [\"C\"]]\n- H: [6, 2, 3, 100, [\"D\",\"F\"]]\n\n**Simulation Steps:**\n\n**Time 0:**\n- **Arrivals:** A, B, E, G.\n- **Completions:** None.\n- **State:**\n  - Available Workers: 2\n  - Available RAM: 16 GiB\n  - Eligible Jobs (Arrived & Deps Finished):\n    - A (Pri 50, 8 GiB)\n    - B (Pri 60, 6 GiB)\n    - E (Pri 80, 5 GiB) - Dep B not finished. Not eligible.\n    - G (Pri 95, 6 GiB) - Dep C not arrived/finished. Not eligible.\n  - Eligible List sorted by Priority (desc), then ID (asc):\n    1. B (60)\n    2. A (50)\n- **Scheduling:**\n  - Try B: Fits (6 <= 16). Start B.\n    - B: Start 0, End 3.\n    - Workers used: 1. RAM used: 6.\n  - Try A: Fits (8 <= 16-6=10). Start A.\n    - A",
+          "checks": [
+            {
+              "name": "schedule",
+              "pass": false,
+              "expected": [
+                [
+                  "B",
+                  0,
+                  3
+                ],
+                [
+                  "A",
+                  0,
+                  4
+                ],
+                [
+                  "E",
+                  3,
+                  5
+                ],
+                [
+                  "C",
+                  4,
+                  7
+                ],
+                [
+                  "D",
+                  5,
+                  7
+                ],
+                [
+                  "G",
+                  7,
+                  8
+                ],
+                [
+                  "F",
+                  7,
+                  9
+                ],
+                [
+                  "H",
+                  9,
+                  11
+                ]
+              ],
+              "actual": null
+            },
+            {
+              "name": "peak_gib",
+              "pass": false,
+              "expected": 16,
+              "actual": null
+            },
+            {
+              "name": "completed_at",
+              "pass": false,
+              "expected": 11,
+              "actual": null
+            },
+            {
+              "name": "started_while_higher_priority_eligible_job_did_not_fit",
+              "pass": false,
+              "expected": [
+                "E",
+                "D"
+              ],
+              "actual": null
+            }
+          ],
+          "reasoning_chars": 0,
+          "error": null
+        },
+        {
+          "id": "incident_readback",
+          "score": [
+            6,
+            6
+          ],
+          "wall_s": 128.041,
+          "first_visible_s": 68.217,
+          "input_tokens_s": 6.235,
+          "generated_tokens_s": 1.22,
+          "prompt_tokens": 421,
+          "generated_tokens": 74,
+          "prompt_sha256": "56c03b0678d654fd6cd2266d1d679efb788c3bb043c54ea5a865d7dd5b33047c",
+          "plain_json": true,
+          "finish": "stop",
+          "stream_done": true,
+          "visible_response": "{\n  \"a_initial\": \"unknown_at_submit\",\n  \"a_reopen\": \"present\",\n  \"b_final\": \"contract_mismatch\",\n  \"c_final\": \"read_only_incomplete\",\n  \"d_max_f16\": 19456,\n  \"d_q8_fits\": true\n}",
+          "checks": [
+            {
+              "name": "a_initial",
+              "pass": true,
+              "expected": "unknown_at_submit",
+              "actual": "unknown_at_submit"
+            },
+            {
+              "name": "a_reopen",
+              "pass": true,
+              "expected": "present",
+              "actual": "present"
+            },
+            {
+              "name": "b_final",
+              "pass": true,
+              "expected": "contract_mismatch",
+              "actual": "contract_mismatch"
+            },
+            {
+              "name": "c_final",
+              "pass": true,
+              "expected": "read_only_incomplete",
+              "actual": "read_only_incomplete"
+            },
+            {
+              "name": "d_max_f16",
+              "pass": true,
+              "expected": 19456,
+              "actual": 19456
+            },
+            {
+              "name": "d_q8_fits",
+              "pass": true,
+              "expected": true,
+              "actual": true
+            }
+          ],
+          "reasoning_chars": 0,
+          "error": null
+        }
+      ],
+      "observed_decode_median": 1.341,
+      "exact_checks_total": [
+        9,
+        13
+      ]
+    },
+    {
+      "source": "https://huggingface.co/unsloth/flint-v1.1-GGUF/resolve/3a53d35c54c9cc25c24d535df4d262e10ab04b33/flint-v1.1-Q8_0.gguf",
+      "source_revision": "3a53d35c54c9cc25c24d535df4d262e10ab04b33",
+      "bytes": 42350360320,
+      "sha256": "32f914d5bc3c8762f4fa4b4c3565042350365db79d51e9e523b6fb509ae6684b",
+      "id": "flint11",
+      "name": "Flint 1.1 Q8_0",
+      "filename": "flint-v1.1-Q8_0.gguf",
+      "status": "measured",
+      "ram_configured_gib": 64,
+      "model_file_read_only": true,
+      "memory_observed_kib": 41981916,
+      "load_ready_s": 386.304,
+      "exit_verified": true,
+      "guest_ram_kib": 65847752,
+      "guest_swap_kib": 0,
+      "vcpus": 6,
+      "guest_kernel": "6.8.0-155-generic",
+      "engine_version": "version: 1.1.1-dev (build 13171, commit 88405c1af)\nbuilt with GNU 11.4.0 for Linux x86_64",
+      "engine_sha256": "cadf98b72412985bf5504a512f158d7e422a14db81c07c1d14e0b55b8de81527",
+      "storage_transport": "virtio-9p",
+      "no_gpu": true,
+      "host_start_available_bytes": 57145434112,
+      "host_min_available_bytes": 13838249984,
+      "tasks": [
+        {
+          "id": "queue_sql",
+          "score": [
+            0,
+            3
+          ],
+          "wall_s": 53.906,
+          "first_visible_s": null,
+          "input_tokens_s": 48.328,
+          "generated_tokens_s": 9.625,
+          "prompt_tokens": 199,
+          "generated_tokens": 480,
+          "prompt_sha256": "8337d84e689380e0a7834680fc540f5b4886a680d71b9f1a07209ea63a572841",
+          "plain_json": false,
+          "finish": "length",
+          "stream_done": true,
+          "visible_response": "",
+          "checks": [
+            {
+              "name": "database_1",
+              "pass": false,
+              "expected": [
+                [
+                  "alpha",
+                  2,
+                  315
+                ],
+                [
+                  "bravo",
+                  2,
+                  315
+                ]
+              ],
+              "actual": null
+            },
+            {
+              "name": "database_2",
+              "pass": false,
+              "expected": [
+                [
+                  "alpha",
+                  2,
+                  100
+                ],
+                [
+                  "bravo",
+                  2,
+                  100
+                ]
+              ],
+              "actual": null
+            },
+            {
+              "name": "database_3",
+              "pass": false,
+              "expected": [
+                [
+                  "second",
+                  3,
+                  123
+                ],
+                [
+                  "first",
+                  2,
+                  100
+                ]
+              ],
+              "actual": null
+            }
+          ],
+          "reasoning_chars": 2302,
+          "error": null
+        },
+        {
+          "id": "memory_schedule",
+          "score": [
+            0,
+            4
+          ],
+          "wall_s": 50.152,
+          "first_visible_s": null,
+          "input_tokens_s": 53.265,
+          "generated_tokens_s": 10.752,
+          "prompt_tokens": 293,
+          "generated_tokens": 480,
+          "prompt_sha256": "5fda3f4ab78979f335733597e64c12240840b8d9adfb606fcf3083b079022a6c",
+          "plain_json": false,
+          "finish": "length",
+          "stream_done": true,
+          "visible_response": "",
+          "checks": [
+            {
+              "name": "schedule",
+              "pass": false,
+              "expected": [
+                [
+                  "B",
+                  0,
+                  3
+                ],
+                [
+                  "A",
+                  0,
+                  4
+                ],
+                [
+                  "E",
+                  3,
+                  5
+                ],
+                [
+                  "C",
+                  4,
+                  7
+                ],
+                [
+                  "D",
+                  5,
+                  7
+                ],
+                [
+                  "G",
+                  7,
+                  8
+                ],
+                [
+                  "F",
+                  7,
+                  9
+                ],
+                [
+                  "H",
+                  9,
+                  11
+                ]
+              ],
+              "actual": null
+            },
+            {
+              "name": "peak_gib",
+              "pass": false,
+              "expected": 16,
+              "actual": null
+            },
+            {
+              "name": "completed_at",
+              "pass": false,
+              "expected": 11,
+              "actual": null
+            },
+            {
+              "name": "started_while_higher_priority_eligible_job_did_not_fit",
+              "pass": false,
+              "expected": [
+                "E",
+                "D"
+              ],
+              "actual": null
+            }
+          ],
+          "reasoning_chars": 2096,
+          "error": null
+        },
+        {
+          "id": "incident_readback",
+          "score": [
+            0,
+            6
+          ],
+          "wall_s": 46.697,
+          "first_visible_s": null,
+          "input_tokens_s": 53.715,
+          "generated_tokens_s": 12.023,
+          "prompt_tokens": 358,
+          "generated_tokens": 480,
+          "prompt_sha256": "56c03b0678d654fd6cd2266d1d679efb788c3bb043c54ea5a865d7dd5b33047c",
+          "plain_json": false,
+          "finish": "length",
+          "stream_done": true,
+          "visible_response": "",
+          "checks": [
+            {
+              "name": "a_initial",
+              "pass": false,
+              "expected": "unknown_at_submit",
+              "actual": null
+            },
+            {
+              "name": "a_reopen",
+              "pass": false,
+              "expected": "present",
+              "actual": null
+            },
+            {
+              "name": "b_final",
+              "pass": false,
+              "expected": "contract_mismatch",
+              "actual": null
+            },
+            {
+              "name": "c_final",
+              "pass": false,
+              "expected": "read_only_incomplete",
+              "actual": null
+            },
+            {
+              "name": "d_max_f16",
+              "pass": false,
+              "expected": 19456,
+              "actual": null
+            },
+            {
+              "name": "d_q8_fits",
+              "pass": false,
+              "expected": true,
+              "actual": null
+            }
+          ],
+          "reasoning_chars": 2175,
+          "error": null
+        }
+      ],
+      "observed_decode_median": 10.752,
+      "exact_checks_total": [
+        0,
+        13
+      ]
+    }
+  ]
+}

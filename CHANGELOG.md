@@ -2,6 +2,10 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.34 · 2026-12-12
+
+- **64 GiB runs for Qwen3.8‑27B and Flint 1.1.** Matched tests cover SQL, a RAM-constrained schedule, and incident analysis. The evidence records answers, verdicts, load time, response time, generation speed, and peak RSS. Both showcase languages show when generation used its budget before returning an answer. [Results and reproduction](docs/CPU-LARGE-MODELS.en.md)
+
 ## 0.2.0-preview.33 · 2026-12-12
 
 - **Diagnose stdio connections before calling a robot skill.** The doctor reports the failed phase and opens the actual read-only device route. Eight fixture cases verified the handshake, errors and preserved queue. [MCP verification](docs/MCP-DOCTOR-RESULTS.json)

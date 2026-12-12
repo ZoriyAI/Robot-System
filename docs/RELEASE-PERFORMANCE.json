@@ -270,6 +270,12 @@
       "receipts": [],
       "note": "Added the MCP connection doctor and compared CPU LoRA on the host and in KVM.",
       "note_ru": "Добавили проверку подключения MCP и сравнили LoRA на хосте и в KVM."
+    },
+    {
+      "tag": "v0.2.0-preview.34",
+      "receipts": [],
+      "note": "Compared Qwen3.8-27B and Flint 1.1 in separate 64 GiB CPU guests.",
+      "note_ru": "Сравнили Qwen3.8‑27B и Flint 1.1 на CPU в отдельных гостях с 64 ГиБ."
     }
   ]
 }
