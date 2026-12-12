@@ -1,0 +1,14 @@
+{
+  "name": "robot-system-beaconline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.ts --bundle --format=iife --target=es2022 --minify --outfile=public/game.js",
+    "typecheck": "tsc",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

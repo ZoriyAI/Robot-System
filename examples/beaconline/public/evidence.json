@@ -1,0 +1,213 @@
+{
+  "case": "Beaconline, an original mobile browser tower defense",
+  "measured_date": "2026-12-12",
+  "sources": {
+    "user_post": "https://x.com/cnemalek/status/2129475063481041215",
+    "raea": "https://github.com/shinyobjectz/raea",
+    "ironhide": "https://www.ironhidegames.com/News/Details/532",
+    "thronefall": "https://store.steampowered.com/app/2239150/Thronefall/",
+    "method": "The coordinator retrieved source material and supplied the URLs and findings to the local models."
+  },
+  "robot_system_node": {
+    "accelerator": "QEMU/KVM",
+    "inference": "CPU",
+    "ram_gib": 32,
+    "vcpus": 6,
+    "context_tokens": 8192,
+    "threads": 6,
+    "kv_cache": "f16",
+    "requests": [
+      {
+        "workflow": "rules",
+        "started_at_utc": "2026-12-12T06:43:11.989721+00:00",
+        "model": "qwen38-27b-q4-k-m",
+        "via_main": true,
+        "guest_ram_gib": 32,
+        "guest_vcpus": 6,
+        "first_text_seconds": 57.958,
+        "wall_seconds": 549.576,
+        "usage": {
+          "completion_tokens": 1050,
+          "prompt_tokens": 625,
+          "total_tokens": 1675,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "finish_reason": "length",
+        "transport": "stream_completed"
+      },
+      {
+        "workflow": "tail",
+        "started_at_utc": "2026-12-12T06:57:07.480334+00:00",
+        "model": "qwen38-27b-q4-k-m",
+        "via_main": true,
+        "guest_ram_gib": 32,
+        "guest_vcpus": 6,
+        "first_text_seconds": 8.533,
+        "wall_seconds": 28.429,
+        "usage": {
+          "completion_tokens": 47,
+          "prompt_tokens": 81,
+          "total_tokens": 128,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "finish_reason": "stop",
+        "transport": "stream_completed"
+      }
+    ]
+  },
+  "resident_workstation": {
+    "model": "huihui_ai/qwen3.5-abliterated:9b",
+    "wall_seconds": 54.928,
+    "prompt_eval_count": 703,
+    "eval_count": 1307,
+    "resident": true
+  },
+  "integration": [
+    "Integrated the VM continuation, adjusted TypeScript exports, and applied each affected unit's own armor to splash.",
+    "Separated mobile build pads from routes and placed the final boss in the last wave.",
+    "Added menus, animation, mobile controls, music, effects, upgrades, hero abilities and persistent progression."
+  ],
+  "test_scope": "Deterministic core simulation and Chromium touchscreen emulation at 390x844. Browser clock accelerated the waves. Each test used the recorded build strategy.",
+  "core_playtest": [
+    {
+      "name": "Свет в тумане",
+      "waves": 4,
+      "lives": 16,
+      "kills": 30,
+      "hero": "mira",
+      "casts": 3,
+      "buildPlan": [
+        "wave:0",
+        "tower:1:arc",
+        "tower:3:pulse",
+        "wave:1",
+        "tower:5:frost",
+        "tower:2:pulse",
+        "wave:2",
+        "tower:0:arc",
+        "tower:7:pulse",
+        "wave:3",
+        "tower:4:frost"
+      ]
+    },
+    {
+      "name": "Золотой поток",
+      "waves": 4,
+      "lives": 16,
+      "kills": 35,
+      "hero": "ivo",
+      "casts": 5,
+      "buildPlan": [
+        "wave:0",
+        "tower:7:arc",
+        "tower:3:pulse",
+        "tower:5:frost",
+        "wave:1",
+        "tower:6:arc",
+        "wave:2",
+        "tower:8:pulse",
+        "tower:2:frost",
+        "tower:1:pulse",
+        "wave:3",
+        "tower:0:arc",
+        "tower:4:frost"
+      ]
+    },
+    {
+      "name": "Слияние света",
+      "waves": 5,
+      "lives": 16,
+      "kills": 44,
+      "hero": "mira",
+      "casts": 5,
+      "buildPlan": [
+        "wave:0",
+        "tower:7:arc",
+        "tower:6:pulse",
+        "tower:8:frost",
+        "wave:1",
+        "tower:5:arc",
+        "tower:3:pulse",
+        "wave:2",
+        "tower:4:frost",
+        "tower:2:arc",
+        "wave:3",
+        "tower:1:pulse",
+        "tower:0:frost",
+        "upgrade:6",
+        "wave:4",
+        "upgrade:7"
+      ]
+    }
+  ],
+  "browser_playtest": {
+    "touch": true,
+    "viewport": [
+      390,
+      844
+    ],
+    "profile": {
+      "cleared": 3,
+      "xp": 145,
+      "best": [
+        16,
+        16,
+        16
+      ],
+      "hero": "mira",
+      "music": true,
+      "effects": true,
+      "volume": 0.48,
+      "reduceMotion": true
+    },
+    "report": [
+      {
+        "sector": 1,
+        "name": "Свет в тумане",
+        "lives": 16,
+        "liveBrowserWin": true
+      },
+      {
+        "sector": 2,
+        "name": "Золотой поток",
+        "lives": 16,
+        "liveBrowserWin": true
+      },
+      {
+        "sector": 3,
+        "name": "Слияние света",
+        "lives": 16,
+        "liveBrowserWin": true
+      }
+    ],
+    "errors": []
+  },
+  "graphics": {
+    "published": "12 original procedurally rendered WebP assets",
+    "comfyui": {
+      "device": "RTX 5090",
+      "free_vram_at_first_check_mib": 28463,
+      "attempts": [
+        {
+          "profile": "z_image_turbo_bf16",
+          "result": "queued"
+        },
+        {
+          "profile": "z_image_int8_convrot",
+          "size": [
+            704,
+            384
+          ],
+          "steps": 7,
+          "result": "queued"
+        }
+      ],
+      "scheduler_reason": "Insufficient shared RAM including active reservations",
+      "used_in_game": false
+    }
+  }
+}

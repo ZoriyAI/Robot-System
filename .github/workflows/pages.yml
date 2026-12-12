@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "examples/beaconline/public/**"
       - "presentation/**"
       - "docs/assets/*.gif"
       - "docs/RELEASE-PERFORMANCE.json"

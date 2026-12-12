@@ -1,0 +1,372 @@
+import { Battle } from "./battle";
+import { BeaconAudio } from "./audio";
+import { HEROES, INITIAL_PROFILE, SCENE_KEYS, SECTORS, SIZE, TOWERS, XP_RANKS, validateSector } from "./content";
+import { paint } from "./render";
+import type { HeroKind, Point, Profile, TowerKind } from "./types";
+
+const storageKey = "beaconline-campaign-v1";
+const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const button = (id: string) => get<HTMLButtonElement>(id);
+const dialog = (id: string) => get<HTMLDialogElement>(id);
+const input = (id: string) => get<HTMLInputElement>(id);
+const text = (id: string, value: string | number) => { get(id).textContent = String(value); };
+const variants: HeroKind[] = ["mira", "ivo"];
+const towerKinds: TowerKind[] = ["pulse", "arc", "frost"];
+
+function load(): Profile {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey) || "{}") as Partial<Profile>;
+    const finite = (n: unknown, min: number, max: number, fallback: number) =>
+      typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(n, max)) : fallback;
+    return {
+      cleared: Math.floor(finite(stored.cleared, 0, SECTORS.length, 0)),
+      xp: Math.floor(finite(stored.xp, 0, 10000, 0)),
+      best: SECTORS.map((_, i) => finite(stored.best?.[i], 0, 16, 0)),
+      hero: stored.hero === "ivo" && Number(stored.cleared) > 0 ? "ivo" : "mira",
+      music: stored.music === true, effects: stored.effects !== false,
+      volume: finite(stored.volume, 0, 1, INITIAL_PROFILE.volume), reduceMotion: stored.reduceMotion === true,
+    };
+  } catch { return {...INITIAL_PROFILE, best: [...INITIAL_PROFILE.best]}; }
+}
+
+const profile = load();
+const audio = new BeaconAudio(profile);
+const canvas = get<HTMLCanvasElement>("board");
+const mediaMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let current: Battle | null = null;
+let chosen: TowerKind = "pulse";
+let slot = -1;
+let speed = 1;
+let aiming = false;
+let paused = false;
+let nextSector = 0;
+let castPoint: Point | null = null;
+let castAt = 0;
+let last = 0;
+let lastHud = "";
+
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify(profile)); } catch { /* game is still playable */ }
+}
+
+function asset(name: string, image: HTMLImageElement): void {
+  image.src = "./assets/" + name + ".webp";
+}
+function image(name: string) {
+  const element = document.createElement("img");
+  element.alt = "";
+  asset(name, element);
+  return element;
+}
+
+function nameWithDetail(title: string, detail: string) {
+  const box = document.createElement("span");
+  const name = document.createElement("strong");
+  const small = document.createElement("small");
+  name.textContent = title;
+  small.textContent = detail;
+  box.append(name, small);
+  return box;
+}
+
+function renderMenu() {
+  const list = get("sector-list");
+  list.replaceChildren();
+  for (const [index, sector] of SECTORS.entries()) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "sector-card";
+    card.dataset.sector = String(index);
+    card.disabled = index > profile.cleared;
+    const status = card.disabled ? "Откроется после предыдущей миссии" :
+      profile.best[index] ? "Маяк сохранён · " + profile.best[index] + "/16" : sector.waves.length + " волн";
+    card.append(image(SCENE_KEYS[index]), nameWithDetail(sector.name, status));
+    card.addEventListener("click", () => brief(index));
+    list.append(card);
+  }
+  text("campaign-progress", "Пройдено " + profile.cleared + " из " + SECTORS.length);
+  text("hero-progress", profile.xp + " опыта · ранг " + XP_RANKS.filter(rank => profile.xp >= rank).length);
+  button("continue").textContent = profile.cleared === 0 ? "Начать кампанию" :
+    profile.cleared < SECTORS.length ? "Продолжить кампанию" : "Повторить финал";
+  const operators = get("hero-select");
+  operators.replaceChildren();
+  for (const kind of variants) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "hero-card";
+    card.dataset.hero = kind;
+    card.setAttribute("aria-pressed", String(profile.hero === kind));
+    card.disabled = kind === "ivo" && profile.cleared === 0;
+    const hero = HEROES[kind];
+    card.append(image(kind), nameWithDetail(hero.name + " · " + hero.title,
+      card.disabled ? "Откроется после первой победы" : hero.description));
+    card.addEventListener("click", () => {
+      profile.hero = kind; save(); renderMenu();
+      operators.querySelector<HTMLButtonElement>('[data-hero="' + kind + '"]')?.focus();
+    });
+    operators.append(card);
+  }
+}
+
+function menu() {
+  current = null;
+  paused = false;
+  get("game").hidden = true;
+  get("home").hidden = false;
+  renderMenu();
+  window.scrollTo(0, 0);
+}
+
+function brief(index: number) {
+  const sector = SECTORS[index];
+  if (!sector || index > profile.cleared) return;
+  audio.unlock();
+  nextSector = index;
+  text("briefing-index", "Сектор " + (index + 1) + " из " + SECTORS.length);
+  text("briefing-title", sector.name);
+  text("briefing-copy", sector.story);
+  get("briefing-art").style.setProperty("--scene-art", 'url("assets/' + SCENE_KEYS[index] + '.webp")');
+  dialog("briefing").showModal();
+}
+
+function labels() {
+  const grid = get("tower-choices");
+  grid.replaceChildren();
+  for (const kind of towerKinds) {
+    const tower = TOWERS[kind];
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "tower-choice";
+    option.dataset.tower = kind;
+    option.title = tower.description;
+    const heading = document.createTextNode(tower.name);
+    const price = document.createElement("small");
+    price.textContent = tower.tiers[0].cost + " ⚡";
+    option.append(image(kind), heading, price);
+    option.addEventListener("click", () => { chosen = kind; repaintHud(true); });
+    grid.append(option);
+  }
+}
+
+function launch(index: number) {
+  current = new Battle(SECTORS[index], index, profile.hero, profile.xp);
+  paused = false;
+  aiming = false;
+  speed = 1;
+  slot = -1;
+  castPoint = null;
+  get("home").hidden = true;
+  get("game").hidden = false;
+  text("mission-index", "Сектор " + (index + 1) + " из " + SECTORS.length);
+  text("mission-title", current.sector.name);
+  text("operator-name", HEROES[profile.hero].name);
+  asset(profile.hero, get<HTMLImageElement>("operator-img"));
+  text("feedback", "Выберите площадку, постройте башни и запустите волну.");
+  const pads = get("pads");
+  pads.replaceChildren();
+  for (const [position, at] of current.sector.pads.entries()) {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "pad";
+    tile.dataset.slot = String(position);
+    tile.style.left = (at[0] / SIZE.width * 100) + "%";
+    tile.style.top = (at[1] / SIZE.height * 100) + "%";
+    tile.addEventListener("click", () => {
+      if (aiming) { cast(at); return; }
+      slot = position; repaintHud(true);
+    });
+    pads.append(tile);
+  }
+  repaintHud(true);
+  window.scrollTo(0, 0);
+  pads.querySelector("button")?.focus({preventScroll:true});
+}
+
+function updateAimState() {
+  get("field").classList.toggle("aiming", aiming);
+  get("ability").setAttribute("aria-pressed", String(aiming));
+}
+
+function cast(at: Point) {
+  if (!current || !aiming) return;
+  if (!current.cast(at)) {
+    text("feedback", "Выберите место ближе к машинам.");
+    return;
+  }
+  audio.effect("ability");
+  castPoint = at; castAt = performance.now();
+  aiming = false;
+  updateAimState();
+  repaintHud(true);
+}
+
+function repaintHud(force = false) {
+  if (!current) return;
+  const game = current;
+  const { board, phase } = game;
+  const clock = Math.ceil(game.ability);
+  const signature = [board.lives,board.gold,board.kills,board.enemies.length,game.pending,game.wave,phase,clock,slot,chosen,
+    slot < 0 ? "-" : game.builds.get(slot)?.level,speed,aiming].join("/");
+  if (signature === lastHud && !force) return;
+  lastHud = signature;
+  text("lives", board.lives);
+  text("gold", board.gold);
+  text("wave", Math.min(game.wave + 1, game.sector.waves.length) + "/" + game.sector.waves.length);
+  text("incoming", phase === "prep" ? game.forecast : board.enemies.length + game.pending);
+  text("speed", "×" + speed);
+  text("rank", "Ранг " + game.rank);
+  const next = XP_RANKS[game.rank];
+  text("xp", game.xp + " XP" + (next ? " / " + next : " · высший ранг"));
+  text("ability", HEROES[game.hero].power + (clock > 0 ? " · " + clock + " с" : aiming ? " · выберите цель" : ""));
+  button("ability").disabled = phase !== "wave" || clock > 0;
+  updateAimState();
+  button("next-wave").disabled = phase !== "prep";
+  text("next-wave", phase === "wave" ? "Отбиваем волну" : "Начать волну " + (game.wave + 1));
+  const active = game.builds.get(slot);
+  const upgrade = game.upgradeCost(slot);
+  button("sell").hidden = !active;
+  button("sell").disabled = !game.canAct();
+  if (active) {
+    const info = TOWERS[active.kind].tiers[active.level - 1];
+    text("selected-slot", TOWERS[active.kind].name + " · уровень " + active.level + " · урон " + info.damage +
+      " · дальность " + info.range);
+    text("build", upgrade === null ? "Максимальный уровень" : "Усилить за " + upgrade);
+    button("build").disabled = upgrade === null || board.gold < upgrade || !game.canAct();
+    text("sell", "Вернуть " + Math.floor(active.spent * .55));
+  } else {
+    const tower = TOWERS[chosen];
+    text("selected-slot", slot >= 0 ? "Площадка " + (slot + 1) + " · " + tower.description : "Выберите площадку на карте.");
+    text("build", "Построить за " + tower.tiers[0].cost);
+    button("build").disabled = slot < 0 || board.gold < tower.tiers[0].cost || !game.canAct();
+  }
+  for (const option of document.querySelectorAll<HTMLButtonElement>("[data-tower]"))
+    option.setAttribute("aria-pressed", String(chosen === option.dataset.tower));
+  for (const tile of document.querySelectorAll<HTMLButtonElement>("[data-slot]")) {
+    const position = Number(tile.dataset.slot);
+    const tower = game.builds.get(position);
+    tile.classList.toggle("occupied", !!tower);
+    tile.setAttribute("aria-pressed", String(position === slot));
+    tile.setAttribute("aria-label", "Площадка " + (position + 1) + (tower ?
+      ": " + TOWERS[tower.kind].name + ", уровень " + tower.level : ", свободна"));
+  }
+}
+
+function complete(game: Battle) {
+  const won = game.phase === "won";
+  if (won) {
+    profile.best[game.index] = Math.max(profile.best[game.index], game.board.lives);
+    if (profile.cleared <= game.index) {
+      profile.cleared = game.index + 1;
+      profile.xp += game.board.kills + (game.index + 1) * 6;
+    }
+    save();
+  }
+  audio.effect(won ? "win" : "loss");
+  text("result-kicker", won ? "Сектор удержан" : "Связь с сектором потеряна");
+  text("result-title", won ? game.index === SECTORS.length - 1 ? "Маяк выстоял" : "Победа" : "Маяк погас");
+  text("result-detail", won ? "Маяк: " + game.board.lives + "/16. Накопленный опыт: " + profile.xp + "."
+    : "Попробуйте сгруппировать башни у поворота, добавить замедление и вовремя применить способность героя.");
+  text("result-next", won ? game.index === SECTORS.length - 1 ? "В кампанию" : "Следующая миссия" : "Переиграть миссию");
+  dialog("result").showModal();
+}
+
+button("continue").onclick = () => brief(Math.min(profile.cleared, SECTORS.length - 1));
+button("briefing-start").onclick = () => { dialog("briefing").close(); launch(nextSector); };
+button("open-help").onclick = () => dialog("help").showModal();
+button("open-settings").onclick = () => showSettings();
+button("pause-settings").onclick = () => { dialog("pause-dialog").close(); showSettings(); };
+button("next-wave").onclick = () => {
+  if (!current?.start()) return;
+  audio.effect("wave");
+  text("feedback", "Башни открыли огонь. Можно строить и усиливать оборону во время волны.");
+  repaintHud(true);
+};
+button("build").onclick = () => {
+  if (!current) return;
+  const installed = current.builds.has(slot);
+  const success = installed ? current.upgrade(slot) : current.build(slot, chosen);
+  if (success) {
+    audio.effect(installed ? "upgrade" : "build");
+    text("feedback", installed ? "Башня усилена." : "Башня на позиции.");
+    repaintHud(true);
+  }
+};
+button("sell").onclick = () => {
+  if (current?.sell(slot)) { text("feedback", "Площадка освобождена. Часть энергии возвращена."); repaintHud(true); }
+};
+button("ability").onclick = () => {
+  aiming = !aiming;
+  if (aiming) text("feedback", "Выберите область на карте. Способность сработает, если в радиусе есть цель.");
+  repaintHud(true);
+};
+canvas.addEventListener("pointerup", event => {
+  if (!aiming) return;
+  const bounds = canvas.getBoundingClientRect();
+  cast([(event.clientX - bounds.left) * SIZE.width / bounds.width, (event.clientY - bounds.top) * SIZE.height / bounds.height]);
+});
+button("speed").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; repaintHud(true); };
+button("pause").onclick = () => { if (!current) return; paused = true; dialog("pause-dialog").showModal(); };
+button("resume").onclick = () => { paused = false; dialog("pause-dialog").close(); };
+dialog("pause-dialog").addEventListener("cancel", () => { paused = false; });
+button("restart").onclick = () => { if (!current) return; dialog("pause-dialog").close(); brief(current.index); };
+button("menu").onclick = () => { dialog("pause-dialog").close(); menu(); };
+button("result-menu").onclick = () => { dialog("result").close(); menu(); };
+button("result-next").onclick = () => {
+  if (!current) return;
+  dialog("result").close();
+  if (current.phase === "won" && current.index === SECTORS.length - 1) { menu(); return; }
+  brief(current.index + (current.phase === "won" ? 1 : 0));
+};
+dialog("result").addEventListener("cancel", (event) => event.preventDefault());
+
+function showSettings() {
+  input("music").checked = profile.music;
+  input("effects").checked = profile.effects;
+  input("volume").value = String(Math.round(100 * profile.volume));
+  input("reduced").checked = profile.reduceMotion;
+  dialog("settings").showModal();
+}
+for (const id of ["music", "effects", "volume", "reduced"]) {
+  input(id).addEventListener("input", () => {
+    profile.music = input("music").checked; profile.effects = input("effects").checked;
+    profile.volume = Number(input("volume").value) / 100; profile.reduceMotion = input("reduced").checked;
+    audio.unlock(); audio.update(); save();
+    document.documentElement.classList.toggle("reduce-motion", profile.reduceMotion);
+  });
+}
+dialog("settings").addEventListener("close", () => {
+  if (current && paused && !dialog("pause-dialog").open) dialog("pause-dialog").showModal();
+});
+document.addEventListener("visibilitychange", () => { last = performance.now(); });
+
+function animate(now: number) {
+  const delta = Math.min(.08, (now - (last || now)) / 1000);
+  last = now;
+  const modal = document.querySelector("dialog[open]");
+  audio.tick(!document.hidden && (!modal || modal.id === "briefing") && !paused);
+  if (current && !get("game").hidden) {
+    if (!paused && !modal && !document.hidden) {
+      const before = current.phase;
+      let remainder = delta * speed;
+      while (remainder > .0001) {
+        const step = Math.min(.045, remainder);
+        current.tick(step);
+        remainder -= step;
+      }
+      if (before === "wave" && current.phase === "prep") {
+        text("feedback", "Волна отбита. Усильте оборону перед следующим заходом.");
+      }
+      if (before === "wave" && (current.phase === "won" || current.phase === "lost")) complete(current);
+    }
+    if (castPoint && now - castAt > 450) castPoint = null;
+    paint(canvas, current, slot, castPoint, current.time, profile.reduceMotion || mediaMotion.matches);
+    repaintHud();
+  }
+  requestAnimationFrame(animate);
+}
+
+if (!SECTORS.every(validateSector)) throw Error("Invalid campaign configuration");
+document.documentElement.classList.toggle("reduce-motion", profile.reduceMotion);
+labels();
+menu();
+requestAnimationFrame(animate);

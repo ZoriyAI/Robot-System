@@ -244,6 +244,8 @@ def build(destination):
     for language in ("en", "ru"):
         build_language(destination, language)
     build_tour(destination)
+    shutil.copytree(ROOT / "examples" / "beaconline" / "public", destination / "play" / "beaconline",
+                    dirs_exist_ok=True)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
     prototype = destination / "model-server"
