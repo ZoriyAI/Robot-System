@@ -534,10 +534,18 @@ function modelClusterPreview(russian) {
   const proof = word(
     "The local test resumed 64 KiB, reused the same package after a datastore change, and reopened the custom image with verified checksums. Altered and truncated images were refused.",
     "Локальная проверка продолжила загрузку с 64 КиБ, использовала тот же комплект после смены хранилища и повторно открыла собственный образ с проверкой хешей. Изменённый и обрезанный образы получили отказ.");
+  const guest = clusterPreview.guest_volume?.boots.length === 2
+    ? word(" Two separate Ubuntu boots in QEMU/KVM verified that same read-only VirtIO image.",
+           " Такой же образ дважды открыт и сверён в Ubuntu на отдельном диске VirtIO только для чтения.")
+    : "";
+  const registry = clusterPreview.local_registry?.snapshot_opened
+    ? word(" The local registry restored both planned reservations from its SQLite snapshot.",
+           " Снимок локального реестра SQLite открылся с обоими резервированиями.")
+    : "";
   const move = word("Plan a node move, Server relocation, or Node promotion", "Перенос ноды, смена сервера и повышение ноды");
   const target = word("MODEL-CLUSTER.en.md", "MODEL-CLUSTER.md");
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3><p>${caption}</p>${profiles}${syncFigure}<p>${proof}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3><p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
 }

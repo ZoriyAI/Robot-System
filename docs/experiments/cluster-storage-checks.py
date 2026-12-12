@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 
@@ -92,6 +93,21 @@ def local_sync(work):
             "image_verified_after_reopen":True,"payload_corruption_refused":True,"truncation_refused":True}
 
 
+def local_registry(work):
+    registry=work/"center.sqlite3"
+    result=launch("cluster_center","reserve",registry,work/"flint11.json","demo-placement","--as-of",TIME)
+    destination=work/"snapshot.sqlite3"
+    response=launch("cluster_center","snapshot",registry,destination)
+    assert response=={"state":"snapshot_verified","activated":False}
+    with sqlite3.connect(destination) as backup:
+        assert backup.execute("PRAGMA integrity_check").fetchone()==("ok",)
+        placed=[row[0] for row in backup.execute("SELECT node_id FROM reservation WHERE state='held' ORDER BY rowid")]
+    assert placed==[item["node"] for item in result["reservations"]]
+    return {"held_nodes":placed,"snapshot_opened":True,"snapshot_activated":False,
+            "concurrent_writers_test":"One provisional reservation per node",
+            "scope":"transactional local registry, no network control plane"}
+
+
 def main():
     args=argparse.ArgumentParser()
     args.add_argument("work",type=Path)
@@ -100,7 +116,8 @@ def main():
     parsed.work.mkdir()
     result={"schema":1,"placement_scope":"Verified model identities and simulated inventory of node reports.",
             "sync_scope":"Separate local datastores with deterministic synthetic files, via normal command lines.",
-            "placement":placement(parsed.work),"local_sync":local_sync(parsed.work)}
+            "placement":placement(parsed.work),"local_sync":local_sync(parsed.work),
+            "local_registry":local_registry(parsed.work)}
     with parsed.report.open("x") as output:
         json.dump(result,output,ensure_ascii=False,indent=2)
         output.write("\n")

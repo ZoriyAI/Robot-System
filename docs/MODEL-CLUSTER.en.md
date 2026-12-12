@@ -36,6 +36,8 @@ The registry keeps lifecycle state, audits, leases and indexes in a local SQLite
 
 A dedicated format can reduce unnecessary transfers, preallocated extent lookups and cold-read overhead. Compare replication bytes, resume time, sequential throughput and load-to-readiness on matched disks under QEMU and Workstation. Report CPU decode after readiness as a separate measurement.
 
+The local center prototype persists provisional reservations in SQLite. Two concurrent requests for one node received a single reservation. Replaying the same ID returned the original receipt. A consistent snapshot reopened with both reservations from the placement fixture.
+
 ## Move or recover
 
 | Wizard | Preparation | Commit and recovery |
@@ -48,6 +50,8 @@ A recovery package includes registry data, deployment policy, aliases, audit his
 
 Admin, Node, and OpenCode credentials have separate scopes. Node enrollment binds credentials and cluster identity to an expiring invitation. Controller-to-node operations authenticate the current generation and reject stale sessions. Keep prompt and tool arguments out of the operational journal. Drop stale reports from automatic placement. A centralized controller has a recovery procedure and a backed-up registry before a second controller is considered.
 
+The same image was attached to two cold boots of signed Ubuntu in QEMU/KVM. Both guests saw a separate read-only VirtIO disk. Each verified the full image hash, read the index and checked both parts. This tests the block transport and image format. The mount driver is a later stage. [Boot receipts](CLUSTER-PREVIEW-RESULTS.json)
+
 ## Repeat this preview
 
 The planner fixture uses exact model identities and simulated node resource reports. The storage test uses deterministic synthetic files. Results did not exercise a deployed central Server, network routing, or a mounted Workstation disk.
@@ -55,6 +59,8 @@ The planner fixture uses exact model identities and simulated node resource repo
 ```bash
 python3 -B -m model_server.cluster_plan docs/CLUSTER-PLACEMENT-EXAMPLE.json --as-of 2026-12-12T02:44:00+00:00
 python3 -B docs/experiments/cluster-storage-checks.py cluster-check cluster-check.json
+python3 -B -m model_server.cluster_center reserve cluster.sqlite3 docs/CLUSTER-PLACEMENT-EXAMPLE.json sample-allocation --as-of 2026-12-12T02:44:00+00:00
+python3 -B -m model_server.cluster_center snapshot cluster.sqlite3 cluster-snapshot.sqlite3
 ```
 
 The next live acceptance uses two nodes in disposable QEMU guests. It checks enrollment, interrupted transfer, independently verified readiness, a single OpenCode connection, routing to either matching replica, and rejection after stale heartbeat. Workstation acceptance repeats attachment and cold reopen with a separate virtual datastore disk and verifies a node move, Server restore and Node promotion.

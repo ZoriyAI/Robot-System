@@ -336,5 +336,44 @@
     "image_verified_after_reopen": true,
     "payload_corruption_refused": true,
     "truncation_refused": true
+  },
+  "local_registry": {
+    "held_nodes": [
+      "lab-64-a",
+      "lab-64-b"
+    ],
+    "snapshot_opened": true,
+    "snapshot_activated": false,
+    "concurrent_writers_test": "One provisional reservation per node",
+    "scope": "transactional local registry, no network control plane"
+  },
+  "guest_volume": {
+    "ubuntu_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+    "same_immutable_image": true,
+    "transport": "read-only VirtIO block on verified KVM Ubuntu",
+    "boots": [
+      {
+        "boot": 1,
+        "ram_gib": 2,
+        "vcpus": 2,
+        "guest_ready_s": 42.497,
+        "guest_confirmed_read_only": true,
+        "image_sha256": "593d1b5a8a119f544a203f52b806c9cf907bd96df5e4126f485734e67babe31e",
+        "files_verified": 2,
+        "format_version": 1,
+        "guest_closed": true
+      },
+      {
+        "boot": 2,
+        "ram_gib": 2,
+        "vcpus": 2,
+        "guest_ready_s": 44.737,
+        "guest_confirmed_read_only": true,
+        "image_sha256": "593d1b5a8a119f544a203f52b806c9cf907bd96df5e4126f485734e67babe31e",
+        "files_verified": 2,
+        "format_version": 1,
+        "guest_closed": true
+      }
+    ]
   }
 }
