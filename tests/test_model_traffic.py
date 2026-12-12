@@ -44,6 +44,44 @@ class TrafficTest(unittest.TestCase):
         self.assertEqual(row["output_tokens"], 8)
         self.assertIsNone(row["decode_tokens_per_second"])
 
+    def test_detects_reasoning_at_the_limit_without_retaining_the_text(self):
+        metrics = ResponseMetrics(True)
+        metrics.feed(event({"choices": [{"delta": {"reasoning_content": "private reasoning"}}]}), 10)
+        metrics.feed(event({"choices": [{"delta": {}, "finish_reason": "length"}]}) + b"data: [DONE]\n", 20)
+        row = metrics.finish(ACTIVE, 20, 200, "completed")
+        self.assertTrue(row["output_limit_before_reply"])
+        self.assertEqual(row["outcome"], "completed")
+        self.assertIsNone(row["first_text_ms"])
+        self.assertNotIn("private reasoning", json.dumps(row))
+
+    def test_only_complete_reasoning_without_a_reply_or_tool_sets_the_warning(self):
+        cases = [
+            ("visible text", event({"choices": [{"delta": {"content": "result"}}]}), "length", True),
+            ("tool", event({"choices": [{"delta": {"tool_calls": [{"index": 0}]}}]}), "length", True),
+            ("refusal", event({"choices": [{"delta": {"refusal": "response"}}]}), "length", True),
+            ("ordinary stop", b"", "stop", True),
+            ("missing done", b"", "length", False),
+            ("malformed event", b"data: {\n", "length", True),
+            ("oversized event", b"data: " + b"x" * BUFFER_BYTES + b"\n", "length", True),
+        ]
+        for name, middle, finish, done in cases:
+            with self.subTest(name=name):
+                metrics = ResponseMetrics(True)
+                metrics.feed(event({"choices": [{"delta": {"reasoning": "thinking"}}]}), 10)
+                metrics.feed(middle + event({"choices": [{"finish_reason": finish}]}), 19)
+                if done:
+                    metrics.feed(b"data: [DONE]\n", 20)
+                self.assertFalse(metrics.finish(ACTIVE, 20, 200, "completed")["output_limit_before_reply"])
+
+    def test_nonstream_reasoning_limit_leaves_first_visible_time_unset(self):
+        metrics = ResponseMetrics(False)
+        data = {"choices": [{"message": {"reasoning_content": "reasoning", "content": None},
+                             "finish_reason": "length"}]}
+        metrics.feed(json.dumps(data).encode(), 50)
+        row = metrics.finish(ACTIVE, 57, 200, "completed")
+        self.assertTrue(row["output_limit_before_reply"])
+        self.assertIsNone(row["first_text_ms"])
+
     def test_large_sse_line_is_skipped_and_next_event_is_available(self):
         metrics = ResponseMetrics(True)
         metrics.feed(b"data: " + b"x" * BUFFER_BYTES, 20)

@@ -203,6 +203,8 @@ Use your real active ID in the last command. If the tunnel moves to another loca
 
 In the 32 GiB QEMU/KVM check, OpenCode 1.19.0 used its local read tool and returned the expected value. That command took 76.36 seconds end to end and generated three API calls. Four separate compatibility checks returned the expected output. Each language showed all seven observations on a 390-pixel viewport, and the client key alone could not open the report. [Timings and environment](MODEL-TRAFFIC-RESULTS.json) · [Phone view](assets/model-traffic-phone.en.png)
 
+**Token limit before reply** means a completed response reached the output limit during reasoning without returning visible text or a tool call. Check the output-token limit in the client. With an 8,192-token context, Model Server allows up to 4,096 output tokens. Requests that omit an output limit use 1,024 tokens, subject to the same cap. The available context also has to hold the prompt and conversation history. **Generation** includes reasoning tokens counted by the engine. [Observed behavior on two models](CPU-LARGE-MODELS.en.md)
+
 ## When a client waits for its turn
 
 The gateway runs one inference request at a time. One more authenticated request can wait up to 12 seconds. A client receives HTTP `429` and `Retry-After: 2` if the waiting place is taken, the wait expires, or a model switch is in progress. Those requests have yet to enter the inference engine. Allow the first command to finish if the same client is repeatedly busy.

@@ -558,7 +558,10 @@ function paintTraffic() {
     const title = document.createElement("strong");
     const numbers = document.createElement("span");
     const metrics = document.createElement("span");
-    title.textContent = [row.model, new Date(row.recorded_at).toLocaleTimeString(language), verdict[row.outcome]].filter(Boolean).join(" · ");
+    const outcome = row.output_limit_before_reply
+      ? t("Token limit before reply", "Лимит токенов исчерпан до ответа")
+      : verdict[row.outcome];
+    title.textContent = [row.model, new Date(row.recorded_at).toLocaleTimeString(language), outcome].filter(Boolean).join(" · ");
     numbers.textContent = [t("Wait ", "Ожидание ") + seconds(row.queue_ms), t("First text ", "До первого текста ") + seconds(row.first_text_ms),
       t("Total ", "Всего ") + seconds(row.wall_ms), t("Generation ", "Генерация ") + rate(row.decode_tokens_per_second)].join(" · ");
     metrics.className = "muted";
@@ -566,6 +569,13 @@ function paintTraffic() {
     metrics.textContent = t("Input and output tokens ", "Токены ввода и вывода ") +
       token(row.input_tokens) + " → " + token(row.output_tokens);
     li.append(title, numbers, metrics);
+    if (row.output_limit_before_reply) {
+      const hint = document.createElement("span");
+      hint.textContent = t(
+        "Reasoning used the available tokens. Increase the output limit in your client if the context allows it.",
+        "Токены ушли на рассуждение. Увеличьте лимит ответа в клиенте, если позволяет контекст.");
+      li.append(hint);
+    }
     return li;
   }));
 }

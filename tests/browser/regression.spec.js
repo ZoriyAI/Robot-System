@@ -932,3 +932,40 @@ test("Model Server selects a measured profile only from comparable exact runs", 
   expect(writes[0]).toMatchObject({id: "lab", decoding: "ngram", prompt_threads: 3, repack: "off"});
   expect(await pageSize(page)).toEqual([390, 390]);
 });
+
+test("Model Server identifies an output limit reached before the visible reply in either language", async ({ page }) => {
+  const base = "http://127.0.0.1:33118";
+  const assets = {
+    "/": ["dashboard.html", "text/html"],
+    "/dashboard.css": ["dashboard.css", "text/css"],
+    "/dashboard.js": ["dashboard.js", "text/javascript"],
+  };
+  const row = { model: "flint11", recorded_at: "2026-12-12T01:30:00Z", outcome: "completed",
+    first_text_ms: null, queue_ms: 0, wall_ms: 46700, decode_tokens_per_second: 12.02,
+    input_tokens: 358, output_tokens: 480 };
+  await page.route(base + "/**", async route => {
+    const target = new URL(route.request().url()).pathname;
+    if (assets[target]) {
+      const [file, contentType] = assets[target];
+      return route.fulfill({ contentType, body: readFileSync(new URL("../../model_server/" + file, import.meta.url)) });
+    }
+    if (target === "/manage/status") return route.fulfill({
+      json: {active: null, job: null, threads: 6, models: [], catalog: []},
+    });
+    if (target === "/manage/traffic") return route.fulfill({
+      json: {records: [{...row, output_limit_before_reply: true}, row]},
+    });
+    return route.fulfill({status: 404});
+  });
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto(base + "/#access=browser-regression");
+  await page.locator("#request-traffic summary").click();
+  const rows = page.locator("#traffic-rows li");
+  await expect(rows.nth(0)).toContainText("Token limit before reply");
+  await expect(rows.nth(0)).toContainText("Increase the output limit in your client if the context allows it.");
+  await expect(rows.nth(1)).toContainText("Completed");
+  await page.locator("#language").click();
+  await expect(rows.nth(0)).toContainText("Лимит токенов исчерпан до ответа");
+  await expect(rows.nth(1)).toContainText("Завершён");
+  expect(await pageSize(page)).toEqual([390, 390]);
+});

@@ -38,14 +38,21 @@ class ResponseMetrics:
         self.dropping = False
         self.first_text_ms = None
         self.complete = False
+        self.reply_observed = False
+        self.reasoning_observed = False
+        self.tool_observed = False
+        self.output_limit = False
+        self.observation_incomplete = False
         self.input_tokens = self.output_tokens = self.estimated_decode_rate = None
 
     def parse_json(self, payload, elapsed_ms):
         try:
             event = json.loads(payload)
         except (ValueError, UnicodeError, RecursionError):
+            self.observation_incomplete = True
             return
         if not isinstance(event, dict):
+            self.observation_incomplete = True
             return
         usage = event.get("usage")
         if isinstance(usage, dict):
@@ -61,13 +68,29 @@ class ResponseMetrics:
             if rate is not None:
                 self.estimated_decode_rate = rate
         choices = event.get("choices")
-        if self.stream and self.first_text_ms is None and isinstance(choices, list):
-            for choice in choices:
-                delta = choice.get("delta") if isinstance(choice, dict) else None
-                content = delta.get("content") if isinstance(delta, dict) else None
-                if isinstance(content, str) and content.strip():
+        if not isinstance(choices, list):
+            return
+        for choice in choices:
+            if not isinstance(choice, dict):
+                self.observation_incomplete = True
+                continue
+            reason = choice.get("finish_reason")
+            self.output_limit |= reason == "length"
+            self.tool_observed |= reason in ("tool_calls", "function_call")
+            fragment = choice.get("delta" if self.stream else "message")
+            if not isinstance(fragment, dict):
+                continue
+            content = fragment.get("content")
+            if isinstance(content, str) and content.strip():
+                self.reply_observed = True
+                if self.stream and self.first_text_ms is None:
                     self.first_text_ms = elapsed_ms
-                    break
+            elif content is not None and not isinstance(content, str):
+                self.observation_incomplete = True
+            self.reply_observed |= bool(fragment.get("refusal"))
+            self.tool_observed |= bool(fragment.get("tool_calls") or fragment.get("function_call"))
+            self.reasoning_observed |= any(isinstance(fragment.get(key), str) and fragment[key].strip()
+                                           for key in ("reasoning_content", "reasoning"))
 
     def feed(self, chunk, elapsed_ms):
         if not self.stream:
@@ -87,6 +110,8 @@ class ResponseMetrics:
                         self.complete = True
                     elif self.first_text_ms is None or b'"usage"' in payload or b'"timings"' in payload:
                         self.parse_json(payload, elapsed_ms)
+            else:
+                self.observation_incomplete = True
             self.buffer.clear()
             self.dropping = False
         if not self.dropping and len(self.buffer) + len(tail) <= BUFFER_BYTES:
@@ -101,9 +126,13 @@ class ResponseMetrics:
                 outcome = "interrupted"
             if not self.stream and not self.dropping:
                 self.parse_json(self.buffer, elapsed_ms)
+        output_limit_before_reply = (outcome == "completed" and 200 <= status < 300
+                                     and self.output_limit and self.reasoning_observed
+                                     and not (self.reply_observed or self.tool_observed or self.observation_incomplete))
         return {"recorded_at": datetime.now(timezone.utc).isoformat(),
                 "model": active["id"] if active else None, "context": active["context"] if active else None,
                 "stream": self.stream, "status": status, "outcome": outcome,
+                "output_limit_before_reply": output_limit_before_reply,
                 "wall_ms": round(elapsed_ms, 1), "queue_ms": round(queue_ms, 1),
                 "first_text_ms": self.first_text_ms, "input_tokens": self.input_tokens,
                 "output_tokens": self.output_tokens, "decode_tokens_per_second": self.estimated_decode_rate}
