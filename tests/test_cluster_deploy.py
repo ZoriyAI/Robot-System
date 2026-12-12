@@ -1,11 +1,12 @@
 from hashlib import sha256
+import json
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 
 from model_server.cluster_deploy import deploy
-from model_server.cluster_store import store_package
+from model_server.cluster_store import manifest_digest, store_package
 from model_server.common import GIB
 
 ENGINE = "b13171-0123456789ab"
@@ -83,3 +84,17 @@ class ClusterDeploymentTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "different bytes"):
             self.deploy("wrong-file")
         self.assertEqual(self.node.events, [])
+
+    def test_cached_qwen_layout_is_used_for_a_large_context(self):
+        part = {**self.part, "bytes": 9 * GIB}
+        package = {"id": "cached-qwen", "blobs": [part]}
+        ready = self.store / "manifests" / "cached-qwen.json"
+        ready.write_text(json.dumps({**package, "manifest_sha256": manifest_digest(package)}))
+        self.node.models = [{"id": package["id"], "files": [part],
+                             "kv_layout": {"architecture": "qwen3", "layers": 40, "heads": 8,
+                                           "key_length": 128, "value_length": 128}}]
+        result = deploy(self.store, ready, self.registry, "cached-context", self.node, "node-a", ENGINE,
+                        {**SETTINGS, "context": 32768, "kv_cache": "q8_0"})
+        self.assertEqual(result["transferred_bytes"], 0)
+        self.assertLess(result["estimate_bytes"], 27 * GIB)
+        self.assertEqual(self.node.events, ["activate"])

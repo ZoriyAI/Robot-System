@@ -9,6 +9,7 @@
 - After restarting the model on the only Node, the gateway briefly returned `503 no_ready_replica` until the next health poll. The guide now checks the gateway catalogue before sending the first request after a switch. [Recorded behavior](docs/CLUSTER-NODE32-RESULTS.json)
 - OpenCode can send a title request and an answer request at the same time. Main now reserves one bounded waiting slot per model. For overlong requests the gateway relays the engine's verified token counts. An optional Main policy sets a thinking default while preserving the client's explicit choice. [Cluster runbook](docs/CLUSTER-QUICKSTART.en.md)
 - The phone regression now selects the cluster's primary heading and checks the new GIF link explicitly. Adding a second heading previously made the browser test fail.
+- Placement now uses the verified KV layout of an already installed GGUF. The previous generic estimate could refuse a cached model that fit its Node.
 - Prepare NAT or bridged Workstation profiles and assign IPv4 at first boot without DHCP. Workstation returned error -19 when launched from a session with `NoNewPrivs=1`. Verify the guest route, DNS and HTTPS from a successful boot. [Runbook](docs/MODEL-CLUSTER.en.md#prepare-workstation-guests)
 - Serve streamed requests through one authenticated loopback gateway. Two local llama.cpp processes completed three requests, including one after the first process exited. [Instructions and scope](docs/MODEL-CLUSTER.en.md#connect-ready-replicas)
 

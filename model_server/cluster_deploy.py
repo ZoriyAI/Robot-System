@@ -90,9 +90,9 @@ def installed_match(inventory, ident, part):
         if row["id"] == ident:
             files = row["files"]
             if len(files) == 1 and files[0]["sha256"] == part["sha256"] and files[0]["bytes"] == part["bytes"]:
-                return True
+                return row
             raise RuntimeError("The node already owns this model ID with different bytes. Choose a new model ID.")
-    return False
+    return None
 
 
 def deploy(datastore, ready_file, registry, operation_id, node, node_id, expected_engine, settings):
@@ -119,6 +119,8 @@ def deploy_reserved(datastore, ready_file, registry, operation_id, node, node_id
               "engine_limit_bytes": variant["ram"]["budget"], "observed_at": now.isoformat(),
               "engine_build": observed_engine, "cached_sha256": [part["sha256"]] if cached else []}
     deployment = {"id": ident, "blobs": [part], "engine_build": expected_engine, **settings}
+    if cached and cached.get("kv_layout"):
+        deployment["kv_layout"] = cached["kv_layout"]
     reservation = reserve(registry, operation_id, deployment, [report], now)
     if reservation["plan"]["selected_nodes"] != [node_id]:
         raise RuntimeError(f"Node refused placement: {reservation['plan']['candidates']}")
