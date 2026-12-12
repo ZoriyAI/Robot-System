@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111910">
+  <meta name="theme-color" content="#0e1820">
   <meta name="description" content="Печать Луны — браузерная кампания Tower Defense в трёх секторах.">
   <title>Печать Луны · Moonward</title>
-  <link rel="stylesheet" href="style.css?v=tower-controls-1">
-  <script defer src="game.js?v=tower-controls-1"></script>
+  <link rel="stylesheet" href="style.css?v=tower-controls-qa1">
+  <script defer src="game.js?v=tower-controls-qa1"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./"><span aria-hidden="true">◆</span> MOONWARD</a>
+    <a class="brand" href="./"><img src="art/grove-seal.webp" width="24" height="24" alt=""> MOONWARD</a>
     <div class="top-controls">
       <button id="open-help" type="button" class="quiet">Как играть</button>
       <button id="open-settings" type="button" class="quiet">Настройки</button>
@@ -25,8 +25,28 @@
           <h1>Печать Луны</h1>
           <p>Разлом открылся над Лунной рощей. Ведите магов и щитоносцев через три земли, удержите древние руны и остановите Рогатого короля.</p>
           <button id="continue" type="button" class="primary">Начать кампанию</button>
+          <p id="continue-detail" hidden></p>
         </div>
       </div>
+      <section class="menu-section" aria-labelledby="player-title">
+        <div class="section-head"><h2 id="player-title">Игрок</h2></div>
+        <form id="player-form">
+          <label for="player-name">Имя игрока</label>
+          <input id="player-name" name="player-name" autocomplete="nickname" maxlength="24" required>
+          <button class="quiet" type="submit">Сохранить имя</button>
+          <p id="player-status" role="status"></p>
+        </form>
+        <details id="leaderboard">
+          <summary>Рейтинг Лунной рощи</summary>
+          <p>Одинаковый старт для всех: Мира без талантов. Сначала учитываются прочность печати и побеждённые враги, затем игровое время.</p>
+          <button id="ranked-start" class="quiet" type="button" disabled>Начать рейтинговый бой</button>
+          <p id="ranked-status" role="status">Проверяем доступ к рейтингу…</p>
+          <table id="leaderboard-table" hidden>
+            <thead><tr><th scope="col">Игрок</th><th scope="col">Печать</th><th scope="col">Враги</th><th scope="col">Время</th></tr></thead>
+            <tbody id="leaderboard-rows"></tbody>
+          </table>
+        </details>
+      </section>
       <section class="menu-section" aria-labelledby="heroes-title">
         <div class="section-head"><h2 id="heroes-title">Выберите героя</h2><p id="hero-progress"></p></div>
         <div id="hero-select" class="hero-select"></div>
@@ -43,7 +63,7 @@
     </section>
 
     <section id="game" hidden aria-labelledby="mission-title">
-      <div class="section-head mission-head">
+      <div class="mission-head">
         <div><p class="eyebrow" id="mission-index"></p><h1 id="mission-title"></h1></div>
         <button id="pause" type="button" class="quiet">Пауза</button>
       </div>
@@ -58,39 +78,79 @@
           <div id="field">
             <canvas tabindex="0" id="board" aria-label="Карта обороны. Нажмите на землю или используйте стрелки, чтобы переместить героя."></canvas>
             <div id="pads"></div>
+            <p id="rally-tip" hidden>Выберите участок тропы</p>
+            <section id="tower-menu" class="tower-menu" tabindex="-1" aria-labelledby="selected-slot" hidden>
+              <div class="tower-menu-head">
+                <img id="selected-tower-art" width="35" height="35" alt="" hidden>
+                <div class="tower-title"><h2 id="selected-slot"></h2><p id="tower-detail"></p></div>
+                <button id="close-tower" type="button" class="quiet" aria-label="Закрыть меню площадки">×</button>
+              </div>
+              <div id="tower-choices" class="tower-choices"></div>
+              <div id="tower-actions" class="tower-actions" hidden>
+                <dl id="tower-stats" aria-label="Характеристики башни">
+                  <div><dt id="stat-label-0"></dt><dd id="stat-value-0"></dd></div>
+                  <div><dt id="stat-label-1"></dt><dd id="stat-value-1"></dd></div>
+                  <div><dt id="stat-label-2"></dt><dd id="stat-value-2"></dd></div>
+                  <div><dt id="stat-label-3"></dt><dd id="stat-value-3"></dd></div>
+                </dl>
+                <p id="branch-effect" hidden></p>
+                <button id="branch-open" class="primary" type="button" hidden>Выбрать ветку IV</button>
+                <button id="build" type="button" class="primary" aria-describedby="tower-gold-status">Усилить</button>
+                <div class="tower-secondary">
+                  <button id="downgrade" type="button" class="quiet" hidden></button>
+                  <button id="sell" type="button" class="quiet">Разобрать</button>
+                </div>
+                <div id="tower-technique" hidden>
+                  <button id="learn-technique" type="button" class="quiet" aria-describedby="technique-detail"></button>
+                  <p id="technique-detail"></p>
+                </div>
+                <button id="rally-order" type="button" class="quiet" hidden>Точка сбора</button>
+                <p id="tower-gold-status" role="status" hidden></p>
+              </div>
+              <div id="tower-specializations" hidden>
+                <div class="specialization-options">
+                  <button id="specialization-0" type="button" class="quiet">
+                    <img alt="" width="50" height="50">
+                    <strong id="specialization-name-0"></strong>
+                    <small id="specialization-price-0"></small>
+                    <span id="specialization-summary-0"></span>
+                    <small id="specialization-mastery-0"></small>
+                  </button>
+                  <button id="specialization-1" type="button" class="quiet">
+                    <img alt="" width="50" height="50">
+                    <strong id="specialization-name-1"></strong>
+                    <small id="specialization-price-1"></small>
+                    <span id="specialization-summary-1"></span>
+                    <small id="specialization-mastery-1"></small>
+                  </button>
+                </div>
+                <button id="branch-back" type="button" class="quiet">Назад к башне</button>
+              </div>
+            </section>
           </div>
-          <div id="build-selection" class="build-selection">
-            <p id="selected-slot">Коснитесь площадки или башни на карте.</p>
-            <div class="build-actions">
-              <button id="build" type="button" class="primary" aria-describedby="tower-gold-status">Построить</button>
-              <button id="sell" type="button" class="quiet" hidden>Разобрать</button>
-            </div>
-            <p id="tower-gold-status" role="status"></p>
-          </div>
-          <section id="wave-preview" class="wave-preview" aria-labelledby="wave-preview-title" hidden>
-            <div class="wave-preview-head"><h2 id="wave-preview-title">Следующая волна</h2><span id="wave-bounty"></span></div>
-            <ul id="wave-threats"></ul>
-            <p id="wave-hint"></p>
-          </section>
           <div class="field-actions">
             <button type="button" class="primary" id="next-wave">Начать волну</button>
+            <button type="button" id="rally-cancel" class="quiet" hidden>Отмена сбора</button>
             <button type="button" id="speed" class="quiet" aria-label="Скорость боя">×1</button>
           </div>
           <p id="feedback" role="status"></p>
         </div>
-        <aside class="control-panel">
+        <aside class="control-panel" aria-label="Управление героем">
           <div class="operator">
             <img id="operator-img" width="58" height="58" src="art/mira.webp" alt="">
-            <div><p class="eyebrow" id="rank"></p><h2 id="operator-name"></h2><p id="xp"></p></div>
+            <div><h2 id="operator-name"></h2><p id="hero-status">На позиции</p></div>
           </div>
           <div class="hero-actions">
             <button id="move-hero" type="button" class="quiet" aria-pressed="false">Переместить</button>
             <button id="ability" type="button" class="quiet" aria-pressed="false"></button>
           </div>
-          <p id="hero-status" class="hero-position">На позиции</p>
-          <h2 class="build-title">Башни</h2>
-          <div id="tower-choices" class="tower-choices"></div>
         </aside>
+        <details id="wave-preview" class="wave-preview" hidden>
+          <summary>Разведка следующей волны <span id="wave-bounty"></span></summary>
+          <ul id="wave-threats"></ul>
+          <p id="wave-hint"></p>
+          <p id="wave-clear-bonus"></p>
+        </details>
       </div>
     </section>
   </main>
@@ -117,9 +177,9 @@
   <dialog id="help">
     <h2>Как защитить печать</h2>
     <ol>
-      <li>Выберите площадку и башню, затем нажмите «Построить». Перед первой волной у вас есть золото на несколько построек.</li>
-      <li>Запустите волну. Щитоносцы из казармы удерживают пеших на тропе. Лучники быстро стреляют, маги пробивают броню и замедляют, баллиста поражает группу. Крылатые бесы и Рогатый король проходят мимо щитов.</li>
-      <li>Враги при гибели сразу дают золото. Коснитесь построенной башни. Под картой появятся её уровень и кнопка «Усилить» с ценой. Башни можно улучшать до третьего уровня во время волны.</li>
+      <li>Коснитесь свободной площадки с плюсом. В меню у площадки выберите башню. Цена указана на каждой карточке. Перед первой волной у вас есть золото на несколько построек.</li>
+      <li>Запустите волну. Щитоносцы из казармы удерживают пеших на тропе. Лучники быстро стреляют, маги пробивают броню и замедляют, баллиста поражает группу. Крылатые бесы и Рогатый король проходят мимо щитов. Чтобы переставить отряд, коснитесь казармы, выберите «Точка сбора» и коснитесь выделенной тропы. С клавиатуры укажите точку стрелками и подтвердите ввод клавишей Enter.</li>
+      <li>Враги при гибели сразу дают золото. Коснитесь построенной башни. Меню у неё показывает уровень, дальность и цену усиления. Во время волны можно усилить башню, понизить на один уровень или разобрать с частичным возвратом монет. На третьем уровне можно купить боевой приём или выбрать одну из двух специализаций четвёртого уровня. На пятом она усиливается.</li>
       <li>Нажмите на землю или выберите «Переместить» и укажите точку. Герой идёт туда и сам атакует врагов в своём радиусе. С клавиатуры используйте стрелки на карте.</li>
       <li>Для заклинания нажмите кнопку навыка и укажите цель в пределах дальности. После первой победы в каждой миссии опыт можно потратить на атаку и активный навык героя в меню кампании.</li>
     </ol>
@@ -135,6 +195,7 @@
     <div class="dialog-actions">
       <button id="resume" type="button" class="primary">Продолжить бой</button>
       <button id="pause-settings" type="button" class="quiet">Настройки</button>
+      <button id="pause-help" type="button" class="quiet">Как играть</button>
       <button id="restart" type="button" class="quiet">Переиграть миссию</button>
       <button id="menu" type="button" class="quiet">В кампанию</button>
     </div>
@@ -144,7 +205,9 @@
     <p class="eyebrow" id="result-kicker"></p>
     <h2 id="result-title"></h2>
     <p id="result-detail"></p>
+    <p id="result-rating-status" role="status"></p>
     <div class="dialog-actions">
+      <button id="result-submit" class="primary" type="button" hidden>Отправить в рейтинг</button>
       <button id="result-next" class="primary" type="button"></button>
       <button id="result-training" class="quiet" type="button" hidden>Потратить опыт</button>
       <button id="result-menu" class="quiet" type="button">К карте кампании</button>

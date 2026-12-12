@@ -55,10 +55,57 @@
         <figure><img loading="lazy" src="art/playtest-battle.webp" width="390" height="844" alt="Towers on the map as a wave starts"><figcaption>Sector defense</figcaption></figure>
       </div>
     </section>
+    <section id="illustrated-grove">
+      <h2>The Lunar Grove on a phone</h2>
+      <p>Rotate the phone to rearrange the same map. In portrait, the path runs down the screen, and both the wave and hero commands sit under the field. The build and upgrade menu opens by the pad and takes nearby pads and controls into account.</p>
+      <div class="playtest-photos">
+        <figure><img loading="lazy" src="art/grove-preview-home.webp" width="390" height="844" alt="Campaign cover"><figcaption>Campaign cover</figcaption></figure>
+        <figure><img loading="lazy" src="art/grove-preview-tower.webp" width="390" height="844" alt="Construction at the pad"><figcaption>Construction at the pad</figcaption></figure>
+        <figure><img loading="lazy" src="art/grove-preview-battle.webp" width="390" height="844" alt="Portrait combat"><figcaption>Portrait combat</figcaption></figure>
+        <figure><img loading="lazy" src="art/grove-preview-victory.webp" width="390" height="844" alt="Victory in the first mission"><figcaption>Victory in the first mission</figcaption></figure>
+      </div>
+      <p>Tests covered coordinate taps at 320×640 and 390×844, 844×390 landscape, rotating an active map, keyboard and mouse input. A separate 390×844 campaign cleared 4, 4 and 5 waves, with 16, 16 and 8 out of 16 seal integrity. The earned hero upgrade persisted after reloading. <a href="evidence.json">Playtest and render receipt</a></p>
+    </section>
+    <section id="specialization-mastery">
+      <h2>Five tower tiers and battle recovery</h2>
+      <p>At tier III, spend gold on the earlier technique or save for tier IV. Each tower type has two branches. Tier V strengthens the chosen branch. The menu previews the attack, effect on enemies or squad changes before a purchase.</p>
+      <div class="playtest-photos">
+        <figure><img loading="lazy" src="art/branch-preview-choice.webp" width="390" height="844" alt="Two tier-IV archer branches"><figcaption>Two tier-IV archer branches</figcaption></figure>
+        <figure><img loading="lazy" src="art/branch-preview-mastery.webp" width="390" height="844" alt="Tier-V Silver Watch"><figcaption>Tier-V Silver Watch</figcaption></figure>
+        <figure><img loading="lazy" src="art/branch-preview-ivo.webp" width="390" height="844" alt="Ivo moving to the selected point"><figcaption>Ivo moving to the selected point</figcaption></figure>
+        <figure><img loading="lazy" src="art/branch-preview-resume.webp" width="390" height="844" alt="Continue a saved battle"><figcaption>Continue a saved battle</figcaption></figure>
+      </div>
+      <p>In Lunar Grove, wave income can take Silver Watch to tier V before the fourth wave. The result depends on gold spent on other buildings and optional techniques.</p>
+      <p>The browser saves the alias and active battle. Resuming restores the wave, hero, gold and tower branches. The server edition has a shared Lunar Grove leaderboard that derives scores by replaying command logs from a fixed starting position. <a href="evidence.json">Verification record</a></p>
+    </section>
+    <section id="tower-upgrades">
+      <h2>Tower upgrades and squad orders</h2>
+      <p>Tap a built tower to see its current stats, the next upgrade and the price. Every tier has a visibly different building. At tier three, gold buys a separate combat technique.</p>
+      <p>Archers gain a multi-target volley. Mages freeze regular enemies every third shot. Ballistas ignite the ground where the bolt lands. A stationed garrison can buy stronger melee defense. To move the squad, open the barracks, choose the rally command and tap a highlighted stretch of road.</p>
+      <div class="playtest-photos">
+        <figure><img loading="lazy" src="art/tower-preview-upgrade.webp" width="390" height="844" alt="Current and next tower stats"><figcaption>Current and next tower stats</figcaption></figure>
+        <figure><img loading="lazy" src="art/tower-preview-rally.webp" width="390" height="844" alt="Reachable roads at the barracks"><figcaption>Reachable roads at the barracks</figcaption></figure>
+        <figure><img loading="lazy" src="art/tower-preview-technique.webp" width="390" height="844" alt="Purchased tier-three archer technique"><figcaption>Purchased tier-three archer technique</figcaption></figure>
+      </div>
+      <p>The forecast shows potential kill bounty and the separate clear bonus. A player can afford the archer technique before the third Moon Grove wave. <a href="evidence.json">Combat checks and render receipts</a></p>
+    </section>
+    <section id="field-update">
+      <h2>Build on the battlefield</h2>
+      <p>On a phone, tap an empty site to choose among four towers. Tap an existing tower for its damage, range, upgrade price and refund. Gold earned during a wave immediately unlocks affordable upgrades.</p>
+      <p>Moonward has a single curved trail in Moon Grove, two approaches in Ashen Pass, and a converging defense in Rift Heart. Nine ComfyUI cutouts, painted terrain and contact shadows make the units read on the field. Ballista bolts damage the enemies inside the impact area when they arrive.</p>
+      <figure class="hero-demo">
+        <video controls playsinline preload="metadata" poster="art/field-mobile-menu.webp" aria-label="Touch playtest of the redesigned battlefield">
+          <source src="art/field-touch.mp4" type="video/mp4">
+          <track kind="captions" srclang="en" label="English" src="art/field-touch.en.vtt" default>
+        </video>
+        <figcaption>Touchscreen playtest. Choose a tower and buy an upgrade using the first wave's gold.</figcaption>
+      </figure>
+      <p>The redesigned campaign cleared all 13 waves in Chromium at 390 × 844. The three seals finished with 16, 16 and 8 integrity out of 16. The player spent earned XP and the upgrade survived reload. <a href="evidence.json">Playtest evidence</a> · <a href="./">Play Moonward</a></p>
+    </section>
     <section id="playable-heroes">
       <h2>Playable heroes</h2>
       <p>Radan fights up close and slows ground troops with a stomp. Mira’s moon flare strikes groups, while Liora attacks farthest and pierces armor through an enemy line. Spend the experience from first-time wins on basic attacks or active abilities. Ivo still unlocks after the first sector.</p>
-      <p>The hero walks to the chosen spot and attacks nearby enemies. The recording shows Radan moving and casting by touch. The player buys the level-two archer tower with gold earned in the same wave. The current upgrade control is directly below the map and shows its price. A separate full playthrough cleared all 13 waves with the three roles and retained the earned upgrade after reload.</p>
+      <p>The hero walks to the chosen spot and attacks nearby enemies. The recording shows Radan moving and casting by touch. The player buys the level-two archer tower with gold earned in the same wave. The current game opens building and upgrade actions beside the selected pad, with costs and refunds visible before purchase. The recording shows an earlier interface. A separate full playthrough cleared all 13 waves with the three roles and retained the earned upgrade after reload.</p>
       <figure class="hero-demo">
         <video controls playsinline preload="metadata" poster="art/hero-movement.webp?v=fight-2" aria-label="Moon Grove fight · a skill, gold and a tower upgrade">
           <source src="art/hero-movement.mp4?v=fight-2" type="video/mp4">

@@ -33,7 +33,7 @@ export const HEROES: Record<HeroKind, Hero> = {
   ivo: {
     name: "Иво", title: "Маг ледяных печатей", power: "Ледяная печать",
     description: "Ранит и надолго замедляет группу. Открывается после первой победы.",
-    color: "#a9cbff", fieldArt: "ivo", speed: 130, range: 130, damage: 19, period: .81,
+    color: "#a9cbff", fieldArt: "hero-ivo", speed: 130, range: 130, damage: 19, period: .81,
     castRange: 255, radius: 89, spellDamage: 64, slow: 2.8, line: false,
   },
 };

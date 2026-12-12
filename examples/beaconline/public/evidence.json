@@ -632,5 +632,580 @@
       "skill": "Лунный топот",
       "errors": []
     }
+  },
+  "field_update": {
+    "scenario": "Visible coordinate touches on tower construction and upgrading, real wave rewards, all 13 waves on redesigned maps",
+    "browser": "Pinned Playwright Chromium",
+    "phone_campaign": {
+      "viewport": [
+        390,
+        844
+      ],
+      "report": [
+        {
+          "role": "warrior",
+          "name": "Лунная роща",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "mira",
+          "name": "Пепельный перевал",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "archer",
+          "name": "Сердце Разлома",
+          "lives": 8,
+          "movedByTouch": true,
+          "waves": 5,
+          "liveBrowserWin": true
+        }
+      ],
+      "errors": []
+    },
+    "terrain": {
+      "routes": [
+        1,
+        2,
+        2
+      ],
+      "bolt_speed_world_units_per_second": 540,
+      "first_tier_splash_radius": 52,
+      "refund_rate": 0.55
+    },
+    "field_art": {
+      "model": "Z-Image Turbo BF16",
+      "cutout": "BiRefNet for nine sprites",
+      "sprite_dimensions_before_cutout": [
+        576,
+        576
+      ],
+      "asset_sha256": {
+        "field-arc.webp": "a62b7d676db9dacbd5776632308c52dc4f7269cef943eedb6b4a6aecdda3a83c",
+        "field-barracks.webp": "6a08c388ae35a4e17fdd4e0cb789c732050a997c75a66e3e8a0b136329efcbb3",
+        "field-boss.webp": "52785401ae78903168981364bfe1996c586ac17dfc38a2098d14e519185b623e",
+        "field-frost.webp": "67fadf49c41190bac26249aa0856a905c5c529ddfee0cf224ceaf921ea1eac0e",
+        "field-guard.webp": "b5b1f06c59ffcfad6126d083502120371ddd9771fec27dbd9a8f7749c83351af",
+        "field-menu.webp": "a84325b0a21782298174994c34fccbab34fd76d97208cd737abdcfbc32ed42f5",
+        "field-path.webp": "0feb8b45b7d9c3c937554232def53352a66d899a64801284863533994e4e9ead",
+        "field-pulse.webp": "ee26862592eb3ad84105facbd4e34d1813fca847a70088d84722fb47bcb68178",
+        "field-ram.webp": "473d735aaf694423a71317685ffc47aae8e3f89fabab02233030292e42f434c9",
+        "field-scout.webp": "50568f8f1b7da5fcc74a41d1ab4f82a6e717910d793c7098295d91ed340390fe",
+        "field-swarm.webp": "9e523e417936afb677aa92111943c66f28627df000ae14b1611d04ef40121397"
+      }
+    }
+  },
+  "grove_illustrated": {
+    "browser": {
+      "desktop_keyboard": [
+        1440,
+        900
+      ],
+      "engine": "pinned Playwright Chromium",
+      "landscape": [
+        844,
+        390
+      ],
+      "physical_phone_verified": false,
+      "portrait": [
+        [
+          320,
+          640
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "regressions_passed": 12
+    },
+    "campaign": {
+      "errors": [],
+      "report": [
+        {
+          "liveBrowserWin": true,
+          "lives": 16,
+          "movedByTouch": true,
+          "name": "Лунная роща",
+          "role": "warrior",
+          "waves": 4
+        },
+        {
+          "liveBrowserWin": true,
+          "lives": 16,
+          "movedByTouch": true,
+          "name": "Пепельный перевал",
+          "role": "mira",
+          "waves": 4
+        },
+        {
+          "liveBrowserWin": true,
+          "lives": 8,
+          "movedByTouch": true,
+          "name": "Сердце Разлома",
+          "role": "archer",
+          "waves": 5
+        }
+      ],
+      "touch": true,
+      "viewport": [
+        390,
+        844
+      ],
+      "warrior_weapon_talent_after_reload": 1,
+      "wave_total": 13
+    },
+    "comfyui": {
+      "assets_used": [
+        {
+          "asset": "art/grove-cover.webp",
+          "execution_ms": 2418,
+          "prompt_id": "3f5c441d-4b0f-4bc3-a7a9-c8d7b2a8c8db",
+          "sha256": "da34390772e5cbbea5f92d8491674dba9695ca65558c1addd0c8a59252e51fdb",
+          "workflow": "workflows/grove/cover.json"
+        },
+        {
+          "asset": "art/grove-lodge.webp",
+          "execution_ms": 1222,
+          "prompt_id": "acb8d022-1947-4d90-aa06-99a36c36201b",
+          "sha256": "e07a53fa9bad39cfa6c57607df6507e496e6f585bc53331a5df719823905a229",
+          "workflow": "workflows/grove/lodge.json"
+        },
+        {
+          "asset": "art/grove-victory.webp",
+          "execution_ms": 1468,
+          "prompt_id": "e84636be-1b62-45a2-8b83-6bc0fe59b87e",
+          "sha256": "ce87ee27e85046dc94215d61e9e3df38ccae5324f6830edb9001fdc9e9ca3369",
+          "workflow": "workflows/grove/victory.json"
+        },
+        {
+          "asset": "art/grove-defeat.webp",
+          "execution_ms": 1379,
+          "prompt_id": "8fd1a71c-4970-4e30-8cfa-517b42542aa0",
+          "sha256": "e3055f475173600d953bcb0e8196b9d8e5059f47f18ab061b1fbdc033fcdee1b",
+          "workflow": "workflows/grove/defeat.json"
+        },
+        {
+          "asset": "art/grove-seal.webp",
+          "execution_ms": 2047,
+          "prompt_id": "e94e4693-ff78-49f7-a288-aea01e05c9c3",
+          "sha256": "929ff35e516448ebfc3779979fb4c39d30684b51af74bba894f3a86c286e2e24",
+          "workflow": "workflows/grove/seal.json"
+        },
+        {
+          "asset": "art/grove-gold.webp",
+          "execution_ms": 957,
+          "prompt_id": "922760c6-c48c-4635-9a51-7e1eb44e0fb1",
+          "sha256": "d26622c7a10732f0f5897e89ab93e3824baead36637e5761e80fe1046e456c0c",
+          "workflow": "workflows/grove/gold-r2.json"
+        },
+        {
+          "asset": "art/grove-wave.webp",
+          "execution_ms": 1166,
+          "prompt_id": "2f3823c3-c552-49f2-8b3f-54ca95837f0c",
+          "sha256": "90237f1ee4fa5f908fe769fbacef1e0ff5cdcdc1c7787e9c9015c2a3197e17d3",
+          "workflow": "workflows/grove/wave.json"
+        },
+        {
+          "asset": "art/grove-rune.webp",
+          "execution_ms": 1055,
+          "prompt_id": "2c5f9caf-0e9d-4653-b34f-271a4f3e7770",
+          "sha256": "5b8daab8d6cc0d0cb7fb0a59f2f066c0e8fe26294b35efb44a6cc5fecd96c9ae",
+          "workflow": "workflows/grove/rune.json"
+        },
+        {
+          "asset": "art/grove-skill.webp",
+          "execution_ms": 1064,
+          "prompt_id": "54ece4f2-ae1d-4fbb-9b23-a79f61c8e4c8",
+          "sha256": "48a7161efe35cb1cc0110293072d0289040a541eb274deb206d569d24194888b",
+          "workflow": "workflows/grove/skill-r2.json"
+        },
+        {
+          "asset": "art/grove-move.webp",
+          "execution_ms": 1036,
+          "prompt_id": "a025b54e-bd2e-45de-884f-71771a31ab6e",
+          "sha256": "aefa645251ebaf7912cbb7d9bc90f06367db6b0dd4edbc5cc31079e6f2cf940a",
+          "workflow": "workflows/grove/move-r2.json"
+        },
+        {
+          "asset": "art/grove-enemy.webp",
+          "execution_ms": 1007,
+          "prompt_id": "b6678677-4efc-457d-adac-7f4a576cf6e9",
+          "sha256": "24d9c573926a764d306116fb29b7c186ece8b4d0162ee7e609c7fdd56f646e02",
+          "workflow": "workflows/grove/enemy.json"
+        },
+        {
+          "asset": "art/grove-trail.webp",
+          "execution_ms": 878,
+          "prompt_id": "5b5f2e55-a453-428f-8174-a4ea971598c1",
+          "sha256": "db4d0b8849d2afcc52ffcafe3a97580e85d458a36b5b72254c450fcdca93577f",
+          "workflow": "workflows/grove/trail.json"
+        },
+        {
+          "asset": "art/grove-entry.webp",
+          "execution_ms": 1170,
+          "prompt_id": "3cd65fd9-82fa-4860-90eb-d986eba7b319",
+          "sha256": "b647d5d0472835564952c9372944e2debdd6b58cb2a39678c0af7de826e7b7e6",
+          "workflow": "workflows/grove/entry.json"
+        },
+        {
+          "asset": "art/grove-goal.webp",
+          "execution_ms": 1019,
+          "prompt_id": "b22dc032-85e7-40b0-847a-bf2ac5e78dac",
+          "sha256": "60fa2d6eee1e1996ffa4e467e96f38e8bfd0562da565c3b67954e457ee49886d",
+          "workflow": "workflows/grove/goal.json"
+        }
+      ],
+      "jobs_completed": 18,
+      "pipeline": "Z-Image Turbo and ComfyUI BiRefNet for cutouts, then WebP packaging"
+    },
+    "local_review": {
+      "contribution": "Reviewed the viewport transform, anchored interaction, and art palette. Implementation and verification were independent.",
+      "model": "huihui_ai/qwen3.5-abliterated:9b"
+    },
+    "previews": [
+      "art/grove-preview-home.webp",
+      "art/grove-preview-tower.webp",
+      "art/grove-preview-battle.webp",
+      "art/grove-preview-victory.webp"
+    ]
+  },
+  "tower_progression": {
+    "scenario": "Three tower tiers, paid combat techniques and reachable barracks rally orders.",
+    "browser": {
+      "engine": "pinned Playwright Chromium",
+      "regressions_passed": 14,
+      "rally_touch_viewport": [
+        320,
+        640
+      ],
+      "technique_purchase_touch_viewport": [
+        390,
+        844
+      ],
+      "earned_archer_technique_cost_gold": 72
+    },
+    "campaign": {
+      "viewport": [
+        390,
+        844
+      ],
+      "waves": 13,
+      "report": [
+        {
+          "role": "warrior",
+          "name": "Лунная роща",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "mira",
+          "name": "Пепельный перевал",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "archer",
+          "name": "Сердце Разлома",
+          "lives": 8,
+          "movedByTouch": true,
+          "waves": 5,
+          "liveBrowserWin": true
+        }
+      ],
+      "errors": []
+    },
+    "simulation": {
+      "cases": [
+        "separate hit targets",
+        "every third frost hit and boss immunity",
+        "ground fire after impact but no fire damage to flying enemies",
+        "stationed guard mitigation",
+        "cross-route march and release of the old post",
+        "third-tier cost, refund and technique removal"
+      ]
+    },
+    "comfyui": {
+      "pipeline": "Z-Image Turbo and BiRefNet, alpha WebP",
+      "jobs_completed": 14,
+      "assets_used": [
+        {
+          "asset": "art/field-arc-1.webp",
+          "workflow": "workflows/towers/arc-1.json",
+          "sha256": "ee2bdec3b57de45508c796943165dea028baa25baece0408eab5368f614bbcb0",
+          "prompt_id": "c5709766-f6b1-4917-881d-536a2c011785",
+          "execution_ms": 1435
+        },
+        {
+          "asset": "art/field-arc-2.webp",
+          "workflow": "workflows/towers/arc-2.json",
+          "sha256": "9fa944066184d56f11e0183871a14cd6f314a2c5964009aa74dfa6497e18fc91",
+          "prompt_id": "18242f32-c2c5-42d4-87af-d30a82a84b13",
+          "execution_ms": 1442
+        },
+        {
+          "asset": "art/field-arc-3.webp",
+          "workflow": "workflows/towers/arc-3.json",
+          "sha256": "867c9ce9adfb8fa03b9e8d3b9bbe3a0fd29a7a4fd3cf5e6744db3c0744aab88b",
+          "prompt_id": "147fff82-42c9-4e2f-b819-1b2ceaedabdf",
+          "execution_ms": 1394
+        },
+        {
+          "asset": "art/field-barracks-2.webp",
+          "workflow": "workflows/towers/barracks-2.json",
+          "sha256": "ed8f95c17a37caa45732344a86de17a6c2ad808229d677203d7dc5db38d52446",
+          "prompt_id": "a4ada40a-2236-446a-823b-82cd2b84b208",
+          "execution_ms": 1430
+        },
+        {
+          "asset": "art/field-barracks-3.webp",
+          "workflow": "workflows/towers/barracks-3.json",
+          "sha256": "0810cd9e4c22ed3c42e57e5282978d93cba167897c8e7ae09c99fdda36e3a9ba",
+          "prompt_id": "0ac7616a-dd45-4b7e-ad8f-3a3c45bd5f02",
+          "execution_ms": 1578
+        },
+        {
+          "asset": "art/field-frost-2.webp",
+          "workflow": "workflows/towers/frost-2.json",
+          "sha256": "c8333afd57ea624d53cedd90d855ff12811ead77d8f140a62e956b2c632f6c81",
+          "prompt_id": "804b5e0c-7ab4-40f1-a76b-ae64f38ce5f5",
+          "execution_ms": 1575
+        },
+        {
+          "asset": "art/field-frost-3.webp",
+          "workflow": "workflows/towers/frost-3.json",
+          "sha256": "aac8c2782cb040f07d71443e4e9ae2ab949c2649145cf02147fea4c23e96f3dc",
+          "prompt_id": "52c1c1d6-93eb-4139-90e6-96034e551278",
+          "execution_ms": 1379
+        },
+        {
+          "asset": "art/field-pulse-2.webp",
+          "workflow": "workflows/towers/pulse-2.json",
+          "sha256": "db97ca144032748ef5df1b00ad56215f4387ea340b0c850d09e57fd41d4dd337",
+          "prompt_id": "028130ab-f695-487e-b470-b5d015510be7",
+          "execution_ms": 1419
+        },
+        {
+          "asset": "art/field-pulse-3.webp",
+          "workflow": "workflows/towers/pulse-3.json",
+          "sha256": "f0eca7ac5f9099d09a670ec0a46969965a0e5bc973971e6d2b60a80239f2863b",
+          "prompt_id": "aa0fa34b-33db-4380-ab58-eb2502160e47",
+          "execution_ms": 1418
+        }
+      ]
+    },
+    "previews": [
+      "art/tower-preview-upgrade.webp",
+      "art/tower-preview-rally.webp",
+      "art/tower-preview-technique.webp"
+    ]
+  },
+  "branch_and_profile_update": {
+    "scope": "IV/V tower specialization, local player and battle resume, shared server ranking, transparent Ivo sprite",
+    "browser": {
+      "engine": "Pinned Playwright Chromium",
+      "passed": 17,
+      "earned_mastery_viewport": [
+        320,
+        640
+      ],
+      "transparent_hero_sprites": [
+        "warrior",
+        "mira",
+        "archer",
+        "ivo"
+      ],
+      "restored_active_wave": true
+    },
+    "campaign": {
+      "viewport": [
+        390,
+        844
+      ],
+      "waves": 13,
+      "report": [
+        {
+          "role": "warrior",
+          "name": "Лунная роща",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "mira",
+          "name": "Пепельный перевал",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "archer",
+          "name": "Сердце Разлома",
+          "lives": 8,
+          "movedByTouch": true,
+          "waves": 5,
+          "liveBrowserWin": true
+        }
+      ],
+      "errors": []
+    },
+    "ranking": {
+      "browser": {
+        "rankedReplayAccepted": true,
+        "visibleInSecondBrowser": true,
+        "score": {
+          "lives": 16,
+          "kills": 30,
+          "steps": 3983
+        }
+      },
+      "server_database": "SQLite",
+      "separate_clients": 2,
+      "persistence_after_server_restart": true,
+      "forged_replay_rejected": true,
+      "rank_fixture_excluded_from_real_board": true
+    },
+    "art": {
+      "comfyui_jobs_completed": 24,
+      "assets_used": [
+        {
+          "asset": "art/field-marksman-4.webp",
+          "workflow": "workflows/specializations/marksman-4.json",
+          "sha256": "2071653ed811d4243a59bc6006aa42e258d4673b7c8ad712cdf49024a02db36b",
+          "prompt_id": "de740664-010b-48f2-9f77-47a1057953b3",
+          "execution_ms": 1521
+        },
+        {
+          "asset": "art/field-marksman-5.webp",
+          "workflow": "workflows/specializations/marksman-5.json",
+          "sha256": "5e09cfc56b899840d6bd56d9807860d2212380a68084619762edc074f14e1ed7",
+          "prompt_id": "ec254899-f334-4634-bc55-aafdd5947cab",
+          "execution_ms": 1621
+        },
+        {
+          "asset": "art/field-fletchers-4.webp",
+          "workflow": "workflows/specializations/fletchers-4.json",
+          "sha256": "34b88dd257fd6816921fb6278c5190b924a9e171d6262c904e08d465e3869def",
+          "prompt_id": "365e364e-8e7c-4b26-85ea-8d729dd00784",
+          "execution_ms": 1466
+        },
+        {
+          "asset": "art/field-fletchers-5.webp",
+          "workflow": "workflows/specializations/fletchers-5.json",
+          "sha256": "2dc7c5a3182ce09da3ea1a9028e5804c93871ebb9a99b4567fff1957ef0f37fd",
+          "prompt_id": "4678cb9e-fbf6-482d-b11c-0bee14bca2fd",
+          "execution_ms": 1546
+        },
+        {
+          "asset": "art/field-deepfreeze-4.webp",
+          "workflow": "workflows/specializations/deepfreeze-4.json",
+          "sha256": "d9e261205c96d350bb48cb7dd9461ebcf4bdaaa98144618e6e4f236d4a6525f1",
+          "prompt_id": "5dcb2cb1-8278-456d-ae4e-ab8924e2a0a1",
+          "execution_ms": 1446
+        },
+        {
+          "asset": "art/field-deepfreeze-5.webp",
+          "workflow": "workflows/specializations/deepfreeze-5.json",
+          "sha256": "836a52e7fe72b32366b604e3c5d4df0d5db0f05485141bb0a24513fb374a2c8a",
+          "prompt_id": "70f7eda5-c34a-4dfc-84f0-b0ad5448f0be",
+          "execution_ms": 1404
+        },
+        {
+          "asset": "art/field-refraction-4.webp",
+          "workflow": "workflows/specializations/refraction-4.json",
+          "sha256": "c74d7c887460daec14a5c2b80726f7064adc7cc304999187c74383f3974408b1",
+          "prompt_id": "13e0d177-0f9d-4645-8998-dd5fe8a23301",
+          "execution_ms": 1591
+        },
+        {
+          "asset": "art/field-refraction-5.webp",
+          "workflow": "workflows/specializations/refraction-5.json",
+          "sha256": "7253d96af7ba6550e6ff7f4e8b3d587328f2c4f89c8d525cf202a5d379fd08df",
+          "prompt_id": "ebdc8d17-7b5d-4670-9f1f-c5a3e357acd5",
+          "execution_ms": 1396
+        },
+        {
+          "asset": "art/field-piercing-4.webp",
+          "workflow": "workflows/specializations/piercing-4.json",
+          "sha256": "30497b67dceca06d1e0b52335f4464ceff19061308c8b8d21babdf030b275aa7",
+          "prompt_id": "2c7ff464-e904-4995-b842-d39a8cbbfc66",
+          "execution_ms": 1427
+        },
+        {
+          "asset": "art/field-piercing-5.webp",
+          "workflow": "workflows/specializations/piercing-5.json",
+          "sha256": "d71d82449be983c814cea6f55ce77a5622480e52bfec1e05467583dee81b0b8d",
+          "prompt_id": "220ec9c6-2aa5-40d9-a1ec-76c0fd60d2a4",
+          "execution_ms": 1384
+        },
+        {
+          "asset": "art/field-tremor-4.webp",
+          "workflow": "workflows/specializations/tremor-4.json",
+          "sha256": "7027f11eeba8d6f9842bc818e395b9f8ba6672bd0c589500e2f3fe90cafc872d",
+          "prompt_id": "84053e5c-82c5-4e47-86fd-f10899fcbbbd",
+          "execution_ms": 1414
+        },
+        {
+          "asset": "art/field-tremor-5.webp",
+          "workflow": "workflows/specializations/tremor-5.json",
+          "sha256": "eb343e91a2aa7c2edfe13c4e09ddc51cba5639933fcfe129c001759c7c839bf7",
+          "prompt_id": "cbb4ca42-5ad6-4920-8bda-f05beb334a8a",
+          "execution_ms": 1427
+        },
+        {
+          "asset": "art/field-patrol-4.webp",
+          "workflow": "workflows/specializations/patrol-4.json",
+          "sha256": "6cc36d85974fe31df8222cadc78c7e4d33de71bd45893d096e87c871bd87efd6",
+          "prompt_id": "bcb59c6d-16c1-4986-87bd-c00ea5f04fbb",
+          "execution_ms": 1427
+        },
+        {
+          "asset": "art/field-patrol-5.webp",
+          "workflow": "workflows/specializations/patrol-5.json",
+          "sha256": "da0889806f06f001c7729f5f80d6bb5cb0d189a326c068d2eb0066fd16fcb182",
+          "prompt_id": "29600906-6ed8-44b2-9ca8-d73e6579cdc9",
+          "execution_ms": 1415
+        },
+        {
+          "asset": "art/field-bastion-4.webp",
+          "workflow": "workflows/specializations/bastion-4.json",
+          "sha256": "1ec34aaf18747bfacf66c8456a045c7a3fc8ebb74f80d119c55507d0cfcd0ef2",
+          "prompt_id": "ec701402-2df3-4405-a4bc-c0686eb50b48",
+          "execution_ms": 1386
+        },
+        {
+          "asset": "art/field-bastion-5.webp",
+          "workflow": "workflows/specializations/bastion-5.json",
+          "sha256": "2d5ffb5785a7fa8885e9ac0fcc1eeeba426f198393fa1ccbc6585c3691352e16",
+          "prompt_id": "d76ad479-747b-4d5b-8ab4-975f50db35f0",
+          "execution_ms": 1405
+        },
+        {
+          "asset": "art/hero-ivo.webp",
+          "workflow": "workflows/specializations/ivo.json",
+          "sha256": "83b8475aefdc7410e03cde55fc2a68ea14765d97e378bc50138396701ec9a6bb",
+          "prompt_id": "814c4e74-a61a-4943-9ce9-0831f94dd6f5",
+          "execution_ms": 1430
+        }
+      ]
+    },
+    "previews": [
+      "art/branch-preview-choice.webp",
+      "art/branch-preview-mastery.webp",
+      "art/branch-preview-ivo.webp",
+      "art/branch-preview-resume.webp"
+    ]
   }
 }

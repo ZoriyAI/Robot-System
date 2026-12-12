@@ -1,4 +1,5 @@
 import draft from "./campaign.json";
+import { specializedStats, traitFor } from "./specializations";
 import type { EnemyKind, Profile, Sector, Tower, TowerKind, TowerStats } from "./types";
 
 export const SIZE = { width: 840, height: 490 };
@@ -30,7 +31,7 @@ export const TOWERS: Record<TowerKind, {
     ],
   },
   barracks: {
-    name: "Казарма", symbol: "⛨", description: "Щитоносцы выходят на ближайшую тропу и блокируют пеших врагов.", color: "#f6d790",
+    name: "Казарма", symbol: "⛨", description: "Щитоносцы держат выбранный участок тропы и задерживают пеших.", color: "#f6d790",
     tiers: [
       { cost: 82, damage: 9, range: 138, period: .52, splash: 0, slowSeconds: 0 },
       { cost: 76, damage: 14, range: 138, period: .50, splash: 0, slowSeconds: 0 },
@@ -38,6 +39,17 @@ export const TOWERS: Record<TowerKind, {
     ],
   },
 };
+
+export const TECHNIQUES = {
+  pulse: { name:"Лунный шквал", cost:72, extraTargets:2, fraction:.55,
+    description:"Залп задевает до двух других врагов. Дополнительная стрела наносит 55% урона." },
+  frost: { name:"Стеклянный лёд", cost:80, every:3, duration:1.1,
+    description:"Каждый третий удар останавливает обычного врага на 1,1 с. На босса действует обычное замедление." },
+  arc: { name:"Тлеющий след", cost:92, duration:2.4, damagePerSecond:18, radiusFactor:.72,
+    description:"Болт оставляет огонь на 2,4 с. Пешие получают 18 урона в секунду. Крылатые бесы пролетают над огнём." },
+  barracks: { name:"Лунный заслон", cost:60, damageFactor:.7,
+    description:"Отряд на позиции получает на 30% меньше урона в схватке." },
+} as const;
 
 export const GUARDS = [
   { capacity: 2, health: 100 }, { capacity: 3, health: 160 }, { capacity: 4, health: 230 },
@@ -55,7 +67,17 @@ export const SCENE_KEYS = ["moon-grove", "ashen-pass", "rift-heart"];
 export const SCENE_COLORS = ["#d6dc91", "#ffc06e", "#d3a9ff"];
 
 export const SECTORS = draft.levels as unknown as Sector[];
-export function statsFor(tower: Tower): TowerStats { return TOWERS[tower.kind].tiers[tower.level - 1]; }
+type TowerPath = Pick<Tower, "kind" | "level" | "branch">;
+
+export function statsFor(tower: TowerPath): TowerStats {
+  return specializedStats(tower) ?? TOWERS[tower.kind].tiers[Math.min(tower.level,3) - 1];
+}
+
+export function guardStats(tower: TowerPath): {capacity:number; health:number; recovery:number} {
+  const trait = traitFor(tower);
+  if (trait?.kind === "squad") return trait;
+  return {...GUARDS[Math.min(tower.level,3) - 1], recovery:5};
+}
 
 export const INITIAL_PROFILE: Profile = {
   cleared: 0, xp: 0, best: [0, 0, 0], hero: "mira", talents: {}, music: false, effects: true, volume: .48, reduceMotion: false,
