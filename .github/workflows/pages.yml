@@ -61,6 +61,8 @@ on:
       - "docs/model-server-preview.html"
       - "docs/MODEL-SERVER-RESULTS.json"
       - "docs/LARGE-CPU-MODEL-RESULTS.json"
+      - "docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json"
+      - "docs/assets/cpu-model-sql-replay.*"
       - "docs/assets/robot-system.png"
       - "docs/assets/studio-workspace.png"
       - "docs/assets/model-server-dashboard.png"

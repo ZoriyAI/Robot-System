@@ -37,6 +37,7 @@ const mcpDoctor = JSON.parse(await read("../docs/MCP-DOCTOR-RESULTS.json"));
 const problems = JSON.parse(await read("user-problems.json"));
 const contextFit = JSON.parse(await read("../docs/MODEL-CONTEXT-FIT-RESULTS.json"));
 const largeCpuModels = JSON.parse(await read("../docs/LARGE-CPU-MODEL-RESULTS.json"));
+const largeCpuTuning = JSON.parse(await read("../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -98,6 +99,11 @@ const journalWriteVideos = Object.fromEntries(await Promise.all(["en", "ru"].map
 })));
 const hubCapacity = JSON.parse(await read("../docs/MODEL-HUB-CAPACITY-RESULTS.json"));
 const hubCapacityImages = await localizedCapture("model-hub-capacity");
+const cpuReplayImages = await localizedCapture("cpu-model-sql-replay");
+const cpuReplayMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const movie = await readFile(new URL(`../docs/assets/cpu-model-sql-replay.${language}.mp4`, import.meta.url));
+  return [language, movie.toString("base64")];
+})));
 const serverPanelImages = await localizedCapture("model-server-panel");
 const serverPanelMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const movie = await readFile(new URL(`../docs/assets/model-server-panel.${language}.mp4`, import.meta.url));
@@ -390,6 +396,17 @@ function largeCpuModelResults(russian) {
   const raw = russian ? "Данные всех прогонов" : "All run data";
   const guide = russian ? "CPU-LARGE-MODELS.md" : "CPU-LARGE-MODELS.en.md";
   const tableTitle = russian ? "Баллы, время ответа и скорость по задачам" : "Scores, end-to-end time, and speed by task";
+  const lang = russian ? "ru" : "en";
+  const replay = russian ? "Повтор двух прогонов задачи на SQL" : "Replay of the two SQL task runs";
+  const replayCaption = russian
+    ? "Отдельные записи на общей шкале времени. Воспроизведение ускорено в 32 раза."
+    : "The two separate runs use a shared timeline. Playback is sped up 32×.";
+  const gif = russian ? "Скачать GIF" : "Download the GIF";
+  const playback = `<figure class="studio-preview model-server-preview">` +
+    `<video id="cpu-model-sql-replay" width="960" height="540" controls playsinline preload="none" aria-label="${replay}" ` +
+    `poster="data:image/png;base64,${cpuReplayImages[lang]}">` +
+    `<source id="cpu-model-sql-replay-source" type="video/mp4" src="data:video/mp4;base64,${cpuReplayMovies[lang]}"></video>` +
+    `<figcaption>${replayCaption} <a href="../docs/assets/cpu-model-sql-replay.${lang}.gif">${gif}</a></figcaption></figure>`;
   return `<section class="feature-measurements" id="large-cpu-models" aria-labelledby="large-cpu-models-title">` +
     `<h3 id="large-cpu-models-title">${heading}</h3><p>${intro}</p><div class="model-server-plots">${modelPlots}</div>` +
     `<table class="problem-table" role="table" aria-label="${tableTitle}"><thead role="rowgroup"><tr role="row">` +
@@ -397,7 +414,75 @@ function largeCpuModelResults(russian) {
     models.map(model => `<th scope="col" role="columnheader">${escapeMarkup(model.name)}</th>`).join("") +
     `</tr></thead><tbody role="rowgroup">${scenarioRows}</tbody></table>${outcomes}` +
     `<p class="caption">${escapeMarkup(visibleNote)} ${escapeMarkup(scheduleNote)} ${notes}</p>` +
+    playback +
     `<p class="caption"><a href="../docs/${guide}">${report}</a> · <a href="../docs/LARGE-CPU-MODEL-RESULTS.json">${raw}</a></p></section>`;
+}
+
+function largeCpuTuningResults(russian) {
+  const {qwen_mtp: mtp, flint_long: flint, qwen_schedule_schema: schema,
+    product_proxy_traffic: proxy, opencode_client_probe: client} = largeCpuTuning;
+  const number = new Intl.NumberFormat(russian ? "ru" : "en", {maximumFractionDigits: 2});
+  const cpuScope = russian ? "QEMU/KVM · 64 ГиБ · 6 vCPU · контекст 8192" : "QEMU/KVM · 64 GiB · 6 vCPUs · 8,192 context";
+  const tps = russian ? " ток./с" : " tok/s";
+  const sec = russian ? " с" : " s";
+  const standard = largeCpuModels.models.find(model => model.id === "qwen38");
+  const flintBase = largeCpuModels.models.find(model => model.id === "flint11");
+  const qwenRate = mtp.observed_median_generation_tokens_s;
+  const plot = featurePlot(russian ? "Qwen3.8 · скорость генерации" : "Qwen3.8 · generation speed", cpuScope, [
+    [russian ? "Обычный режим" : "Standard", standard.observed_decode_median, number.format(standard.observed_decode_median) + tps],
+    ["MTP", qwenRate, number.format(qwenRate) + tps],
+  ], Math.max(standard.observed_decode_median, qwenRate));
+  const qualityPlot = flint?.status === "measured" ? featurePlot(
+    russian ? "Flint 1.1 · пройденные проверки" : "Flint 1.1 · checks passed", cpuScope, [
+      [russian ? "Лимит 480 токенов" : "480-token cap", flintBase.exact_checks_total[0], flintBase.exact_checks_total.join("/")],
+      [russian ? "Лимит 4096 токенов" : "4,096-token cap", flint.checks[0], flint.checks.join("/")],
+    ], flintBase.exact_checks_total[1]) : "";
+  const headline = russian ? "Что изменили MTP и лимит ответа" : "What MTP and the output limit changed";
+  const labelFor = {
+    queue_sql: russian ? "SQL для отчёта" : "Queue report SQL",
+    memory_schedule: russian ? "Расписание с лимитом RAM" : "RAM-constrained schedule",
+    incident_readback: russian ? "Разбор сбоев" : "Incident analysis",
+  };
+  const firstLabel = russian ? "Первый текст" : "First text";
+  const totalLabel = russian ? "Полный ответ" : "End-to-end";
+  const resultLabel = russian ? "Проверки" : "Checks";
+  const textTime = time => time == null ? "—" : number.format(time) + sec;
+  const flintProfile = russian ? "Flint 1.1 · лимит 4096" : "Flint 1.1 · 4,096-token cap";
+  const subjects = [["Qwen3.8 · MTP", mtp], [flintProfile, flint]].filter(([, run]) => run?.cases.length > 0);
+  const tableRows = subjects.flatMap(([name, run]) => run.cases.map(row =>
+    `<tr role="row"><th scope="row" role="rowheader">${labelFor[row.id]}<p class="caption">${name}</p></th>` +
+    `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${resultLabel}</span>${row.score.join("/")}</td>` +
+    `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${firstLabel}</span>${textTime(row.first_visible_s)}</td>` +
+    `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${totalLabel}</span>${textTime(row.wall_s)}</td></tr>`)).join("");
+  const table = `<details><summary>${russian ? "Проверки и время по заданиям" : "Checks and times by task"}</summary>` +
+    `<table class="problem-table" role="table"><thead role="rowgroup"><tr role="row">` +
+    `<th scope="col" role="columnheader">${russian ? "Задача" : "Task"}</th>` +
+    [resultLabel, firstLabel, totalLabel].map(label => `<th scope="col" role="columnheader">${label}</th>`).join("") +
+    `</tr></thead><tbody role="rowgroup">${tableRows}</tbody></table></details>`;
+  const mtpNote = russian
+    ? "Qwen с MTP прошла те же 9 из 13 проверок. Полное время сократилось во всех трёх заданиях, а первый текст появлялся позже."
+    : "Qwen with MTP passed the same 9 of 13 checks. All three requests finished sooner, while visible text began later.";
+  const schemaRun = schema.corrected_attempt;
+  const schemaNote = schemaRun?.case?.stream_done
+    ? (russian ? `Поправили JSON-схему после отказа движка. Повтор расписания дал ${schemaRun.case.score.join("/")} проверок.`
+      : `We corrected the JSON schema after the engine rejected it. The schedule retry passed ${schemaRun.case.score.join("/")} checks.`)
+    : (russian ? "Движок отклонил первый вариант JSON-схемы до генерации. Отчёт содержит точную причину и статус повтора."
+      : "The engine rejected the first JSON schema before generation. The report records the exact cause and retry status.");
+  const clientNote = client?.passed
+    ? (russian ? "В панели можно выбрать лимит перед экспортом настроек. OpenCode 1.19.0 отправил оба проверенных значения, 1024 и 4096."
+      : "Set the limit in the dashboard before exporting. OpenCode 1.19.0 sent both tested values, 1,024 and 4,096.")
+    : "";
+  const proxyNote = proxy?.accepted_observation
+    ? (russian ? "На реальном запросе к Flint панель сохранила факт исчерпания лимита до ответа без записи текста."
+      : "On a live Flint request, the dashboard recorded the limit before reply without retaining response text.")
+    : "";
+  const report = russian ? "Методика и настройки" : "Method and settings";
+  const guide = russian ? "CPU-LARGE-MODELS.md#повторные-прогоны" : "CPU-LARGE-MODELS.en.md#follow-up-runs";
+  const raw = russian ? "Время, токены и ответы" : "Timings, tokens, and answers";
+  return `<section id="large-cpu-followups" class="feature-measurements" aria-labelledby="large-cpu-followups-title">` +
+    `<h3 id="large-cpu-followups-title">${headline}</h3><div class="model-server-plots">${plot}${qualityPlot}</div><p>${mtpNote}</p>` +
+    `${table}<p class="caption">${escapeMarkup(schemaNote)} ${clientNote} ${proxyNote}</p>` +
+    `<p class="caption"><a href="../docs/${guide}">${report}</a> · <a href="../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json">${raw}</a></p></section>`;
 }
 
 function ubuntuStartupResults(russian) {
@@ -1151,7 +1236,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
     .replace('<div data-measured-model-profile></div>', () => measuredProfileResults(russian))
     .replace('<div data-model-server-recording></div>', () => serverPanel(russian))
-    .replace('<div data-large-cpu-models></div>', () => largeCpuModelResults(russian))
+    .replace('<div data-large-cpu-models></div>', () => largeCpuModelResults(russian) + largeCpuTuningResults(russian))
     .replace('<div data-prefill-microbatch></div>', () => prefillMicrobatchResults(russian))
     .replace('<div data-model-benchmark></div>', () => modelBenchmarks(russian))
     .replace('<div data-agent-results></div>', () => agentResults(russian))

@@ -4,12 +4,19 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.34) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.35) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Какие проблемы решает Robot-System](https://zoriyai.github.io/Robot-System/ru/#user-problems) · [Публичная дорожная карта](docs/PUBLIC-ROADMAP.md) · [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 35
+
+- **Qwen3.8‑27B генерирует на CPU с MTP.** В повторном опыте с 64 ГиБ медиана выросла с 1,34 до 2,70 ток./с. Модель прошла те же 9 из 13 проверок. Flint 1.1 при лимите 4096 дала видимый текст в 1 из 3 запросов и прошла 6 из 13 проверок. [Графики, время первого текста и настройки](https://zoriyai.github.io/Robot-System/ru/#large-cpu-followups)
+- **Лимит ответа в Model Server.** Панель показывает, когда поток закончился по лимиту до ответа. Лимит можно выбрать перед экспортом в OpenCode. Проверили реальные запросы OpenCode 1.19.0 с обоими значениями, 1024 и 4096. [Инструкция](docs/MODEL-SERVER.ru.md#проверьте-запросы-из-клиента)
+
+- **Видео с общей шкалой времени.** По записи двух прогонов видно, когда появился текст и сколько проверок прошло. [Повтор задачи на SQL](https://zoriyai.github.io/Robot-System/ru/#cpu-model-sql-replay) · [GIF](https://zoriyai.github.io/Robot-System/cpu-model-sql-replay.ru.gif)
 
 ## Что нового в Preview 34
 

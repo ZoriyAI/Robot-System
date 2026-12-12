@@ -276,6 +276,12 @@
       "receipts": [],
       "note": "Compared Qwen3.8-27B and Flint 1.1 in separate 64 GiB CPU guests.",
       "note_ru": "Сравнили Qwen3.8‑27B и Flint 1.1 на CPU в отдельных гостях с 64 ГиБ."
+    },
+    {
+      "tag": "v0.2.0-preview.35",
+      "receipts": [],
+      "note": "Measured the 64 GiB CPU model follow-ups and checked exported OpenCode output budgets.",
+      "note_ru": "Измерили повторные прогоны на CPU с 64 ГиБ и проверили экспорт лимита OpenCode."
     }
   ]
 }

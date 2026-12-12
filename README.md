@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.34) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.35) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -12,6 +12,13 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 35
+
+- **Qwen3.8‑27B with MTP on CPUs.** In the follow-up with 64 GiB, median generation rose from 1.34 to 2.70 tokens/s and passed the same 9 of 13 checks. Flint 1.1 produced visible text on 1 of 3 requests and passed 6 of 13 checks at the 4,096-token cap. [Charts, time to first text, and settings](https://zoriyai.github.io/Robot-System/#large-cpu-followups)
+- **Output budgets in Model Server.** The dashboard identifies streams that ran out of tokens before a reply. Choose the output budget before exporting to OpenCode. Actual OpenCode 1.19.0 sent both tested limits, 1,024 and 4,096. [Instructions](docs/MODEL-SERVER.md#inspect-client-requests)
+
+- **Two requests on a shared timeline.** The replay shows time to visible text and checks passed from the two recorded runs. [SQL replay](https://zoriyai.github.io/Robot-System/#cpu-model-sql-replay) · [GIF](https://zoriyai.github.io/Robot-System/cpu-model-sql-replay.en.gif)
 
 ## What’s new in Preview 34
 
