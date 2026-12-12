@@ -1,0 +1,281 @@
+{
+  "scope": "Qwen2.5-1.5B QEMU/KVM at 32 GiB and four vCPUs, effective batch 4; microbatches 4 and 2",
+  "profile": {
+    "environment_sha256": "f1c328e40d99607abee290e10210266d70e241f3ee202ad273085fbc079e2d48",
+    "model_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+    "model_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+    "corpus_sha256": "b7a584134e75b6453fbade03dda99970ced29904874524c31011101c94c8be33",
+    "ram_gib": 32,
+    "vcpus": 4,
+    "threads": 4,
+    "batch": 4,
+    "epochs": 4,
+    "train_examples": 32,
+    "hypervisor": "QEMU/KVM",
+    "gpu_passthrough": false,
+    "dependency_set": "6e07ac289f47cb2bb128ce549a2c9e742971d9b92fb8db613829ac41d581971b",
+    "dtype": "float32"
+  },
+  "variants": {
+    "baseline": {
+      "source_commit": "d2b2d83289f9711b4661e0e502d451428bddbaa7",
+      "microbatch": 4,
+      "activation_checkpointing": false
+    },
+    "candidate": {
+      "source_commit": "d2b2d83289f9711b4661e0e502d451428bddbaa7",
+      "microbatch": 2,
+      "activation_checkpointing": false
+    }
+  },
+  "pairs": [
+    {
+      "seed": 142,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "receipts": [
+        "031f806d00b66a3e2a99be491a6dcd4fc0d0a9b71966a6e90a48277516195733",
+        "039253fd76fcfcbddf9e04becdf34f75c24dd10b157ebed334eef1eb5f5b60d1"
+      ],
+      "status": {
+        "baseline": "pass",
+        "candidate": "pass"
+      },
+      "metrics": {
+        "baseline": {
+          "tokens_s": 51.9119689990495,
+          "rss_gib": 10.106147766113281,
+          "training_seconds": 164.124,
+          "accuracy": 0.85,
+          "loss": 0.431484
+        },
+        "candidate": {
+          "tokens_s": 50.3534195409092,
+          "rss_gib": 9.821365356445312,
+          "training_seconds": 169.204,
+          "accuracy": 0.85,
+          "loss": 0.431499
+        }
+      }
+    },
+    {
+      "seed": 317,
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "receipts": [
+        "9d0665bb841b2b164206e5bde50b042b9b22bc420b79e9f925b4a95a8b54ce48",
+        "b67c038367e05bfcf822620f862d282d357930f40698a1a1e8ea2c13716f1b8d"
+      ],
+      "status": {
+        "candidate": "pass",
+        "baseline": "pass"
+      },
+      "metrics": {
+        "candidate": {
+          "tokens_s": 33.290743063451686,
+          "rss_gib": 9.76968002319336,
+          "training_seconds": 255.927,
+          "accuracy": 0.89,
+          "loss": 0.61837
+        },
+        "baseline": {
+          "tokens_s": 53.05766596089177,
+          "rss_gib": 10.58005142211914,
+          "training_seconds": 160.58,
+          "accuracy": 0.89,
+          "loss": 0.617893
+        }
+      }
+    },
+    {
+      "seed": 812,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "receipts": [
+        "ea8f6ae7686989a626697fd233087ca2df6f737f05dece31bd8b83cab70ef157",
+        "280e540f9f1219998e68ec622372e220740d9bf14f6f03c870a32922cc0d2f45"
+      ],
+      "status": {
+        "baseline": "pass",
+        "candidate": "pass"
+      },
+      "metrics": {
+        "baseline": {
+          "tokens_s": 50.23940373139609,
+          "rss_gib": 10.218299865722656,
+          "training_seconds": 169.588,
+          "accuracy": 0.9,
+          "loss": 0.341945
+        },
+        "candidate": {
+          "tokens_s": 47.03777928681451,
+          "rss_gib": 9.803977966308594,
+          "training_seconds": 181.131,
+          "accuracy": 0.9,
+          "loss": 0.341943
+        }
+      }
+    },
+    {
+      "seed": 317,
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "receipts": [
+        "7b02aa24d185bec3fae394b3d60b084c0f3c27ce1077fd47e606b4d290fca0f2",
+        "d06ba137f4485d87d482197eaa73939ed8f3953432b6c0986b2c542fef5179db"
+      ],
+      "status": {
+        "candidate": "pass",
+        "baseline": "pass"
+      },
+      "metrics": {
+        "candidate": {
+          "tokens_s": 40.118471919424024,
+          "rss_gib": 9.76272964477539,
+          "training_seconds": 212.371,
+          "accuracy": 0.89,
+          "loss": 0.61837
+        },
+        "baseline": {
+          "tokens_s": 44.506433060130696,
+          "rss_gib": 10.466083526611328,
+          "training_seconds": 191.433,
+          "accuracy": 0.89,
+          "loss": 0.617893
+        }
+      }
+    },
+    {
+      "seed": 142,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "receipts": [
+        "e22ba164be8bf1cea92d6e53c03753fc54c2fcf1b20b1b9accce6f1ae26f3bbc",
+        "20f106ff74155019e1c880f58135136fe6e81df0530ee94b6f2aead6a41677eb"
+      ],
+      "status": {
+        "baseline": "pass",
+        "candidate": "pass"
+      },
+      "metrics": {
+        "baseline": {
+          "tokens_s": 43.72796280043728,
+          "rss_gib": 10.13613510131836,
+          "training_seconds": 194.841,
+          "accuracy": 0.85,
+          "loss": 0.431484
+        },
+        "candidate": {
+          "tokens_s": 44.57325813775857,
+          "rss_gib": 9.67386245727539,
+          "training_seconds": 191.146,
+          "accuracy": 0.85,
+          "loss": 0.431499
+        }
+      }
+    }
+  ],
+  "successful_pairs": 5,
+  "attempted_pairs": 5,
+  "seeds": [
+    142,
+    317,
+    812
+  ],
+  "summary": {
+    "baseline": {
+      "tokens_s": {
+        "median": 50.23940373139609,
+        "min": 43.72796280043728,
+        "max": 53.05766596089177
+      },
+      "rss_gib": {
+        "median": 10.218299865722656,
+        "min": 10.106147766113281,
+        "max": 10.58005142211914
+      },
+      "training_seconds": {
+        "median": 169.588,
+        "min": 160.58,
+        "max": 194.841
+      },
+      "accuracy": {
+        "median": 0.89,
+        "min": 0.85,
+        "max": 0.9
+      },
+      "loss": {
+        "median": 0.431484,
+        "min": 0.341945,
+        "max": 0.617893
+      }
+    },
+    "candidate": {
+      "tokens_s": {
+        "median": 44.57325813775857,
+        "min": 33.290743063451686,
+        "max": 50.3534195409092
+      },
+      "rss_gib": {
+        "median": 9.76968002319336,
+        "min": 9.67386245727539,
+        "max": 9.821365356445312
+      },
+      "training_seconds": {
+        "median": 191.146,
+        "min": 169.204,
+        "max": 255.927
+      },
+      "accuracy": {
+        "median": 0.89,
+        "min": 0.85,
+        "max": 0.9
+      },
+      "loss": {
+        "median": 0.431499,
+        "min": 0.341943,
+        "max": 0.61837
+      }
+    }
+  },
+  "candidate_minus_baseline": {
+    "tokens_s": {
+      "median": -3.201624444581576,
+      "min": -19.766922897440082,
+      "max": 0.8452953373212893
+    },
+    "rss_gib": {
+      "median": -0.46227264404296875,
+      "min": -0.8103713989257812,
+      "max": -0.28478240966796875
+    },
+    "training_seconds": {
+      "median": 11.543000000000006,
+      "min": -3.6950000000000216,
+      "max": 95.34699999999998
+    },
+    "accuracy": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "loss": {
+      "median": 1.5000000000042757e-05,
+      "min": -2.000000000002e-06,
+      "max": 0.0004769999999999497
+    }
+  },
+  "review_blockers": [],
+  "minimum_evidence_complete": true,
+  "note": "Descriptive paired statistics only; inspect raw receipts, run order, background load, quality and variability before any release claim."
+}

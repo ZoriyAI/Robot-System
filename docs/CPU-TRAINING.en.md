@@ -169,6 +169,8 @@ python3 -B docs/experiments/cpu-sft-corpus-memory.py --baseline "$lab/previous-l
 
 [Exact results and ranges](SFT-CORPUS-MEMORY-RESULTS.json)
 
+The indexed trainer also completed a fresh 24-step run from a sealed offline ISO on an Ubuntu KVM guest configured with 20 GiB and four vCPUs. The native run used the same four physical CPU threads and guest-equivalent memory cap. After reloading, the two adapters matched each other and the earlier run byte for byte. Exact answers went from 3 to 10 of 12 on the existing test. The report gives the ISO, weight and split hashes, and both environments. [Actual indexed training](SFT-INDEXED-TRAINING-RESULTS.json)
+
 The sample routes requests to a camera, a drive, or a journal. It has 24 training and 12 held-out examples. The frozen model produced **3/12** exact answers. The most-common-answer baseline produced **4/12**. After 24 optimizer steps and reloading the adapter, exact answers rose to **10/12** and held-out loss fell from **2.239372 to 0.320297**. Greedy exact accuracy evaluates up to the first 16 held-out records. The token-weighted loss covers the entire held-out split. Native CPU and Ubuntu QEMU/KVM returned identical final tensors. [Training and recovery receipts](SFT-RESULTS.json)
 
 ## Reproduce training and check 200 requests
@@ -199,6 +201,19 @@ In a 32 GiB QEMU/KVM VM with four vCPUs, we ran a separate comparison on Qwen2.5
 The adapters scored 139–154 of 200 across all runs. The base model scored 66 of 200. Peak RSS includes model load and evaluation. Preserve the default batching on systems with enough RAM. The JSON contains ranges, per-language counts, model and dependency identifiers, and guest load. Independent hosts, native versus guest, and the 1.5B profile have separate acceptance criteria.
 
 To regenerate the table, run `python3 -B training/benchmark_table.py --compare docs/CPU-INTENT-AUDIT-RESULTS.json`. The [exact trial program](experiments/cpu-lora-microbatch-trial.py) ran in a scratch directory beside the trainer, checkpoint helper, validation script and corpus. It takes the unpacked offline payload, seed, microbatch and a new output directory in that order. [All runs](CPU-INTENT-AUDIT-RESULTS.json) · [Charts](https://zoriyai.github.io/Robot-System/#intent-audit-results)
+
+### Qwen2.5‑1.5B with two batch settings
+
+A separate 32 GiB QEMU/KVM guest with four vCPUs compared Qwen2.5‑1.5B on the same 200 held-out requests. Each run used 32 training examples for four epochs. Five pairs alternated order across seeds 142, 317, and 812. All ten adapters reloaded. The number of correct answers matched within every pair.
+
+| Median of five runs | Four examples at once | Two examples at once |
+| --- | ---: | ---: |
+| Peak process RSS | 10.22 GiB | 9.77 GiB |
+| Optimizer time | 169.59 s | 191.15 s |
+| Input throughput | 50.24 tok/s | 44.57 tok/s |
+| Correct intent selections | 178/200 | 178/200 |
+
+The frozen model correctly selected 73 of 200 intents. The ten adapters scored 170–180. Two examples at a time lowered peak RSS in all five pairs. The median paired reduction was 0.46 GiB. The optimizer took longer in four pairs and less time in one. Regenerate the summary with `python3 -B training/benchmark_table.py --compare docs/CPU-LORA-15B-PAIRED-RUNS.json`. [All runs](CPU-LORA-15B-PAIRED-RUNS.json) · [Ranges and paired differences](CPU-LORA-15B-PAIRED-SUMMARY.json)
 
 ## Results of 20, 30, and 50 GiB Checks
 

@@ -2,10 +2,15 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.32 · 2026-12-12
+
+- **Suggest a smaller context when the RAM estimate exceeds the budget.** The panel shows a value that fits the same current estimate. Tested at 390 pixels in both languages with real Hugging Face metadata, supplied 23 GiB, and a check of the next context step. [Recorded check](docs/MODEL-CONTEXT-FIT-RESULTS.json)
+- **Measure the 1.5B CPU LoRA trade-off.** Five alternating pairs in QEMU/KVM measured peak RSS, optimizer time, input throughput and 200 held-out intent selections. [Paired summary](docs/CPU-LORA-15B-PAIRED-SUMMARY.json)
+
 ## 0.2.0-preview.31 · 2026-12-12
 
 - **Find your problem on the showcase.** The new table takes each situation to a useful action and its recorded verification. It links to the open user problems and their acceptance criteria. Both languages work with the same links to run evidence. [Showcase](https://zoriyai.github.io/Robot-System/#user-problems) · [Roadmap](docs/PUBLIC-ROADMAP.en.md#tasks-from-user-problems)
-- **Read user JSONL examples by offset.** Corpus preparation used to retain the text of both splits, and training constructed a full list of rows for each epoch. The loader now retains byte offsets and hashes normalized instructions to catch duplicates. The trainer follows the saved shuffled order and reads just the current batch. Validation still reports the line of a malformed or overlong example. [Five-pair memory test](docs/SFT-CORPUS-MEMORY-RESULTS.json) · [Method](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)
+- **Read user JSONL examples by offset.** Corpus preparation used to retain the text of both splits, and training constructed a full list of rows for each epoch. The loader now retains byte offsets and hashes normalized instructions to catch duplicates. The trainer follows the saved shuffled order and reads just the current batch. Validation still reports the line of a malformed or overlong example. [Five-pair memory test](docs/SFT-CORPUS-MEMORY-RESULTS.json) · [Reloaded adapter in both environments](docs/SFT-INDEXED-TRAINING-RESULTS.json) · [Method](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)
 - **Document the first contribution and a failed check.** Both guides show how to isolate a change, capture the correct Actions attempt and revert a merged change through a new PR. [Contributor guide](CONTRIBUTING.md#first-pull-request)
 - **Verify a published skill through both Studio and MCP.** The same task ID returned the stored camera result over stdio. The shared queue kept its original record count. [Verification](docs/STUDIO-MCP-SHARED-QUEUE-RESULTS.json)
 - **Replay a stalled write on both virtual controllers.** See the original console responses and the later readback. The attempted record reached disk in both runs even though Robot X could not confirm it at the time. [Console excerpts](docs/ROBOT-X-JOURNAL-REPLAY-RESULTS.json)

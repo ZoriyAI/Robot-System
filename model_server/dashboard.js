@@ -165,6 +165,13 @@ function applyPreset() {
   refreshInspection();
 }
 
+function lowerContextHint(ram) {
+  if (!Number.isInteger(ram.suggested_context)) return "";
+  const tokens = new Intl.NumberFormat(t("en", "ru")).format(ram.suggested_context);
+  return t(`Try a context of ${tokens} tokens, then check RAM again.`,
+    `Попробуйте контекст ${tokens} токенов и повторите проверку RAM.`);
+}
+
 function memoryPlanner() {
   const select = by("memory-model");
   const key = JSON.stringify([russian, snapshot.models.map(({ id, name }) => [id, name])]);
@@ -193,7 +200,7 @@ function memoryPlanner() {
       recheck: t("Available RAM is below the estimate at the moment.", "Сейчас доступной RAM меньше расчёта."),
       short: t("Lower the context or choose a smaller model.", "Уменьшите контекст или выберите модель меньшего размера."),
     }[plan.fit] || "";
-    message = [total, cache, limit].join(" · ") + ". " + explanation;
+    message = [[total, cache, limit].join(" · ") + ".", explanation, lowerContextHint(plan)].filter(Boolean).join(" ");
   }
   assign("memory-plan-status", message);
 }
@@ -369,7 +376,9 @@ function paintImport(locked) {
   }[ram.fit];
   by("import-disk-fit").hidden = stored || diskFits;
   assign("import-disk-fit", t("Free space on the VM disk or choose a smaller model to add.", "Освободите место на диске VM или выберите модель меньшего размера."));
-  assign("import-fit", stored ? t("Added to the library. Open it to start the model.", "Модель в библиотеке. Откройте её для запуска.") : fit);
+  const suggestion = inspecting ? "" : lowerContextHint(ram);
+  assign("import-fit", stored ? t("Added to the library. Open it to start the model.", "Модель в библиотеке. Откройте её для запуска.")
+    : [fit, suggestion].filter(Boolean).join(" "));
   by("import-fit").classList.toggle("warn", !stored && ram.fit !== "ready");
   by("import-details").hidden = !item.repo;
   assign("import-provenance", item.repo ? item.repo + " · " + item.revision : "");

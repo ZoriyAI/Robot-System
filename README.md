@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.31) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.32) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -13,8 +13,13 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
 
+## What’s new in Preview 32
+
+- **Find a smaller context before downloading the model.** With a 23 GiB test budget, the dashboard suggested 19,456 tokens for Qwen3‑30B‑A3B Q4 with F16 cache. The estimate was 22.93 GiB. [Dashboard and conditions](https://zoriyai.github.io/Robot-System/#model-fit-context)
+- **Compare 1.5B CPU training settings.** Five matched pairs on 32 GiB showed median peak RSS of 10.22 versus 9.77 GiB. Processing two examples at a time took longer in four pairs. The matched answer counts stayed the same. [Charts and data](https://zoriyai.github.io/Robot-System/#cpu-lora-15b-comparison)
+
 ## What’s new in Preview 31
-- **Prepare large instruction datasets with less Python memory.** Training VM indexes JSONL rows and reads selected examples in batches. During validation of 12,000 synthetic records, median peak Python allocations fell from **21.2 MiB to 1.5 MiB** across five alternating pairs. [Chart](https://zoriyai.github.io/Robot-System/#sft-corpus-memory) · [Method and data](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)
+- **Prepare large instruction datasets with less Python memory.** Training VM indexes JSONL rows and reads selected examples in batches. During validation of 12,000 synthetic records, median peak Python allocations fell from **21.2 MiB to 1.5 MiB** across five alternating pairs. [Chart](https://zoriyai.github.io/Robot-System/#sft-corpus-memory) · [Guest and native training](docs/SFT-INDEXED-TRAINING-RESULTS.json) · [Method and data](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)
 - **Send a first PR or investigate a failed GitHub check.** The contributor guide walks through a separate worktree, the exact Actions attempt, and reversing a merged change through a new PR. [First contribution](CONTRIBUTING.md#first-pull-request)
 - **Use a Studio skill from MCP.** An external MCP client submitted the camera skill r2 with the same task ID as Studio and received its saved result. [How to use the same queue](docs/ROBOT-AGENTS.en.md#mcp-for-a-model-or-external-agent)
 - **Watch Robot X reopen the journal after a stalled write.** Two QEMU console replays show what VirtIO and AHCI report during the stall and which records return after restart. [Phone replay](https://zoriyai.github.io/Robot-System/#journal-write-replay)

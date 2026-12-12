@@ -258,6 +258,12 @@
       "receipts": [],
       "note": "Measured memory for indexed JSONL validation separately from model training.",
       "note_ru": "Измерили память проверки JSONL с индексом отдельно от дообучения модели."
+    },
+    {
+      "tag": "v0.2.0-preview.32",
+      "receipts": [],
+      "note": "Verified a context suggestion before download and benchmarked Qwen2.5-1.5B separately on 32 GiB.",
+      "note_ru": "Проверили подсказку по контексту до скачивания и отдельно измерили Qwen2.5-1.5B на 32 ГиБ."
     }
   ]
 }

@@ -11,11 +11,11 @@ from urllib.request import Request, urlopen
 
 if __package__:
     from .bench import select_repack
-    from .capacity import memory_estimate, memory_profile
+    from .capacity import MAX_CONTEXT, MIN_CONTEXT, memory_estimate, memory_profile
     from .common import DATA, GIB, HERE, Conflict, atomic_json, model_id, read_json
 else:
     from bench import select_repack
-    from capacity import memory_estimate, memory_profile
+    from capacity import MAX_CONTEXT, MIN_CONTEXT, memory_estimate, memory_profile
     from common import DATA, GIB, HERE, Conflict, atomic_json, model_id, read_json
 
 UNIT = "robot-model-engine.service"
@@ -66,8 +66,8 @@ def choose_memory(weight_bytes, context, cap, available, *, layout=None, cache_t
 
 
 def model_context(value):
-    if type(value) is not int or not 1024 <= value <= 32768:
-        raise ValueError("Choose a context between 1024 and 32768 tokens.")
+    if type(value) is not int or not MIN_CONTEXT <= value <= MAX_CONTEXT:
+        raise ValueError(f"Choose a context between {MIN_CONTEXT} and {MAX_CONTEXT} tokens.")
     return value
 
 

@@ -17,12 +17,14 @@ from uuid import uuid4
 
 if __package__:
     from . import hub_import as hub
-    from .capacity import FULL_ATTENTION_MODELS, GGUF_LAYOUT_KEYS, gguf_layout, memory_profile
+    from .capacity import (FULL_ATTENTION_MODELS, GGUF_LAYOUT_KEYS, gguf_layout,
+                           lower_context_in_budget, memory_profile)
     from .common import CHUNK, SLUG, atomic_json, model_id, read_json
     from .engine import memory, memory_budget, model_context
 else:
     import hub_import as hub
-    from capacity import FULL_ATTENTION_MODELS, GGUF_LAYOUT_KEYS, gguf_layout, memory_profile
+    from capacity import (FULL_ATTENTION_MODELS, GGUF_LAYOUT_KEYS, gguf_layout,
+                          lower_context_in_budget, memory_profile)
     from common import CHUNK, SLUG, atomic_json, model_id, read_json
     from engine import memory, memory_budget, model_context
 
@@ -229,15 +231,17 @@ class ModelLibrary:
             return {**model, "kv_layout": layout}
         return model
 
-    def resources(self, size, context, sample, layout=None, cache_type="f16"):
+    @staticmethod
+    def resources(size, context, sample, layout=None, cache_type="f16"):
         stats, cap, disk = sample
         profile = memory_profile(size, context, layout, cache_type)
         estimate = profile["estimated"]
         budget = memory_budget(cap, stats["MemAvailable"])
         max_budget = memory_budget(cap, stats["MemTotal"])
+        suggested = lower_context_in_budget(size, context, budget, layout, cache_type) if estimate > budget else None
         return {"disk": {"required": size + DISK_RESERVE, "available": disk, "fits": size + DISK_RESERVE <= disk},
                 "ram": {**profile, "available": stats["MemAvailable"], "budget": budget,
-                        "cap": max_budget, "context": context,
+                        "cap": max_budget, "context": context, "suggested_context": suggested,
                         "fit": "ready" if estimate <= budget else "recheck" if estimate <= max_budget else "short"}}
 
     def preview(self, body, engine_cap):
