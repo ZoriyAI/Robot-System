@@ -149,3 +149,67 @@ test("enemy bounty pays for a tower upgrade before the wave finishes", async ({ 
   expect(Number(await gold.textContent())).toBeLessThan(credited);
   await expect(page.locator('[data-slot="3"]')).toHaveAccessibleName(/уровень 2/);
 });
+
+for (const [width, height] of [[320, 640], [390, 844]]) {
+  test(`an occupied tower opens visible upgrade controls and reaches level three on a ${width}px phone`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.install();
+    await page.goto(site + "/play/moonward/");
+    await page.getByRole("button", { name: "Начать кампанию" }).tap();
+    await page.locator("#briefing-start").tap();
+
+    const build = page.locator("#build");
+    const gold = page.locator("#gold");
+    const archer = page.locator('[data-slot="3"]');
+    const wave = page.locator("#next-wave");
+    for (const [kind, pad] of [["arc", 1], ["pulse", 3]]) {
+      await page.locator('[data-tower="' + kind + '"]').tap();
+      await page.locator('[data-slot="' + pad + '"]').tap();
+      await build.tap();
+    }
+    await page.locator('[data-slot="1"]').tap();
+    await page.locator("#move-hero").tap();
+    await expect(page.locator("#move-hero")).toHaveAttribute("aria-pressed", "true");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await tapWithoutScrolling(archer);
+    await expect(archer).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#move-hero")).toHaveAttribute("aria-pressed", "false");
+    await expect(build).toBeInViewport({ ratio: 1 });
+    await expect(build).toHaveText("Усилить до 2 · 64 ◈");
+    await expect(build).toBeDisabled();
+    await expect(page.locator("#tower-gold-status")).toHaveText("Не хватает 9 ◈. Золото дают враги.");
+
+    await wave.tap();
+    await page.locator("#ability").tap();
+    await expect(page.locator("#ability")).toHaveAttribute("aria-pressed", "true");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await tapWithoutScrolling(archer);
+    await expect(page.locator("#ability")).toHaveAttribute("aria-pressed", "false");
+    await earnGold();
+    const before = Number(await gold.textContent());
+    await tapWithoutScrolling(build);
+    await expect(archer).toHaveAttribute("data-level", "2");
+    expect(Number(await gold.textContent())).toBeLessThan(before);
+
+    await page.clock.runFor(18_000);
+    await expect(wave).toHaveText("Начать волну 2");
+    await wave.tap();
+    await earnGold();
+    await tapWithoutScrolling(build);
+    await expect(archer).toHaveAttribute("data-level", "3");
+    await expect(build).toHaveText("Максимальный уровень");
+    await expect(build).toBeDisabled();
+
+    async function earnGold() {
+      for (let step = 0; step < 30 && await build.isDisabled(); step++) await page.clock.runFor(250);
+      await expect(wave).toHaveText("Отбиваем волну");
+      await expect(build).toBeEnabled();
+    }
+
+    async function tapWithoutScrolling(locator) {
+      await expect(locator).toBeInViewport({ ratio: 1 });
+      const box = await locator.boundingBox();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    }
+  });
+}
