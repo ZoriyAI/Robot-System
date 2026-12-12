@@ -617,6 +617,45 @@ test("each phone showcase explains all four workflows and links to their practic
   }
 });
 
+test("the public problem table works at phone and desktop widths in both languages", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [url, locale] of [[defaultSite + "/", "en"], [site, "ru"]]) {
+      await page.goto(url);
+      await page.locator('.hero-links a[href="#user-problems"]').click();
+      const section = page.locator("#user-problems");
+      const table = section.getByRole("table");
+      await expect(section.getByRole("heading")).toBeInViewport();
+      await expect(table.getByRole("rowheader")).toHaveCount(8);
+      await expect(table.getByRole("columnheader")).toHaveCount(3);
+      const rows = table.locator("tbody tr");
+      const links = await rows.locator("a").evaluateAll(anchors =>
+        anchors.map(anchor => [anchor.getAttribute("href"), anchor.textContent.trim(), anchor.offsetHeight]));
+      expect(links).toHaveLength(16);
+      for (const [index, [href, text, height]] of links.entries()) {
+        expect(text).toBeTruthy();
+        expect(height).toBeGreaterThanOrEqual(44);
+        if (index % 2 === 0) {
+          await expect(page.locator(href)).toHaveCount(1);
+        } else {
+          expect(href).toMatch(/github\.com\/ZoriyAI\/Robot-System\/blob\/main\/docs\/.+\.json$/);
+        }
+      }
+      await expect(section.locator(".problem-roadmap a")).toHaveAttribute("href",
+        locale === "en" ? /PUBLIC-ROADMAP\.en\.md#tasks-from-user-problems$/ : /PUBLIC-ROADMAP\.md#задачи-по-проблемам-пользователей$/);
+      const firstRow = await rows.first().evaluate(row => ({
+        display: getComputedStyle(row).display,
+        contentFits: row.scrollWidth <= row.clientWidth,
+      }));
+      expect(firstRow).toEqual({ display: width === 390 ? "grid" : "table-row", contentFits: true });
+      expect(await pageSize(page)).toEqual([width, width]);
+      const language = page.locator("[data-language-switch]");
+      await expect(language).toHaveAttribute("href", /#user-problems$/);
+    }
+  }
+});
+
 test("phone visitors can copy the first command and verify where each mode runs", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: defaultSite });

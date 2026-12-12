@@ -11,7 +11,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 [User guide](docs/USER-GUIDE.en.md) · [Choose a workflow](https://zoriyai.github.io/Robot-System/#use-cases) · [Model Server and OpenCode](docs/MODEL-SERVER.md) · [Simulator and MCP](docs/ROBOT-SIMULATION.en.md) · [CPU training](docs/CPU-TRAINING.en.md) · [Boot Robot X](docs/QUICKSTART.en.md)
 
 
-[How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+[Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
 
 ## What’s new in Preview 31
 - **Prepare large instruction datasets with less Python memory.** Training VM indexes JSONL rows and reads selected examples in batches. During validation of 12,000 synthetic records, median peak Python allocations fell from **21.2 MiB to 1.5 MiB** across five alternating pairs. [Chart](https://zoriyai.github.io/Robot-System/#sft-corpus-memory) · [Method and data](docs/CPU-TRAINING.en.md#how-jsonl-is-read-during-training)

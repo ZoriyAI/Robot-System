@@ -32,6 +32,7 @@ const assets = await Promise.all([
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
 }));
 const english = JSON.parse(await read("english.json"));
+const problems = JSON.parse(await read("user-problems.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -100,14 +101,51 @@ const prefillMicrobatch = JSON.parse(await read("../docs/MODEL-PREFILL-MICROBATC
 const intentAudit = JSON.parse(await read("../docs/CPU-INTENT-AUDIT-RESULTS.json"));
 
 
+function escapeMarkup(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+function userProblems(russian) {
+  const language = russian ? "ru" : "en";
+  const copy = russian ? {
+    title: "Какие проблемы решает Robot-System",
+    introduction: "Найдите свою задачу и откройте инструкцию или запись проверки. Здесь собраны результаты для Linux x86-64 и виртуальных машин QEMU.",
+    columns: ["Ваша задача", "Что можно сделать", "Что проверили"],
+    roadmapLabel: "Открытые задачи и критерии проверки",
+    roadmapFile: "PUBLIC-ROADMAP.md",
+  } : {
+    title: "Problems Robot-System helps you solve",
+    introduction: "Find your situation and open the guide or test record. These results cover Linux x86-64 and QEMU virtual machines.",
+    columns: ["Your situation", "What you can do", "What we verified"],
+    roadmapLabel: "Open user problems and acceptance criteria",
+    roadmapFile: "PUBLIC-ROADMAP.en.md",
+  };
+  const headers = copy.columns.map(column => `<th scope="col" role="columnheader">${column}</th>`).join("");
+  const rows = problems.map(entry => {
+    const {workflow, problem, action, evidence, guideLabel, proofLabel} = entry[language];
+    return `<tr role="row" id="problem-${escapeMarkup(entry.id)}">` +
+      `<th scope="row" role="rowheader"><span class="problem-workflow">${escapeMarkup(workflow)}</span>${escapeMarkup(problem)}</th>` +
+      `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${copy.columns[1]}</span>` +
+      `<p>${escapeMarkup(action)}</p><a href="${escapeMarkup(entry.guide)}">${escapeMarkup(guideLabel)}</a></td>` +
+      `<td role="cell"><span class="problem-mobile-label" aria-hidden="true">${copy.columns[2]}</span>` +
+      `<p>${escapeMarkup(evidence)}</p><a href="../docs/${escapeMarkup(entry.proof)}">${escapeMarkup(proofLabel)}</a></td></tr>`;
+  }).join("\n");
+  return `<section class="block problem-section" id="user-problems" aria-labelledby="user-problems-title"><div class="wrap">` +
+    `<header class="section-head"><h2 id="user-problems-title">${copy.title}</h2><p id="user-problems-description">${copy.introduction}</p></header>` +
+    `<table class="problem-table" role="table" aria-labelledby="user-problems-title" aria-describedby="user-problems-description">` +
+    `<thead role="rowgroup"><tr role="row">${headers}</tr></thead><tbody role="rowgroup">${rows}</tbody></table>` +
+    `<p class="problem-roadmap"><a href="../docs/${copy.roadmapFile}#${russian ? "задачи-по-проблемам-пользователей" : "tasks-from-user-problems"}">` +
+    `${copy.roadmapLabel}</a></p></div></section>`;
+}
+
 function englishPage(page) {
   // Translate static text and attribute values before inlining scripts and styles.
   return page.replace(/(?<=>)[^<>]+(?=<)|(?<==")[^"]+(?=")/gu, segment => {
     const phrase = segment.trim();
     if (!/\p{Script=Cyrillic}/u.test(phrase)) return segment;
     if (!Object.hasOwn(english, phrase)) throw new Error(`Missing English translation: ${phrase}`);
-    const translated = english[phrase].replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    const translated = escapeMarkup(english[phrase]);
     return segment.replace(phrase, () => translated);
   })
     .replace('<html lang="ru">', '<html lang="en">')
@@ -938,6 +976,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
   const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
+    .replace('<div data-user-problems></div>', () => userProblems(russian))
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
     .replace('<div data-model-repack></div>', () => repackResults(russian))

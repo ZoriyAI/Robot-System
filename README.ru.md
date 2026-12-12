@@ -9,7 +9,7 @@
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
-[Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+[Какие проблемы решает Robot-System](https://zoriyai.github.io/Robot-System/ru/#user-problems) · [Публичная дорожная карта](docs/PUBLIC-ROADMAP.md) · [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
 
 ## Что нового в Preview 31
 - **Меньше памяти на подготовку большого набора инструкций.** Training VM строит индекс строк JSONL и читает нужные примеры порциями. На 12 000 синтетических записей медианный пик памяти, выделенной Python при проверке файлов, снизился с **21,2 до 1,5 МиБ** за пять чередующихся пар. [График](https://zoriyai.github.io/Robot-System/ru/#sft-corpus-memory) · [Методика и данные](docs/CPU-TRAINING.md#как-training-vm-читает-jsonl)

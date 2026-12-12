@@ -184,6 +184,43 @@ p {max-width:65ch}
 .light .mode-explainer article {border-inline-color:#b6c6bf}
 .light .mode-explainer p {color:#335450}
 .light .mode-explainer a {color:#154e44}
+
+.problem-section {background:#0e1920;border-block:1px solid var(--line)}
+.problem-table {
+  width:100%;margin-block:1.6rem .8rem;border-collapse:collapse;table-layout:fixed;
+  text-align:start;color:#e8f2ef;font-size:.94rem;line-height:1.5;
+}
+.problem-table th,.problem-table td {
+  text-align:start;vertical-align:top;padding:.9rem clamp(.85rem,2vw,1.5rem);overflow-wrap:anywhere;
+}
+.problem-table thead {background:#192831;color:#b8d6cf}
+.problem-table thead th:first-child {width:27%}
+.problem-table thead th:nth-child(2) {width:32%}
+.problem-table tbody tr {border-bottom:1px solid var(--line)}
+.problem-table tbody tr:nth-child(odd) {background:#111e27}
+.problem-table tbody th {font-size:1.06rem;font-weight:660;line-height:1.35}
+.problem-workflow,.problem-mobile-label {
+  display:block;margin-block-end:.32rem;color:#b2c8c8;font-size:.8rem;font-weight:600;
+}
+.problem-table td p {color:#d5e3e0}
+.problem-table a,.problem-roadmap a {
+  display:inline-flex;align-items:center;min-height:2.75rem;color:var(--cyan);font-weight:650;
+}
+.problem-mobile-label {display:none}
+.problem-roadmap {margin-block-start:.8rem}
+@media (max-width:44rem) {
+  .problem-table,.problem-table tbody {display:block}
+  .problem-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .problem-table tbody tr {
+    display:grid;margin-block-end:.65rem;border:1px solid var(--line);
+    border-radius:.65rem;background:#111e27;
+  }
+  .problem-table tbody th,.problem-table tbody td {display:block;padding:.85rem 1rem .2rem}
+  .problem-table tbody th {padding-block-end:.65rem;border-bottom:1px solid var(--line)}
+  .problem-table tbody td:last-child {padding-block-start:.45rem}
+  .problem-mobile-label {display:block}
+}
+
 section.block {padding-block:clamp(3.1rem,6.8vw,6.7rem)}
 .section-head {display:grid;gap:.65rem;margin-bottom:2.4rem}
 .section-head p,.body-copy {color:var(--muted);font-size:1.07rem}
@@ -477,6 +514,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
+            <a href="#user-problems">Какие проблемы решает</a>
             <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
             <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.31">v0.2.0-preview.31</a>
@@ -604,6 +642,14 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         </dl>
       </details>
     </section>
+    <section class="block problem-section" id="user-problems" aria-labelledby="user-problems-title"><div class="wrap"><header class="section-head"><h2 id="user-problems-title">Какие проблемы решает Robot-System</h2><p id="user-problems-description">Найдите свою задачу и откройте инструкцию или запись проверки. Здесь собраны результаты для Linux x86-64 и виртуальных машин QEMU.</p></header><table class="problem-table" role="table" aria-labelledby="user-problems-title" aria-describedby="user-problems-description"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Ваша задача</th><th scope="col" role="columnheader">Что можно сделать</th><th scope="col" role="columnheader">Что проверили</th></tr></thead><tbody role="rowgroup"><tr role="row" id="problem-coding-on-cpu"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>Хочу помощника по коду, а видеокарты нет</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Запустите модель в виртуальной Ubuntu и подключите OpenCode через SSH.</p><a href="#model-server">Подключить OpenCode</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В гостевой системе QEMU с 32 ГиБ OpenCode прочитал файл инструментом и вернул ожидаемое значение. Более сложная задача превысила лимит времени. Сценарий с правкой и тестом есть в дорожной карте.</p><a href="../docs/MODEL-TRAFFIC-RESULTS.json">Чтение файла и замеры</a></td></tr>
+<tr role="row" id="problem-model-fit"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>Модель может не поместиться после скачивания</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Вставьте ссылку Hugging Face. Панель отдельно покажет место на диске и оценку RAM для выбранного контекста.</p><a href="#model-server">Проверить модель до скачивания</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>Проверено на реальных метаданных GGUF, в том числе на модели из нескольких частей. Оценка RAM зависит от контекста и настроек кэша.</p><a href="../docs/MODEL-HUB-CAPACITY-RESULTS.json">Метаданные моделей и оценки</a></td></tr>
+<tr role="row" id="problem-training-on-cpu"><th scope="row" role="rowheader"><span class="problem-workflow">Training VM</span>Хочу дообучить небольшую модель на своих примерах</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Загрузите примеры из JSONL, дообучите совместимую модель на CPU и проверьте ответы на отдельной выборке.</p><a href="#training">Попробовать дообучение на CPU</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В опубликованном примере Qwen2.5-0.5B дала 3 правильных ответа из 12 до обучения и 10 из 12 после загрузки адаптера. В инструкции есть время и условия прогона.</p><a href="../docs/SFT-RESULTS.json">Протокол обучения и оценки</a></td></tr>
+<tr role="row" id="problem-training-recovery"><th scope="row" role="rowheader"><span class="problem-workflow">Training VM</span>После остановки придётся учить всё заново</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Сохраните гостевой диск и продолжите с последней записанной точки обучения.</p><a href="#training">Продолжить обучение</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В тесте CPU LoRA возобновление с шага 8 воспроизвело адаптер, состояние оптимизатора и генератора случайных чисел.</p><a href="../docs/SFT-RESULTS.json">Прерванный и возобновлённый прогоны</a></td></tr>
+<tr role="row" id="problem-virtual-device"><th scope="row" role="rowheader"><span class="problem-workflow">Симулятор · MCP</span>Нужно проверить команды до подключения робота</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Вызовите навык для виртуального устройства и откройте сохранённый результат в Studio или через MCP.</p><a href="#workflow">Посмотреть проверку устройства</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>Настоящий клиент MCP и панель Studio прочитали один результат виртуальной камеры по общему номеру задания. В том же тесте запрещённая операция получила отказ.</p><a href="../docs/STUDIO-MCP-SHARED-QUEUE-RESULTS.json">Проверка общей очереди</a></td></tr>
+<tr role="row" id="problem-journal-recovery"><th scope="row" role="rowheader"><span class="problem-workflow">Robot X</span>После перезапуска могут пропасть чек-лист и заметки</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Откройте Robot X с тем же диском и проверьте сохранённые записи. Если гость не подтвердил запись, Studio оставляет черновик.</p><a href="#journal-write-replay">Посмотреть восстановление</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В тесте с зависшей записью Studio удержала текст в форме, а ранее подтверждённая заметка вернулась с того же диска.</p><a href="../docs/STUDIO-JOURNAL-WRITE-RESULTS.json">Проверка до и после исправления</a></td></tr>
+<tr role="row" id="problem-first-launch"><th scope="row" role="rowheader"><span class="problem-workflow">Viewfinder Studio</span>VM не запускается, и непонятно, что проверять</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Откройте отчёт о компьютере в Studio. До запуска панель проверяет QEMU, доступ к KVM, прошивку и свободные ресурсы.</p><a href="#first-launch">Пройти первый запуск</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В записи первого запуска видны проверки компьютера, загрузка Robot X и восстановление заметки. Самостоятельные прогоны на VMware и Fedora ещё открыты.</p><a href="../docs/STUDIO-FIRST-LAUNCH-RESULTS.json">Результаты первого запуска</a></td></tr>
+<tr role="row" id="problem-performance-evidence"><th scope="row" role="rowheader"><span class="problem-workflow">Замеры и выпуски</span>По цифре скорости непонятно, что измеряли</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Откройте измеренную задачу и сравните модель, конфигурацию, память и число правильных ответов.</p><a href="#training">Открыть примеры замеров</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>История выпусков ссылается на исходные прогоны. Если нового замера для выпуска нет, это отмечено в таблице.</p><a href="../docs/RELEASE-PERFORMANCE.json">Перечень замеров по версиям</a></td></tr></tbody></table><p class="problem-roadmap"><a href="../docs/PUBLIC-ROADMAP.md#задачи-по-проблемам-пользователей">Открытые задачи и критерии проверки</a></p></div></section>
     <section class="block light" id="verified-scope">
       <div class="wrap">
         <div class="section-head"><h2>Где уже можно попробовать</h2><p>Этот предрелиз рассчитан на Linux x86‑64 и QEMU. Компьютер без видеокарты подходит для проверенных сценариев. Для моделей и симулятора нужен доступ к KVM.</p></div>

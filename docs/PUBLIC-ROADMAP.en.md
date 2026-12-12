@@ -30,4 +30,22 @@ Robot-System is an engineering preview for Linux x86‑64 and QEMU. The current 
 | Users need a speed and memory estimate for their setup | Repeat each workload under matched hardware and settings. Keep sample sizes, failures, median, range and quality with the result. | [#22](https://github.com/ZoriyAI/Robot-System/issues/22) · [Benchmark guide](BENCHMARKS.en.md) |
 | Model commands cross tool and device boundaries | Keep the simulator operation allowlist explicit. Extend verified kernel fault containment and device checks against documented user problems. | [#54](https://github.com/ZoriyAI/Robot-System/issues/54) · [Virtual operation policy](ROBOT-AGENTS.en.md#model-operation-policy) |
 
+## Tasks from user problems
+
+These tasks extend the verified workflows above. The two highest-priority first steps are to check memory headroom and finish an actual OpenCode edit.
+
+| What blocks the user | What would confirm a fix | GitHub issue |
+| --- | --- | --- |
+| Will this GGUF and context fit? | Compare the preview estimate with a successful launch and observed guest memory. Show a lower-context option before loading an over-budget model. | [#93](https://github.com/ZoriyAI/Robot-System/issues/93) |
+| Why did requests get slower after a settings change? | Compare the exact task, correctness, time to first text and generation speed. Suggest a matching measured profile when the evidence supports it. | [#94](https://github.com/ZoriyAI/Robot-System/issues/94) |
+| Can my local model complete an edit in OpenCode? | Finish a small read, edit and test task in three fresh OpenCode sessions with a verified diff. | [#95](https://github.com/ZoriyAI/Robot-System/issues/95) |
+| How much time is left for CPU training? | Compare a live duration range to a completed run and a resumed run. Show when the sample is too small. | [#96](https://github.com/ZoriyAI/Robot-System/issues/96) |
+| Why did the simulator reject my command? | Display a reason and replay the same rejection in three fresh guests with matching deterministic results. | [#97](https://github.com/ZoriyAI/Robot-System/issues/97) |
+| Why can't my MCP client discover the simulator tools? | Check a clean and a deliberately misconfigured setup with the real stdio handshake and a read-only request. | [#98](https://github.com/ZoriyAI/Robot-System/issues/98) |
+| Which workflow steps need an internet connection? | Observe a local request with the installed guest offline and verify the separately initiated model import destinations. | [#99](https://github.com/ZoriyAI/Robot-System/issues/99) |
+| How do I repeat a public benchmark? | Link comparisons to their settings and commands. Repeat inference and training measurements from a downloaded release. | [#100](https://github.com/ZoriyAI/Robot-System/issues/100) |
+| How do I use the adapter I just trained? | Use a verified adapter with the pinned base in Model Server. Detect an incompatible base before activation. | [#101](https://github.com/ZoriyAI/Robot-System/issues/101) |
+
+Host report export and shared skill recovery are already available. Independent platforms remain in [#33](https://github.com/ZoriyAI/Robot-System/issues/33). New device profiles, model families and additional clients need a named user scenario and their own tests.
+
 An external report with the release, system, steps, and observed outcome helps close one of these items. [Report an issue](https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml) · [Discuss your first run](https://github.com/ZoriyAI/Robot-System/discussions)

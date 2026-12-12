@@ -184,6 +184,43 @@ p {max-width:65ch}
 .light .mode-explainer article {border-inline-color:#b6c6bf}
 .light .mode-explainer p {color:#335450}
 .light .mode-explainer a {color:#154e44}
+
+.problem-section {background:#0e1920;border-block:1px solid var(--line)}
+.problem-table {
+  width:100%;margin-block:1.6rem .8rem;border-collapse:collapse;table-layout:fixed;
+  text-align:start;color:#e8f2ef;font-size:.94rem;line-height:1.5;
+}
+.problem-table th,.problem-table td {
+  text-align:start;vertical-align:top;padding:.9rem clamp(.85rem,2vw,1.5rem);overflow-wrap:anywhere;
+}
+.problem-table thead {background:#192831;color:#b8d6cf}
+.problem-table thead th:first-child {width:27%}
+.problem-table thead th:nth-child(2) {width:32%}
+.problem-table tbody tr {border-bottom:1px solid var(--line)}
+.problem-table tbody tr:nth-child(odd) {background:#111e27}
+.problem-table tbody th {font-size:1.06rem;font-weight:660;line-height:1.35}
+.problem-workflow,.problem-mobile-label {
+  display:block;margin-block-end:.32rem;color:#b2c8c8;font-size:.8rem;font-weight:600;
+}
+.problem-table td p {color:#d5e3e0}
+.problem-table a,.problem-roadmap a {
+  display:inline-flex;align-items:center;min-height:2.75rem;color:var(--cyan);font-weight:650;
+}
+.problem-mobile-label {display:none}
+.problem-roadmap {margin-block-start:.8rem}
+@media (max-width:44rem) {
+  .problem-table,.problem-table tbody {display:block}
+  .problem-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .problem-table tbody tr {
+    display:grid;margin-block-end:.65rem;border:1px solid var(--line);
+    border-radius:.65rem;background:#111e27;
+  }
+  .problem-table tbody th,.problem-table tbody td {display:block;padding:.85rem 1rem .2rem}
+  .problem-table tbody th {padding-block-end:.65rem;border-bottom:1px solid var(--line)}
+  .problem-table tbody td:last-child {padding-block-start:.45rem}
+  .problem-mobile-label {display:block}
+}
+
 section.block {padding-block:clamp(3.1rem,6.8vw,6.7rem)}
 .section-head {display:grid;gap:.65rem;margin-bottom:2.4rem}
 .section-head p,.body-copy {color:var(--muted);font-size:1.07rem}
@@ -477,6 +514,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           </div>
           <div class="hero-links">
             <a href="#use-cases">Choose a workflow</a>
+            <a href="#user-problems">Problems it solves</a>
             <a href="../docs/USER-GUIDE.en.md">User guide</a>
             <a href="../README.md">GitHub</a>
             <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.31">v0.2.0-preview.31</a>
@@ -604,6 +642,14 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         </dl>
       </details>
     </section>
+    <section class="block problem-section" id="user-problems" aria-labelledby="user-problems-title"><div class="wrap"><header class="section-head"><h2 id="user-problems-title">Problems Robot-System helps you solve</h2><p id="user-problems-description">Find your situation and open the guide or test record. These results cover Linux x86-64 and QEMU virtual machines.</p></header><table class="problem-table" role="table" aria-labelledby="user-problems-title" aria-describedby="user-problems-description"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Your situation</th><th scope="col" role="columnheader">What you can do</th><th scope="col" role="columnheader">What we verified</th></tr></thead><tbody role="rowgroup"><tr role="row" id="problem-coding-on-cpu"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>I want to use a coding model without a GPU</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Start a model in an Ubuntu VM and connect OpenCode through an SSH tunnel.</p><a href="#model-server">Connect OpenCode</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>In a 32 GiB QEMU guest, OpenCode used its file-reading tool and returned the expected value. A longer coding case timed out. A complete read, edit, and test task is tracked on the roadmap.</p><a href="../docs/MODEL-TRAFFIC-RESULTS.json">File-reading test and timings</a></td></tr>
+<tr role="row" id="problem-model-fit"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>I might download a model that won't fit</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Paste a Hugging Face link. Compare the download's disk requirement with the RAM estimate for the context you selected.</p><a href="#model-server">Check a model before downloading</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>The panel estimated separate disk and RAM needs using real GGUF metadata, including a split download. The RAM estimate depends on the context and cache settings.</p><a href="../docs/MODEL-HUB-CAPACITY-RESULTS.json">Real model metadata and estimates</a></td></tr>
+<tr role="row" id="problem-training-on-cpu"><th scope="row" role="rowheader"><span class="problem-workflow">Training VM</span>I want to teach a small model using my own examples</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Load a JSONL file of examples, fine-tune a compatible model on CPU, then compare its answers on a separate evaluation set.</p><a href="#training">Try CPU fine-tuning</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>In the published sample, Qwen2.5-0.5B went from 3 to 10 correct answers out of 12 after reloading the adapter. The guide gives the test conditions and the observed time.</p><a href="../docs/SFT-RESULTS.json">Training and evaluation record</a></td></tr>
+<tr role="row" id="problem-training-recovery"><th scope="row" role="rowheader"><span class="problem-workflow">Training VM</span>Stopping training might waste my progress</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Keep the guest disk and resume from the saved training checkpoint.</p><a href="#training">Resume a training run</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>In the CPU LoRA interruption test, resuming from step 8 reproduced the adapter and the saved optimizer and random state.</p><a href="../docs/SFT-RESULTS.json">Interrupted and resumed run</a></td></tr>
+<tr role="row" id="problem-virtual-device"><th scope="row" role="rowheader"><span class="problem-workflow">Simulator · MCP</span>I need to test a robot command before connecting hardware</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Call a skill against a virtual device and inspect the saved result in Studio or through MCP.</p><a href="#workflow">Watch a virtual device test</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>A real MCP client and Studio read one saved virtual-camera result by the same task ID. The test also verified refusal of a forbidden operation.</p><a href="../docs/STUDIO-MCP-SHARED-QUEUE-RESULTS.json">Shared queue verification</a></td></tr>
+<tr role="row" id="problem-journal-recovery"><th scope="row" role="rowheader"><span class="problem-workflow">Robot X</span>A restart might lose my checklist or notes</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Reopen the same Robot X disk and check which records were saved. Studio keeps the draft when the guest can't confirm the write.</p><a href="#journal-write-replay">Watch the recovery recording</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>In the stalled-write test, Studio kept the text on screen and the previously confirmed note returned on the same disk.</p><a href="../docs/STUDIO-JOURNAL-WRITE-RESULTS.json">Before and after the fix</a></td></tr>
+<tr role="row" id="problem-first-launch"><th scope="row" role="rowheader"><span class="problem-workflow">Viewfinder Studio</span>The VM won't start and I don't know what to check</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Open the host report in Studio. It checks QEMU, KVM access, firmware, and available resources before the guest boots.</p><a href="#first-launch">Follow the first start</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>The recorded first run shows the local checks, a successful Robot X boot, and a note recovered after restart. Native VMware and independent Fedora host tests are open.</p><a href="../docs/STUDIO-FIRST-LAUNCH-RESULTS.json">First-run test</a></td></tr>
+<tr role="row" id="problem-performance-evidence"><th scope="row" role="rowheader"><span class="problem-workflow">Benchmarks and releases</span>A speed claim doesn't tell me what was timed</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Open the measured task and compare the model, hardware, memory, and exact answer score.</p><a href="#training">See example measurements</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>The release history links the runs it includes. A release without a new measurement reports that explicitly.</p><a href="../docs/RELEASE-PERFORMANCE.json">Release-to-measurement index</a></td></tr></tbody></table><p class="problem-roadmap"><a href="../docs/PUBLIC-ROADMAP.en.md#tasks-from-user-problems">Open user problems and acceptance criteria</a></p></div></section>
     <section class="block light" id="verified-scope">
       <div class="wrap">
         <div class="section-head"><h2>Where you can try it</h2><p>This prerelease runs on Linux x86‑64 and QEMU. You can try the verified workflows on a PC without a separate GPU. You need KVM access for the model and simulator workflows.</p></div>
