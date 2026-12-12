@@ -1,4 +1,5 @@
 import { TECHNIQUES } from "./content";
+import { traitFor } from "./specializations";
 import type { Point, Route, Enemy, Combat, TowerStats } from "./types";
 
 export function positionOn(route: Route, distance: number): Point {
@@ -26,6 +27,13 @@ function dist(a: Point, b: Point): number {
 export function enemyTravel(enemy: Enemy, dt: number): number {
   const moving = Math.max(0, dt - (enemy.frozen ?? 0));
   return enemy.speed * moving * (enemy.slow > dt ? .5 : 1);
+}
+
+function otherTargets(enemies: Enemy[], routes: Route[], main: Enemy, center: Point, range: number, count: number) {
+  return enemies.filter(enemy => enemy !== main && enemy.health > 0 &&
+    dist(center, positionOn(routes[enemy.route], enemy.distance)) <= range)
+    .sort((a, b) => b.distance / routes[b.route].total - a.distance / routes[a.route].total)
+    .slice(0, count);
 }
 
 export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat["towers"][number]) => TowerStats, dt: number): void {
@@ -71,7 +79,9 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
     for (const enemy of state.enemies) {
       if (enemy.health <= 0) continue;
       const at = positionOn(routes[enemy.route], enemy.distance);
-      if (dist(bolt.to, at) <= bolt.splash) enemy.health -= Math.max(1, bolt.damage - enemy.armor);
+      if (dist(bolt.to, at) > bolt.splash) continue;
+      enemy.health -= Math.max(1, bolt.damage - enemy.armor * (bolt.armorScale ?? 1));
+      if (bolt.shockSeconds && enemy.kind !== "swarm") enemy.slow = Math.max(enemy.slow, bolt.shockSeconds);
     }
     if (bolt.ignites) {
       state.embers.push({at:bolt.to, radius:bolt.splash * TECHNIQUES.arc.radiusFactor, ttl:TECHNIQUES.arc.duration});
@@ -90,6 +100,7 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
     }
 
     const s = stats(tower);
+    const trait = traitFor(tower);
     const pos = tower.at;
 
     // Find target: living, in range, highest fraction of route traversed
@@ -114,26 +125,38 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
       if (tower.kind === "arc") {
         const seconds = Math.max(.08, dist(pos, targetPos) / 540);
         state.bolts.push({from:pos, to:targetPos, seconds, remaining:seconds, splash:s.splash,
-          damage:s.damage, ignites:tower.technique});
+          damage:s.damage, ignites:tower.technique,
+          armorScale:trait?.kind === "pierce" ? trait.armorScale : undefined,
+          shockSeconds:trait?.kind === "shock" ? trait.seconds : undefined});
       } else {
         state.shots.push({from:pos, to:targetPos, kind:tower.kind, ttl:.15, splash:0});
-        const armor = bestEnemy.armor * (tower.kind === "frost" ? .3 : 1);
+        const armorScale = tower.kind === "frost" ? .3 : trait?.kind === "pierce" ? trait.armorScale : 1;
+        const armor = bestEnemy.armor * armorScale;
         bestEnemy.health -= Math.max(1, s.damage - armor);
         if (tower.kind === "frost") {
           bestEnemy.slow = Math.max(bestEnemy.slow, s.slowSeconds);
-          if (tower.technique) {
-            const {duration, every} = TECHNIQUES.frost;
-            tower.frostCharge = ((tower.frostCharge ?? 0) + 1) % every;
+          const freeze = trait?.kind === "freeze" ? trait
+            : tower.technique ? {every:TECHNIQUES.frost.every, seconds:TECHNIQUES.frost.duration} : null;
+          if (freeze) {
+            tower.frostCharge = ((tower.frostCharge ?? 0) + 1) % freeze.every;
             if (tower.frostCharge === 0 && bestEnemy.kind !== "boss") {
-              bestEnemy.frozen = Math.max(bestEnemy.frozen ?? 0, duration);
+              bestEnemy.frozen = Math.max(bestEnemy.frozen ?? 0, freeze.seconds);
             }
           }
-        } else if (tower.technique) {
-          const {extraTargets, fraction} = TECHNIQUES.pulse;
-          const targets = state.enemies.filter(enemy => enemy !== bestEnemy && enemy.health > 0 &&
-            dist(pos, positionOn(routes[enemy.route], enemy.distance)) <= s.range)
-            .sort((a, b) => b.distance / routes[b.route].total - a.distance / routes[a.route].total)
-            .slice(0, extraTargets);
+          if (trait?.kind === "chain") {
+            const links = otherTargets(state.enemies, routes, bestEnemy, targetPos, trait.radius, trait.targets);
+            for (const enemy of links) {
+              enemy.health -= Math.max(1, Math.round(s.damage * trait.fraction) - enemy.armor * .3);
+              enemy.slow = Math.max(enemy.slow, s.slowSeconds * .55);
+              const at = positionOn(routes[enemy.route], enemy.distance);
+              state.shots.push({from:targetPos, to:at, kind:"frost", ttl:.15, splash:0});
+            }
+          }
+        } else if (tower.technique || trait?.kind === "spread") {
+          const extraTargets = trait?.kind === "spread" ? trait.targets + (tower.technique ? 1 : 0)
+            : TECHNIQUES.pulse.extraTargets;
+          const fraction = trait?.kind === "spread" ? trait.fraction : TECHNIQUES.pulse.fraction;
+          const targets = otherTargets(state.enemies, routes, bestEnemy, pos, s.range, extraTargets);
           for (const enemy of targets) {
             enemy.health -= Math.max(1, Math.round(s.damage * fraction) - enemy.armor);
             const at = positionOn(routes[enemy.route], enemy.distance);

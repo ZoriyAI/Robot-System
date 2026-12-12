@@ -22,3 +22,5 @@ The landscape, hero and building illustrations were generated with the built-in 
 The [selected Grove render graphs](workflows/grove/) accompany the asset hashes and render timings in [evidence.json](public/evidence.json). WebP packaging is separate from generation.
 
 Nine local ComfyUI cutouts distinguish the upgraded tower types and give the ballista a horizontal bow at every tier. [Render graphs](workflows/towers/) · [Asset and render receipt](public/evidence.json). The three `tower-preview-*.webp` files record the in-game upgrade comparison, rally map and purchased technique in Chromium.
+
+Sixteen local ComfyUI cutouts cover both specialization ranks for all eight branches. `hero-ivo.webp` is the separate transparent full-body sprite used in combat. The four hero files were checked with Canvas readback, and Ivo was moved by a coordinate tap. [Selected graphs](workflows/specializations/) · [Generation and acceptance receipts](public/evidence.json).

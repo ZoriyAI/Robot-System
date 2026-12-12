@@ -5,7 +5,9 @@
   "scripts": {
     "build": "esbuild src/app.ts --bundle --format=iife --target=es2022 --minify --outfile=public/game.js",
     "typecheck": "tsc",
-    "test": "node test.mjs"
+    "test": "node test.mjs",
+    "test:leaderboard": "node test-leaderboard.mjs",
+    "serve:leaderboard": "node serve-leaderboard.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

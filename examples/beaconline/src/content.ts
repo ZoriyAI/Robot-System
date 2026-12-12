@@ -1,4 +1,5 @@
 import draft from "./campaign.json";
+import { specializedStats, traitFor } from "./specializations";
 import type { EnemyKind, Profile, Sector, Tower, TowerKind, TowerStats } from "./types";
 
 export const SIZE = { width: 840, height: 490 };
@@ -66,7 +67,17 @@ export const SCENE_KEYS = ["moon-grove", "ashen-pass", "rift-heart"];
 export const SCENE_COLORS = ["#d6dc91", "#ffc06e", "#d3a9ff"];
 
 export const SECTORS = draft.levels as unknown as Sector[];
-export function statsFor(tower: Tower): TowerStats { return TOWERS[tower.kind].tiers[tower.level - 1]; }
+type TowerPath = Pick<Tower, "kind" | "level" | "branch">;
+
+export function statsFor(tower: TowerPath): TowerStats {
+  return specializedStats(tower) ?? TOWERS[tower.kind].tiers[Math.min(tower.level,3) - 1];
+}
+
+export function guardStats(tower: TowerPath): {capacity:number; health:number; recovery:number} {
+  const trait = traitFor(tower);
+  if (trait?.kind === "squad") return trait;
+  return {...GUARDS[Math.min(tower.level,3) - 1], recovery:5};
+}
 
 export const INITIAL_PROFILE: Profile = {
   cleared: 0, xp: 0, best: [0, 0, 0], hero: "mira", talents: {}, music: false, effects: true, volume: .48, reduceMotion: false,

@@ -1,10 +1,11 @@
-import { GUARDS, SCENE_COLORS, SIZE, statsFor, TOWERS } from "./content";
+import { guardStats, SCENE_COLORS, SIZE, statsFor, TOWERS } from "./content";
 import { positionOn } from "./rules";
 import { HEROES, HERO_ORDER } from "./heroes";
 import type { Battle } from "./battle";
 import { fieldSize, toField } from "./view";
 import { closestRally, rallyTapRadius } from "./rally";
-import type { Point, Tier, TowerKind } from "./types";
+import { specializationFor } from "./specializations";
+import type { BranchChoice, Point, Tier, TowerKind } from "./types";
 
 const sprites = Object.fromEntries(["pulse", "arc", "frost", "barracks", "scout", "ram", "swarm", "boss", "guard"].map(kind => {
   const image = new Image();
@@ -13,18 +14,21 @@ const sprites = Object.fromEntries(["pulse", "arc", "frost", "barracks", "scout"
 })) as Record<string, HTMLImageElement>;
 
 const tierSprites = new Map<string, HTMLImageElement>();
+function loadTowerSprite(art: string) {
+  const image = new Image();
+  image.src = "./art/" + art + ".webp";
+  tierSprites.set(art, image);
+  return image;
+}
 for (const kind of ["pulse", "arc", "frost", "barracks"] as const) {
   const levels: Tier[] = kind === "arc" ? [1,2,3] : [2,3];
-  for (const level of levels) {
-    const art = towerArt(kind, level);
-    const image = new Image();
-    image.src = "./art/" + art + ".webp";
-    tierSprites.set(art, image);
-  }
+  for (const level of levels) loadTowerSprite(towerArt(kind, level));
 }
 
-export function towerArt(kind: TowerKind, level: Tier): string {
-  return "field-" + kind + (level === 1 && kind !== "arc" ? "" : "-" + level);
+export function towerArt(kind: TowerKind, level: Tier, branch?: BranchChoice): string {
+  const path = specializationFor({kind,level,branch});
+  if (path) return "field-" + path.key + "-" + level;
+  return "field-" + kind + (level === 1 && kind !== "arc" ? "" : "-" + Math.min(level,3));
 }
 
 const grounds = ["map-grove", "map-pass", "map-rift"].map(key => {
@@ -238,7 +242,8 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     const [x, y] = project(tower.at);
     const size = (tower.kind === "frost" || tower.kind === "pulse" ? 67 : 56) + (tower.level - 1) * 4;
     const foot = y + 14;
-    const art = tierSprites.get(towerArt(tower.kind, tower.level));
+    const key = towerArt(tower.kind, tower.level, tower.branch);
+    const art = tierSprites.get(key) ?? (tower.level >= 4 ? loadTowerSprite(key) : undefined);
     contact(ctx, x, foot, 56);
     scenery.push({depth:foot,draw:() => {
       const sprite = art?.complete && art.naturalWidth ? art : sprites[tower.kind];
@@ -251,7 +256,7 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
       const postPoint = positionOn(game.routes[post.route], post.distance);
       const [gx, gy] = project(guard.march?.at ?? postPoint);
       if (guard.march || tower === game.builds.get(focused)) rallyMark(ctx, project(postPoint), "#87e9c8");
-      const troops = GUARDS[tower.level - 1].capacity;
+      const troops = guardStats(tower).capacity;
       for (let soldier = 0; soldier < troops; soldier++) {
         const offset = (soldier - (troops - 1) / 2) * 16;
         const stepping = Boolean(guard.march) || soldier < guard.engaged;
@@ -259,7 +264,7 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
         contact(ctx, gx + offset, gy + 3, 21);
         scenery.push({depth:gy,draw:() => actor(ctx, sprites.guard, gx + offset, gy + 3 - step, 33, offset < 0)});
       }
-      const maxHealth = GUARDS[tower.level - 1].health;
+      const maxHealth = guardStats(tower).health;
       if (guard.health < maxHealth || tower === game.builds.get(focused)) {
         scenery.push({depth:gy,draw:() => {
           const width = Math.max(20, troops * 12);

@@ -427,8 +427,111 @@ test("earned gold buys a genuine archer technique after the tower reaches level 
   await expect(gold).toHaveText(String(before - 72));
   await expect(page.locator("#learn-technique")).toHaveText("Лунный шквал · действует");
   for (const target of ["#gold", "#wave", "#next-wave"])
-    await expect.poll(() => centerIsReachable(page.locator(target))).toBe(true);
+    await expect.poll(() => centerIsReachable(page.locator(target)),{message:target}).toBe(true);
   await touchInView(page, page.locator("#downgrade"));
   await expect(tower).not.toHaveClass(/specialized/);
   await expect(page.locator("#tower-technique")).toBeHidden();
+});
+
+test("a phone can choose and master an affordable tower branch with earned gold", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  await page.getByRole("button", {name:"Начать кампанию"}).tap();
+  await page.locator("#briefing-start").tap();
+  await buildTower(page,1,"arc");
+  await buildTower(page,3,"pulse");
+  const tower = page.locator('[data-slot="3"]');
+  const wave = page.locator("#next-wave");
+  const gold = page.locator("#gold");
+  for (let phase=1;phase<=2;phase++) {
+    await touchInView(page,wave);
+    await page.clock.runFor(17_000);
+    await expect(wave).toHaveText("Начать волну " + (phase + 1));
+    await touchInView(page,tower);
+    await touchInView(page,page.locator("#build"));
+    if (phase === 1) await touchInView(page,page.locator("#close-tower"));
+  }
+  const before = Number(await gold.textContent());
+  await touchInView(page,page.locator("#branch-open"));
+  const marksman = page.locator("#specialization-0");
+  const spread = page.locator("#specialization-1");
+  await expect(marksman).toContainText("Игнорирует 65% брони");
+  await expect(spread).toContainText("Залп по трём целям");
+  await touchInView(page,marksman);
+  await expect(tower).toHaveAttribute("data-art","field-marksman-4");
+  await expect(gold).toHaveText(String(before - 110));
+  await expect(page.locator("#build")).toBeDisabled();
+  await touchInView(page,page.locator("#close-tower"));
+  await touchInView(page,wave);
+  await page.clock.runFor(17_000);
+  await expect(wave).toHaveText("Начать волну 4");
+  await touchInView(page,tower);
+  const mastery = Number(await gold.textContent());
+  await touchInView(page,page.locator("#build"));
+  await expect(gold).toHaveText(String(mastery - 102));
+  await expect(tower).toHaveAttribute("data-art","field-marksman-5");
+  await expect(page.locator("#branch-effect")).toHaveText("Игнорирует 90% брони.");
+});
+
+test("name, tower, hero and active wave survive a reload", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  await page.locator("#player-name").fill("Лея");
+  await page.locator("#player-form button").tap();
+  await expect(page.locator("#player-status")).toContainText("сохранено");
+  await page.locator('[data-hero="archer"]').tap();
+  await page.getByRole("button", {name:"Начать кампанию"}).tap();
+  await page.locator("#briefing-start").tap();
+  await buildTower(page,1,"arc");
+  await touchInView(page,page.locator("#next-wave"));
+  await page.clock.runFor(1800);
+  await touchInView(page,page.locator("#pause"));
+  const gold = await page.locator("#gold").textContent();
+  await page.reload();
+  await expect(page.locator("#player-name")).toHaveValue("Лея");
+  await page.getByRole("button", {name:"Продолжить бой"}).tap();
+  await expect(page.locator("#operator-name")).toHaveText("Лиора");
+  await expect(page.locator("#next-wave")).toHaveText("Отбиваем волну");
+  await expect(page.locator('[data-slot="1"]')).toHaveAttribute("data-level","1");
+  await expect(page.locator("#gold")).toHaveText(gold);
+});
+
+test("all four heroes use transparent full-body sprite assets, including a moving Ivo", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  await page.evaluate(() => localStorage.setItem("moonward-campaign-v1", JSON.stringify({
+    cleared:1,best:[16,0,0],xp:36,hero:"ivo",
+  })));
+  await page.reload();
+  for (const pair of [["warrior","hero-warrior"],["mira","hero-mage"],["archer","hero-archer"],["ivo","hero-ivo"]]) {
+    const asset = page.locator('[data-hero="'+pair[0]+'"] img');
+    await expect(asset).toHaveAttribute("src","./art/"+pair[1]+".webp");
+    await asset.scrollIntoViewIfNeeded();
+    await expect.poll(() => asset.evaluate(image => {
+      if (!image.complete || !image.naturalWidth) return false;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 24;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image,0,0,24,24);
+      const pixels = ctx.getImageData(0,0,24,24).data;
+      let empty = 0;
+      let solid = 0;
+      for (let index=3;index<pixels.length;index+=4) {
+        if (pixels[index] < 16) empty++;
+        if (pixels[index] > 220) solid++;
+      }
+      return empty > 55 && solid > 30;
+    })).toBe(true);
+  }
+  await page.locator('[data-hero="ivo"]').tap();
+  await page.locator('[data-sector="0"]').tap();
+  await page.locator("#briefing-start").tap();
+  await expect(page.locator("#operator-img")).toHaveAttribute("src","./art/hero-ivo.webp");
+  await expect(page.locator("#operator-name")).toHaveText("Иво");
+  const board = await page.locator("#board").boundingBox();
+  await page.touchscreen.tap(board.x+board.width*.16,board.y+board.height*.73);
+  await expect(page.locator("#hero-status")).toHaveText("В движении");
+  await page.clock.runFor(4600);
+  await expect(page.locator("#hero-status")).toHaveText("На позиции");
 });

@@ -1,13 +1,16 @@
 import { Battle } from "./battle";
 import { BattleClock } from "./clock";
 import { BeaconAudio } from "./audio";
-import { ENEMIES, GUARDS, INITIAL_PROFILE, SCENE_KEYS, SECTORS, TECHNIQUES, TOWERS, XP_RANKS, validateSector } from "./content";
+import { ENEMIES, guardStats, INITIAL_PROFILE, SCENE_KEYS, SECTORS, statsFor, TECHNIQUES, TOWERS, XP_RANKS, validateSector } from "./content";
 import { paint, towerArt } from "./render";
+import { SPECIALIZATIONS, specializationFor } from "./specializations";
 import { positionOn } from "./rules";
+import { loadBattle, loadPlayer, playerName, saveBattle, savePlayer } from "./progress";
+import { issue, MAX_ORDERS, MAX_STEPS, rankedGrove, RULESET, type Attempt, type Order } from "./ranked";
 import { fieldSize, toField, toWorld, worldDirection } from "./view";
 import { ENEMY_NAMES, summarizeWave } from "./forecast";
 import { HEROES, HERO_ORDER, purchaseTalent, restoreTalents, talentPrice, TALENTS, unspentXp } from "./heroes";
-import type { Point, Profile, Tower, TowerKind } from "./types";
+import type { Point, Profile, Tier, Tower, TowerKind } from "./types";
 
 const storageKey = "moonward-campaign-v1";
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -40,6 +43,15 @@ function load(): Profile {
 }
 
 const profile = load();
+const player = loadPlayer();
+const restoredProgress = loadBattle();
+let parkedBattle = restoredProgress?.battle ?? null;
+let parkedAttempt = restoredProgress?.attempt ?? null;
+let activeAttempt: Attempt | null = null;
+let finishedAttempt: Attempt | null = null;
+let rankingAvailable = false;
+const leaderboardEndpoint = "./api/leaderboard";
+let lastCheckpoint = 0;
 const audio = new BeaconAudio(profile);
 const canvas = get<HTMLCanvasElement>("board");
 const battleClock = new BattleClock();
@@ -48,6 +60,7 @@ const portraitField = matchMedia("(max-width: 600px) and (orientation: portrait)
 let current: Battle | null = null;
 let previewKind: TowerKind | null = null;
 let slot = -1;
+let choosingBranch = false;
 let speed = 1;
 let aiming = false;
 let placingHero = false;
@@ -86,6 +99,14 @@ function nameWithDetail(title: string, detail: string) {
 }
 
 function renderMenu() {
+  text("continue", parkedBattle ? "Продолжить бой" : profile.cleared === 0 ? "Начать кампанию"
+    : profile.cleared < SECTORS.length ? "Продолжить кампанию" : "Повторить финал");
+  const summary = get("continue-detail");
+  summary.hidden = !parkedBattle;
+  if (parkedBattle) {
+    text(summary.id, (parkedAttempt ? "Рейтинговый бой · " : "") + parkedBattle.sector.name + " · волна " + (parkedBattle.wave + 1));
+  }
+  button("ranked-start").disabled = !rankingAvailable || parkedBattle !== null;
   const list = get("sector-list");
   list.replaceChildren();
   for (const [index, sector] of SECTORS.entries()) {
@@ -103,8 +124,6 @@ function renderMenu() {
   text("campaign-progress", "Пройдено " + profile.cleared + " из " + SECTORS.length);
   text("hero-progress", "Доступно " + unspentXp(profile) + " XP · ранг " +
     XP_RANKS.filter(rank => profile.xp >= rank).length);
-  button("continue").textContent = profile.cleared === 0 ? "Начать кампанию" :
-    profile.cleared < SECTORS.length ? "Продолжить кампанию" : "Повторить финал";
   const operators = get("hero-select");
   operators.replaceChildren();
   for (const kind of HERO_ORDER) {
@@ -154,6 +173,12 @@ function renderTraining() {
 }
 
 function menu() {
+  if (current?.canAct()) {
+    parkedBattle = current;
+    parkedAttempt = activeAttempt;
+    persistBattle();
+  }
+  activeAttempt = null;
   current = null;
   closeTowerMenu();
   document.body.classList.remove("playing");
@@ -192,7 +217,7 @@ function towerOptions() {
     option.addEventListener("focus", () => { previewKind = kind; });
     option.addEventListener("blur", () => { previewKind = null; });
     option.addEventListener("click", () => {
-      if (!current?.build(slot, kind)) return;
+      if (!giveOrder(["build",slot,kind])) return;
       playTowerChange("build", TOWERS[kind].name + " готовы к бою.");
       closeTowerMenu(true);
     });
@@ -208,6 +233,7 @@ function closeTowerMenu(restoreFocus = false) {
   if (slot < 0) return;
   const tile = padButton(slot);
   slot = -1;
+  choosingBranch = false;
   previewKind = null;
   get("tower-menu").hidden = true;
   repaintHud(true);
@@ -229,6 +255,13 @@ function positionTowerMenu() {
   const bottomEdge = topEdge + (view?.height ?? innerHeight) - margin * 2;
   const w = popup.offsetWidth;
   const h = popup.offsetHeight;
+  // In portrait, prefer the visible field so the resource bar and commands stay usable.
+  const fieldTop = Math.max(topEdge, field.top + 4);
+  const fieldBottom = Math.min(bottomEdge, field.bottom - 4);
+  const towerLevel = current?.builds.get(slot)?.level ?? 1;
+  const fitsField = portraitField.matches && towerLevel >= 3 && h <= fieldBottom - fieldTop;
+  const allowedTop = fitsField ? fieldTop : topEdge;
+  const allowedBottom = fitsField ? fieldBottom : bottomEdge;
   const x = anchor.left + anchor.width / 2;
   const y = anchor.top + anchor.height / 2;
 
@@ -254,7 +287,7 @@ function positionTowerMenu() {
     {left:rightEdge-w, top:anchor.top-h-gap, side:"above"},
   ].map(place => {
     const left = Math.max(leftEdge, Math.min(place.left, rightEdge - w));
-    const top = Math.max(topEdge, Math.min(place.top, bottomEdge - h));
+    const top = Math.max(allowedTop, Math.min(place.top, allowedBottom - h));
     const score = targets.reduce((cost, t) => cost +
       (t.x >= left && t.x <= left + w && t.y >= top && t.y <= top + h ? t.penalty : 0), 0)
       + (Math.abs(x - left - w / 2) + Math.abs(y - top - h / 2)) / 20;
@@ -299,8 +332,13 @@ function playTowerChange(effect: "build" | "upgrade", message: string) {
   repaintHud(true);
 }
 
-function launch(index: number) {
-  current = new Battle(SECTORS[index], index, profile.hero, profile.xp, profile.talents[profile.hero]);
+function launch(index: number, resume: Battle | null = null, ranked: Attempt | null = null) {
+  current = resume ?? (ranked ? rankedGrove() : new Battle(SECTORS[index], index, profile.hero, profile.xp, profile.talents[profile.hero]));
+  activeAttempt = ranked;
+  finishedAttempt = null;
+  parkedBattle = null;
+  parkedAttempt = null;
+  persistBattle();
   battleClock.reset();
   paused = false;
   aiming = false;
@@ -314,11 +352,11 @@ function launch(index: number) {
   get<HTMLDetailsElement>("wave-preview").open = false;
   get("tower-menu").hidden = true;
   get("game").hidden = false;
-  text("mission-index", "Сектор " + (index + 1) + " из " + SECTORS.length);
+  text("mission-index", ranked ? "Рейтинговая роща" : "Сектор " + (index + 1) + " из " + SECTORS.length);
   text("mission-title", current.sector.name);
-  text("operator-name", HEROES[profile.hero].name);
-  asset(HEROES[profile.hero].fieldArt, get<HTMLImageElement>("operator-img"));
-  text("feedback", "Выберите площадку, постройте башни и запустите волну.");
+  text("operator-name", HEROES[current.hero].name);
+  asset(HEROES[current.hero].fieldArt, get<HTMLImageElement>("operator-img"));
+  text("feedback", resume ? "Бой восстановлен." : "Выберите площадку, постройте башни и запустите волну.");
   const pads = get("pads");
   pads.replaceChildren();
   for (const [position] of current.sector.pads.entries()) {
@@ -335,6 +373,7 @@ function launch(index: number) {
       cancelRally();
       previewKind = null;
       slot = position;
+      choosingBranch = false;
       repaintHud(true);
       if (event.detail === 0) get("tower-menu").focus({preventScroll:true});
     });
@@ -358,7 +397,7 @@ function updateAimState() {
 
 function cast(at: Point) {
   if (!current || !aiming) return;
-  if (!current.cast(at)) {
+  if (!giveOrder(["cast",at])) {
     text("feedback", "Выберите врага в зоне навыка или подведите героя ближе.");
     return;
   }
@@ -371,7 +410,7 @@ function cast(at: Point) {
 }
 
 function orderHero(at: Point) {
-  if (!current?.moveHero(at)) return;
+  if (!giveOrder(["move",at])) return;
   placingHero = false;
   text("feedback", "Герой идёт к выбранной точке.");
   repaintHud(true);
@@ -413,7 +452,7 @@ function cancelRally(restoreFocus = false) {
 
 function confirmRally(point: Point) {
   if (rallySlot === null || !current) return;
-  if (!current.orderGuards(rallySlot, point)) {
+  if (!giveOrder(["rally",rallySlot,point])) {
     text("feedback", "Выберите выделенный отрезок тропы в радиусе казармы.");
     return;
   }
@@ -425,20 +464,22 @@ function confirmRally(point: Point) {
 
 function showTowerStats(tower: Tower) {
   const {kind, level} = tower;
-  const tiers = TOWERS[kind].tiers;
-  const now = tiers[level - 1];
-  const next = level === 3 ? undefined : tiers[level];
+  const nextLevel = level < 3 || level === 4 ? (level + 1) as Tier : null;
+  const nextTower = nextLevel ? {...tower, level:nextLevel} : null;
+  const now = statsFor(tower);
+  const next = nextTower ? statsFor(nextTower) : undefined;
   const compare = (value: number, upgrade?: number, unit = "") => {
     const format = (amount: number) => String(amount).replace(".", ",") + unit;
     return format(value) + (upgrade === undefined || upgrade === value ? "" : " → " + format(upgrade));
   };
-  const nextGuard = level === 3 ? undefined : GUARDS[level];
+  const guards = guardStats(tower);
+  const nextGuard = nextTower ? guardStats(nextTower) : undefined;
   const entries = tower.guard
     ? [
-        ["Бойцы", compare(GUARDS[level - 1].capacity, nextGuard?.capacity)],
-        ["Макс. здоровье", compare(GUARDS[level - 1].health, nextGuard?.health)],
+        ["Бойцы", compare(guards.capacity, nextGuard?.capacity)],
+        ["Макс. здоровье", compare(guards.health, nextGuard?.health)],
         ["Урон в секунду", compare(now.damage, next?.damage)],
-        ["Радиус сбора", compare(now.range, next?.range)],
+        ["Восстановление", compare(guards.recovery, nextGuard?.recovery, " с")],
       ]
     : [
         ["Урон за удар", compare(now.damage, next?.damage)],
@@ -457,13 +498,30 @@ function showTowerStats(tower: Tower) {
   }
 }
 
+function repaintSpecializations(game: Battle, tower: Tower) {
+  for (const choice of [0,1] as const) {
+    const path = SPECIALIZATIONS[tower.kind][choice];
+    const option = button("specialization-" + choice);
+    const sprite = option.querySelector("img")!;
+    const art = towerArt(tower.kind, 4, choice);
+    if (!sprite.src.endsWith("/" + art + ".webp")) asset(art, sprite);
+    const price = path.ranks[0].price;
+    const missing = price - game.board.gold;
+    text("specialization-name-" + choice, path.name);
+    text("specialization-price-" + choice, price + " ◈" + (missing > 0 ? " · не хватает " + missing : ""));
+    text("specialization-summary-" + choice, path.summary);
+    text("specialization-mastery-" + choice, "V · " + path.ranks[1].price + " ◈. " + path.mastery);
+    option.disabled = missing > 0;
+  }
+}
+
 function repaintHud(force = false) {
   if (!current) return;
   const game = current;
   const { board, phase } = game;
   const clock = Math.ceil(game.ability);
   const signature = [board.lives,board.gold,board.kills,board.enemies.length,game.pending,game.wave,phase,clock,slot,
-    slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming,placingHero,rallySlot,Boolean(game.destination)].join("/");
+    slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming,placingHero,rallySlot,choosingBranch,Boolean(game.destination)].join("/");
   if (signature === lastHud && !force) return;
   lastHud = signature;
   repaintForecast(game);
@@ -492,7 +550,8 @@ function repaintHud(force = false) {
   if (!popup.hidden) {
     const active = game.builds.get(slot);
     get("tower-choices").hidden = Boolean(active);
-    get("tower-actions").hidden = !active;
+    get("tower-actions").hidden = !active || choosingBranch;
+    get("tower-specializations").hidden = !active || !choosingBranch;
     const illustration = get<HTMLImageElement>("selected-tower-art");
     illustration.hidden = !active;
     if (active) {
@@ -500,11 +559,18 @@ function repaintHud(force = false) {
       const upgrade = game.upgradeCost(slot);
       const downgrade = game.downgradeRefund(slot);
       const missing = upgrade === null ? 0 : Math.max(0, upgrade - board.gold);
-      text("selected-slot", tower.name + " · ур. " + active.level);
-      text("tower-detail", upgrade === null ? "Характеристики" : "Сейчас → после усиления");
-      const art = towerArt(active.kind, active.level);
+      const path = specializationFor(active);
+      text("selected-slot", choosingBranch ? "Специализация · IV" : (path?.name ?? tower.name) + " · ур. " + active.level);
+      text("tower-detail", choosingBranch ? "Выберите одну из двух веток"
+        : upgrade === null ? "Характеристики" : "Сейчас → после усиления");
+      if (choosingBranch) repaintSpecializations(game, active);
+      const art = towerArt(active.kind, active.level, active.branch);
       if (!illustration.src.endsWith("/" + art + ".webp")) asset(art, illustration);
       showTowerStats(active);
+      button("branch-open").hidden = active.level !== 3;
+      get("tower-actions").classList.toggle("offers-branches", active.level === 3);
+      get("branch-effect").hidden = !path;
+      text("branch-effect", path ? active.level === 5 ? path.mastery : path.summary : "");
       button("rally-order").hidden = !active.guard;
       const technique = TECHNIQUES[active.kind];
       const techniquePrice = game.techniqueCost(slot);
@@ -513,7 +579,7 @@ function repaintHud(force = false) {
       text("learn-technique", active.technique ? technique.name + " · действует" : technique.name + " · " + technique.cost + " ◈");
       button("learn-technique").disabled = active.technique === true || techniqueShortfall > 0;
       button("learn-technique").dataset.active = String(active.technique === true);
-      const techniqueStatus = active.technique ? " При понижении приём сбрасывается."
+      const techniqueStatus = active.technique && active.level === 3 ? " При понижении приём сбрасывается."
         : techniqueShortfall > 0 ? " Не хватает " + techniqueShortfall + " ◈." : "";
       text("technique-detail", technique.description + techniqueStatus);
       text("build", upgrade === null ? "Максимальный уровень" : "Усилить до " + (active.level + 1) + " · " + upgrade + " ◈");
@@ -521,7 +587,8 @@ function repaintHud(force = false) {
       button("build").disabled = upgrade === null || missing > 0;
       button("downgrade").hidden = downgrade === null;
       text("downgrade", "Понизить · +" + downgrade + " ◈");
-      button("downgrade").title = active.technique ? "Приём будет сброшен с частичным возвратом цены" : "";
+      button("downgrade").title = active.level === 4 ? "Вернуться к уровню III и выбрать другую ветку"
+        : active.level === 3 && active.technique ? "Приём будет сброшен с частичным возвратом цены" : "";
       text("sell", "Разобрать · +" + game.saleRefund(slot) + " ◈");
       get("tower-gold-status").hidden = missing === 0;
       text("tower-gold-status", missing > 0 ? "Не хватает " + missing + " ◈. Золото дают враги." : "");
@@ -546,11 +613,11 @@ function repaintHud(force = false) {
     tile.classList.toggle("occupied", !!tower);
     tile.classList.toggle("specialized", !!tower?.technique);
     tile.dataset.level = tower ? String(tower.level) : "";
-    if (tower) tile.dataset.art = towerArt(tower.kind, tower.level);
+    if (tower) tile.dataset.art = towerArt(tower.kind, tower.level, tower.branch);
     else delete tile.dataset.art;
     tile.setAttribute("aria-pressed", String(position === slot));
     tile.setAttribute("aria-expanded", String(position === slot && !popup.hidden));
-    const price = game.upgradeCost(position);
+    const price = game.upgradeCost(position) ?? game.specializationCost(position,0);
     const ready = price !== null && board.gold >= price && game.canAct();
     tile.classList.toggle("upgrade-ready", ready);
     tile.setAttribute("aria-label", "Площадка " + (position + 1) + (tower ?
@@ -559,9 +626,19 @@ function repaintHud(force = false) {
 }
 
 function complete(game: Battle) {
+  parkedBattle = null;
+  parkedAttempt = null;
+  saveBattle(null);
   closeTowerMenu();
   const won = game.phase === "won";
-  if (won) {
+  const ranked = activeAttempt !== null;
+  finishedAttempt = won && activeAttempt?.rules === RULESET && activeAttempt.steps <= MAX_STEPS &&
+    activeAttempt.orders.length <= MAX_ORDERS ? activeAttempt : null;
+  activeAttempt = null;
+  button("result-submit").hidden = finishedAttempt === null;
+  button("result-submit").disabled = false;
+  text("result-rating-status", "");
+  if (won && !ranked) {
     profile.best[game.index] = Math.max(profile.best[game.index], game.board.lives);
     if (profile.cleared <= game.index) {
       profile.cleared = game.index + 1;
@@ -572,15 +649,92 @@ function complete(game: Battle) {
   audio.effect(won ? "win" : "loss");
   text("result-kicker", won ? "Сектор удержан" : "Круг обороны разбит");
   text("result-title", won ? game.index === SECTORS.length - 1 ? "Разлом запечатан" : "Победа" : "Печать разрушена");
-  text("result-detail", won ? "Печать: " + game.board.lives + "/16. Накопленный опыт: " + profile.xp + "."
-    : "Попробуйте сгруппировать башни у поворота, добавить замедление и вовремя применить способность героя.");
-  button("result-training").hidden = !won || unspentXp(profile) < 12;
+  const detail = won && ranked ? "Печать " + game.board.lives + "/16 · Побеждено " + game.board.kills
+    : won ? "Печать: " + game.board.lives + "/16. Накопленный опыт: " + profile.xp + "."
+    : "Попробуйте сгруппировать башни у поворота, добавить замедление и вовремя применить способность героя.";
+  text("result-detail", detail);
+  button("result-training").hidden = ranked || !won || unspentXp(profile) < 12;
+  button("result-next").hidden = ranked;
   text("result-next", won ? game.index === SECTORS.length - 1 ? "В кампанию" : "Следующая миссия" : "Переиграть миссию");
   dialog("result").dataset.outcome = won ? "victory" : "defeat";
   dialog("result").showModal();
 }
 
-button("continue").onclick = () => brief(Math.min(profile.cleared, SECTORS.length - 1));
+interface RankingRow { name:string; lives:number; kills:number; steps:number }
+
+function rankingRows(rows: RankingRow[]) {
+  const body = get("leaderboard-rows");
+  body.replaceChildren();
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    for (const value of [row.name, row.lives + "/16", row.kills, (row.steps / 60).toFixed(1) + " с"]) {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      tr.append(cell);
+    }
+    body.append(tr);
+  }
+  get("leaderboard-table").hidden = rows.length === 0;
+}
+
+async function loadRanking() {
+  try {
+    const response = await fetch(leaderboardEndpoint);
+    if (!response.ok) throw new Error();
+    const data = await response.json() as {rules:string;rows:RankingRow[]};
+    if (data.rules !== RULESET || !Array.isArray(data.rows)) throw new Error();
+    rankingAvailable = true;
+    rankingRows(data.rows);
+    text("ranked-status", parkedBattle ? "Сначала завершите сохранённый бой."
+      : data.rows.length ? "" : "В таблице пока нет завершённых партий.");
+  } catch {
+    rankingAvailable = false;
+    text("ranked-status", "Общий рейтинг доступен в серверной сборке.");
+  }
+  button("ranked-start").disabled = !rankingAvailable || parkedBattle !== null;
+}
+
+button("ranked-start").onclick = () => {
+  if (!rankingAvailable || parkedBattle) return;
+  audio.unlock();
+  launch(0,null,{rules:RULESET,steps:0,orders:[]});
+};
+get("leaderboard").addEventListener("toggle", () => {
+  if (get<HTMLDetailsElement>("leaderboard").open) void loadRanking();
+});
+button("result-submit").onclick = async () => {
+  if (!finishedAttempt) return;
+  button("result-submit").disabled = true;
+  text("result-rating-status", "Проверяем журнал боя…");
+  try {
+    const response = await fetch(leaderboardEndpoint,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({player,attempt:finishedAttempt}),
+    });
+    if (!response.ok) throw new Error();
+    finishedAttempt = null;
+    text("result-rating-status", "Партия подтверждена. В рейтинг идёт лучший результат.");
+    button("result-submit").hidden = true;
+    void loadRanking();
+  } catch {
+    text("result-rating-status", "Результат не принят. Попробуйте ещё раз.");
+    button("result-submit").disabled = false;
+  }
+};
+
+button("continue").onclick = () => {
+  if (parkedBattle) {
+    audio.unlock();
+    launch(parkedBattle.index, parkedBattle, parkedAttempt);
+  } else brief(Math.min(profile.cleared, SECTORS.length - 1));
+};
+input("player-name").value = player.name;
+get<HTMLFormElement>("player-form").onsubmit = event => {
+  event.preventDefault();
+  player.name = playerName(input("player-name").value);
+  input("player-name").value = player.name;
+  text("player-status", savePlayer(player) ? "Имя сохранено на этом устройстве." : "Браузер запретил сохранение.");
+};
 button("briefing-start").onclick = () => {
   briefingReturn = null;
   dialog("briefing").close();
@@ -599,7 +753,7 @@ dialog("help").addEventListener("close", () => {
 });
 button("pause-settings").onclick = () => { dialog("pause-dialog").close(); showSettings(); };
 button("next-wave").onclick = () => {
-  if (!current?.start()) return;
+  if (!giveOrder(["wave"])) return;
   cancelRally();
   closeTowerMenu();
   audio.effect("wave");
@@ -624,28 +778,47 @@ button("rally-cancel").onclick = () => {
   repaintHud(true);
 };
 button("close-tower").onclick = () => closeTowerMenu(true);
+button("branch-open").onclick = () => {
+  choosingBranch = true;
+  repaintHud(true);
+  get("tower-menu").focus({preventScroll:true});
+};
+button("branch-back").onclick = () => {
+  choosingBranch = false;
+  repaintHud(true);
+  button("branch-open").focus({preventScroll:true});
+};
+for (const choice of [0,1] as const) {
+  button("specialization-" + choice).onclick = () => {
+    const tower = current?.builds.get(slot);
+    if (!tower || !giveOrder(["specialize",slot,choice])) return;
+    choosingBranch = false;
+    playTowerChange("upgrade", SPECIALIZATIONS[tower.kind][choice].name + " · IV уровень.");
+    get("tower-menu").focus({preventScroll:true});
+  };
+}
 button("build").onclick = () => {
-  if (!current?.upgrade(slot)) return;
+  if (!giveOrder(["upgrade",slot])) return;
   playTowerChange("upgrade", "Башня усилена.");
   if (button("build").hidden) {
-    const next = button("learn-technique");
-    (next.disabled ? get("tower-menu") : next).focus({preventScroll:true});
+    const next = button("branch-open");
+    (next.hidden ? get("tower-menu") : next).focus({preventScroll:true});
   }
 };
 button("learn-technique").onclick = () => {
   const tower = current?.builds.get(slot);
-  if (tower && current?.learnTechnique(slot)) {
+  if (tower && giveOrder(["technique",slot])) {
     playTowerChange("upgrade", TECHNIQUES[tower.kind].name + " теперь действует.");
   }
 };
 button("downgrade").onclick = () => {
-  if (!current?.downgrade(slot)) return;
+  if (!giveOrder(["downgrade",slot])) return;
   text("feedback", "Уровень понижен. Часть золота возвращена.");
   repaintHud(true);
   if (button("downgrade").hidden) get("tower-menu").focus({preventScroll:true});
 };
 button("sell").onclick = () => {
-  if (!current?.sell(slot)) return;
+  if (!giveOrder(["sell",slot])) return;
   text("feedback", "Площадка освобождена. Часть золота возвращена.");
   closeTowerMenu(true);
 };
@@ -734,7 +907,12 @@ button("pause").onclick = () => {
 };
 button("resume").onclick = () => { paused = false; dialog("pause-dialog").close(); };
 dialog("pause-dialog").addEventListener("cancel", () => { paused = false; });
-button("restart").onclick = () => { if (!current) return; dialog("pause-dialog").close(); brief(current.index, "pause-dialog"); };
+button("restart").onclick = () => {
+  if (!current) return;
+  dialog("pause-dialog").close();
+  if (activeAttempt) launch(0,null,{rules:RULESET,steps:0,orders:[]});
+  else brief(current.index,"pause-dialog");
+};
 button("menu").onclick = () => { dialog("pause-dialog").close(); menu(); };
 button("result-menu").onclick = () => { dialog("result").close(); menu(); };
 button("result-training").onclick = () => {
@@ -769,7 +947,23 @@ for (const id of ["music", "effects", "volume", "reduced"]) {
 dialog("settings").addEventListener("close", () => {
   if (current && paused && !dialog("pause-dialog").open) dialog("pause-dialog").showModal();
 });
-document.addEventListener("visibilitychange", () => { last = performance.now(); battleClock.reset(); });
+function giveOrder(order: Order): boolean {
+  if (!current || !issue(current,order)) return false;
+  if (activeAttempt && activeAttempt.orders.length <= MAX_ORDERS)
+    activeAttempt.orders.push({at:activeAttempt.steps,order});
+  persistBattle();
+  return true;
+}
+
+function persistBattle() {
+  if (current?.canAct()) saveBattle(current,activeAttempt);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) persistBattle();
+  last = performance.now();
+  battleClock.reset();
+});
+window.addEventListener("pagehide",persistBattle);
 
 function animate(now: number) {
   const delta = (now - (last || now)) / 1000;
@@ -780,7 +974,11 @@ function animate(now: number) {
     if (!paused && !modal && !document.hidden) {
       const before = current.phase;
       const game = current;
-      battleClock.advance(delta, speed, step => game.tick(step));
+      battleClock.advance(delta, speed, step => {
+        if (!game.canAct()) return;
+        game.tick(step);
+        if (activeAttempt) activeAttempt.steps++;
+      });
       if (before === "wave" && current.phase !== "wave") aiming = false;
       if (!current.canAct()) {
         placingHero = false;
@@ -790,6 +988,10 @@ function animate(now: number) {
         text("feedback", "Волна отбита. Усильте оборону перед следующим заходом.");
       }
       if (before === "wave" && (current.phase === "won" || current.phase === "lost")) complete(current);
+      else if (now - lastCheckpoint >= 1000) {
+        persistBattle();
+        lastCheckpoint = now;
+      }
     }
     if (castPoint && now - castAt > 450) castPoint = null;
     paint(canvas, current, slot, previewKind, castPoint, current.time,

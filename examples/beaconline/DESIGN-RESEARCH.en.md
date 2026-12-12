@@ -68,6 +68,19 @@ The squad moves to the ordered point, leaves the former post during travel, and 
 
 In Moon Grove, a ballista, archer tower and both archer tiers account for 337 of the 479 gold available by wave three if all enemies are defeated. With 142 available and a technique priced at 72, the player can compare it with another new tower. The inspector shows before-and-after values and any shortfall. The forecast lists the clear bonus separately from kill bounty.
 
+## Tier-IV choices and tier-V mastery
+
+Ironhide's classic lineup supplies two tier-IV specialists after three common levels. Moonward adopts the decision structure and adds mastery at tier V. The tier-III technique remains a separate purchase. The chooser lists both branches, their prices and mastery effects. [Ironhide classic lineup](https://www.ironhidegames.com/News/Details/504) · [Prices for tiers and abilities](https://www.ironhidegames.com/News/Details/534)
+
+| Tower | First specialization | Second specialization |
+| --- | --- | --- |
+| Archers | Silver Watch, armor penetration, IV 110 / V 102 ◈ | Wind Fletchers, wider volleys, IV 124 / V 112 ◈ |
+| Mages | Ice Crown, frequent control of one target, IV 112 / V 105 ◈ | Lunar Prism, chained hits, IV 126 / V 116 ◈ |
+| Ballista | Steel Piercer, long-range armor damage, IV 126 / V 116 ◈ | Resonant Ballista, broad slowing hit, IV 140 / V 129 ◈ |
+| Barracks | Forest Patrol, more infantry, IV 106 / V 96 ◈ | Bastion Guard, stronger squad and quicker recovery, IV 116 / V 104 ◈ |
+
+In the Grove control route, a ballista and two archer upgrades leave 142 gold after wave two. Silver Watch IV costs 110. Clearing every enemy in the next wave yields 107, leaving enough for V at 102 and 37 gold afterward in this calculation. Choosing the optional tier-III technique changes that timing. [Measured playtest](public/evidence.json)
+
 ## Candidate experiments
 
 | Order | Original experiment | Playtest |

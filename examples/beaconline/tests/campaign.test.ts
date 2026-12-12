@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Battle } from "../src/battle";
 import { BattleClock } from "../src/clock";
-import { INITIAL_PROFILE, SECTORS, statsFor, TECHNIQUES, validateSector } from "../src/content";
+import { guardStats, INITIAL_PROFILE, SECTORS, statsFor, TECHNIQUES, validateSector } from "../src/content";
 import { summarizeWave } from "../src/forecast";
 import { combatStep, positionOn } from "../src/rules";
 import { HEROES, purchaseTalent, restoreTalents, unspentXp } from "../src/heroes";
@@ -253,6 +253,82 @@ function guardDamage(specialized: boolean) {
   return before - unit.health;
 }
 assert.ok(Math.abs(guardDamage(true) - guardDamage(false) * .7) < 1e-8);
+
+{
+  const branches = new Battle(SECTORS[0], 0, "mira", 0);
+  branches.board.gold = 1000;
+  assert.ok(branches.build(1,"pulse"));
+  assert.equal(branches.specialize(1,0),false);
+  assert.ok(branches.upgrade(1));
+  assert.ok(branches.upgrade(1));
+  const before = branches.board.gold;
+  assert.ok(branches.specialize(1,0));
+  const tower = branches.builds.get(1)!;
+  assert.equal(tower.level,4);
+  assert.equal(tower.branch,0);
+  assert.equal(branches.board.gold,before-110);
+  assert.equal(branches.specialize(1,1),false);
+  assert.ok(branches.upgrade(1));
+  assert.equal(tower.level,5);
+  assert.equal(statsFor(tower).damage,118);
+  assert.equal(branches.board.gold,before-212);
+  assert.ok(branches.downgrade(1));
+  assert.equal(tower.branch,0);
+  assert.ok(branches.downgrade(1));
+  assert.equal(tower.branch,undefined);
+  assert.ok(branches.specialize(1,1));
+  assert.equal(tower.branch,1);
+}
+
+{
+  const pathless = new Battle(SECTORS[0],0,"mira",0);
+  assert.ok(pathless.build(1,"arc"));
+  assert.ok(pathless.build(3,"pulse"));
+  assert.ok(pathless.start());
+  for(let tick=0;tick<117;tick++) pathless.tick(1/60);
+  const stored = JSON.parse(JSON.stringify(pathless.checkpoint()));
+  const resumed = Battle.restore(SECTORS[0],stored);
+  assert.equal(resumed.builds.get(1),resumed.board.towers[0]);
+  for(let tick=0;tick<240;tick++) {
+    pathless.tick(1/60);
+    resumed.tick(1/60);
+  }
+  assert.deepEqual(resumed.checkpoint(),pathless.checkpoint());
+}
+
+{
+  const conditions = [
+    {kind:"pulse", level:5, branch:0, at:[120,0], cooldown:0, spent:501},
+    {kind:"pulse", level:5, branch:1, at:[120,0], cooldown:0, spent:501},
+  ] as const;
+  const focused = combatFixture({...conditions[0]},[troop(180),troop(150),troop(120),troop(90)]);
+  focused.enemies[0].armor = 60;
+  const volleys = combatFixture({...conditions[1]},focused.enemies.map(enemy=>({...enemy})));
+  combatStep(focused,[impactRoute],statsFor,1/60);
+  combatStep(volleys,[impactRoute],statsFor,1/60);
+  assert.equal(focused.enemies[0].health,888);
+  assert.equal(focused.shots.length,1);
+  assert.equal(volleys.shots.length,4);
+  assert.equal(volleys.enemies[3].health,951);
+}
+
+{
+  const chain = combatFixture({kind:"frost",level:5,branch:1,at:[120,0],cooldown:0,spent:498},
+    [troop(170),troop(138),troop(110),troop(85)]);
+  combatStep(chain,[impactRoute],statsFor,1/60);
+  assert.equal(chain.shots.length,3);
+  assert.ok(chain.enemies[2].slow > 0);
+  assert.equal(chain.enemies[3].health,1000);
+  const fort = new Battle(fork,0,"mira",0);
+  fort.board.gold=1000;
+  assert.ok(fort.build(0,"barracks"));
+  assert.ok(fort.upgrade(0) && fort.upgrade(0) && fort.specialize(0,1) && fort.upgrade(0));
+  const guard = fort.builds.get(0)!.guard!;
+  assert.equal(guard.health,418);
+  assert.equal(guardStats(fort.builds.get(0)!).capacity,4);
+  assert.equal(guardStats(fort.builds.get(0)!).recovery,2.8);
+  assert.ok(fort.orderGuards(0,[270,210]));
+}
 
 const classes: HeroKind[] = ["warrior", "mira", "archer"];
 const operatorSector: Sector = { name:"Герои", story:"", routes:[[[0,100],[700,100]]],
