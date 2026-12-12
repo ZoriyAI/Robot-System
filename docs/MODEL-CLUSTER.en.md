@@ -16,6 +16,8 @@ The **Server** is the management center. It owns the model registry, node invent
 
 The center’s inventory takes inspiration from vCenter’s cluster, host, and datastore views. A Robot-System deployment uses its own protocol and on-disk format. [vSphere inventory reference](https://developer.broadcom.com/xapis/vsphere-automation-api/latest/vcenter/)
 
+[Implementation tracker and acceptance](https://github.com/ZoriyAI/Robot-System/issues/107)
+
 ## Placement and the client endpoint
 
 1. Record the model ID, ordered artifacts, byte lengths, SHA‑256 values, license, engine build, context and cache shape. One deployment version identifies that combination.

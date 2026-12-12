@@ -104,3 +104,7 @@ At the 4,096 cap, 1 of 3 requests produced visible text. The run passed 6 of 13 
 We also sent a live 480-token Flint request through Model Server. The proxy completed the HTTP transfer and the dashboard record identified the limit before reply. The record contains measurements and status.
 
 Choose **OpenCode output limit** before exporting configuration. Actual OpenCode 1.19.0 sent 1,024 and 4,096 according to the dashboard selection to a controlled local HTTP fixture. Browser checks also verified both configuration formats.
+
+### Flint 1.1 · separate reasoning budget for SQL
+
+We kept the same prompt and 4,096-token output cap and added `reasoning_budget_tokens: 1024`. Flint began its visible reply in 129.04 s, finished in 142.44 s, and passed all three SQLite checks. The run without the separate reasoning budget reached 4,096 tokens in 484.73 s, before visible text. This result covers one SQL retry. [Request and result](LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json)

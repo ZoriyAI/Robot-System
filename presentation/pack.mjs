@@ -473,6 +473,10 @@ function largeCpuTuningResults(russian) {
     ? (russian ? "В панели можно выбрать лимит перед экспортом настроек. OpenCode 1.19.0 отправил оба проверенных значения, 1024 и 4096."
       : "Set the limit in the dashboard before exporting. OpenCode 1.19.0 sent both tested values, 1,024 and 4,096.")
     : "";
+  const bounded = largeCpuTuning.flint_reasoning_budget?.case;
+  const boundedNote = bounded ? (russian
+    ? `Отдельный лимит рассуждения 1024 дал Flint ${bounded.score.join("/")} проверок SQL за ${number.format(bounded.wall_s)} с.`
+    : `A separate 1,024-token reasoning limit let Flint pass ${bounded.score.join("/")} SQL checks in ${number.format(bounded.wall_s)} s.`) : "";
   const proxyNote = proxy?.accepted_observation
     ? (russian ? "На реальном запросе к Flint панель сохранила факт исчерпания лимита до ответа без записи текста."
       : "On a live Flint request, the dashboard recorded the limit before reply without retaining response text.")
@@ -482,7 +486,7 @@ function largeCpuTuningResults(russian) {
   const raw = russian ? "Время, токены и ответы" : "Timings, tokens, and answers";
   return `<section id="large-cpu-followups" class="feature-measurements" aria-labelledby="large-cpu-followups-title">` +
     `<h3 id="large-cpu-followups-title">${headline}</h3><div class="model-server-plots">${plot}${qualityPlot}</div><p>${mtpNote}</p>` +
-    `${table}<p class="caption">${escapeMarkup(schemaNote)} ${clientNote} ${proxyNote}</p>` +
+    `${table}<p class="caption">${escapeMarkup(schemaNote)} ${escapeMarkup(boundedNote)} ${clientNote} ${proxyNote}</p>` +
     `<p class="caption"><a href="../docs/${guide}">${report}</a> · <a href="../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json">${raw}</a></p></section>`;
 }
 

@@ -917,5 +917,118 @@
         "sha256": "869238441cd66d6f8ce2b3d20171887671723327ffd774c8e4e26557376203ae"
       }
     }
+  },
+  "flint_reasoning_budget": {
+    "scope": "One SQL case. Same 4,096 total cap and engine. Only reasoning_budget_tokens changed.",
+    "model": "flint11",
+    "max_output_tokens": 4096,
+    "request_overrides": {
+      "reasoning_budget_tokens": 1024
+    },
+    "readiness_s": 376.878,
+    "peak_rss_kib": 41808304,
+    "guest_exit_verified": true,
+    "case": {
+      "id": "queue_sql",
+      "score": [
+        3,
+        3
+      ],
+      "prompt_sha256": "8337d84e689380e0a7834680fc540f5b4886a680d71b9f1a07209ea63a572841",
+      "finish": "stop",
+      "wall_s": 142.439,
+      "first_visible_s": 129.042,
+      "visible_response": "{\"sql\":\"WITH authoritative AS (SELECT request, project, workflow, state, elapsed_ms, ROW_NUMBER() OVER (PARTITION BY request ORDER BY attempt DESC, seq DESC) AS rn FROM events) SELECT project, COUNT(*) AS ok, SUM(elapsed_ms) AS ms FROM authoritative WHERE rn = 1 AND state = 'succeeded' AND workflow IN ('model', 'training') GROUP BY project HAVING COUNT(*) >= 2 ORDER BY ms DESC, project ASC;\"}",
+      "plain_json": true,
+      "checks": [
+        {
+          "name": "database_1",
+          "pass": true,
+          "expected": [
+            [
+              "alpha",
+              2,
+              315
+            ],
+            [
+              "bravo",
+              2,
+              315
+            ]
+          ],
+          "actual": [
+            [
+              "alpha",
+              2,
+              315
+            ],
+            [
+              "bravo",
+              2,
+              315
+            ]
+          ]
+        },
+        {
+          "name": "database_2",
+          "pass": true,
+          "expected": [
+            [
+              "alpha",
+              2,
+              100
+            ],
+            [
+              "bravo",
+              2,
+              100
+            ]
+          ],
+          "actual": [
+            [
+              "alpha",
+              2,
+              100
+            ],
+            [
+              "bravo",
+              2,
+              100
+            ]
+          ]
+        },
+        {
+          "name": "database_3",
+          "pass": true,
+          "expected": [
+            [
+              "second",
+              3,
+              123
+            ],
+            [
+              "first",
+              2,
+              100
+            ]
+          ],
+          "actual": [
+            [
+              "second",
+              3,
+              123
+            ],
+            [
+              "first",
+              2,
+              100
+            ]
+          ]
+        }
+      ],
+      "reasoning_chars": 4702,
+      "generated_tokens": 1122,
+      "generation_tokens_s": 8.11941540759534
+    }
   }
 }
