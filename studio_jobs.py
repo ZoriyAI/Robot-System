@@ -82,9 +82,13 @@ def read_training_progress(serial):
     if samples:
         steps, total, tokens, elapsed = samples[-1][1]
         result.update(optimizer_steps=steps, total_steps=total, input_tokens=tokens, optimizer_elapsed_ms=elapsed)
+        if not phases and steps < total:
+            # Optimizer records can outlive the stage marker in the bounded tail.
+            result["phase"] = "optimizing"
     if result.get("phase") == "optimizing":
         boundary = max((record.end() for record in TRAINING_RESUME.finditer(rows)), default=0)
-        boundary = max(boundary, phases[-1].end())
+        if phases:
+            boundary = max(boundary, phases[-1].end())
         estimate = optimizer_estimate(values for start, values in samples if start > boundary)
         if estimate:
             result["optimizer_estimate"] = estimate

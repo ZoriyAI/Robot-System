@@ -127,6 +127,23 @@ class StudioTest(TestCase):
             sample["optimizer_steps"] = 5
             self.assertIn("optimizer_estimate", job.progress())
 
+    def test_training_eta_survives_optimizer_phase_marker_leaving_the_log_tail(self):
+        serial = self.folder / "training.log"
+        progress = "".join(
+            f"ROBOT_LORA_PROGRESS steps={step} total=1000 tokens={step * 100} elapsed_ms={step * 1000}\n"
+            for step in range(1, 250)
+        )
+        self.assertGreater(len(progress), 16384)
+        serial.write_text("ROBOT_LORA_STAGE optimizing\n" + progress, encoding="ascii")
+        status = read_training_progress(serial)
+        self.assertEqual(status["phase"], "optimizing")
+        self.assertEqual(status["optimizer_estimate"]["earliest_seconds"], 751)
+        with serial.open("a", encoding="ascii") as log:
+            log.write("ROBOT_LORA_STAGE evaluation\n")
+        status = read_training_progress(serial)
+        self.assertEqual(status["phase"], "evaluation")
+        self.assertNotIn("optimizer_estimate", status)
+
     def test_checkpoint_probe_accepts_the_path_given_by_studio(self):
         iso = self.folder / "offline.iso"
         iso.touch()
