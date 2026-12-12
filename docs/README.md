@@ -6,6 +6,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 
 | Task | Guide |
 | --- | --- |
+| Compare the four workflows at a glance | [Bilingual start page](WIKI-HOME.md) |
 | Choose a workflow, get Studio running, and check the result | [User guide](USER-GUIDE.en.md) |
 | Boot Robot X or create a training VM | [Quick start](QUICKSTART.en.md) |
 | Show unfinished Robot X tasks after reopening a disk | [Checklist filter](STUDIO.en.md#filter-unfinished-tasks) |
