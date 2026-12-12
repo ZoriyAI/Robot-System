@@ -5,9 +5,32 @@ import type { Combat, EnemyKind, HeroKind, HeroTalents, Point, Route, Sector, To
 
 export type Phase = "prep" | "wave" | "won" | "lost";
 type Spawn = {at: number; kind: EnemyKind; route: number};
+const refund = (invested: number) => Math.floor(invested * .55);
 
-function toRoute(points: Point[]): Route {
-  const spans = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
+function toRoute(nodes: Point[]): Route {
+  const points: Point[] = [nodes[0]];
+  for (let i = 1; i < nodes.length - 1; i++) {
+    const corner = nodes[i];
+    const before = nodes[i - 1];
+    const after = nodes[i + 1];
+    const radius = Math.min(37, distance(corner, before) * .35, distance(corner, after) * .35);
+    if (radius === 0) { points.push(corner); continue; }
+    const between = (end: Point, ratio: number): Point => [
+      corner[0] + (end[0] - corner[0]) * ratio,
+      corner[1] + (end[1] - corner[1]) * ratio,
+    ];
+    const entry = between(before, radius / distance(corner, before));
+    const exit = between(after, radius / distance(corner, after));
+    points.push(entry);
+    for (let step = 1; step <= 6; step++) {
+      const t = step / 6;
+      const u = 1 - t;
+      points.push([u*u*entry[0] + 2*u*t*corner[0] + t*t*exit[0],
+        u*u*entry[1] + 2*u*t*corner[1] + t*t*exit[1]]);
+    }
+  }
+  points.push(nodes[nodes.length - 1]);
+  const spans = points.slice(1).map((point, i) => distance(point, points[i]));
   return {points, spans, total: spans.reduce((sum, n) => sum + n, 0)};
 }
 
@@ -33,7 +56,7 @@ export class Battle {
     const path = this.routes[0];
     const shelter = positionOn(path, path.total * .56);
     this.heroAt = [shelter[0], Math.max(30, shelter[1] - 45)];
-    this.board = {enemies: [], towers: [], shots: [], rewards: [], gold: [220, 245, 295][index], lives: 16, kills: 0};
+    this.board = {enemies: [], towers: [], bolts: [], shots: [], rewards: [], gold: [220, 245, 295][index], lives: 16, kills: 0};
   }
 
   get xp() { return this.baseXp + this.board.kills; }
@@ -129,19 +152,46 @@ export class Battle {
     if (tower.guard) {
       const newMax = GUARDS[tower.level - 1].health;
       const oldMax = GUARDS[tower.level - 2].health;
-      if (tower.guard.health > 0) tower.guard.health += newMax - oldMax;
+      if (tower.guard.health > 0) tower.guard.health *= newMax / oldMax;
     }
     tower.spent += cost;
     this.board.gold -= cost;
     return true;
   }
 
+  downgradeRefund(slot: number): number | null {
+    const tower = this.builds.get(slot);
+    if (!tower || tower.level === 1) return null;
+    return refund(TOWERS[tower.kind].tiers[tower.level - 1].cost);
+  }
+
+  downgrade(slot: number): boolean {
+    const tower = this.builds.get(slot);
+    const returned = this.downgradeRefund(slot);
+    if (!this.canAct() || !tower || returned === null) return false;
+    const tierCost = TOWERS[tower.kind].tiers[tower.level - 1].cost;
+    tower.level = tower.level === 3 ? 2 : 1;
+    if (tower.guard && tower.guard.health > 0) {
+      tower.guard.health *= GUARDS[tower.level - 1].health / GUARDS[tower.level].health;
+      tower.guard.engaged = Math.min(tower.guard.engaged, GUARDS[tower.level - 1].capacity);
+    }
+    tower.spent -= tierCost;
+    this.board.gold += returned;
+    return true;
+  }
+
+  saleRefund(slot: number): number | null {
+    const tower = this.builds.get(slot);
+    return tower ? refund(tower.spent) : null;
+  }
+
   sell(slot: number): boolean {
     const tower = this.builds.get(slot);
-    if (!this.canAct() || !tower) return false;
+    const returned = this.saleRefund(slot);
+    if (!this.canAct() || !tower || returned === null) return false;
     this.builds.delete(slot);
     this.board.towers = this.board.towers.filter(item => item !== tower);
-    this.board.gold += Math.floor(tower.spent * .55);
+    this.board.gold += returned;
     return true;
   }
 
@@ -265,6 +315,8 @@ export class Battle {
       this.board.lives = 0;
       this.phase = "lost";
     } else if (this.pending === 0 && this.board.enemies.length === 0) {
+      this.board.bolts.length = 0;
+      this.board.shots.length = 0;
       this.wave++;
       this.board.gold += 35 + this.index * 7;
       this.phase = this.wave === this.sector.waves.length ? "won" : "prep";

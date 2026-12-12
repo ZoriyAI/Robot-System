@@ -24,6 +24,13 @@ assert.deepEqual(SECTORS.map(s => s.waves.length), [4,4,5]);
 assert.ok(SECTORS.every(validateSector));
 assert.equal(SECTORS[2].waves.at(-1)!.filter(g=>g[0]==="boss").reduce((n,g)=>n+g[1],0),1);
 
+const curved = new Battle({name:"Изгиб",story:"",routes:[[[0,0],[100,0],[100,100]]],pads:[],waves:[[]]},0,"mira",0).routes[0];
+assert.ok(curved.total > 165 && curved.total < 200);
+assert.deepEqual(positionOn(curved,0),[0,0]);
+assert.deepEqual(positionOn(curved,curved.total),[100,100]);
+const midpoint = positionOn(curved,curved.total / 2);
+assert.ok(midpoint[0] < 100 && midpoint[1] > 0);
+
 const rewards = { scout:12, ram:19, swarm:9, boss:95 };
 assert.deepEqual(summarizeWave([["swarm",4,1,0],["ram",2,1,1],["swarm",1,1,1]], rewards), {
   types:[{kind:"swarm",count:5},{kind:"ram",count:2}],gold:83,lanes:2,
@@ -32,13 +39,29 @@ assert.deepEqual(summarizeWave([], rewards), { types:[], gold:0, lanes:0 });
 
 const marker: Enemy = {kind:"scout",route:0,distance:10,health:1,maxHealth:1,speed:2,armor:0,reward:13,slow:0,leak:1};
 const isolated: Combat = { enemies:[marker], towers:[{at:[0,0],kind:"pulse",level:1,cooldown:0,spent:65}],
-  shots:[], rewards:[], gold:0, lives:1, kills:0 };
+  bolts:[], shots:[], rewards:[], gold:0, lives:1, kills:0 };
 combatStep(isolated, [path], statsFor, .04);
 combatStep(isolated, [path], statsFor, .04);
 assert.equal(isolated.gold,13);
 assert.equal(isolated.kills,1);
 assert.deepEqual(isolated.rewards.map(coin => coin.gold), [13]);
 assert.equal(isolated.enemies.length,0);
+
+const impactRoute: Route = {points:[[0,0],[500,0]],spans:[500],total:500};
+const target = {...marker,distance:130,health:70,maxHealth:70,speed:40};
+const escapes = {...target, distance:105, speed:300};
+const delayed = {...target,distance:124,speed:0,slow:.9};
+const artillery: Combat = {enemies:[target,escapes,delayed],towers:[{at:[0,0],kind:"arc",level:1,cooldown:0,spent:100}],
+  bolts:[],shots:[],rewards:[],gold:0,lives:5,kills:0};
+combatStep(artillery,[impactRoute],statsFor,1/60);
+assert.equal(artillery.bolts.length,1);
+assert.equal(target.health,70);
+assert.equal(artillery.gold,0);
+for (let i=0;i<18;i++) combatStep(artillery,[impactRoute],statsFor,1/60);
+assert.equal(artillery.bolts.length,0);
+assert.equal(artillery.shots[0]?.splash,52);
+assert.ok(target.health<70 && delayed.health<70);
+assert.equal(escapes.health,70);
 
 const lab = new Battle(SECTORS[0], 0, "mira", 0);
 assert.ok(lab.build(0, "pulse"));
@@ -49,6 +72,20 @@ assert.ok(lab.upgrade(0));
 assert.equal(lab.builds.get(0)?.level, 2);
 assert.ok(lab.sell(0));
 assert.equal(lab.board.towers.length, 0);
+const resale = new Battle(SECTORS[0], 0, "mira", 0);
+assert.ok(resale.build(0, "pulse"));
+const available = resale.board.gold;
+const cost = resale.upgradeCost(0)!;
+assert.equal(resale.downgrade(0), false);
+assert.ok(resale.upgrade(0));
+assert.equal(resale.downgradeRefund(0), Math.floor(cost * .55));
+assert.ok(resale.downgrade(0));
+assert.equal(resale.board.gold, available - cost + Math.floor(cost * .55));
+assert.equal(resale.builds.get(0)?.level, 1);
+assert.equal(resale.saleRefund(0), Math.floor(65 * .55));
+assert.ok(resale.sell(0));
+assert.equal(resale.downgrade(0), false);
+assert.ok(resale.board.gold < 220);
 const garrison = new Battle({
   name:"Застава", story:"", routes:[[[0,100],[600,100]]], pads:[[200,140],[200,400]], waves:[[]],
 }, 0, "mira", 0);
@@ -69,8 +106,12 @@ assert.equal(imp.distance, 201);
 const guard = garrison.builds.get(0)!.guard!;
 assert.equal(guard.engaged, 2);
 assert.ok(guard.health < 100);
+const wornGuard = guard.health;
 assert.ok(garrison.upgrade(0));
 assert.equal(garrison.builds.get(0)?.level, 2);
+assert.ok(garrison.downgrade(0));
+assert.ok(Math.abs(guard.health - wornGuard) < 1e-9);
+assert.ok(garrison.upgrade(0));
 guard.health = 0;
 guard.recovery = 5;
 garrison.tick(.04);

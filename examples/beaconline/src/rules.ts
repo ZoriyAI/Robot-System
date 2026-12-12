@@ -50,6 +50,20 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
     }
   }
 
+  // Resolve bolts at the point they were aimed at, after this step's enemy movement.
+  for (let i = state.bolts.length - 1; i >= 0; i--) {
+    const bolt = state.bolts[i];
+    bolt.remaining -= dt;
+    if (bolt.remaining > 0) continue;
+    for (const enemy of state.enemies) {
+      if (enemy.health <= 0) continue;
+      const at = positionOn(routes[enemy.route], enemy.distance);
+      if (dist(bolt.to, at) <= bolt.splash) enemy.health -= Math.max(1, bolt.damage - enemy.armor);
+    }
+    state.shots.push({from:bolt.from, to:bolt.to, kind:"arc", ttl:.15, splash:bolt.splash});
+    state.bolts.splice(i, 1);
+  }
+
   // 3. Towers fire
   for (const tower of state.towers) {
     if (tower.kind === "barracks") continue;
@@ -81,29 +95,15 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
 
     if (bestEnemy) {
       const targetPos = positionOn(routes[bestEnemy.route], bestEnemy.distance);
-      state.shots.push({ from: pos, to: targetPos, kind: tower.kind, ttl: 0.15 });
-
-      const armor = tower.kind === "frost" ? bestEnemy.armor * .3 : bestEnemy.armor;
-      const baseDamage = Math.max(1, s.damage - armor);
-
-      if (tower.kind === "arc" && s.splash > 0) {
-        // Splash damage
-        for (const e of state.enemies) {
-          if (e.health <= 0) continue;
-          const ePos = positionOn(routes[e.route], e.distance);
-          if (dist(targetPos, ePos) <= s.splash) {
-            e.health -= Math.max(1, s.damage - e.armor);
-          }
-        }
+      if (tower.kind === "arc") {
+        const seconds = Math.max(.08, dist(pos, targetPos) / 540);
+        state.bolts.push({from:pos, to:targetPos, seconds, remaining:seconds, splash:s.splash, damage:s.damage});
       } else {
-        // Single target damage
-        bestEnemy.health -= baseDamage;
+        state.shots.push({from:pos, to:targetPos, kind:tower.kind, ttl:.15, splash:0});
+        const armor = bestEnemy.armor * (tower.kind === "frost" ? .3 : 1);
+        bestEnemy.health -= Math.max(1, s.damage - armor);
+        if (tower.kind === "frost") bestEnemy.slow = Math.max(bestEnemy.slow, s.slowSeconds);
       }
-
-      if (tower.kind === "frost") {
-        bestEnemy.slow = Math.max(bestEnemy.slow, s.slowSeconds);
-      }
-
       tower.cooldown = s.period;
     }
   }
