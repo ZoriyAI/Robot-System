@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.33) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.34) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -12,6 +12,10 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Preview 34
+
+- **Two Q8_0 models on CPUs in 64 GiB virtual machines.** Qwen3.8‑27B passed 9 of 13 checks. Flint 1.1 generated faster and reached the 480-token limit without a visible answer on all three tasks. [Charts and conditions](https://zoriyai.github.io/Robot-System/#large-cpu-models) · [Reproduce the tests](docs/CPU-LARGE-MODELS.en.md)
 
 ## What’s new in Preview 33
 

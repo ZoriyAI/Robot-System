@@ -8,6 +8,8 @@ Choose this workflow when your model is already trained and you want it to answe
 
 [![Model Server checking disk space and estimated RAM before importing a split Hugging Face model](assets/model-server-import.png)](assets/model-server-import-preview.gif)
 
+A separate llama.cpp b13171 experiment compared Qwen3.8‑27B and Flint 1.1 in 64 GiB guests. It records response times, peak memory, and results on three tasks. [Measurements and settings](CPU-LARGE-MODELS.en.md)
+
 ## Try it on your computer
 
 1. Open Viewfinder Studio from the [Studio ZIP on Releases](https://github.com/ZoriyAI/Robot-System/releases) or an equivalent source checkout using `./start-studio.sh`.
