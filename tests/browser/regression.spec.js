@@ -373,6 +373,50 @@ for (const kind of ["robot-workspace", "ubuntu", "training", "simulation", "robo
   });
 }
 
+test("Studio labels a training ETA range and hides it during evaluation", async ({ page }) => {
+  const progress = {phase:"optimizing", optimizer_steps:7, total_steps:22,
+                    optimizer_elapsed_ms:13000, input_tokens:2300};
+  await page.route("**/api/status", route => route.fulfill({ json: {
+    sessions: [], job: { id:"training", kind:"training", status:"running", output:"", progress },
+  } }));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio + "/#setup");
+  const status = page.locator("#job-progress");
+  await expect(status).toContainText("Collecting step timings");
+  progress.optimizer_estimate = {earliest_seconds:12,latest_seconds:21,sample_count:2,refresh_seconds:20};
+  await expect(status).toContainText("Estimated training time left 12 s–21 s");
+  await page.getByRole("button", {name:"RU", exact:true}).click();
+  await expect(status).toContainText("Примерно осталось 12 с–21 с");
+  delete progress.optimizer_estimate;
+  progress.optimizer_estimate_stale = true;
+  await expect(status).toContainText("Ожидаем свежих замеров");
+  progress.phase = "evaluation";
+  await expect(status).toContainText("Проверяем ответы на отложенных примерах");
+  await expect(status).not.toContainText("замеров");
+  expect(await pageSize(page)).toEqual([390,390]);
+});
+
+test("Studio explains a failed simulator task and shows the isolated replay command", async ({ page }) => {
+  await page.route("**/api/status", route => route.fulfill({ json: {
+    sessions: [], job: { id:"fixture", kind:"simulation", status:"running", output:"",
+                        interactive_simulation:true, simulation_ready:true },
+  } }));
+  await page.route("**/api/skills", route => route.fulfill({json:{skills:[]}}));
+  await page.route("**/api/tasks", route => route.fulfill({json:{tasks:[{
+    id:"failed-demo", status:"failed", command:{operation:"drive.move"},
+    response:{error:"emergency_stop_active"},
+  }]}}));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio + "/#skills");
+  const task = page.locator("#skill-tasks li");
+  await expect(task).toContainText("The emergency stop is engaged. The drive stayed in place.");
+  await task.locator("summary").click();
+  await expect(task).toContainText("python3 -B vm_smoke.py --rejections-output robot-rejections.json");
+  await page.getByRole("button", {name:"RU", exact:true}).click();
+  await expect(task).toContainText("Привод остался на прежнем месте.");
+  await expect(task.locator("details")).toHaveAttribute("open", "");
+});
+
 test("Studio explains missing KVM and leaves disk build available", async ({ page }) => {
   await page.route("**/api/preflight", route => {
     const kind = route.request().postDataJSON().kind;

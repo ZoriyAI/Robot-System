@@ -90,6 +90,14 @@
       const result = document.createElement("pre");
       result.textContent = JSON.stringify({ command: task.command, response: task.response }, null, 2);
       detail.append(caption, result);
+      if (["outside_workspace", "emergency_stop_active", "device_unavailable", "stale_generation",
+           "expired_snapshot", "invalid_arguments"].includes(task.response?.error)) {
+        const hint = document.createElement("p");
+        hint.textContent = t("rejectionReplay");
+        const command = document.createElement("pre");
+        command.textContent = "python3 -B vm_smoke.py --rejections-output robot-rejections.json";
+        detail.append(hint, command);
+      }
       row.append(detail);
       if (task.retry?.available) {
         const retry = document.createElement("button");

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from vm_smoke import exercise_guest, startup_serial_markers, write_startup_receipt, STARTUP_TAIL_BYTES
+from vm_smoke import exercise_guest, rejection_receipt, startup_serial_markers, write_startup_receipt, STARTUP_TAIL_BYTES
 
 
 class StartupDiagnosticsTests(unittest.TestCase):
@@ -70,3 +70,27 @@ class StartupDiagnosticsTests(unittest.TestCase):
                     exercise_guest(Path(directory), client, False, Mock(), False,
                                    on_ready=callback)
                 callback.assert_called_once()
+
+
+class RejectionReceiptTests(unittest.TestCase):
+    def test_stable_digest_excludes_run_identity_and_tracks_reason(self):
+        report = {
+            "api": {"invalid_move_status": 400, "stopped_move_status": 409,
+                    "camera_removed_status": 404, "stale_generation_status": 409},
+            "navigation": {"position_after_stop_m": 0.0, "workspace_limit": {"error": "outside_workspace"}},
+            "workspace_limit_status": 409,
+            "invalid_move": {"error": "invalid_arguments"},
+            "stopped_move": {"error": "emergency_stop_active"},
+            "removed_camera": {"error": "device_unavailable"},
+            "stale_command": {"error": "stale_generation"},
+            "retry": {"original": {"id": "trial-a", "status": "failed", "response": {"error": "expired_snapshot"}}},
+            "image_sha256": "a" * 64,
+        }
+        first = rejection_receipt(report, "kvm", "b" * 40, "guest-a")
+        report["retry"]["original"]["id"] = "trial-b"
+        second = rejection_receipt(report, "kvm", "b" * 40, "guest-b")
+        self.assertNotEqual(first["expired_snapshot_task_id"], second["expired_snapshot_task_id"])
+        self.assertEqual(first["stable_fields_sha256"], second["stable_fields_sha256"])
+        report["stopped_move"] = {"error": "adapter_failed"}
+        third = rejection_receipt(report, "kvm", "b" * 40, "guest-c")
+        self.assertNotEqual(first["stable_fields_sha256"], third["stable_fields_sha256"])
