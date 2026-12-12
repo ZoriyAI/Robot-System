@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -5,6 +6,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 
+from model_server.cluster_center import reserve
 from model_server.cluster_deploy import deploy
 from model_server.cluster_store import manifest_digest, store_package
 from model_server.common import GIB
@@ -20,15 +22,16 @@ class Node:
         self.models = []
         self.active = None
         self.engine = ENGINE
+        self.ram = {"available": 31 * GIB, "budget": 27 * GIB, "cap": 27 * GIB, "fit": "ready"}
 
     def request(self, route, body=None):
         if route == "/manage/status":
             return {"active": self.active, "models": self.models, "switching": False,
                     "profile_comparison": {"build": self.engine}, "job": {"state": "done"},
-                    "engine_memory": {"swap_bytes": 0}}
+                    "engine_memory": {"swap_bytes": 0}, "memory": {"MemTotal": 32 * GIB}}
         if route == "/manage/import/inspect":
             return {"variants": [{"disk": {"available": 40 * GIB, "fits": True},
-                                  "ram": {"available": 31 * GIB, "budget": 27 * GIB, "fit": "ready"}}]}
+                                  "ram": self.ram}]}
         if route == "/manage/activate":
             self.events.append("activate")
             self.active = body
@@ -78,6 +81,33 @@ class ClusterDeploymentTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "engine_mismatch"):
             self.deploy("wrong-engine")
         self.assertEqual(self.node.events, [])
+
+    def test_engine_mismatch_blocks_reuse_of_an_existing_reservation(self):
+        now = datetime.now(timezone.utc)
+        reserve(self.registry, "held-lease", {"id": "sample", "blobs": [self.part],
+                "engine_build": ENGINE, **SETTINGS},
+                [{"id": "node-a", "state": "idle", "disk_available_bytes": 40 * GIB,
+                  "ram_available_bytes": 31 * GIB, "engine_limit_bytes": 27 * GIB,
+                  "observed_at": now.isoformat(), "engine_build": ENGINE, "cached_sha256": []}], now)
+        self.node.engine = "b13171-aaaaaaaaaaaa"
+        with self.assertRaisesRegex(RuntimeError, "engine_mismatch"):
+            self.deploy("held-lease")
+        self.assertEqual(self.node.events, [])
+
+    def test_active_model_allows_a_post_drain_ram_recheck(self):
+        part = {**self.part, "bytes": 15 * GIB}
+        package = {"id": "sample", "blobs": [part]}
+        self.ready = self.store / "manifests" / "sample-ready.json"
+        self.ready.write_text(json.dumps({**package, "manifest_sha256": manifest_digest(package)}))
+        self.node.models = [{"id": "sample", "files": [part]}]
+        self.node.ram.update(available=20 * GIB, budget=18 * GIB, fit="recheck")
+        with self.assertRaisesRegex(RuntimeError, "lacks the RAM"):
+            self.deploy("no-engine-to-drain")
+        self.node.active = {"id": "sample", **SETTINGS}
+        receipt = self.deploy("cached-with-active-engine")
+        self.assertGreater(receipt["estimate_bytes"], 18 * GIB)
+        self.assertEqual(receipt["transferred_bytes"], 0)
+        self.assertEqual(self.node.events, ["activate"])
 
     def test_mismatched_cache_is_rejected_before_any_action(self):
         self.node.models = [{"id": "sample", "files": [{**self.part, "sha256": "a" * 64}]}]

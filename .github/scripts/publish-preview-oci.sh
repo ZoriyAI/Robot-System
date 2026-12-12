@@ -2,7 +2,7 @@
 set -euo pipefail
 
 [[ "$GITHUB_REPOSITORY" == ZoriyAI/Robot-System && "$GITHUB_REF" == "refs/tags/$ROBOT_PREVIEW_TAG" ]]
-[[ "$ROBOT_PREVIEW_TAG" =~ ^v0\.2\.0-preview\.[1-9][0-9]*$ && "$ROBOT_PREVIEW_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+[[ "$ROBOT_PREVIEW_TAG" =~ ^v0\.2\.0-(preview|rc)\.[1-9][0-9]*$ && "$ROBOT_PREVIEW_COMMIT" =~ ^[a-f0-9]{40}$ ]]
 [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$ROBOT_PREVIEW_TAG" --jq .sha)" == "$ROBOT_PREVIEW_COMMIT" ]]
 bundle=$(mktemp -d "$RUNNER_TEMP/preview-oci.XXXXXXXX")
 archive="$bundle/release"

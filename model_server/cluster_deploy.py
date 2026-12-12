@@ -95,6 +95,14 @@ def installed_match(inventory, ident, part):
     return None
 
 
+def checked_status(node, expected_engine):
+    status = node.request("/manage/status")
+    observed = (status.get("profile_comparison") or {}).get("build")
+    if observed != expected_engine:
+        raise RuntimeError("Node refused placement: engine_mismatch.")
+    return status
+
+
 def deploy(datastore, ready_file, registry, operation_id, node, node_id, expected_engine, settings):
     node_id = model_id(node_id)
     lock = registry.with_name(f"{registry.name}.deploy-{node_id}.lock")
@@ -104,20 +112,25 @@ def deploy(datastore, ready_file, registry, operation_id, node, node_id, expecte
 
 def deploy_reserved(datastore, ready_file, registry, operation_id, node, node_id, expected_engine, settings):
     ident, part, revision = ready_artifact(datastore, ready_file)
-    before = node.request("/manage/status")
-    observed_engine = (before.get("profile_comparison") or {}).get("build")
+    before = checked_status(node, expected_engine)
+    if before["switching"] or (before.get("job") or {}).get("state") == "running":
+        raise RuntimeError("Node refused placement: node_busy.")
     cached = installed_match(before, ident, part)
     inspection = {"source": "installed" if cached else "file", "id": ident,
                   "name": part["name"], "bytes": part["bytes"], **settings}
     variant, = node.request("/manage/import/inspect", inspection)["variants"]
-    if variant["ram"]["fit"] != "ready" or (not cached and not variant["disk"]["fits"]):
+    ram = variant["ram"]
+    recheck = ram["fit"] == "recheck" and bool(before.get("active"))
+    if (ram["fit"] != "ready" and not recheck) or (not cached and not variant["disk"]["fits"]):
         raise RuntimeError("The node lacks the RAM or disk required by this model and context.")
     now = datetime.now(timezone.utc)
-    report = {"id": model_id(node_id), "state": "busy" if before["switching"] or
-              (before.get("job") or {}).get("state") == "running" else "idle",
-              "disk_available_bytes": variant["disk"]["available"], "ram_available_bytes": variant["ram"]["available"],
-              "engine_limit_bytes": variant["ram"]["budget"], "observed_at": now.isoformat(),
-              "engine_build": observed_engine, "cached_sha256": [part["sha256"]] if cached else []}
+    report = {"id": model_id(node_id), "state": "idle",
+              "disk_available_bytes": variant["disk"]["available"], "ram_available_bytes": ram["available"],
+              "engine_limit_bytes": ram.get("cap", ram["budget"]), "observed_at": now.isoformat(),
+              "engine_build": expected_engine, "cached_sha256": [part["sha256"]] if cached else []}
+    if recheck:
+        # The running engine may be drained first. Only the Node can verify free RAM after it stops.
+        report["ram_after_drain_ceiling_bytes"] = before["memory"]["MemTotal"]
     deployment = {"id": ident, "blobs": [part], "engine_build": expected_engine, **settings}
     if cached and cached.get("kv_layout"):
         deployment["kv_layout"] = cached["kv_layout"]
@@ -139,13 +152,13 @@ def deploy_reserved(datastore, ready_file, registry, operation_id, node, node_id
         transfer_start = monotonic()
         sent = 0 if cached else node.upload(ident, datastore / "blobs" / part["sha256"], part, renew)
         transfer_seconds = round(monotonic() - transfer_start, 3)
-        if not installed_match(node.request("/manage/status"), ident, part):
+        if not installed_match(checked_status(node, expected_engine), ident, part):
             raise RuntimeError("The node has no matching verified model after upload.")
         boot_start = monotonic()
         node.request("/manage/activate", {"id": ident, **settings})
         while monotonic() - boot_start < ACTIVATION_TIMEOUT:
             renew()
-            status = node.request("/manage/status")
+            status = checked_status(node, expected_engine)
             job = status.get("job") or {}
             if job.get("state") == "error":
                 raise RuntimeError(f"Node activation failed: {job.get('message', '')}")

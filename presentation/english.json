@@ -450,5 +450,8 @@
   "Открыть GIF": "Open GIF",
   "Примеры обучения выбираются как обычные файлы": "Choose your examples with a file picker",
   "Studio принимает оба набора JSONL, показывает, когда они скопировались, и использует их при сборке ISO.": "Studio accepts both JSONL datasets, shows when they are ready, and uses the local copies to build the ISO.",
-  "Открыть экран выбора": "See the file picker"
+  "Открыть экран выбора": "See the file picker",
+  "Как работает кластер": "How the cluster works",
+  "Все GIF": "All GIFs",
+  "Открыть GIF первого запуска": "Watch the first launch GIF"
 }

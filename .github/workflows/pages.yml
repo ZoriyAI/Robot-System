@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "presentation/**"
+      - "docs/assets/*.gif"
       - "docs/RELEASE-PERFORMANCE.json"
       - "docs/ROBOT-X-RESPONSE.json"
       - "docs/ROBOT-X-PAIRED-RESPONSE.json"

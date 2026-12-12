@@ -2,8 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
-## 0.2.0-preview.37 · 2026-12-12
+## 0.2.0-rc.1 · 2026-12-12
 
+- Model placement can now reserve a node for a post-drain RAM check when its current model uses part of memory. Main also rechecks the installed engine build before reusing a held reservation, before switching, and while confirming activation. The regression tests cover both faults.
+- **Find all 16 demonstrations in English.** Start the cluster animation right on the showcase or open its GIF. The directory also covers OpenCode, Model Server setup, CPU training, recovery and the parallel agent run. [Cluster animation](https://zoriyai.github.io/Robot-System/#cluster-flow) · [All GIFs](https://zoriyai.github.io/Robot-System/#demo-gifs)
+- Some English and Russian showcase links opened the same historical GIF. Each now opens a localized edition, with explanatory subtitles over retained terminal and UI captures. The cluster diagram can play inline, and a phone-sized test checks every download and both language routes.
 - Expose Main's ready Nodes, actual context windows, and a deployment dry run through separately authenticated MCP tools. Add the `robot-system-main` skill to teach OpenCode when to use them. [Guide](docs/CLUSTER-MCP.en.md)
 - Deploy from the verified Main datastore to a Model Server Node attached through a trusted tunnel, with live capacity checks, model verification, and cache reuse. The first 32 GiB KVM Node ran Qwen3.8 27B Q4_K_M through the gateway. [Guide and live evidence](docs/CLUSTER-QUICKSTART.en.md)
 - After restarting the model on the only Node, the gateway briefly returned `503 no_ready_replica` until the next health poll. The guide now checks the gateway catalogue before sending the first request after a switch. [Recorded behavior](docs/CLUSTER-NODE32-RESULTS.json)

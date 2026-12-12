@@ -64,8 +64,8 @@ def release_notes(root, path, tag):
 
 
 def assemble(source, commit, tag, kit, lab, accel):
-    if not re.fullmatch(r"v0\.2\.0-preview\.[1-9]\d*", tag):
-        raise ValueError("Use a numbered v0.2.0-preview tag.")
+    if not re.fullmatch(r"v0\.2\.0-(preview|rc)\.[1-9]\d*", tag):
+        raise ValueError("Use a numbered v0.2.0-preview or v0.2.0-rc tag.")
     if not re.fullmatch(r"[a-f0-9]{40}", commit) or git(source, "rev-parse", "HEAD") != commit:
         raise ValueError("The checked-out source is not the full expected commit.")
 
@@ -114,7 +114,11 @@ def assemble(source, commit, tag, kit, lab, accel):
 
     for source_name, public_name in (("complete.html", "Robot-System-Presentation.html"),
                                      ("complete.ru.html", "Robot-System-Presentation.ru.html")):
-        shutil.copyfile(extracted / "presentation" / source_name, kit / public_name)
+        page = (extracted / "presentation" / source_name).read_text(encoding="utf-8")
+        download = f"https://github.com/ZoriyAI/Robot-System/releases/download/{tag}/"
+        page = re.sub(r'href="\.\./docs/assets/([a-z0-9-]+\.(?:en|ru)\.gif)"',
+                      lambda match: f'href="{download}{match[1]}"', page)
+        (kit / public_name).write_text(page, encoding="utf-8")
     for pattern in ("*-RESULTS.json", "*-STARTUP.json", "CPU-LORA.csv", "RELEASE-PERFORMANCE.json", "ROBOT-X-PAIRED-RESPONSE.json"):
         for sample in sorted(docs.glob(pattern)):
             shutil.copyfile(sample, kit / sample.name)
@@ -124,6 +128,11 @@ def assemble(source, commit, tag, kit, lab, accel):
         for media in sorted((docs / "assets").glob(stem + ".*")):
             if media.suffix in (".png", ".mp4", ".gif"):
                 shutil.copyfile(media, kit / media.name)
+    catalogue = json.loads((extracted / "presentation" / "demonstrations.json").read_text(encoding="utf-8"))
+    for record in catalogue:
+        for language in ("en", "ru"):
+            filename = f"{record['id']}.{language}.gif"
+            shutil.copyfile(docs / "assets" / filename, kit / filename)
     subprocess.run([sys.executable, "-B", "build_release_sbom.py", "--tag", tag, "--output",
                     str(kit / "Robot-System.cdx.json")], cwd=extracted, check=True, timeout=120)
     verification = {"source_commit": commit, "tag": tag, "accelerator": accel,

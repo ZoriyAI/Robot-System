@@ -1,10 +1,10 @@
 (() => {
-  // node_modules/motion-utils/dist/es/format-error-message.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-utils/dist/es/format-error-message.mjs
   function formatErrorMessage(message, errorCode) {
     return errorCode ? `${message}. For more information and steps for solving, visit https://motion.dev/troubleshooting/${errorCode}` : message;
   }
 
-  // node_modules/motion-utils/dist/es/errors.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-utils/dist/es/errors.mjs
   var warning = () => {
   };
   var invariant = () => {
@@ -22,10 +22,10 @@
     };
   }
 
-  // node_modules/motion-utils/dist/es/global-config.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-utils/dist/es/global-config.mjs
   var MotionGlobalConfig = {};
 
-  // node_modules/motion-utils/dist/es/memo.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-utils/dist/es/memo.mjs
   // @__NO_SIDE_EFFECTS__
   function memo(callback) {
     let result;
@@ -36,24 +36,24 @@
     };
   }
 
-  // node_modules/motion-utils/dist/es/noop.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-utils/dist/es/noop.mjs
   var noop = /* @__NO_SIDE_EFFECTS__ */ (any) => any;
 
-  // node_modules/motion-utils/dist/es/time-conversion.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-utils/dist/es/time-conversion.mjs
   var secondsToMilliseconds = /* @__NO_SIDE_EFFECTS__ */ (seconds) => seconds * 1e3;
   var millisecondsToSeconds = /* @__NO_SIDE_EFFECTS__ */ (milliseconds) => milliseconds / 1e3;
 
-  // node_modules/motion-utils/dist/es/easing/utils/is-bezier-definition.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-utils/dist/es/easing/utils/is-bezier-definition.mjs
   var isBezierDefinition = /* @__NO_SIDE_EFFECTS__ */ (easing) => Array.isArray(easing) && typeof easing[0] === "number";
 
-  // node_modules/motion-dom/dist/es/frameloop/frame-data.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/frameloop/frame-data.mjs
   var frameData = {
     delta: 0,
     timestamp: 0,
     isProcessing: false
   };
 
-  // node_modules/motion-dom/dist/es/frameloop/sync-time.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/frameloop/sync-time.mjs
   var now;
   function clearTime() {
     now = void 0;
@@ -71,7 +71,7 @@
     }
   };
 
-  // node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
   var generateLinearEasing = (easing, duration, resolution = 10) => {
     let points = "";
     const numPoints = Math.max(Math.round(duration / resolution), 2);
@@ -81,7 +81,7 @@
     return `linear(${points.substring(0, points.length - 2)})`;
   };
 
-  // node_modules/motion-dom/dist/es/animation/keyframes/get-final.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/keyframes/get-final.mjs
   var isNotNull = (value) => value !== null;
   function getFinalKeyframe(keyframes, { repeat, repeatType = "loop" }, finalKeyframe, speed = 1) {
     const resolvedKeyframes = keyframes.filter(isNotNull);
@@ -90,7 +90,7 @@
     return !index || finalKeyframe === void 0 ? resolvedKeyframes[index] : finalKeyframe;
   }
 
-  // node_modules/motion-dom/dist/es/animation/utils/notify-inspector.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/utils/notify-inspector.mjs
   function baseRecord(kind, animation) {
     return {
       kind,
@@ -113,7 +113,7 @@
     }
   }
 
-  // node_modules/motion-dom/dist/es/animation/utils/WithPromise.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/utils/WithPromise.mjs
   var WithPromise = class {
     constructor() {
       this.isResolved = false;
@@ -144,34 +144,34 @@
     }
   };
 
-  // node_modules/motion-dom/dist/es/animation/keyframes/utils/fill-wildcards.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/keyframes/utils/fill-wildcards.mjs
   function fillWildcards(keyframes) {
     for (let i = 1; i < keyframes.length; i++) {
       keyframes[i] ?? (keyframes[i] = keyframes[i - 1]);
     }
   }
 
-  // node_modules/motion-dom/dist/es/render/dom/is-css-var.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/render/dom/is-css-var.mjs
   var isCSSVar = (name) => name.startsWith("--");
 
-  // node_modules/motion-dom/dist/es/render/dom/style-set.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/render/dom/style-set.mjs
   function setStyle(element, name, value) {
     isCSSVar(name) ? element.style.setProperty(name, value) : element.style[name] = value;
   }
 
-  // node_modules/motion-dom/dist/es/utils/supports/flags.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/utils/supports/flags.mjs
   var supportsFlags = {};
 
-  // node_modules/motion-dom/dist/es/utils/supports/memo.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/utils/supports/memo.mjs
   function memoSupports(callback, supportsFlag) {
     const memoized = memo(callback);
     return () => supportsFlags[supportsFlag] ?? memoized();
   }
 
-  // node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
   var supportsScrollTimeline = /* @__PURE__ */ memoSupports(() => window.ScrollTimeline !== void 0, "scrollTimeline");
 
-  // node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
   var supportsLinearEasing = /* @__PURE__ */ memoSupports(() => {
     try {
       document.createElement("div").animate({ opacity: 0 }, { easing: "linear(0, 1)" });
@@ -181,10 +181,10 @@
     return true;
   }, "linearEasing");
 
-  // node_modules/motion-dom/dist/es/animation/waapi/easing/cubic-bezier.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/waapi/easing/cubic-bezier.mjs
   var cubicBezierAsString = ([a, b, c, d]) => `cubic-bezier(${a}, ${b}, ${c}, ${d})`;
 
-  // node_modules/motion-dom/dist/es/animation/waapi/easing/supported.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/waapi/easing/supported.mjs
   var supportedWaapiEasing = {
     linear: "linear",
     ease: "ease",
@@ -197,7 +197,7 @@
     backOut: /* @__PURE__ */ cubicBezierAsString([0.33, 1.53, 0.69, 0.99])
   };
 
-  // node_modules/motion-dom/dist/es/animation/waapi/easing/map-easing.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/waapi/easing/map-easing.mjs
   function mapEasingToNativeEasing(easing, duration) {
     if (!easing) {
       return void 0;
@@ -212,7 +212,7 @@
     }
   }
 
-  // node_modules/motion-dom/dist/es/animation/waapi/start-waapi-animation.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/waapi/start-waapi-animation.mjs
   function startWaapiAnimation(element, valueName, keyframes, { delay = 0, duration = 300, repeat = 0, repeatType = "loop", ease = "easeOut", times } = {}, pseudoElement = void 0) {
     const keyframeOptions = {
       [valueName]: keyframes
@@ -235,12 +235,12 @@
     return element.animate(keyframeOptions, options);
   }
 
-  // node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
   function isGenerator(type) {
     return typeof type === "function" && "applyToOptions" in type;
   }
 
-  // node_modules/motion-dom/dist/es/animation/waapi/utils/apply-generator.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/waapi/utils/apply-generator.mjs
   function applyGeneratorOptions({ type, ...options }) {
     if (isGenerator(type) && supportsLinearEasing()) {
       return type.applyToOptions(options);
@@ -251,7 +251,7 @@
     return options;
   }
 
-  // node_modules/motion-dom/dist/es/animation/NativeAnimation.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/NativeAnimation.mjs
   var NativeAnimation = class extends WithPromise {
     constructor(options) {
       super();
@@ -406,7 +406,7 @@
     }
   };
 
-  // node_modules/motion-dom/dist/es/animation/GroupAnimation.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/GroupAnimation.mjs
   var GroupAnimation = class {
     constructor(animations) {
       this.stop = () => this.runAll("stop");
@@ -486,7 +486,7 @@
     return max;
   }
 
-  // node_modules/motion-dom/dist/es/animation/GroupAnimationWithThen.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/GroupAnimationWithThen.mjs
   var GroupAnimationWithThen = class extends GroupAnimation {
     then(onResolve, _onReject) {
       return this.finished.finally(onResolve).then(() => {
@@ -494,7 +494,7 @@
     }
   };
 
-  // node_modules/motion-dom/dist/es/animation/utils/active-animations.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/utils/active-animations.mjs
   var animationMaps = /* @__PURE__ */ new WeakMap();
   var animationMapKey = (name, pseudoElement = "") => `${name}:${pseudoElement}`;
   function getAnimationMap(element) {
@@ -506,7 +506,7 @@
     return map;
   }
 
-  // node_modules/motion-dom/dist/es/animation/utils/resolve-transition.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/utils/resolve-transition.mjs
   function resolveTransition(transition, parentTransition) {
     if (transition?.inherit && parentTransition) {
       const { inherit: _, ...rest } = transition;
@@ -515,7 +515,7 @@
     return transition;
   }
 
-  // node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
   function getValueTransition(transition, key) {
     const valueTransition = transition?.[key] ?? transition?.["default"] ?? transition;
     if (valueTransition !== transition) {
@@ -524,7 +524,7 @@
     return valueTransition;
   }
 
-  // node_modules/motion-dom/dist/es/utils/border-radius.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/utils/border-radius.mjs
   var cornerRadiusProps = [
     "borderTopLeftRadius",
     "borderTopRightRadius",
@@ -532,7 +532,7 @@
     "borderBottomLeftRadius"
   ];
 
-  // node_modules/motion-dom/dist/es/animation/waapi/utils/px-values.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/waapi/utils/px-values.mjs
   var pxValues = /* @__PURE__ */ new Set([
     // Border props
     "borderWidth",
@@ -588,7 +588,7 @@
     "backgroundPositionY"
   ]);
 
-  // node_modules/motion-dom/dist/es/animation/keyframes/utils/apply-px-defaults.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/animation/keyframes/utils/apply-px-defaults.mjs
   function applyPxDefaults(keyframes, name) {
     for (let i = 0; i < keyframes.length; i++) {
       if (typeof keyframes[i] === "number" && pxValues.has(name)) {
@@ -597,7 +597,7 @@
     }
   }
 
-  // node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
   function resolveElements(elementOrSelector, scope, selectorCache) {
     if (elementOrSelector == null) {
       return [];
@@ -615,13 +615,13 @@
     return Array.from(elementOrSelector).filter((element) => element != null);
   }
 
-  // node_modules/motion-dom/dist/es/render/dom/style-computed.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/motion-dom/dist/es/render/dom/style-computed.mjs
   function getComputedStyle(element, name) {
     const computedStyle = window.getComputedStyle(element);
     return isCSSVar(name) ? computedStyle.getPropertyValue(name) : computedStyle[name];
   }
 
-  // node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
   function animateElements(elementOrSelector, keyframes, options, scope) {
     if (elementOrSelector == null) {
       return [];
@@ -687,7 +687,7 @@
     return animations;
   }
 
-  // node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
+  // ../../../home/aap/WorkSpace/Codex/Robot-System/presentation/node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
   var createScopedWaapiAnimate = (scope) => {
     function scopedAnimate(elementOrSelector, keyframes, options) {
       return new GroupAnimationWithThen(animateElements(elementOrSelector, keyframes, options, scope));
@@ -861,6 +861,17 @@
     const available = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = available > 0 ? Math.min(1, Math.max(0, window.scrollY / available)) : 0;
     document.documentElement.style.setProperty("--progress", String(ratio));
+  }
+  var clusterPlayback = document.getElementById("cluster-play");
+  if (clusterPlayback) {
+    const diagram = document.getElementById(clusterPlayback.getAttribute("aria-controls"));
+    const poster = diagram.getAttribute("src");
+    clusterPlayback.hidden = false;
+    clusterPlayback.addEventListener("click", () => {
+      const playing = clusterPlayback.getAttribute("aria-pressed") === "true";
+      diagram.src = playing ? poster : diagram.dataset.gif;
+      clusterPlayback.setAttribute("aria-pressed", String(!playing));
+    });
   }
   window.addEventListener("scroll", () => {
     if (!scheduled) {

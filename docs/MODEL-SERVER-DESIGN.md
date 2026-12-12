@@ -120,7 +120,7 @@ The fork improves prompt processing in these synthetic cases. Generation speed i
 
 ### Beta.5 performance and tool checks
 
-On the Intel Core i5‑13400F lab, six interleaved pairs used the same Qwen3‑4B, 8,192-token context, 32 GiB QEMU VM, four generation threads, three prompt threads, F16 context cache, and weight repacking off. Standard decoding had a median of 13.66 generated tok/s (13.39–13.86). N‑gram reached 22.28 (21.63–22.65). Median whole-request time went from 9.67 to 6.75 s. All twelve repeated JSON replies matched. The camera tool check passed all three attempts and the real Chromium panel showed both steps passing. [Paired measurements](MODEL-SERVER-RESULTS.json) · [Watch the speed GIF](assets/model-server-speed-preview.gif)
+On the Intel Core i5‑13400F lab, six interleaved pairs used the same Qwen3‑4B, 8,192-token context, 32 GiB QEMU VM, four generation threads, three prompt threads, F16 context cache, and weight repacking off. Standard decoding had a median of 13.66 generated tok/s (13.39–13.86). N‑gram reached 22.28 (21.63–22.65). Median whole-request time went from 9.67 to 6.75 s. All twelve repeated JSON replies matched. The camera tool check passed all three attempts and the real Chromium panel showed both steps passing. [Paired measurements](MODEL-SERVER-RESULTS.json) · [Watch the speed GIF](assets/model-server-speed-preview.en.gif)
 
 ### CPU build and weight mapping
 
@@ -152,7 +152,7 @@ We also called the same resident model directly. A test harness applied the retu
 
 ### The same task in Codex Luna and OpenCode
 
-[![Recorded Codex Luna and OpenCode comparison](assets/model-agent-comparison.png)](assets/model-agent-comparison.gif)
+[![Recorded Codex Luna and OpenCode comparison](assets/model-agent-comparison.png)](assets/model-agent-comparison.en.gif)
 
 The two clients started together from identical files. The task was to fix a camera journal reducer that accepts events out of order. It had to ignore malformed events, keep the first valid event at each sequence number, replay resets, and keep the original input unchanged. Each edit was checked with the same four visible tests and ten independent edge cases. The animation time-compresses captured tool events and keeps the actual elapsed timestamps.
 
@@ -162,7 +162,7 @@ The two clients started together from identical files. The task was to fix a cam
 | OpenCode, resident Qwen3.5‑9B on GPU, warm prompt, 4,096-token limit, thinking off | 50.66 s | Passed | 9/10 |
 | OpenCode, Qwen3‑4B in the 32 GiB CPU guest, N‑gram and 4/3 threads | 350.12 s deadline | Failed | 4/10 |
 
-The GPU run missed the independent case with frames that are not dictionaries. Its beta.5 trial with a 2,048-token budget hit that limit before editing. On the CPU guest, the first OpenCode turn spent 79.85 s processing 3,099 input tokens. The repeated JSON speed test has a different prompt and workload. [Fixture hashes, earlier trials, and recorded events](MODEL-SERVER-RESULTS.json) · [Watch the GIF](assets/model-agent-comparison.gif)
+The GPU run missed the independent case with frames that are not dictionaries. Its beta.5 trial with a 2,048-token budget hit that limit before editing. On the CPU guest, the first OpenCode turn spent 79.85 s processing 3,099 input tokens. The repeated JSON speed test has a different prompt and workload. [Fixture hashes, earlier trials, and recorded events](MODEL-SERVER-RESULTS.json) · [Watch the GIF](assets/model-agent-comparison.en.gif)
 
 ### Other execution profiles and GPU reference
 

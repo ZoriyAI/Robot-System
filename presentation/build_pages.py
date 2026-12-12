@@ -2,6 +2,7 @@
 
 import argparse
 import html
+import json
 from pathlib import Path
 import re
 import shutil
@@ -12,6 +13,8 @@ PUBLIC_URL = "https://zoriyai.github.io/Robot-System/"
 REPOSITORY = "https://github.com/ZoriyAI/Robot-System"
 sys.path.insert(0, str(ROOT))
 from training.benchmark_table import release_history
+GIF_IDS = {record["id"] for record in json.loads(
+    (ROOT / "presentation" / "demonstrations.json").read_text(encoding="utf-8"))}
 MEDIA = {
     "hero-studio-preview": ("src", "studio-showcase.webp"),
     "hero-model-preview": ("src", "model-server-import.png"),
@@ -146,22 +149,24 @@ def build_language(destination, language):
     recovery = f"training-resume-phone.{language}.png"
     source = source.replace(f'href="../docs/assets/{skills}"', f'href="{relative}{skills}"')
     source = source.replace(f'href="../docs/assets/{recovery}"', f'href="{relative}{recovery}"')
-    source = source.replace('href="../docs/assets/robot-x-console-recovery.gif"',
-                            f'href="{relative}robot-x-console-recovery.gif"')
+    def gif_link(match):
+        stem = match[1]
+        if stem not in GIF_IDS:
+            raise ValueError(f"Unlisted demonstration: {stem}")
+        return f'href="{relative}{stem}.{language}.gif"'
+
+    source = re.sub(r'href="\.\./docs/assets/([a-z0-9-]+)\.' + language + r'\.gif"', gif_link, source)
     training_live = f"studio-training-live.{language}"
-    source = source.replace(f'href="../docs/assets/{training_live}.gif"', f'href="{relative}{training_live}.gif"')
     agent_replay = f"agent-journal-replay.{language}"
-    source = source.replace(f'href="../docs/assets/{agent_replay}.gif"', f'href="{relative}{agent_replay}.gif"')
     server_panel = f"model-server-panel.{language}"
-    source = source.replace(f'href="../docs/assets/{server_panel}.gif"', f'href="{relative}{server_panel}.gif"')
     journal_write = f"journal-write.{language}"
-    source = source.replace(f'href="../docs/assets/{journal_write}.gif"', f'href="{relative}{journal_write}.gif"')
     cpu_replay = f"cpu-model-sql-replay.{language}"
-    source = source.replace(f'href="../docs/assets/{cpu_replay}.gif"', f'href="{relative}{cpu_replay}.gif"')
     cluster_node = f"cluster-node32.{language}"
-    source = source.replace(f'href="../docs/assets/{cluster_node}.gif"', f'href="{relative}{cluster_node}.gif"')
     cluster_flow = f"cluster-flow.{language}"
-    source = source.replace(f'href="../docs/assets/{cluster_flow}.gif"', f'href="{relative}{cluster_flow}.gif"')
+    source, found = re.subn(r'data-gif="data:image/gif;base64,[^"]+"',
+                            f'data-gif="{relative}{cluster_flow}.gif"', source, count=1)
+    if found != 1:
+        raise ValueError("Missing cluster animation")
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
              "cluster-node32-preview": ("src", cluster_node + ".png"),
              "cluster-flow-preview": ("src", cluster_flow + ".png"),
@@ -199,34 +204,34 @@ def build(destination):
         build_language(destination, language)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
-    shutil.copyfile(ROOT / "docs/assets/studio-first-launch.gif", destination / "studio-first-launch.gif")
-    shutil.copyfile(ROOT / "docs/assets/robot-x-console-recovery.gif", destination / "robot-x-console-recovery.gif")
     prototype = destination / "model-server"
     prototype.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "docs/model-server-preview.html", prototype / "index.html")
     image_files = {filename for _, filename in MEDIA.values()} | {"model-agent-comparison.png"}
     image_files.update(f"agent-journal-replay.{language}.{extension}"
-                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
+                       for language in ("en", "ru") for extension in ("mp4", "png"))
     image_files.update(f"model-server-panel.{language}.{extension}"
-                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
+                       for language in ("en", "ru") for extension in ("mp4", "png"))
     image_files.update(f"cpu-model-sql-replay.{language}.{extension}"
-                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
+                       for language in ("en", "ru") for extension in ("mp4", "png"))
     image_files.update(f"cluster-node32.{language}.{extension}"
-                       for language in ("en", "ru") for extension in ("gif", "png"))
+                       for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"cluster-flow.{language}.{extension}"
-                       for language in ("en", "ru") for extension in ("gif", "png"))
+                       for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"
-                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
+                       for language in ("en", "ru") for extension in ("mp4", "png"))
     image_files.update(f"model-server-import-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-skills.{language}.webp" for language in ("en", "ru"))
     image_files.update(f"training-resume-phone.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-training-live.{language}.{extension}"
-                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
+                       for language in ("en", "ru") for extension in ("mp4", "png"))
     image_files.update(f"{stem}.{language}.png"
                        for language in ("en", "ru")
                        for stem in ("model-memory", "model-compare", "model-warm-followup", "model-ram-planner",
                                     "studio-training-package", "studio-boot-stage", "model-client-wait", "robot-x-pending",
                                     "model-hub-capacity"))
+    image_files.update({"studio-first-launch.gif", "robot-x-console-recovery.gif"})
+    image_files.update(f"{stem}.{language}.gif" for stem in GIF_IDS for language in ("en", "ru"))
     for filename in sorted(image_files):
         shutil.copyfile(ROOT / "docs/assets" / filename, destination / filename)
     shutil.copyfile(ROOT / "presentation" / "favicon.ico", destination / "favicon.ico")

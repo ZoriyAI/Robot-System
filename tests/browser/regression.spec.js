@@ -66,9 +66,9 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     await expect(agent.locator('a[href$=".gif"]')).toHaveAttribute("href", new RegExp(`agent-journal-replay\\.${lang}\\.gif$`));
     await expect(section.locator('a[href="#model-server-panel"]')).toBeVisible();
     await expect(section.locator(`#model-server-panel a[href$="model-server-panel.${lang}.gif"]`)).toBeVisible();
-    await expect(section.locator('a[href$="model-server-speed-preview.gif"]')).toBeVisible();
+    await expect(section.locator('a[href*="model-server-speed-preview."]')).toBeVisible();
     await expect(section.getByRole("link", { name: lang === "en" ? "Watch the model import GIF" : "Смотреть добавление модели в GIF" }))
-      .toHaveAttribute("href", /model-server-import-preview\.gif$/);
+      .toHaveAttribute("href", new RegExp("model-server-import-preview\\." + lang + "\\.gif$"));
     const importPanel = section.locator("#model-server-dashboard");
     await importPanel.scrollIntoViewIfNeeded();
     const photoWidth = width < 600 ? 358 : 1200;
@@ -101,6 +101,40 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     const v2 = JSON.parse(await example.textContent());
     expect(v2.model).toBe(v1.model);
     expect(v2.providers["robot-cpu"].settings.baseURL).toBe(v1.provider["robot-cpu"].options.baseURL);
+  });
+}
+
+const demonstrations = JSON.parse(readFileSync(new URL("../../presentation/demonstrations.json", import.meta.url), "utf8"));
+
+for (const [lang, base] of [["en", defaultSite], ["ru", site]]) {
+  test("every GIF opens in " + lang + " and the cluster plays on a phone", async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(base);
+    await page.locator('.hero-links a[href="#cluster-flow"]').click();
+    await expect(page).toHaveURL(/#cluster-flow$/);
+    const player = page.locator("#cluster-play");
+    const diagram = page.locator("#cluster-flow-preview");
+    await expect(diagram).toHaveAttribute("src", /\.png$/);
+    await player.click();
+    await expect(player).toHaveAttribute("aria-pressed", "true");
+    await expect(diagram).toHaveAttribute("src", new RegExp("cluster-flow\\." + lang + "\\.gif$"));
+    await expect.poll(() => diagram.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await player.click();
+    await expect(player).toHaveAttribute("aria-pressed", "false");
+    await expect(diagram).toHaveAttribute("src", /\.png$/);
+    const gallery = page.locator("#demo-gifs");
+    await expect(gallery.locator("li")).toHaveCount(demonstrations.length);
+    for (const { id, [lang]: name } of demonstrations) {
+      const link = gallery.getByRole("link", { name, exact: true });
+      const url = await link.evaluate(anchor => anchor.href);
+      expect(new URL(url).pathname.split("/").at(-1)).toBe(id + "." + lang + ".gif");
+      const response = await request.get(url);
+      expect(response.ok()).toBeTruthy();
+      expect(response.headers()["content-type"]).toContain("image/gif");
+      expect((await response.body()).subarray(0, 6).toString()).toMatch(/^GIF8[79]a$/);
+    }
+    expect(await pageSize(page)).toEqual([390, 390]);
   });
 }
 
@@ -167,7 +201,7 @@ test("English is the default and the language switch opens the Russian showcase"
   const workflow = page.locator("#workflow");
   await expect(workflow.getByRole("heading", { name: "Keep a robot's task result across a restart" })).toBeVisible();
   await expect(workflow.getByRole("link", { name: "Watch the workflow GIF" }))
-    .toHaveAttribute("href", "https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/mcp-workflow-preview.gif");
+    .toHaveAttribute("href", "mcp-workflow-preview.en.gif");
   await expect(workflow.getByRole("link", { name: "View the JSON receipt" }))
     .toHaveAttribute("href", "https://github.com/ZoriyAI/Robot-System/blob/main/docs/WORKFLOW-RESULTS.json");
   await page.getByRole("button", { name: "Recovery SAFE" }).click();

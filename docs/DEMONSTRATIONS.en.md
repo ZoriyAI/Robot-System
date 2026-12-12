@@ -10,7 +10,7 @@ The GIFs from December 11, 2026, were edited from the output of real QEMU/KVM gu
 
 The short tour follows actual Chromium screens on Linux. Studio checked KVM, launched Robot X, and saved a completed task, note and session text. A second VM read the same data from the saved disk. A separate fresh session verified the Russian starter checklist. The clip is edited to 20 seconds. Installation and boot have their own durations.
 
-[GIF](assets/studio-first-launch.gif) · [MP4](assets/studio-first-launch.mp4) · [JSON](STUDIO-FIRST-LAUNCH-RESULTS.json)
+[GIF](assets/studio-first-launch.en.gif) · [MP4](assets/studio-first-launch.mp4) · [JSON](STUDIO-FIRST-LAUNCH-RESULTS.json)
 
 ## Robot X · Preserve Work and Restore It
 
@@ -52,7 +52,7 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 \
 The recording shows four actual epochs and 32 steps. Training time was **47.156 s**, with a speed of **180.7 input tokens/s**. After loading the saved adapter, accuracy reached **24 out of 32** versus **14 out of 32** before training. Parameters and hashes of this demo are published in JSON. The main series of measurements describes its conditions and repeats separately. [Measurements and Methodology](BENCHMARKS.en.md)
 ## MCP and Robot X · Recover a task result
 
-[![MCP camera action, virtual emergency stop, and cold recovery of the same Robot X task](assets/mcp-workflow-preview.gif)](WORKFLOW-RESULTS.json)
+[![MCP camera action, virtual emergency stop, and cold recovery of the same Robot X task](assets/mcp-workflow-preview.en.gif)](WORKFLOW-RESULTS.json)
 
 Open Studio and select **Tools and measurements → Simulator check**. Enable **Call a skill through MCP and recover the result in Robot X**. Select the local Huihui checkbox to use the model. The workflow needs a verified Ubuntu image, QEMU/KVM, and the Python MCP SDK. Studio can use an installed SDK or fetch the dependencies through `uv` for this run.
 
@@ -71,7 +71,7 @@ python3 -B vm_smoke.py --integrated --accel tcg \
 
 ## Model Server · Configure and compare
 
-[Walk through the live panel](assets/model-server-setup-preview.gif) · [Compare the N‑gram settings](assets/model-server-speed-preview.gif) · [Watch the parallel agent task](assets/model-agent-comparison.gif) · [Read the results](MODEL-SERVER-DESIGN.md)
+[Walk through the live panel](assets/model-server-setup-preview.en.gif) · [Compare the N‑gram settings](assets/model-server-speed-preview.en.gif) · [Watch the parallel agent task](assets/model-agent-comparison.en.gif) · [Read the results](MODEL-SERVER-DESIGN.md)
 
 
 ## Robot X console recovery

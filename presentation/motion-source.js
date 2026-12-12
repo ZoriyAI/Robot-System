@@ -171,6 +171,18 @@ function updateProgress() {
   document.documentElement.style.setProperty("--progress", String(ratio));
 }
 
+const clusterPlayback = document.getElementById("cluster-play");
+if (clusterPlayback) {
+  const diagram = document.getElementById(clusterPlayback.getAttribute("aria-controls"));
+  const poster = diagram.getAttribute("src");
+  clusterPlayback.hidden = false;
+  clusterPlayback.addEventListener("click", () => {
+    const playing = clusterPlayback.getAttribute("aria-pressed") === "true";
+    diagram.src = playing ? poster : diagram.dataset.gif;
+    clusterPlayback.setAttribute("aria-pressed", String(!playing));
+  });
+}
+
 window.addEventListener("scroll", () => {
   if (!scheduled) {
     window.requestAnimationFrame(updateProgress);

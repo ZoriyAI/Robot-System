@@ -1,7 +1,7 @@
-name: Build and publish a verified preview
+name: Build and publish a verified prerelease
 on:
   push:
-    tags: ["v0.2.0-preview.*"]
+    tags: ["v0.2.0-preview.*", "v0.2.0-rc.*"]
   pull_request:
     paths:
       - .github/workflows/preview-release.yml
@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           commit=$(git rev-parse HEAD)
           tag=$(jq -er '.releases[-1].tag' docs/RELEASE-PERFORMANCE.json)
-          [[ "$tag" =~ ^v0\.2\.0-preview\.[1-9][0-9]*$ ]]
+          [[ "$tag" =~ ^v0\.2\.0-(preview|rc)\.[1-9][0-9]*$ ]]
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF" == "refs/tags/$tag" && "$(git rev-parse "$GITHUB_REF^{commit}")" == "$commit" ]]
             git merge-base --is-ancestor "$commit" refs/remotes/origin/main

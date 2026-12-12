@@ -477,3 +477,12 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 
 .preset-charts { display:grid; gap: .75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%, 230px),1fr)); }
 .preset-charts .bench { margin:0; }
+
+#cluster-flow figcaption button { margin-inline-end: .6rem; min-height: 44px; }
+.demo-gif-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .4rem 1.5rem;
+  padding-inline-start: 1.25rem;
+}
+.demo-gif-links a { display: inline-flex; align-items: center; min-height: 44px; }

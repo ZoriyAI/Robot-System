@@ -32,6 +32,7 @@ const assets = await Promise.all([
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
 }));
 const english = JSON.parse(await read("english.json"));
+const demonstrations = JSON.parse(await read("demonstrations.json"));
 const nativeTraining = JSON.parse(await read("../docs/CPU-LORA-NATIVE-KVM-RESULTS.json"));
 const mcpDoctor = JSON.parse(await read("../docs/MCP-DOCTOR-RESULTS.json"));
 const problems = JSON.parse(await read("user-problems.json"));
@@ -70,6 +71,10 @@ const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefi
 const contextFitImages = await localizedCapture("model-context-fit");
 const clusterNodeImages = await localizedCapture("cluster-node32");
 const clusterFlowImages = await localizedCapture("cluster-flow");
+const clusterAnimations = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const file = await readFile(new URL(`../docs/assets/cluster-flow.${language}.gif`, import.meta.url));
+  return [language, `data:image/gif;base64,${file.toString("base64")}`];
+})));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-STARTUP-PHASE-RESULTS.json"));
 const journalBackends = JSON.parse(await read("../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"));
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
@@ -558,8 +563,9 @@ function modelClusterPreview(russian) {
     `Main проверил и передал модель Qwen3.8 27B Q4_K_M за ${transferSeconds}. Нода запустила её за ${readySeconds} и ответила через шлюз. В опыте одна ВМ QEMU/KVM, шесть vCPU, контекст 8192.`);
   const screenshot = word("The live Model Server panel shows an active model and memory", "На живой панели Model Server видны активная модель и память");
   const flowEvidence = `<figure class="bench" id="cluster-flow"><img id="cluster-flow-preview" width="980" height="580" loading="lazy" decoding="async" ` +
-    `src="data:image/png;base64,${clusterFlowImages[lang]}" alt="${word("OpenCode connects to a central Main Server, which routes to the surrounding nodes", "OpenCode подключается к Main Server в центре, а он распределяет запросы по нодам")}">` +
-    `<figcaption><a href="../docs/assets/cluster-flow.${lang}.gif">${word("Play the full cluster flow and recovery scenarios", "Смотреть анимацию работы кластера и ситуаций отказа")}</a>. ` +
+    `src="data:image/png;base64,${clusterFlowImages[lang]}" data-gif="${clusterAnimations[lang]}" alt="${word("OpenCode connects to a central Main Server, which routes to the surrounding nodes", "OpenCode подключается к Main Server в центре, а он распределяет запросы по нодам")}">` +
+    `<figcaption><button type="button" class="copy-command" id="cluster-play" aria-controls="cluster-flow-preview" aria-pressed="false" hidden>${word("Play cluster animation", "Запустить анимацию кластера")}</button> ` +
+    `<a href="../docs/assets/cluster-flow.${lang}.gif">${word("Open the GIF", "Открыть GIF")}</a>. ` +
     `${word("Node 01 comes from the live test. Other nodes illustrate the topology.", "Node 01 проверена вживую. Остальные ноды показывают устройство кластера.")}</figcaption></figure>`;
   const lessons = `<details id="cluster-lessons"><summary>${word("What failed and how Main handles it", "С какими сбоями столкнулись и как Main их обрабатывает")}</summary><ul>` +
     `<li>${word("OpenCode sent two overlapping calls. Main now holds one waiting request per model while each Node serves one stream.", "OpenCode прислал два запроса одновременно. Main ждёт с одним запросом в очереди, пока нода обслуживает один поток.")}</li>` +
@@ -1312,11 +1318,24 @@ function largerTrainingResults(russian) {
     `<a href="../docs/CPU-LORA-15B-PAIRED-SUMMARY.json">${russian ? "Медианы и диапазоны" : "Medians and ranges"}</a></p></section>`;
 }
 
+function demonstrationIndex(language) {
+  const russian = language === "ru";
+  const title = russian ? "Все GIF" : "All GIFs";
+  const links = demonstrations.map(({id, [language]: label}) =>
+    `<li><a href="../docs/assets/${id}.${language}.gif">${label}</a></li>`).join("");
+  return `<section class="feature-measurements" id="demo-gifs" aria-labelledby="demo-gifs-title">` +
+    `<h3 id="demo-gifs-title">${title}</h3><ul class="demo-gif-links">${links}</ul></section>`;
+}
+
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {
-  const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
+  const language = russian ? "ru" : "en";
+  const localized = page.replace(/href="\.\.\/docs\/assets\/([a-z0-9-]+)\.gif"/g,
+    (_, stem) => `href="../docs/assets/${stem}.${language}.gif"`);
+  const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), localized);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-user-problems></div>', () => userProblems(russian))
+    .replace('<div data-demo-gifs></div>', () => demonstrationIndex(language))
     .replace('<div data-mcp-doctor></div>', () => mcpDoctorResults(russian))
     .replace('<div data-native-training></div>', () => nativeTrainingResults(russian))
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))

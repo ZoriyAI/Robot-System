@@ -10,7 +10,7 @@
 
 Короткий тур собран из реальных экранов Chromium на Linux. Studio проверила готовность KVM, запустила Robot X, записала задачу, заметку и описание сессии. После завершения новая VM прочитала их с того же диска. В отдельном свежем сеансе проверен русскоязычный чек-лист. Длительность ролика 20 секунд, установка и запуск занимают своё время.
 
-[GIF](assets/studio-first-launch.gif) · [MP4](assets/studio-first-launch.mp4) · [JSON](STUDIO-FIRST-LAUNCH-RESULTS.json)
+[GIF](assets/studio-first-launch.ru.gif) · [MP4](assets/studio-first-launch.mp4) · [JSON](STUDIO-FIRST-LAUNCH-RESULTS.json)
 
 ## Robot X · Сохранить работу и восстановить её
 
@@ -53,7 +53,7 @@ python3 -B install.py training-vm --ram-gib 20 --vcpus 4 \
 
 ## MCP и Robot X · Восстановить итог задания
 
-[![Вызов камеры через MCP, виртуальный останов и холодное восстановление задания Robot X](assets/mcp-workflow-preview.gif)](WORKFLOW-RESULTS.json)
+[![Вызов камеры через MCP, виртуальный останов и холодное восстановление задания Robot X](assets/mcp-workflow-preview.ru.gif)](WORKFLOW-RESULTS.json)
 
 В Studio откройте **Утилиты и замеры → Проверка симулятора**. Выберите **Вызвать навык по MCP и восстановить итог в Robot X**. Для работы с локальной моделью поставьте флажок Huihui. Нужны образ Ubuntu, QEMU/KVM и Python SDK для MCP. Studio использует установленный SDK или запускает проверку с зависимостями через `uv`.
 
@@ -72,9 +72,9 @@ python3 -B vm_smoke.py --integrated --accel tcg \
 
 ## Сервер моделей. Добавление и запуск GGUF
 
-Запись показывает выбор модели, проверку места на диске и оценку памяти, загрузку трёх частей GGUF и запуск новой модели. [Посмотреть на телефоне](https://zoriyai.github.io/Robot-System/ru/#model-server) · [GIF](assets/model-server-import-preview.gif) · [Отчёт проверки](MODEL-IMPORT-RESULTS.json)
+Запись показывает выбор модели, проверку места на диске и оценку памяти, загрузку трёх частей GGUF и запуск новой модели. [Посмотреть на телефоне](https://zoriyai.github.io/Robot-System/ru/#model-server) · [GIF](assets/model-server-import-preview.ru.gif) · [Отчёт проверки](MODEL-IMPORT-RESULTS.json)
 
-[Настройка панели](assets/model-server-setup-preview.gif) · [Обычная генерация и N‑gram](assets/model-server-speed-preview.gif) · [Одна задача у двух агентов](assets/model-agent-comparison.gif) · [Замеры](MODEL-SERVER-DESIGN.ru.md)
+[Настройка панели](assets/model-server-setup-preview.ru.gif) · [Обычная генерация и N‑gram](assets/model-server-speed-preview.ru.gif) · [Одна задача у двух агентов](assets/model-agent-comparison.ru.gif) · [Замеры](MODEL-SERVER-DESIGN.ru.md)
 
 
 ## Восстановление консоли Robot X
