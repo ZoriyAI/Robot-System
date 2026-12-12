@@ -2,6 +2,7 @@ import { GUARDS, SCENE_COLORS, SIZE, statsFor, TOWERS } from "./content";
 import { positionOn } from "./rules";
 import { HEROES, HERO_ORDER } from "./heroes";
 import type { Battle } from "./battle";
+import { fieldSize, toField } from "./view";
 import type { Point, TowerKind } from "./types";
 
 const sprites = Object.fromEntries(["pulse", "arc", "frost", "barracks", "scout", "ram", "swarm", "boss", "guard"].map(kind => {
@@ -22,13 +23,18 @@ const heroSprites = Object.fromEntries(HERO_ORDER.map(kind => {
   return [kind, image];
 }));
 
-function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string | CanvasGradient) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = color; ctx.fill();
 }
 
 const road = new Image();
-road.src = "./art/field-path.webp";
+road.src = "./art/grove-trail.webp";
+
+const entry = new Image();
+entry.src = "./art/grove-entry.webp";
+const seal = new Image();
+seal.src = "./art/grove-goal.webp";
 
 const shadow = document.createElement("canvas");
 shadow.width = 64;
@@ -95,32 +101,33 @@ function battlefield(game: Battle): HTMLCanvasElement {
   }
   ctx.drawImage(light[game.index], 0, 0);
   const roadPaint = hasRoad ? ctx.createPattern(road, "repeat") : null;
+  roadPaint?.setTransform(new DOMMatrix().scale(.46));
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   for (const route of game.routes) {
     ctx.beginPath();
     route.points.forEach(([x, y], index) => index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
-    ctx.strokeStyle = "#12181048"; ctx.lineWidth = 49; ctx.stroke();
-    ctx.strokeStyle = "#4b38266e"; ctx.lineWidth = 39; ctx.stroke();
-    ctx.strokeStyle = "#786444"; ctx.lineWidth = 32; ctx.stroke();
+    ctx.strokeStyle = "#15170f66"; ctx.lineWidth = 45; ctx.stroke();
+    ctx.strokeStyle = "#58472c69"; ctx.lineWidth = 37; ctx.stroke();
+    ctx.strokeStyle = roadPaint ?? "#796446";
     if (roadPaint) {
-      ctx.globalAlpha = .74;
-      ctx.strokeStyle = roadPaint; ctx.lineWidth = 30; ctx.stroke();
+      // Let the terrain show through along the edges of the worn track.
+      ctx.globalAlpha = .24; ctx.lineWidth = 39; ctx.stroke();
+      ctx.globalAlpha = .48; ctx.lineWidth = 33; ctx.stroke();
+      ctx.globalAlpha = .74; ctx.lineWidth = 25; ctx.stroke();
       ctx.globalAlpha = 1;
+    } else {
+      ctx.lineWidth = 30; ctx.stroke();
     }
-    const [x1, y1] = route.points[0];
     const [x2, y2] = route.points[route.points.length - 1];
-    disc(ctx, x1, y1, 8, "#ec846f");
     const beacon = ctx.createRadialGradient(x2, y2, 3, x2, y2, 37);
     beacon.addColorStop(0, accent + "b0"); beacon.addColorStop(1, accent + "00");
     ctx.fillStyle = beacon; ctx.fillRect(x2 - 37, y2 - 37, 74, 74);
-    disc(ctx, x2, y2, 13, accent);
-    disc(ctx, x2, y2, 7, "#263328");
   }
   boards.set(game.index, {ready,surface});
   return surface;
 }
 
-export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number, preview: TowerKind | null, cast: Point | null, age: number, reduced: boolean) {
+export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number, preview: TowerKind | null, cast: Point | null, age: number, reduced: boolean, portrait: boolean) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const view = canvas.getBoundingClientRect();
@@ -130,12 +137,20 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width; canvas.height = height;
   }
-  ctx.setTransform(width / SIZE.width, 0, 0, height / SIZE.height, 0, 0);
+  const dimensions = fieldSize(portrait);
+  const project = (point: Point) => toField(point, portrait);
+  ctx.setTransform(width / dimensions.width, 0, 0, height / dimensions.height, 0, 0);
+  ctx.save();
+  if (portrait) {
+    ctx.translate(dimensions.width, 0);
+    ctx.rotate(Math.PI / 2);
+  }
   ctx.drawImage(battlefield(game), 0, 0);
+  ctx.restore();
   const accent = SCENE_COLORS[game.index];
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   if (selected >= 0) {
-    const [x, y] = game.sector.pads[selected];
+    const [x, y] = project(game.sector.pads[selected]);
     const turret = game.builds.get(selected);
     const range = turret ? statsFor(turret).range : preview ? TOWERS[preview].tiers[0].range : 0;
     if (range > 0) {
@@ -146,15 +161,34 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     ctx.beginPath(); ctx.arc(x, y, 29, 0, Math.PI * 2); ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.stroke();
   }
   const scenery: {depth:number; draw:() => void}[] = [];
+  for (const route of game.routes) {
+    for (const [point, sprite, color, height] of [
+      [route.points[0], entry, "#ec846f", 35],
+      [route.points[route.points.length - 1], seal, accent, 39],
+    ] as const) {
+      const [px, py] = project(point);
+      // The art stays within the plate when a route reaches its edge.
+      const x = Math.max(19, Math.min(dimensions.width - 19, px));
+      const foot = Math.max(height + 2, Math.min(dimensions.height - 2, py + 12));
+      scenery.push({depth:foot, draw:() => {
+        if (sprite.complete && sprite.naturalWidth) {
+          contact(ctx, x, foot, height);
+          actor(ctx, sprite, x, foot, height);
+        } else {
+          disc(ctx, px, py, 8, color);
+        }
+      }});
+    }
+  }
   for (const tower of game.board.towers) {
-    const [x, y] = tower.at;
+    const [x, y] = project(tower.at);
     const size = tower.kind === "frost" || tower.kind === "pulse" ? 67 : 56;
     const foot = y + 14;
     contact(ctx, x, foot, 56);
     scenery.push({depth:foot,draw:() => actor(ctx, sprites[tower.kind], x, foot, size)});
     const guard = tower.guard;
     if (guard && guard.health > 0) {
-      const [gx, gy] = positionOn(game.routes[guard.route], guard.distance);
+      const [gx, gy] = project(positionOn(game.routes[guard.route], guard.distance));
       const troops = GUARDS[tower.level - 1].capacity;
       for (let soldier = 0; soldier < troops; soldier++) {
         const offset = (soldier - (troops - 1) / 2) * 16;
@@ -165,12 +199,12 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     }
   }
   for (const enemy of game.board.enemies) {
-    const [x, y] = positionOn(game.routes[enemy.route], enemy.distance);
+    const [x, y] = project(positionOn(game.routes[enemy.route], enemy.distance));
     const size = enemy.kind === "boss" ? 82 : enemy.kind === "ram" ? 50 : 35;
     const flying = enemy.kind === "swarm";
     const motion = reduced || enemy.haltAt !== undefined ? 0 : Math.abs(Math.sin(age * (flying ? 13 : 9) + enemy.distance / 14)) * (flying ? 6 : 2.4);
     const hover = flying ? 13 : 0;
-    const [nextX] = positionOn(game.routes[enemy.route], enemy.distance + 2);
+    const [nextX] = project(positionOn(game.routes[enemy.route], enemy.distance + 2));
     contact(ctx, x, y, size * .8, flying);
     scenery.push({depth:y,draw:() => {
       if (enemy.slow > 0) disc(ctx, x, y, size * .31, "#9d77ee6f");
@@ -182,24 +216,24 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     }});
   }
   const hero = HEROES[game.hero];
-  const [hx, hy] = game.heroAt;
+  const [hx, hy] = project(game.heroAt);
   if (game.destination) {
     ctx.setLineDash([5, 9]);
-    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(...game.destination);
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(...project(game.destination));
     ctx.strokeStyle = hero.color + "b0"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
-    disc(ctx, ...game.destination, 6, hero.color);
+    disc(ctx, ...project(game.destination), 6, hero.color);
   }
   contact(ctx, hx, hy + 4, 48);
   const heroBob = !reduced && game.destination ? Math.abs(Math.sin(age * 15)) * 4 : 0;
   scenery.push({depth:hy,draw:() => {
     disc(ctx, hx, hy, 13, hero.color + "55");
-    actor(ctx, heroSprites[game.hero], hx, hy + 8 - heroBob, 70, Boolean(game.destination && game.destination[0] < hx));
+    actor(ctx, heroSprites[game.hero], hx, hy + 8 - heroBob, 70, Boolean(game.destination && project(game.destination)[0] < hx));
   }});
   scenery.sort((a,b) => a.depth - b.depth);
   for (const entry of scenery) entry.draw();
   for (const bolt of game.board.bolts) {
-    const [fx, fy] = bolt.from;
-    const [tx, ty] = bolt.to;
+    const [fx, fy] = project(bolt.from);
+    const [tx, ty] = project(bolt.to);
     const t = 1 - bolt.remaining / bolt.seconds;
     const rise = reduced ? 0 : Math.sin(t * Math.PI) * 12;
     const x = fx + (tx - fx) * t;
@@ -210,15 +244,25 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     disc(ctx, x, y, 3, "#fff2c7");
   }
   for (const shot of game.board.shots) {
-    const [x, y] = shot.to;
+    const [x, y] = project(shot.to);
     const progress = 1 - shot.ttl / .15;
     const ink = TOWERS[shot.kind].color;
     ctx.save();
     ctx.globalAlpha = reduced ? .65 : 1 - progress * .85;
+    if (!reduced && (shot.splash > 0 || shot.kind === "frost" || shot.kind === "arc")) {
+      const radius = Math.max(24, shot.splash * .8);
+      const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      light.addColorStop(0, "#ffe7ab88");
+      light.addColorStop(.38, ink + "70");
+      light.addColorStop(1, ink + "00");
+      ctx.globalCompositeOperation = "screen";
+      disc(ctx, x, y, radius, light);
+      ctx.globalCompositeOperation = "source-over";
+    }
     if (shot.kind === "frost" || shot.kind === "arc") {
       disc(ctx, x, y, reduced ? 14 : 11 + progress * 12, ink);
     } else {
-      const [startX, startY] = shot.from;
+      const [startX, startY] = project(shot.from);
       const trail = reduced ? .5 : Math.min(.86, .35 + progress * .5);
       ctx.beginPath(); ctx.moveTo(startX + (x - startX) * trail, startY + (y - startY) * trail); ctx.lineTo(x, y);
       ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
@@ -230,7 +274,7 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     ctx.restore();
   }
   for (const coin of game.board.rewards) {
-    const [x, y] = coin.at;
+    const [x, y] = project(coin.at);
     const rise = reduced ? 12 : 10 + (1 - coin.ttl) * 28;
     ctx.save();
     ctx.globalAlpha = reduced ? 1 : Math.min(1, coin.ttl * 2.5);
@@ -244,17 +288,17 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     ctx.restore();
   }
   if (game.heroStrike) {
-    ctx.beginPath(); ctx.moveTo(hx, hy - 12); ctx.lineTo(...game.heroStrike.to);
+    ctx.beginPath(); ctx.moveTo(hx, hy - 12); ctx.lineTo(...project(game.heroStrike.to));
     ctx.strokeStyle = hero.color; ctx.lineWidth = game.hero === "warrior" ? 5 : 3; ctx.stroke();
   }
   if (cast) {
     if (hero.line) {
-      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(...cast);
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(...project(cast));
       ctx.strokeStyle = hero.color + "63"; ctx.lineWidth = game.radius; ctx.stroke();
       ctx.strokeStyle = hero.color; ctx.lineWidth = 4; ctx.stroke();
     } else {
-      disc(ctx, ...cast, game.radius, hero.color + "35");
-      ctx.beginPath(); ctx.arc(...cast, game.radius, 0, Math.PI * 2); ctx.strokeStyle = hero.color;
+      disc(ctx, ...project(cast), game.radius, hero.color + "35");
+      ctx.beginPath(); ctx.arc(...project(cast), game.radius, 0, Math.PI * 2); ctx.strokeStyle = hero.color;
       ctx.lineWidth = 3; ctx.stroke();
     }
   }

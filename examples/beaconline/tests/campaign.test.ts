@@ -6,6 +6,17 @@ import { summarizeWave } from "../src/forecast";
 import { combatStep, positionOn } from "../src/rules";
 import { HEROES, purchaseTalent, restoreTalents, unspentXp } from "../src/heroes";
 import type { Combat, Enemy, HeroKind, Point, Profile, Route, Sector } from "../src/types";
+import { fieldSize, toField, toWorld, worldDirection } from "../src/view";
+
+assert.deepEqual(fieldSize(true), {width:490, height:840});
+for (const sector of SECTORS) {
+  for (const point of sector.pads) {
+    assert.deepEqual(toWorld(toField(point, true), true), point);
+    assert.deepEqual(toWorld(toField(point, false), false), point);
+  }
+}
+assert.deepEqual(worldDirection([55,0], true), [0,-55]);
+assert.deepEqual(worldDirection([0,55], true), [55,-0]);
 
 for (const frameRate of [30, 60, 120]) {
   const clock = new BattleClock();

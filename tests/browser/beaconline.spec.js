@@ -144,6 +144,13 @@ test("enemy bounty pays for a tower upgrade before the wave finishes", async ({ 
   await expect(page.locator('[data-slot="3"]')).toHaveAccessibleName(/уровень 2/);
 });
 
+async function centerIsReachable(locator) {
+  return locator.evaluate(element => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+}
+
 async function touchInView(page, locator) {
   await expect(locator).toBeInViewport({ ratio: 1 });
   const box = await locator.boundingBox();
@@ -190,10 +197,11 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
     await expect(page.locator("#tower-gold-status")).toHaveText("Не хватает 9 ◈. Золото дают враги.");
     const tileBox = await archer.boundingBox();
     const menuBox = await menu.boundingBox();
-    expect(Math.min(Math.abs(menuBox.y - tileBox.y - tileBox.height),
-      Math.abs(tileBox.y - menuBox.y - menuBox.height))).toBeLessThan(10);
-    expect(menuBox.x).toBeLessThan(tileBox.x + tileBox.width);
-    expect(menuBox.x + menuBox.width).toBeGreaterThan(tileBox.x);
+    const gapX = Math.max(tileBox.x - menuBox.x - menuBox.width, menuBox.x - tileBox.x - tileBox.width);
+    const gapY = Math.max(tileBox.y - menuBox.y - menuBox.height, menuBox.y - tileBox.y - tileBox.height);
+    expect(Math.max(gapX, gapY)).toBeLessThan(10);
+    for (const id of ["#next-wave", "#pause", "#speed", "#move-hero", '[data-slot="3"]'])
+      await expect.poll(() => centerIsReachable(page.locator(id))).toBe(true);
     await touchInView(page, page.locator("#close-tower"));
 
     await touchInView(page, wave);
@@ -273,4 +281,80 @@ test("phone landscape keeps the field and combat controls in the same viewport",
   await buildTower(page, 1, "arc");
   await touchInView(page, page.locator("#next-wave"));
   await expect(page.locator("#next-wave")).toHaveText("Отбиваем волну");
+});
+
+test("the same tower stays accessible after switching to a portrait field and back", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto(site + "/play/moonward/");
+  await page.getByRole("button", { name: "Начать кампанию" }).tap();
+  await page.locator("#briefing-start").tap();
+  const game = page.locator("#game");
+  const board = page.locator("#board");
+  const tower = page.locator('[data-slot="1"]');
+  await expect(game).toHaveAttribute("data-view", "landscape");
+  await buildTower(page, 1, "arc");
+  const widthFirst = await board.boundingBox();
+  expect(widthFirst.width).toBeGreaterThan(widthFirst.height);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(game).toHaveAttribute("data-view", "portrait");
+  const tall = await board.boundingBox();
+  expect(tall.height).toBeGreaterThan(tall.width);
+  for (const target of ["#board", "#next-wave", "#move-hero", "#ability", "#pause"])
+    await expect(page.locator(target)).toBeInViewport({ ratio: 1 });
+  await touchInView(page, tower);
+  await expect(tower).toHaveAttribute("aria-expanded", "true");
+  await expect(tower).toHaveAttribute("data-level", "1");
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(game).toHaveAttribute("data-view", "landscape");
+  await expect(page.locator("#tower-menu")).toBeInViewport({ ratio: 1 });
+  await expect(tower).toHaveAttribute("data-level", "1");
+  await touchInView(page, page.locator("#close-tower"));
+  await touchInView(page, page.locator("#next-wave"));
+  await expect(page.locator("#next-wave")).toHaveText("Отбиваем волну");
+});
+
+test.describe("narrow desktop game window", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: false, isMobile: false });
+
+  test("a short landscape window keeps commands beside the field with a mouse", async ({ page }) => {
+    await page.goto(site + "/play/moonward/");
+    await page.getByRole("button", { name: "Начать кампанию" }).click();
+    await page.locator("#briefing-start").click();
+    const board = page.locator("#board");
+    await expect(board).toBeInViewport({ ratio: 1 });
+    for (const id of ["#next-wave", "#move-hero", "#ability", "#pause"]) {
+      await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => centerIsReachable(page.locator(id)), {message: id}).toBe(true);
+    }
+    const field = await board.boundingBox();
+    await page.mouse.click(field.x + field.width * .15, field.y + field.height * .75);
+    await expect(page.locator("#hero-status")).toHaveText("В движении");
+    await page.locator('[data-slot="5"]').click();
+    await expect(page.locator("#tower-menu")).toBeInViewport({ ratio: 1 });
+    await page.locator('[data-tower="frost"]').click();
+    await expect(page.locator('[data-slot="5"]')).toHaveAttribute("data-level", "1");
+  });
+});
+
+test("a defeat shows the Grove result and can restart the sector", async ({ page, request }) => {
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  await page.getByRole("button", { name: "Начать кампанию" }).tap();
+  await page.locator("#briefing-start").tap();
+  await page.locator("#speed").tap();
+  await page.locator("#speed").tap();
+  const result = page.locator("#result");
+  const wave = page.locator("#next-wave");
+  for (let turn = 0; turn < 4 && !(await result.isVisible()); turn++) {
+    await touchInView(page, wave);
+    await page.clock.runFor(18_000);
+  }
+  await expect(result).toBeVisible();
+  await expect(result).toHaveAttribute("data-outcome", "defeat");
+  await expect(wave).toHaveText("Печать разрушена");
+  expect((await request.get(site + "/play/moonward/art/grove-defeat.webp")).ok()).toBe(true);
+  await page.locator("#result-next").tap();
+  await expect(page.locator("#briefing-title")).toHaveText("Лунная роща");
 });

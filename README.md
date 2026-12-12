@@ -17,6 +17,8 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 **Measured workload · Moonward.** A Qwen3.8‑27B CPU Node behind Main wrote battle rules for an original browser tower defense. Huihui 9B and ComfyUI on RTX 5090 produced the shield-bearer illustration. See where the first coding answer stopped, how the continuation was recovered, and the three-sector Chromium touchscreen playtest. The game includes four tower roles and movable warrior, mage and archer heroes with skills and XP upgrades. Read the next wave and its gold before starting, then spend enemy rewards on a tower while the battle is live. Tap a pad to build a tower or to upgrade, downgrade and dismantle it in a menu anchored to the field. Heavy bolts travel before hitting, and the game shows their impact area. [Case and measurements](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html#field-update) · [Play in Russian](https://zoriyai.github.io/Robot-System/play/moonward/) · [Source](examples/beaconline/) · [Mechanics review](examples/beaconline/DESIGN-RESEARCH.en.md)
 
+**Illustrated Grove update.** Portrait play uses a tall battlefield with wave and hero commands in the first phone screen. An illustrated panel at each pad handles construction and changes to existing towers. Huihui 9B reviewed the layout and local ComfyUI rendered the cover, HUD, terrain details and battle results. [Mobile screenshots and test scope](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html#illustrated-grove)
+
 ## Start with Viewfinder Studio
 
 [Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.

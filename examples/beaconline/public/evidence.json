@@ -718,5 +718,180 @@
         "field-swarm.webp": "9e523e417936afb677aa92111943c66f28627df000ae14b1611d04ef40121397"
       }
     }
+  },
+  "grove_illustrated": {
+    "browser": {
+      "desktop_keyboard": [
+        1440,
+        900
+      ],
+      "engine": "pinned Playwright Chromium",
+      "landscape": [
+        844,
+        390
+      ],
+      "physical_phone_verified": false,
+      "portrait": [
+        [
+          320,
+          640
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "regressions_passed": 12
+    },
+    "campaign": {
+      "errors": [],
+      "report": [
+        {
+          "liveBrowserWin": true,
+          "lives": 16,
+          "movedByTouch": true,
+          "name": "Лунная роща",
+          "role": "warrior",
+          "waves": 4
+        },
+        {
+          "liveBrowserWin": true,
+          "lives": 16,
+          "movedByTouch": true,
+          "name": "Пепельный перевал",
+          "role": "mira",
+          "waves": 4
+        },
+        {
+          "liveBrowserWin": true,
+          "lives": 8,
+          "movedByTouch": true,
+          "name": "Сердце Разлома",
+          "role": "archer",
+          "waves": 5
+        }
+      ],
+      "touch": true,
+      "viewport": [
+        390,
+        844
+      ],
+      "warrior_weapon_talent_after_reload": 1,
+      "wave_total": 13
+    },
+    "comfyui": {
+      "assets_used": [
+        {
+          "asset": "art/grove-cover.webp",
+          "execution_ms": 2418,
+          "prompt_id": "3f5c441d-4b0f-4bc3-a7a9-c8d7b2a8c8db",
+          "sha256": "da34390772e5cbbea5f92d8491674dba9695ca65558c1addd0c8a59252e51fdb",
+          "workflow": "workflows/grove/cover.json"
+        },
+        {
+          "asset": "art/grove-lodge.webp",
+          "execution_ms": 1222,
+          "prompt_id": "acb8d022-1947-4d90-aa06-99a36c36201b",
+          "sha256": "e07a53fa9bad39cfa6c57607df6507e496e6f585bc53331a5df719823905a229",
+          "workflow": "workflows/grove/lodge.json"
+        },
+        {
+          "asset": "art/grove-victory.webp",
+          "execution_ms": 1468,
+          "prompt_id": "e84636be-1b62-45a2-8b83-6bc0fe59b87e",
+          "sha256": "ce87ee27e85046dc94215d61e9e3df38ccae5324f6830edb9001fdc9e9ca3369",
+          "workflow": "workflows/grove/victory.json"
+        },
+        {
+          "asset": "art/grove-defeat.webp",
+          "execution_ms": 1379,
+          "prompt_id": "8fd1a71c-4970-4e30-8cfa-517b42542aa0",
+          "sha256": "e3055f475173600d953bcb0e8196b9d8e5059f47f18ab061b1fbdc033fcdee1b",
+          "workflow": "workflows/grove/defeat.json"
+        },
+        {
+          "asset": "art/grove-seal.webp",
+          "execution_ms": 2047,
+          "prompt_id": "e94e4693-ff78-49f7-a288-aea01e05c9c3",
+          "sha256": "929ff35e516448ebfc3779979fb4c39d30684b51af74bba894f3a86c286e2e24",
+          "workflow": "workflows/grove/seal.json"
+        },
+        {
+          "asset": "art/grove-gold.webp",
+          "execution_ms": 957,
+          "prompt_id": "922760c6-c48c-4635-9a51-7e1eb44e0fb1",
+          "sha256": "d26622c7a10732f0f5897e89ab93e3824baead36637e5761e80fe1046e456c0c",
+          "workflow": "workflows/grove/gold-r2.json"
+        },
+        {
+          "asset": "art/grove-wave.webp",
+          "execution_ms": 1166,
+          "prompt_id": "2f3823c3-c552-49f2-8b3f-54ca95837f0c",
+          "sha256": "90237f1ee4fa5f908fe769fbacef1e0ff5cdcdc1c7787e9c9015c2a3197e17d3",
+          "workflow": "workflows/grove/wave.json"
+        },
+        {
+          "asset": "art/grove-rune.webp",
+          "execution_ms": 1055,
+          "prompt_id": "2c5f9caf-0e9d-4653-b34f-271a4f3e7770",
+          "sha256": "5b8daab8d6cc0d0cb7fb0a59f2f066c0e8fe26294b35efb44a6cc5fecd96c9ae",
+          "workflow": "workflows/grove/rune.json"
+        },
+        {
+          "asset": "art/grove-skill.webp",
+          "execution_ms": 1064,
+          "prompt_id": "54ece4f2-ae1d-4fbb-9b23-a79f61c8e4c8",
+          "sha256": "48a7161efe35cb1cc0110293072d0289040a541eb274deb206d569d24194888b",
+          "workflow": "workflows/grove/skill-r2.json"
+        },
+        {
+          "asset": "art/grove-move.webp",
+          "execution_ms": 1036,
+          "prompt_id": "a025b54e-bd2e-45de-884f-71771a31ab6e",
+          "sha256": "aefa645251ebaf7912cbb7d9bc90f06367db6b0dd4edbc5cc31079e6f2cf940a",
+          "workflow": "workflows/grove/move-r2.json"
+        },
+        {
+          "asset": "art/grove-enemy.webp",
+          "execution_ms": 1007,
+          "prompt_id": "b6678677-4efc-457d-adac-7f4a576cf6e9",
+          "sha256": "24d9c573926a764d306116fb29b7c186ece8b4d0162ee7e609c7fdd56f646e02",
+          "workflow": "workflows/grove/enemy.json"
+        },
+        {
+          "asset": "art/grove-trail.webp",
+          "execution_ms": 878,
+          "prompt_id": "5b5f2e55-a453-428f-8174-a4ea971598c1",
+          "sha256": "db4d0b8849d2afcc52ffcafe3a97580e85d458a36b5b72254c450fcdca93577f",
+          "workflow": "workflows/grove/trail.json"
+        },
+        {
+          "asset": "art/grove-entry.webp",
+          "execution_ms": 1170,
+          "prompt_id": "3cd65fd9-82fa-4860-90eb-d986eba7b319",
+          "sha256": "b647d5d0472835564952c9372944e2debdd6b58cb2a39678c0af7de826e7b7e6",
+          "workflow": "workflows/grove/entry.json"
+        },
+        {
+          "asset": "art/grove-goal.webp",
+          "execution_ms": 1019,
+          "prompt_id": "b22dc032-85e7-40b0-847a-bf2ac5e78dac",
+          "sha256": "60fa2d6eee1e1996ffa4e467e96f38e8bfd0562da565c3b67954e457ee49886d",
+          "workflow": "workflows/grove/goal.json"
+        }
+      ],
+      "jobs_completed": 18,
+      "pipeline": "Z-Image Turbo and ComfyUI BiRefNet for cutouts, then WebP packaging"
+    },
+    "local_review": {
+      "contribution": "Reviewed the viewport transform, anchored interaction, and art palette. Implementation and verification were independent.",
+      "model": "huihui_ai/qwen3.5-abliterated:9b"
+    },
+    "previews": [
+      "art/grove-preview-home.webp",
+      "art/grove-preview-tower.webp",
+      "art/grove-preview-battle.webp",
+      "art/grove-preview-victory.webp"
+    ]
   }
 }

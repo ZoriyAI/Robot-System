@@ -1,8 +1,9 @@
 import { Battle } from "./battle";
 import { BattleClock } from "./clock";
 import { BeaconAudio } from "./audio";
-import { ENEMIES, GUARDS, INITIAL_PROFILE, SCENE_KEYS, SECTORS, SIZE, TOWERS, XP_RANKS, validateSector } from "./content";
+import { ENEMIES, GUARDS, INITIAL_PROFILE, SCENE_KEYS, SECTORS, TOWERS, XP_RANKS, validateSector } from "./content";
 import { paint } from "./render";
+import { fieldSize, toField, toWorld, worldDirection } from "./view";
 import { ENEMY_NAMES, summarizeWave } from "./forecast";
 import { HEROES, HERO_ORDER, purchaseTalent, restoreTalents, talentPrice, TALENTS, unspentXp } from "./heroes";
 import type { Point, Profile, TowerKind } from "./types";
@@ -42,6 +43,7 @@ const audio = new BeaconAudio(profile);
 const canvas = get<HTMLCanvasElement>("board");
 const battleClock = new BattleClock();
 const mediaMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const portraitField = matchMedia("(max-width: 600px) and (orientation: portrait)");
 let current: Battle | null = null;
 let previewKind: TowerKind | null = null;
 let slot = -1;
@@ -217,24 +219,63 @@ function positionTowerMenu() {
   const field = fieldNode.getBoundingClientRect();
   const anchor = tile.getBoundingClientRect();
   const view = window.visualViewport;
-  const leftEdge = (view?.offsetLeft ?? 0) + 8;
-  const rightEdge = (view?.offsetLeft ?? 0) + (view?.width ?? window.innerWidth) - 8;
-  const topEdge = (view?.offsetTop ?? 0) + 8;
-  const bottomEdge = (view?.offsetTop ?? 0) + (view?.height ?? window.innerHeight) - 8;
-  const width = popup.offsetWidth;
-  const height = popup.offsetHeight;
-  const center = anchor.left + anchor.width / 2;
-  const left = Math.max(leftEdge, Math.min(center - width / 2, rightEdge - width));
-  const below = anchor.bottom + 6;
-  const above = anchor.top - height - 6;
-  const fitsBelow = below + height <= bottomEdge;
-  const fitsAbove = above >= topEdge;
-  const placeAbove = fitsAbove && (!fitsBelow || anchor.top > field.top + field.height / 2);
-  const top = placeAbove ? above : Math.max(topEdge, Math.min(below, bottomEdge - height));
-  popup.dataset.side = placeAbove ? "above" : "below";
-  popup.style.left = (left - field.left - fieldNode.clientLeft) + "px";
-  popup.style.top = (top - field.top - fieldNode.clientTop) + "px";
-  popup.style.setProperty("--anchor-x", (center - left) + "px");
+  const margin = 8;
+  const leftEdge = (view?.offsetLeft ?? 0) + margin;
+  const topEdge = (view?.offsetTop ?? 0) + margin;
+  const rightEdge = leftEdge + (view?.width ?? innerWidth) - margin * 2;
+  const bottomEdge = topEdge + (view?.height ?? innerHeight) - margin * 2;
+  const w = popup.offsetWidth;
+  const h = popup.offsetHeight;
+  const x = anchor.left + anchor.width / 2;
+  const y = anchor.top + anchor.height / 2;
+
+  const targets = Array.from(document.querySelectorAll<HTMLButtonElement>(
+    "[data-slot], #next-wave, #ability, #move-hero, #speed, #pause"
+  )).filter(el => el !== tile && !el.disabled).map(el => {
+    const rect = el.getBoundingClientRect();
+    return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, penalty: el.hasAttribute("data-slot") ? 40 : 120};
+  });
+  targets.push({x, y, penalty: 1000});
+
+  const gap = 6;
+  const candidates = [
+    {left:x-w/2, top:anchor.bottom+gap, side:"below"},
+    {left:x-w/2, top:anchor.top-h-gap, side:"above"},
+    {left:anchor.right+gap, top:y-h/2, side:"right"},
+    {left:anchor.left-w-gap, top:y-h/2, side:"left"},
+    {left:leftEdge, top:anchor.bottom+gap, side:"below"},
+    {left:rightEdge-w, top:anchor.bottom+gap, side:"below"},
+    {left:leftEdge, top:anchor.top-h-gap, side:"above"},
+    {left:rightEdge-w, top:anchor.top-h-gap, side:"above"},
+  ].map(place => {
+    const left = Math.max(leftEdge, Math.min(place.left, rightEdge - w));
+    const top = Math.max(topEdge, Math.min(place.top, bottomEdge - h));
+    const score = targets.reduce((cost, t) => cost +
+      (t.x >= left && t.x <= left + w && t.y >= top && t.y <= top + h ? t.penalty : 0), 0)
+      + (Math.abs(x - left - w / 2) + Math.abs(y - top - h / 2)) / 20;
+    return {...place, left, top, score};
+  }).sort((a,b) => a.score - b.score);
+  const best = candidates[0];
+  popup.dataset.side = best.side;
+  popup.style.left = (best.left - field.left - fieldNode.clientLeft) + "px";
+  popup.style.top = (best.top - field.top - fieldNode.clientTop) + "px";
+  popup.style.setProperty("--anchor-x", (x - best.left) + "px");
+  popup.style.setProperty("--anchor-y", (y - best.top) + "px");
+}
+
+function layoutField() {
+  const portrait = portraitField.matches;
+  get("game").dataset.view = portrait ? "portrait" : "landscape";
+  if (!current) return;
+  const dimensions = fieldSize(portrait);
+  for (const [index, at] of current.sector.pads.entries()) {
+    const [x, y] = toField(at, portrait);
+    const tile = padButton(index);
+    if (!tile) continue;
+    tile.style.left = (x * 100 / dimensions.width) + "%";
+    tile.style.top = (y * 100 / dimensions.height) + "%";
+  }
+  positionTowerMenu();
 }
 
 function playTowerChange(effect: "build" | "upgrade", message: string) {
@@ -274,13 +315,11 @@ function launch(index: number) {
   text("feedback", "Выберите площадку, постройте башни и запустите волну.");
   const pads = get("pads");
   pads.replaceChildren();
-  for (const [position, at] of current.sector.pads.entries()) {
+  for (const [position] of current.sector.pads.entries()) {
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "pad";
     tile.dataset.slot = String(position);
-    tile.style.left = (at[0] / SIZE.width * 100) + "%";
-    tile.style.top = (at[1] / SIZE.height * 100) + "%";
     tile.setAttribute("aria-controls", "tower-menu");
     tile.addEventListener("click", event => {
       if (!current?.canAct()) return;
@@ -294,6 +333,7 @@ function launch(index: number) {
     });
     pads.append(tile);
   }
+  layoutField();
   repaintHud(true);
   window.scrollTo(0, 0);
   pads.querySelector("button")?.focus({preventScroll:true});
@@ -371,10 +411,18 @@ function repaintHud(force = false) {
   text("hero-status", game.destination ? "В движении" : "На позиции");
   button("move-hero").disabled = !game.canAct();
   text("ability", HEROES[game.hero].power + (clock > 0 ? " · " + clock + " с" : aiming ? " · выберите цель" : ""));
-  button("ability").disabled = phase !== "wave" || clock > 0;
+  const ability = button("ability");
+  ability.disabled = phase !== "wave" || clock > 0;
+  ability.title = phase === "prep" ? "Навык доступен во время волны" : "";
   updateAimState();
   button("next-wave").disabled = phase !== "prep";
-  text("next-wave", phase === "wave" ? "Отбиваем волну" : "Начать волну " + (game.wave + 1));
+  const waveLabel = {
+    prep: "Начать волну " + (game.wave + 1),
+    wave: "Отбиваем волну",
+    won: "Сектор удержан",
+    lost: "Печать разрушена",
+  };
+  text("next-wave", waveLabel[phase]);
   const popup = get("tower-menu");
   popup.hidden = slot < 0 || !game.canAct();
   if (!popup.hidden) {
@@ -449,6 +497,7 @@ function complete(game: Battle) {
     : "Попробуйте сгруппировать башни у поворота, добавить замедление и вовремя применить способность героя.");
   button("result-training").hidden = !won || unspentXp(profile) < 12;
   text("result-next", won ? game.index === SECTORS.length - 1 ? "В кампанию" : "Следующая миссия" : "Переиграть миссию");
+  dialog("result").dataset.outcome = won ? "victory" : "defeat";
   dialog("result").showModal();
 }
 
@@ -501,6 +550,7 @@ document.addEventListener("keydown", event => {
   closeTowerMenu(true);
 });
 window.addEventListener("resize", positionTowerMenu);
+portraitField.addEventListener("change", layoutField);
 window.addEventListener("scroll", positionTowerMenu, {passive:true});
 window.visualViewport?.addEventListener("resize", positionTowerMenu);
 window.visualViewport?.addEventListener("scroll", positionTowerMenu);
@@ -522,8 +572,10 @@ button("move-hero").onclick = () => {
 canvas.addEventListener("pointerup", event => {
   if (slot >= 0) { closeTowerMenu(); return; }
   const bounds = canvas.getBoundingClientRect();
-  const position: Point = [(event.clientX - bounds.left) * SIZE.width / bounds.width,
-    (event.clientY - bounds.top) * SIZE.height / bounds.height];
+  const portrait = portraitField.matches;
+  const dimensions = fieldSize(portrait);
+  const position = toWorld([(event.clientX - bounds.left) * dimensions.width / bounds.width,
+    (event.clientY - bounds.top) * dimensions.height / bounds.height], portrait);
   if (aiming) cast(position);
   else orderHero(position);
 });
@@ -537,7 +589,8 @@ canvas.addEventListener("keydown", event => {
   closeTowerMenu();
   aiming = false;
   const [x,y] = current.destination ?? current.heroAt;
-  orderHero([x + direction[0], y + direction[1]]);
+  const [dx, dy] = worldDirection(direction, portraitField.matches);
+  orderHero([x + dx, y + dy]);
 });
 button("speed").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; repaintHud(true); };
 button("pause").onclick = () => { if (!current) return; closeTowerMenu(); paused = true; dialog("pause-dialog").showModal(); };
@@ -598,7 +651,7 @@ function animate(now: number) {
       if (before === "wave" && (current.phase === "won" || current.phase === "lost")) complete(current);
     }
     if (castPoint && now - castAt > 450) castPoint = null;
-    paint(canvas, current, slot, previewKind, castPoint, current.time, profile.reduceMotion || mediaMotion.matches);
+    paint(canvas, current, slot, previewKind, castPoint, current.time, profile.reduceMotion || mediaMotion.matches, portraitField.matches);
     repaintHud();
   }
   requestAnimationFrame(animate);

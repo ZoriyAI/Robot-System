@@ -226,25 +226,206 @@ dialog li {margin-block:.4rem}
   .tower-menu {max-height:calc(100dvh - 1rem);overflow:auto}
 }
 
-@keyframes menu-open {from{opacity:.55} to{opacity:1}}
+@keyframes menu-open {from{opacity:.94} to{opacity:1}}
 :root.reduce-motion .tower-menu {animation:none}
 @media (prefers-reduced-motion:reduce) {.tower-menu {animation:none}}
 
-@media (orientation:landscape) and (max-height:500px) and (pointer:coarse) {
-  #game {max-width:76rem}
-  .mission-head {margin-bottom:.3rem}
-  .game-layout {grid-template-columns:minmax(0,1fr) minmax(10.75rem,27%);align-items:start}
-  .field-panel {display:contents}
-  #field {grid-column:1;grid-row:1 / span 5;align-self:start;justify-self:center;width:min(100%,calc((100dvh - 4.35rem) * 12 / 7))}
+/* The illustrated Grove kit also frames the other two campaign sectors. */
+:root {
+  --bg: #0e1820;
+  --panel: #17262e;
+  --raised: #26343a;
+  --edge: #8e7753;
+  --ink: #fff2d4;
+  --muted: #c7d7d2;
+  --teal: #9de5d6;
+  --gold: #ffe0a0;
+  --slate: url("art/grove-lodge.webp");
+}
+body {background:radial-gradient(ellipse at 35% -8%,#253d40,var(--bg) 38rem)}
+.brand {display:flex;align-items:center;gap:.4rem;color:#ffe5b1}
+.brand img {width:24px;height:24px;object-fit:contain}
+.quiet {background:linear-gradient(#293a3d,#182629);border-color:#78684e}
+.primary {background:linear-gradient(#fce5ae,#cca261);color:#171b22;border-color:#ffe2a3;box-shadow:inset 0 1px #fff2c6}
+.cover {
+  min-height:clamp(28rem,55vw,34rem);
+  border-color:#ac8f60;
+  background:
+    linear-gradient(90deg,#0d1921 10%,#0d1921ec 34%,#0d192125 62%,transparent 80%),
+    url("art/grove-cover.webp") right 41%/68% auto no-repeat,#101d26;
+  box-shadow:0 14px 40px #080f1580,inset 0 0 40px #0b162280;
+}
+.cover-copy {max-width:45ch}
+.cover .eyebrow {color:#a6e7d7}
+.cover h1 {color:#ffe3ad;text-wrap:balance}
+.cover p:not(.eyebrow) {max-width:38ch;text-shadow:0 1px 6px #020809}
+.cover .primary {padding-inline:1.13rem}
+.hero-card[aria-pressed="true"] {background:linear-gradient(110deg,#385345,#1c2d32)}
+.training-panel {background:#1b2b33}
+#game {max-width:67rem}
+.mission-head {margin-bottom:.35rem}
+.mission-head h1 {color:#ffebbd}
+.mission-head .eyebrow {color:#a4d7cb}
+.field-panel {display:contents}
+.game-layout {
+  grid-template-areas:"hud" "board" "orders" "hero" "feedback" "forecast";
+  grid-template-columns:minmax(0,1fr);
+  gap:.38rem;
+}
+.hud {
+  grid-area:hud;
+  margin:0;
+  gap:0;
+  padding:3px 5px;
+  border:1px solid #8f7958;
+  border-radius:.55rem;
+  background:linear-gradient(#12202b20,#11202ad0),var(--slate) center/100% 100% no-repeat,#17242d;
+}
+.hud div {
+  display:grid;
+  grid-template-columns:1.28rem minmax(0,1fr);
+  grid-template-areas:"symbol label" "symbol count";
+  align-content:center;
+  align-items:center;
+  column-gap:.31rem;
+  row-gap:0;
+  min-height:34px;
+  padding:.1rem .27rem;
+  border:none;
+  border-radius:0;
+  border-inline-end:1px solid #8c786642;
+  background:none;
+}
+.hud div:last-child {border-inline-end:0}
+.hud div::before {
+  content:"";
+  grid-area:symbol;
+  width:100%;
+  aspect-ratio:1;
+  background:var(--symbol) center/contain no-repeat;
+}
+.hud div:nth-child(1) {--symbol:url("art/grove-seal.webp")}
+.hud div:nth-child(2) {--symbol:url("art/grove-gold.webp")}
+.hud div:nth-child(3) {--symbol:url("art/grove-wave.webp")}
+.hud div:nth-child(4) {--symbol:url("art/grove-enemy.webp")}
+.hud dt {grid-area:label;font-size:.62rem;line-height:1.04}
+.hud dd {grid-area:count;font-size:.94rem;line-height:1.07}
+#field {
+  grid-area:board;
+  border-color:#ab8d61;
+  background:#162a29;
+  box-shadow:0 .6rem 1.15rem #07131780;
+}
+#field:has(.tower-menu:not([hidden])) {z-index:2}
+#game[data-view="portrait"] #field {
+  width:min(100%,calc((100svh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 7 / 12));
+  justify-self:center;
+}
+#game[data-view="portrait"] #board {aspect-ratio:7/12}
+.pad:not(.occupied)::before {
+  content:"";
+  width:28px;
+  height:28px;
+  border:1px solid transparent;
+  background:url("art/grove-rune.webp") center/contain no-repeat;
+  filter:drop-shadow(0 2px 2px #000b);
+}
+.pad:not(.occupied)[aria-pressed="true"]::before {border-color:var(--gold);box-shadow:0 0 .6rem #dbf5ab99}
+.pad.occupied::after {background:#101a23;border-color:#8c7652}
+.pad.upgrade-ready::after {background:#59472b;border-color:#f0cb74}
+.field-actions {grid-area:orders;margin:0;flex-wrap:nowrap}
+.field-actions .primary:disabled {background:linear-gradient(#293f42,#1d2d37);border-color:#687e7b;box-shadow:none}
+.control-panel {
+  grid-area:hero;
+  grid-template-columns:max-content minmax(0,1fr);
+  gap:.42rem;
+  padding:.2rem .32rem;
+  background:linear-gradient(#17252c77,#14242dea),var(--slate) center/100% 100% no-repeat,#17242d;
+}
+.operator img {width:34px;height:34px;flex:none;border:1px solid #816f51}
+.operator h2 {font-size:.84rem;color:#ffe4b2}
+.operator p {font-size:.62rem}
+.hero-actions {gap:.25rem}
+.hero-actions button {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:.24rem;
+  padding:.23rem .32rem;
+  font-size:.76rem;
+  line-height:1.18;
+  overflow-wrap:anywhere;
+}
+.hero-actions button::before {
+  content:"";
+  flex:0 0 1.15rem;
+  aspect-ratio:1;
+  background:var(--action-art) center/contain no-repeat;
+}
+#move-hero {--action-art:url("art/grove-move.webp");white-space:nowrap;letter-spacing:-.025em}
+#ability {--action-art:url("art/grove-skill.webp");background:linear-gradient(#30464e,#1a2a37)}
+#ability:disabled {opacity:.66}
+#feedback {grid-area:feedback;margin:0;min-height:1.1em;color:#cbdcd6}
+.wave-preview {grid-area:forecast;background:#1b2b33}
+.tower-menu {
+  width:min(15.4rem,calc(100vw - 1rem));
+  background:linear-gradient(145deg,#152229bc,#131d27ed),var(--slate) center/100% 100% no-repeat,#1d252b;
+}
+.tower-menu::before,.tower-menu[data-side="above"]::before {background:#1c2b34}
+.tower-menu[data-side="left"]::before,.tower-menu[data-side="right"]::before {
+  top:clamp(9px,var(--anchor-y),calc(100% - 9px));
+}
+.tower-menu[data-side="left"]::before {left:auto;right:-5px;transform:translateY(-50%) rotate(135deg)}
+.tower-menu[data-side="right"]::before {left:-5px;transform:translateY(-50%) rotate(-45deg)}
+.tower-choice {grid-template-columns:28px minmax(0,1fr);gap:.26rem}
+.tower-choice img {width:28px}
+dialog,.dialog-copy {background:#17262e}
+dialog {border-color:#a68a61;box-shadow:0 1rem 4rem #030b14b3}
+dialog h2 {color:#ffe7bc;font-family:Georgia,serif}
+#result::before {
+  content:"";
+  display:block;
+  width:calc(100% + 2rem);
+  height:clamp(7rem,38vw,12.5rem);
+  margin:-1rem -1rem .7rem;
+  background:linear-gradient(0deg,#17262e,transparent 32%),var(--outcome-art) center 56%/cover;
+}
+#result[data-outcome="victory"] {--outcome-art:url("art/grove-victory.webp")}
+#result[data-outcome="defeat"] {--outcome-art:url("art/grove-defeat.webp")}
+
+@media (max-width:660px) {
+  .cover {
+    min-height:clamp(28.5rem,136vw,36rem);
+    align-items:end;
+    background:
+      linear-gradient(0deg,#101c24 9%,#101c24d9 27%,transparent 61%),
+      url("art/grove-cover.webp") center 35%/cover no-repeat,#101d26;
+  }
+}
+@media (max-width:360px) {
+  .operator p {display:none}
+  .operator img {width:27px;height:27px}
+  .hero-actions button {font-size:.69rem}
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #game {max-width:76rem;padding-block-start:max(.22rem,env(safe-area-inset-top))}
+  .mission-head {margin-bottom:.24rem}
+  .mission-head h1 {font-size:1.35rem}
+  .game-layout {
+    grid-template-areas:"board hud" "board orders" "board hero" "board feedback" "board forecast";
+    grid-template-columns:minmax(0,1fr) minmax(10.75rem,27%);
+    align-items:start;
+  }
+  #field {justify-self:center;width:min(100%,calc((100svh - 3.55rem) * 12 / 7))}
   .hud,.field-actions,.control-panel,.wave-preview,#feedback {grid-column:2}
-  .hud {grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
-  .field-actions {grid-row:2;margin-top:0}
+  .hud {grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hud div:nth-child(2) {border-inline-end:0}
+  .field-actions {grid-row:2}
   .field-actions button {padding-inline:.3rem;font-size:.77rem}
   #speed {min-width:2.4rem}
-  .control-panel {grid-row:3;grid-template-columns:1fr;gap:.24rem}
+  .control-panel {grid-row:3;grid-template-columns:1fr;gap:.25rem}
   .operator img {width:30px;height:30px}
-  .hero-actions button {padding-inline:.18rem;font-size:.71rem}
-  .wave-preview {grid-row:4}
-  .wave-preview summary {font-size:.72rem}
-  #feedback {grid-row:5;font-size:.69rem;margin:0}
+  .hero-actions button {padding-inline:.13rem;font-size:.68rem}
+  #feedback {grid-row:4}
+  .wave-preview {grid-row:5}
 }
