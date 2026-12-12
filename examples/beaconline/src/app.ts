@@ -1,8 +1,11 @@
 import { Battle } from "./battle";
+import { BattleClock } from "./clock";
 import { BeaconAudio } from "./audio";
-import { GUARDS, HEROES, INITIAL_PROFILE, SCENE_KEYS, SECTORS, SIZE, TOWERS, XP_RANKS, validateSector } from "./content";
+import { ENEMIES, GUARDS, INITIAL_PROFILE, SCENE_KEYS, SECTORS, SIZE, TOWERS, XP_RANKS, validateSector } from "./content";
 import { paint } from "./render";
-import type { HeroKind, Point, Profile, TowerKind } from "./types";
+import { ENEMY_NAMES, summarizeWave } from "./forecast";
+import { HEROES, HERO_ORDER, purchaseTalent, restoreTalents, talentPrice, TALENTS, unspentXp } from "./heroes";
+import type { Point, Profile, TowerKind } from "./types";
 
 const storageKey = "moonward-campaign-v1";
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -10,7 +13,7 @@ const button = (id: string) => get<HTMLButtonElement>(id);
 const dialog = (id: string) => get<HTMLDialogElement>(id);
 const input = (id: string) => get<HTMLInputElement>(id);
 const text = (id: string, value: string | number) => { get(id).textContent = String(value); };
-const variants: HeroKind[] = ["mira", "ivo"];
+
 const towerKinds: TowerKind[] = ["barracks", "pulse", "frost", "arc"];
 
 function load(): Profile {
@@ -18,11 +21,13 @@ function load(): Profile {
     const stored = JSON.parse(localStorage.getItem(storageKey) || "{}") as Partial<Profile>;
     const finite = (n: unknown, min: number, max: number, fallback: number) =>
       typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(n, max)) : fallback;
+    const cleared = Math.floor(finite(stored.cleared, 0, SECTORS.length, 0));
+    const xp = Math.floor(finite(stored.xp, 0, 10000, 0));
+    const hero = HERO_ORDER.find(kind => kind === stored.hero && (kind !== "ivo" || cleared > 0)) ?? "mira";
     return {
-      cleared: Math.floor(finite(stored.cleared, 0, SECTORS.length, 0)),
-      xp: Math.floor(finite(stored.xp, 0, 10000, 0)),
+      cleared, xp,
       best: SECTORS.map((_, i) => finite(stored.best?.[i], 0, 16, 0)),
-      hero: stored.hero === "ivo" && Number(stored.cleared) > 0 ? "ivo" : "mira",
+      hero, talents: restoreTalents(stored.talents, xp),
       music: stored.music === true, effects: stored.effects !== false,
       volume: finite(stored.volume, 0, 1, INITIAL_PROFILE.volume), reduceMotion: stored.reduceMotion === true,
     };
@@ -32,12 +37,14 @@ function load(): Profile {
 const profile = load();
 const audio = new BeaconAudio(profile);
 const canvas = get<HTMLCanvasElement>("board");
+const battleClock = new BattleClock();
 const mediaMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let current: Battle | null = null;
 let chosen: TowerKind = "pulse";
 let slot = -1;
 let speed = 1;
 let aiming = false;
+let placingHero = false;
 let paused = false;
 let nextSector = 0;
 let briefingReturn: "pause-dialog" | "result" | null = null;
@@ -86,12 +93,13 @@ function renderMenu() {
     list.append(card);
   }
   text("campaign-progress", "Пройдено " + profile.cleared + " из " + SECTORS.length);
-  text("hero-progress", profile.xp + " опыта · ранг " + XP_RANKS.filter(rank => profile.xp >= rank).length);
+  text("hero-progress", "Доступно " + unspentXp(profile) + " XP · ранг " +
+    XP_RANKS.filter(rank => profile.xp >= rank).length);
   button("continue").textContent = profile.cleared === 0 ? "Начать кампанию" :
     profile.cleared < SECTORS.length ? "Продолжить кампанию" : "Повторить финал";
   const operators = get("hero-select");
   operators.replaceChildren();
-  for (const kind of variants) {
+  for (const kind of HERO_ORDER) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "hero-card";
@@ -99,13 +107,41 @@ function renderMenu() {
     card.setAttribute("aria-pressed", String(profile.hero === kind));
     card.disabled = kind === "ivo" && profile.cleared === 0;
     const hero = HEROES[kind];
-    card.append(image(kind), nameWithDetail(hero.name + " · " + hero.title,
+    card.append(image(hero.fieldArt), nameWithDetail(hero.name + " · " + hero.title,
       card.disabled ? "Откроется после первой победы" : hero.description));
     card.addEventListener("click", () => {
       profile.hero = kind; save(); renderMenu();
       operators.querySelector<HTMLButtonElement>('[data-hero="' + kind + '"]')?.focus();
     });
     operators.append(card);
+  }
+  renderTraining();
+}
+
+function renderTraining() {
+  const panel = get("training-choices");
+  panel.replaceChildren();
+  const selected = HEROES[profile.hero];
+  text("training-title", "Обучение · " + selected.name);
+  for (const kind of TALENTS) {
+    const level = profile.talents[profile.hero]?.[kind] ?? 0;
+    const price = talentPrice(kind, level);
+    const upgrade = document.createElement("button");
+    upgrade.type = "button";
+    upgrade.id = "talent-" + kind;
+    upgrade.disabled = price === null || price > unspentXp(profile);
+    const title = (kind === "weapon" ? "Обычная атака" : selected.power) + " · " + level + "/3";
+    const detail = kind === "weapon" ? "Больше урона за удар" : "Сильнее, дальше и быстрее перезаряжается";
+    upgrade.append(nameWithDetail(title, detail + (price === null ? " · максимум" : " · " + price + " XP")));
+    upgrade.onclick = () => {
+      if (!purchaseTalent(profile, kind)) return;
+      save();
+      renderMenu();
+      const next = button(upgrade.id);
+      if (!next.disabled) next.focus();
+      else get("training-title").focus();
+    };
+    panel.append(upgrade);
   }
 }
 
@@ -151,9 +187,11 @@ function labels() {
 }
 
 function launch(index: number) {
-  current = new Battle(SECTORS[index], index, profile.hero, profile.xp);
+  current = new Battle(SECTORS[index], index, profile.hero, profile.xp, profile.talents[profile.hero]);
+  battleClock.reset();
   paused = false;
   aiming = false;
+  placingHero = false;
   speed = 1;
   slot = -1;
   castPoint = null;
@@ -162,7 +200,7 @@ function launch(index: number) {
   text("mission-index", "Сектор " + (index + 1) + " из " + SECTORS.length);
   text("mission-title", current.sector.name);
   text("operator-name", HEROES[profile.hero].name);
-  asset(profile.hero, get<HTMLImageElement>("operator-img"));
+  asset(HEROES[profile.hero].fieldArt, get<HTMLImageElement>("operator-img"));
   text("feedback", "Выберите площадку, постройте башни и запустите волну.");
   const pads = get("pads");
   pads.replaceChildren();
@@ -175,6 +213,7 @@ function launch(index: number) {
     tile.style.top = (at[1] / SIZE.height * 100) + "%";
     tile.addEventListener("click", () => {
       if (aiming) { cast(at); return; }
+      if (placingHero) { orderHero(at); return; }
       slot = position; repaintHud(true);
     });
     pads.append(tile);
@@ -187,19 +226,55 @@ function launch(index: number) {
 function updateAimState() {
   get("field").classList.toggle("aiming", aiming);
   get("ability").setAttribute("aria-pressed", String(aiming));
+  get("field").classList.toggle("moving", placingHero);
+  get("move-hero").setAttribute("aria-pressed", String(placingHero));
 }
 
 function cast(at: Point) {
   if (!current || !aiming) return;
   if (!current.cast(at)) {
-    text("feedback", "Выберите место ближе к противникам.");
+    text("feedback", "Выберите врага в зоне навыка или подведите героя ближе.");
     return;
   }
   audio.effect("ability");
+  text("feedback", "Навык применён.");
   castPoint = at; castAt = performance.now();
   aiming = false;
   updateAimState();
   repaintHud(true);
+}
+
+function orderHero(at: Point) {
+  if (!current?.moveHero(at)) return;
+  placingHero = false;
+  text("feedback", "Герой идёт к выбранной точке.");
+  repaintHud(true);
+}
+
+const waveRewards = {
+  scout:ENEMIES.scout.reward, ram:ENEMIES.ram.reward, swarm:ENEMIES.swarm.reward, boss:ENEMIES.boss.reward,
+};
+
+function repaintForecast(game: Battle) {
+  const panel = get("wave-preview");
+  panel.hidden = game.phase !== "prep";
+  if (panel.hidden || panel.dataset.wave === String(game.wave) && panel.dataset.sector === String(game.index)) return;
+  panel.dataset.wave = String(game.wave);
+  panel.dataset.sector = String(game.index);
+  const forecast = summarizeWave(game.sector.waves[game.wave] ?? [], waveRewards);
+  const list = get("wave-threats");
+  list.replaceChildren();
+  for (const type of forecast.types) {
+    const threat = document.createElement("li");
+    threat.textContent = ENEMY_NAMES[type.kind] + " ×" + type.count;
+    list.append(threat);
+  }
+  text("wave-bounty", "До " + forecast.gold + " ◈ за врагов");
+  const has = (kind: string) => forecast.types.some(type => type.kind === kind);
+  const counter = has("swarm") ? "Бесы пролетают мимо казармы. Подойдут лучники или маги." :
+    has("boss") ? "Король проходит мимо щитоносцев. Сосредоточьте дальний огонь." :
+      has("ram") ? "Броню големов лучше пробивают маги." : "Волков можно остановить щитоносцами у поворота.";
+  text("wave-hint", (forecast.lanes > 1 ? "Угроза на двух тропах. " : "") + counter);
 }
 
 function repaintHud(force = false) {
@@ -208,9 +283,10 @@ function repaintHud(force = false) {
   const { board, phase } = game;
   const clock = Math.ceil(game.ability);
   const signature = [board.lives,board.gold,board.kills,board.enemies.length,game.pending,game.wave,phase,clock,slot,chosen,
-    slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming].join("/");
+    slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming,placingHero,Boolean(game.destination)].join("/");
   if (signature === lastHud && !force) return;
   lastHud = signature;
+  repaintForecast(game);
   text("lives", board.lives);
   text("gold", board.gold);
   text("wave", Math.min(game.wave + 1, game.sector.waves.length) + "/" + game.sector.waves.length);
@@ -219,6 +295,8 @@ function repaintHud(force = false) {
   text("rank", "Ранг " + game.rank);
   const next = XP_RANKS[game.rank];
   text("xp", game.xp + " XP" + (next ? " / " + next : " · высший ранг"));
+  text("hero-status", game.destination ? "В движении" : "На позиции");
+  button("move-hero").disabled = !game.canAct();
   text("ability", HEROES[game.hero].power + (clock > 0 ? " · " + clock + " с" : aiming ? " · выберите цель" : ""));
   button("ability").disabled = phase !== "wave" || clock > 0;
   updateAimState();
@@ -237,13 +315,13 @@ function repaintHud(force = false) {
         (guard.recovery > 0 && guard.health <= 0 ? " · пополнение через " + Math.ceil(guard.recovery) + " с" : "")
       : " · урон " + info.damage + " · дальность " + info.range;
     text("selected-slot", label + detail);
-    text("build", upgrade === null ? "Максимальный уровень" : "Усилить за " + upgrade);
+    text("build", upgrade === null ? "Максимальный уровень" : "Усилить за " + upgrade + " ◈");
     button("build").disabled = upgrade === null || board.gold < upgrade || !game.canAct();
-    text("sell", "Вернуть " + Math.floor(active.spent * .55));
+    text("sell", "Вернуть " + Math.floor(active.spent * .55) + " ◈");
   } else {
     const tower = TOWERS[chosen];
     text("selected-slot", slot >= 0 ? "Площадка " + (slot + 1) + " · " + tower.description : "Выберите площадку на карте.");
-    text("build", "Построить за " + tower.tiers[0].cost);
+    text("build", "Построить за " + tower.tiers[0].cost + " ◈");
     const unreachable = chosen === "barracks" && slot >= 0 && !game.canPostGuards(slot);
     if (unreachable) text("selected-slot", "Отсюда воины не достают до тропы. Поставьте казарму ближе к дороге.");
     button("build").disabled = slot < 0 || unreachable || board.gold < tower.tiers[0].cost || !game.canAct();
@@ -275,6 +353,7 @@ function complete(game: Battle) {
   text("result-title", won ? game.index === SECTORS.length - 1 ? "Разлом запечатан" : "Победа" : "Печать разрушена");
   text("result-detail", won ? "Печать: " + game.board.lives + "/16. Накопленный опыт: " + profile.xp + "."
     : "Попробуйте сгруппировать башни у поворота, добавить замедление и вовремя применить способность героя.");
+  button("result-training").hidden = !won || unspentXp(profile) < 12;
   text("result-next", won ? game.index === SECTORS.length - 1 ? "В кампанию" : "Следующая миссия" : "Переиграть миссию");
   dialog("result").showModal();
 }
@@ -314,13 +393,34 @@ button("sell").onclick = () => {
 };
 button("ability").onclick = () => {
   aiming = !aiming;
+  placingHero = false;
   if (aiming) text("feedback", "Выберите область на карте. Способность сработает, если в радиусе есть цель.");
   repaintHud(true);
 };
+button("move-hero").onclick = () => {
+  placingHero = !placingHero;
+  aiming = false;
+  if (placingHero) text("feedback", "Нажмите на карту, чтобы отправить героя туда.");
+  repaintHud(true);
+};
+
 canvas.addEventListener("pointerup", event => {
-  if (!aiming) return;
   const bounds = canvas.getBoundingClientRect();
-  cast([(event.clientX - bounds.left) * SIZE.width / bounds.width, (event.clientY - bounds.top) * SIZE.height / bounds.height]);
+  const position: Point = [(event.clientX - bounds.left) * SIZE.width / bounds.width,
+    (event.clientY - bounds.top) * SIZE.height / bounds.height];
+  if (aiming) cast(position);
+  else orderHero(position);
+});
+
+canvas.addEventListener("keydown", event => {
+  if (!current) return;
+  const keys: Record<string, Point> = { ArrowLeft: [-55, 0], ArrowRight: [55, 0], ArrowUp: [0, -55], ArrowDown: [0, 55] };
+  const direction = keys[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  aiming = false;
+  const [x,y] = current.destination ?? current.heroAt;
+  orderHero([x + direction[0], y + direction[1]]);
 });
 button("speed").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; repaintHud(true); };
 button("pause").onclick = () => { if (!current) return; paused = true; dialog("pause-dialog").showModal(); };
@@ -329,6 +429,12 @@ dialog("pause-dialog").addEventListener("cancel", () => { paused = false; });
 button("restart").onclick = () => { if (!current) return; dialog("pause-dialog").close(); brief(current.index, "pause-dialog"); };
 button("menu").onclick = () => { dialog("pause-dialog").close(); menu(); };
 button("result-menu").onclick = () => { dialog("result").close(); menu(); };
+button("result-training").onclick = () => {
+  dialog("result").close();
+  menu();
+  get("training-title").scrollIntoView({block: "center"});
+  get("training-title").focus({preventScroll: true});
+};
 button("result-next").onclick = () => {
   if (!current) return;
   dialog("result").close();
@@ -355,23 +461,20 @@ for (const id of ["music", "effects", "volume", "reduced"]) {
 dialog("settings").addEventListener("close", () => {
   if (current && paused && !dialog("pause-dialog").open) dialog("pause-dialog").showModal();
 });
-document.addEventListener("visibilitychange", () => { last = performance.now(); });
+document.addEventListener("visibilitychange", () => { last = performance.now(); battleClock.reset(); });
 
 function animate(now: number) {
-  const delta = Math.min(.08, (now - (last || now)) / 1000);
+  const delta = (now - (last || now)) / 1000;
   last = now;
   const modal = document.querySelector("dialog[open]");
   audio.tick(!document.hidden && (!modal || modal.id === "briefing") && !paused);
   if (current && !get("game").hidden) {
     if (!paused && !modal && !document.hidden) {
       const before = current.phase;
-      let remainder = delta * speed;
-      while (remainder > .0001) {
-        const step = Math.min(.045, remainder);
-        current.tick(step);
-        remainder -= step;
-      }
+      const game = current;
+      battleClock.advance(delta, speed, step => game.tick(step));
       if (before === "wave" && current.phase !== "wave") aiming = false;
+      if (!current.canAct()) placingHero = false;
       if (before === "wave" && current.phase === "prep") {
         text("feedback", "Волна отбита. Усильте оборону перед следующим заходом.");
       }

@@ -91,8 +91,8 @@
       "waves": 4,
       "lives": 16,
       "kills": 30,
-      "hero": "mira",
-      "casts": 3,
+      "hero": "warrior",
+      "casts": 2,
       "buildPlan": [
         "wave:0",
         "tower:1:arc",
@@ -112,8 +112,8 @@
       "waves": 4,
       "lives": 16,
       "kills": 35,
-      "hero": "ivo",
-      "casts": 5,
+      "hero": "mira",
+      "casts": 3,
       "buildPlan": [
         "wave:0",
         "tower:7:arc",
@@ -135,8 +135,8 @@
       "waves": 5,
       "lives": 16,
       "kills": 44,
-      "hero": "mira",
-      "casts": 5,
+      "hero": "archer",
+      "casts": 6,
       "buildPlan": [
         "wave:0",
         "tower:7:arc",
@@ -163,6 +163,32 @@
       390,
       844
     ],
+    "report": [
+      {
+        "role": "warrior",
+        "name": "Лунная роща",
+        "lives": 16,
+        "movedByTouch": true,
+        "waves": 4,
+        "liveBrowserWin": true
+      },
+      {
+        "role": "mira",
+        "name": "Пепельный перевал",
+        "lives": 16,
+        "movedByTouch": true,
+        "waves": 4,
+        "liveBrowserWin": true
+      },
+      {
+        "role": "archer",
+        "name": "Сердце Разлома",
+        "lives": 16,
+        "movedByTouch": true,
+        "waves": 5,
+        "liveBrowserWin": true
+      }
+    ],
     "profile": {
       "cleared": 3,
       "xp": 145,
@@ -171,36 +197,22 @@
         16,
         16
       ],
-      "hero": "mira",
-      "music": true,
+      "hero": "archer",
+      "talents": {
+        "warrior": {
+          "weapon": 1,
+          "skill": 0
+        }
+      },
+      "music": false,
       "effects": true,
       "volume": 0.48,
-      "reduceMotion": true
+      "reduceMotion": false
     },
-    "report": [
-      {
-        "sector": 1,
-        "name": "Лунная роща",
-        "lives": 16,
-        "liveBrowserWin": true
-      },
-      {
-        "sector": 2,
-        "name": "Пепельный перевал",
-        "lives": 16,
-        "liveBrowserWin": true
-      },
-      {
-        "sector": 3,
-        "name": "Сердце Разлома",
-        "lives": 16,
-        "liveBrowserWin": true
-      }
-    ],
     "errors": []
   },
   "graphics": {
-    "published": "13 optimized WebP assets from original ImageGen artwork, plus a local ComfyUI shield-bearer illustration.",
+    "published": "13 optimized WebP assets from original ImageGen artwork, plus a local ComfyUI shield-bearer illustration. Three playable heroes add separate native ComfyUI renders and BiRefNet alpha cutouts.",
     "comfyui": {
       "device": "RTX 5090",
       "free_vram_at_first_check_mib": 28463,
@@ -250,6 +262,393 @@
         "runtime_recovery": "Archived inactive temporary files, briefly unloaded the 9B model, completed the first render, then restored and verified the 9B model at its original context. The production render ran with the 9B model available.",
         "game_location": "How to play dialog and both case pages"
       }
+    }
+  },
+  "prior_playtest": {
+    "touch": true,
+    "viewport": [
+      390,
+      844
+    ],
+    "profile": {
+      "cleared": 3,
+      "xp": 145,
+      "best": [
+        16,
+        16,
+        16
+      ],
+      "hero": "mira",
+      "music": true,
+      "effects": true,
+      "volume": 0.48,
+      "reduceMotion": true
+    },
+    "report": [
+      {
+        "sector": 1,
+        "name": "Лунная роща",
+        "lives": 16,
+        "liveBrowserWin": true
+      },
+      {
+        "sector": 2,
+        "name": "Пепельный перевал",
+        "lives": 16,
+        "liveBrowserWin": true
+      },
+      {
+        "sector": 3,
+        "name": "Сердце Разлома",
+        "lives": 16,
+        "liveBrowserWin": true
+      }
+    ],
+    "errors": []
+  },
+  "playable_heroes": {
+    "scope": "Three roles available from a new game and a retained ice mage after the first win. Validated manual movement during preparation and in the wave, automatic hits, range and cooldown, spell shapes, and XP purchases persisted across reload.",
+    "local_design": {
+      "model": "huihui_ai/qwen3.5-abliterated:9b",
+      "duration_seconds": 8.133,
+      "finish_reason": "stop",
+      "tokens": 247
+    },
+    "render": [
+      {
+        "class": "warrior",
+        "model": "z_image_turbo_bf16.safetensors",
+        "size": [
+          896,
+          896
+        ],
+        "execution_seconds": 2.606,
+        "sha256": "294bbfa1265d99d6858d743e42e13bf8d77d396300d4acc87fb41f7a2fd68f99"
+      },
+      {
+        "class": "mage",
+        "model": "z_image_turbo_bf16.safetensors",
+        "size": [
+          896,
+          896
+        ],
+        "execution_seconds": 2.343,
+        "sha256": "e623fcde4c5d1895cc31f469aa8f91e0fcc347fef228ea1131d579a0717d9f71"
+      },
+      {
+        "class": "archer",
+        "model": "z_image_turbo_bf16.safetensors",
+        "size": [
+          896,
+          896
+        ],
+        "execution_seconds": 2.442,
+        "sha256": "2573ddfbf807f5301bf0049878a791fa9080d2df072fd69b448652aa7e7d7e27"
+      }
+    ],
+    "foreground_mattes": [
+      {
+        "class": "warrior",
+        "matting": "BiRefNet through native ComfyUI with foreground alpha",
+        "sha256_webp": "dfdfc756a1af2920a09dc0453c76f91d4f7250ecfd0ba134e609eb62e24a33e6",
+        "size": [
+          384,
+          384
+        ]
+      },
+      {
+        "class": "mage",
+        "matting": "BiRefNet through native ComfyUI with foreground alpha",
+        "sha256_webp": "5990cbc0ac50bb5d5ac4d16d870e16b050d78f590f58c7fffe94a348e0e159f7",
+        "size": [
+          384,
+          384
+        ]
+      },
+      {
+        "class": "archer",
+        "matting": "BiRefNet through native ComfyUI with foreground alpha",
+        "sha256_webp": "dec5052087219f5f979959761760bcf79e4067e4875add795447a1e5c5425850",
+        "size": [
+          384,
+          384
+        ]
+      }
+    ],
+    "companion_clip": "art/hero-movement.mp4",
+    "experience": {
+      "source": "first victory in each campaign region",
+      "normal_attack_costs": [
+        12,
+        24,
+        42
+      ],
+      "active_ability_costs": [
+        16,
+        30,
+        48
+      ],
+      "published_browser_spending": {
+        "warrior_attack_tier": 1,
+        "spent_xp": 12
+      }
+    }
+  },
+  "gameplay_economy": {
+    "kill_gold": "credited once immediately",
+    "upgrade_currency": "battle gold",
+    "hero_training_currency": "campaign XP",
+    "tests": [
+      "kill gold is credited exactly once",
+      "an enemy bounty makes a tower upgrade affordable in an ongoing wave"
+    ]
+  },
+  "design_review": {
+    "model": "huihui_ai/qwen3.5-abliterated:9b",
+    "duration_seconds": 9.78,
+    "tokens": 293,
+    "finish_reason": "stop",
+    "source_scope": "nine fantasy or adjacent defense games; primary developer sources plus a measured in-game economy and simulation probe",
+    "adoption": "The local proposals on hero positioning and optional biome modifiers informed selected experiments. The release implements visible gold and three hero roles; the other experiments remain documented."
+  },
+  "battle_redesign": {
+    "forecast": "Types, active lanes, counters and potential kill bounty before each wave",
+    "local_forecast_code": {
+      "model": "huihui_ai/qwen3.5-abliterated:9b",
+      "seconds": 8.531,
+      "tokens": 257,
+      "finish_reason": "stop"
+    },
+    "additional_local_review": {
+      "model": "huihui_ai/qwen3.5-abliterated:9b",
+      "seconds": 6.802,
+      "tokens": 193,
+      "finish_reason": "stop"
+    },
+    "reference_game_count": 9,
+    "comfyui_boards": {
+      "grove": {
+        "seconds": 7.395,
+        "sha256": "cc5025917b204e11557e813f62c52b4d10fd28ccff887ed419bae31517460d5c"
+      },
+      "pass": {
+        "seconds": 2.419,
+        "sha256": "448d6fdaf2e2e8f9ea02be31c385cd59e68186cb9b595170a8e6f29e8e3a1702"
+      },
+      "rift": {
+        "seconds": 2.403,
+        "sha256": "94fb26093159f11984d0b76f336f635675393cf58bb44d8812dad257e2ca81aa"
+      }
+    },
+    "source_and_sink_probe": [
+      {
+        "name": "Лунная роща",
+        "starting": 220,
+        "waveBounties": [
+          72,
+          117,
+          72,
+          124
+        ],
+        "killTotal": 385,
+        "stageCompletionGold": 140
+      },
+      {
+        "name": "Пепельный перевал",
+        "starting": 245,
+        "waveBounties": [
+          117,
+          120,
+          130,
+          81
+        ],
+        "killTotal": 448,
+        "stageCompletionGold": 168
+      },
+      {
+        "name": "Сердце Разлома",
+        "starting": 295,
+        "waveBounties": [
+          117,
+          120,
+          130,
+          81,
+          197
+        ],
+        "killTotal": 645,
+        "stageCompletionGold": 245
+      }
+    ],
+    "first_upgrade": {
+      "startingDefenseCost": 165,
+      "remaining": 55,
+      "firstScoutBounty": 12,
+      "upgrade": 64,
+      "afterBounty": 67,
+      "afterUpgrade": 3
+    },
+    "simulation_comparison": {
+      "variable_steps_probe": [
+        {
+          "fps": 30,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.233
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 73.2
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 105.767
+            }
+          ]
+        },
+        {
+          "fps": 60,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.817
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.283
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 102.25
+            }
+          ]
+        },
+        {
+          "fps": 120,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 38.533
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.975
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 100.308
+            }
+          ]
+        }
+      ],
+      "fixed_step_hz": 60,
+      "synthetic_display_cadences": [
+        {
+          "fps": 30,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.817
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.283
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 102.25
+            }
+          ]
+        },
+        {
+          "fps": 60,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.817
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.283
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 102.25
+            }
+          ]
+        },
+        {
+          "fps": 120,
+          "results": [
+            {
+              "name": "Лунная роща",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 39.817
+            },
+            {
+              "name": "Пепельный перевал",
+              "result": "won",
+              "integrity": 14,
+              "simulatedSeconds": 79.283
+            },
+            {
+              "name": "Сердце Разлома",
+              "result": "won",
+              "integrity": 16,
+              "simulatedSeconds": 102.25
+            }
+          ]
+        }
+      ]
+    },
+    "recorded_first_wave": {
+      "viewport": [
+        390,
+        844
+      ],
+      "touch": true,
+      "fps": 12,
+      "frames": 87,
+      "starts": 30,
+      "stomp": 49,
+      "upgraded": 63,
+      "startingGoldAfterBuilds": 55,
+      "goldBeforeUpgrade": 103,
+      "goldAfterUpgrade": 39,
+      "upgradeOccurredDuringWave": true,
+      "skill": "Лунный топот",
+      "errors": []
     }
   }
 }

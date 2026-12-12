@@ -1,6 +1,7 @@
 import { combatStep, positionOn } from "./rules";
-import { ENEMIES, GUARDS, statsFor, TOWERS, XP_RANKS } from "./content";
-import type { Combat, EnemyKind, HeroKind, Point, Route, Sector, Tower, TowerKind } from "./types";
+import { ENEMIES, GUARDS, SIZE, statsFor, TOWERS, XP_RANKS } from "./content";
+import { distance, distanceFromShot, HEROES, NO_TALENTS } from "./heroes";
+import type { Combat, EnemyKind, HeroKind, HeroTalents, Point, Route, Sector, Tower, TowerKind } from "./types";
 
 export type Phase = "prep" | "wave" | "won" | "lost";
 type Spawn = {at: number; kind: EnemyKind; route: number};
@@ -21,15 +22,24 @@ export class Battle {
   waveTime = 0;
   private next = 0;
   private schedule: Spawn[] = [];
+  heroAt: Point;
+  destination: Point | null = null;
+  heroStrike: { to: Point; ttl: number } | null = null;
+  private attackCooldown = 0;
 
-  constructor(readonly sector: Sector, readonly index: number, readonly hero: HeroKind, readonly baseXp: number) {
+  constructor(readonly sector: Sector, readonly index: number, readonly hero: HeroKind, readonly baseXp: number,
+    readonly talents: HeroTalents = NO_TALENTS) {
     this.routes = sector.routes.map(toRoute);
-    this.board = {enemies: [], towers: [], shots: [], gold: [220, 245, 295][index], lives: 16, kills: 0};
+    const path = this.routes[0];
+    const shelter = positionOn(path, path.total * .56);
+    this.heroAt = [shelter[0], Math.max(30, shelter[1] - 45)];
+    this.board = {enemies: [], towers: [], shots: [], rewards: [], gold: [220, 245, 295][index], lives: 16, kills: 0};
   }
 
   get xp() { return this.baseXp + this.board.kills; }
   get rank() { return XP_RANKS.filter(xp => this.xp >= xp).length; }
-  get radius() { return 77 + this.rank * 14; }
+  get radius() { return HEROES[this.hero].radius + this.rank * 9 + this.talents.skill * 9; }
+  get castRange() { return HEROES[this.hero].castRange + this.talents.skill * 12; }
   get pending() { return this.schedule.length - this.next; }
   get forecast() {
     return this.sector.waves[this.wave]?.reduce((count, group) => count + group[1], 0) ?? 0;
@@ -160,25 +170,86 @@ export class Battle {
     return true;
   }
 
+  moveHero(point: Point): boolean {
+    if (!this.canAct() || !point.every(Number.isFinite)) return false;
+    this.destination = [
+      Math.max(23, Math.min(SIZE.width - 23, point[0])),
+      Math.max(31, Math.min(SIZE.height - 23, point[1])),
+    ];
+    return true;
+  }
+
+  private stepHero(dt: number): void {
+    const hero = HEROES[this.hero];
+    if (this.destination) {
+      const remaining = distance(this.heroAt, this.destination);
+      const travel = hero.speed * dt;
+      if (remaining <= travel) {
+        this.heroAt = this.destination;
+        this.destination = null;
+      } else {
+        this.heroAt = [
+          this.heroAt[0] + (this.destination[0] - this.heroAt[0]) * travel / remaining,
+          this.heroAt[1] + (this.destination[1] - this.heroAt[1]) * travel / remaining,
+        ];
+      }
+    }
+    if (this.heroStrike) {
+      this.heroStrike.ttl -= dt;
+      if (this.heroStrike.ttl <= 0) this.heroStrike = null;
+    }
+    this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    if (this.phase !== "wave" || this.attackCooldown > 0) return;
+    let range = hero.range;
+    let target: Combat["enemies"][number] | undefined;
+    let at: Point = this.heroAt;
+    for (const enemy of this.board.enemies) {
+      if (enemy.health <= 0 || (this.hero === "warrior" && enemy.kind === "swarm")) continue;
+      const spot = positionOn(this.routes[enemy.route], enemy.distance);
+      const separation = distance(this.heroAt, spot);
+      if (separation <= range) {
+        range = separation;
+        target = enemy;
+        at = spot;
+      }
+    }
+    if (target) {
+      const armorFactor = this.hero === "mira" || this.hero === "ivo" ? .30 : .74;
+      target.health -= Math.max(1, hero.damage * (1 + .23 * this.talents.weapon) - target.armor * armorFactor);
+      this.attackCooldown = hero.period;
+      this.heroStrike = { to: at, ttl: .16 };
+    }
+  }
+
   cast(center: Point) {
-    if (this.phase !== "wave" || this.ability > 0) return false;
+    if (this.phase !== "wave" || this.ability > 0 || distance(this.heroAt, center) > this.castRange) return false;
+    const hero = HEROES[this.hero];
     const rank = this.rank;
     const close = this.board.enemies.filter(enemy => {
+      if (enemy.health <= 0 || (this.hero === "warrior" && enemy.kind === "swarm")) return false;
       const point = positionOn(this.routes[enemy.route], enemy.distance);
-      return Math.hypot(center[0] - point[0], center[1] - point[1]) <= this.radius;
+      const offset = hero.line ? distanceFromShot(point, this.heroAt, center) : distance(center, point);
+      return offset <= this.radius;
     });
     if (!close.length) return false;
     for (const enemy of close) {
-      enemy.health -= this.hero === "mira" ? 86 + rank * 24 : 44 + rank * 15;
-      if (this.hero === "ivo") enemy.slow = Math.max(enemy.slow, 2 + rank * .7);
+      enemy.health -= hero.spellDamage + rank * 18 + this.talents.skill * 30;
+      if (hero.slow) enemy.slow = Math.max(enemy.slow, hero.slow + this.talents.skill * .32);
     }
-    this.ability = Math.max(9, 16 - rank);
+    this.ability = Math.max(7, 16 - rank - this.talents.skill * 1.25);
     return true;
   }
 
   tick(dt: number) {
-    if (this.phase !== "wave") return;
+    if (!this.canAct()) return;
+    this.stepHero(dt);
     this.time += dt;
+    for (let i = this.board.rewards.length - 1; i >= 0; i--) {
+      const coin = this.board.rewards[i];
+      coin.ttl -= dt;
+      if (coin.ttl <= 0) this.board.rewards.splice(i, 1);
+    }
+    if (this.phase !== "wave") return;
     this.waveTime += dt;
     this.ability = Math.max(0, this.ability - dt);
     while (this.next < this.schedule.length && this.schedule[this.next].at <= this.waveTime) {

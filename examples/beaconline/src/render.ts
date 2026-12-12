@@ -1,5 +1,6 @@
-import { ENEMIES, GUARDS, HEROES, SCENE_COLORS, SIZE, statsFor, TOWERS } from "./content";
+import { ENEMIES, GUARDS, SCENE_COLORS, SIZE, statsFor, TOWERS } from "./content";
 import { positionOn } from "./rules";
+import { HEROES, HERO_ORDER } from "./heroes";
 import type { Battle } from "./battle";
 import type { Point } from "./types";
 
@@ -9,11 +10,17 @@ const icons = Object.fromEntries(["pulse", "arc", "frost", "barracks", "scout", 
   return [kind, image];
 })) as Record<string, HTMLImageElement>;
 
-const grounds = ["moon-grove", "ashen-pass", "rift-heart"].map(key => {
+const grounds = ["map-grove", "map-pass", "map-rift"].map(key => {
   const image = new Image();
   image.src = "./art/" + key + ".webp";
   return image;
 });
+
+const heroSprites = Object.fromEntries(HERO_ORDER.map(kind => {
+  const image = new Image();
+  image.src = "./art/" + HEROES[kind].fieldArt + ".webp";
+  return [kind, image];
+}));
 
 function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -58,7 +65,7 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
   const accent = SCENE_COLORS[game.index];
   const terrain = grounds[game.index];
   if (terrain.complete && terrain.naturalWidth) {
-    ctx.globalAlpha = .48;
+    ctx.globalAlpha = .75;
     ctx.drawImage(terrain, 0, 0, SIZE.width, SIZE.height);
     ctx.globalAlpha = 1;
   }
@@ -118,9 +125,52 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     ctx.strokeStyle = TOWERS[shot.kind].color; ctx.lineWidth = shot.kind === "arc" ? 6 : 2.5; ctx.stroke();
     ctx.globalAlpha = 1;
   }
+  for (const coin of game.board.rewards) {
+    const [x, y] = coin.at;
+    const rise = reduced ? 12 : 10 + (1 - coin.ttl) * 28;
+    ctx.save();
+    ctx.globalAlpha = reduced ? 1 : Math.min(1, coin.ttl * 2.5);
+    ctx.font = "bold 24px system-ui";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#261b11";
+    ctx.fillStyle = "#ffe6a4";
+    ctx.strokeText("+" + coin.gold, x, y - rise);
+    ctx.fillText("+" + coin.gold, x, y - rise);
+    ctx.restore();
+  }
+  const hero = HEROES[game.hero];
+  const [hx, hy] = game.heroAt;
+  const size = 70;
+  if (game.destination) {
+    ctx.setLineDash([5, 9]);
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(...game.destination);
+    ctx.strokeStyle = hero.color + "b0"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    disc(ctx, ...game.destination, 7, hero.color);
+  }
+  disc(ctx, hx, hy, 21, "#171e14bc");
+  ctx.beginPath(); ctx.arc(hx, hy, 21, 0, Math.PI * 2);
+  ctx.strokeStyle = hero.color; ctx.lineWidth = 3; ctx.stroke();
+  const heroImage = heroSprites[game.hero];
+  if (heroImage.complete && heroImage.naturalWidth) {
+    const bob = !reduced && game.destination ? Math.abs(Math.sin(age * 15)) * 4 : 0;
+    ctx.drawImage(heroImage, hx - size / 2, hy - size + 13 - bob, size, size);
+  } else {
+    disc(ctx, hx, hy - 9, 13, hero.color);
+  }
+  if (game.heroStrike) {
+    ctx.beginPath(); ctx.moveTo(hx, hy - 12); ctx.lineTo(...game.heroStrike.to);
+    ctx.strokeStyle = hero.color; ctx.lineWidth = game.hero === "warrior" ? 5 : 3; ctx.stroke();
+  }
   if (cast) {
-    disc(ctx, ...cast, game.radius, HEROES[game.hero].color + "35");
-    ctx.beginPath(); ctx.arc(...cast, game.radius, 0, Math.PI * 2); ctx.strokeStyle = HEROES[game.hero].color;
-    ctx.lineWidth = 3; ctx.stroke();
+    if (hero.line) {
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(...cast);
+      ctx.strokeStyle = hero.color + "63"; ctx.lineWidth = game.radius; ctx.stroke();
+      ctx.strokeStyle = hero.color; ctx.lineWidth = 4; ctx.stroke();
+    } else {
+      disc(ctx, ...cast, game.radius, hero.color + "35");
+      ctx.beginPath(); ctx.arc(...cast, game.radius, 0, Math.PI * 2); ctx.strokeStyle = hero.color;
+      ctx.lineWidth = 3; ctx.stroke();
+    }
   }
 }
