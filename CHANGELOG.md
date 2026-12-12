@@ -4,6 +4,7 @@
 
 ## Unreleased showcase changes
 
+- ComfyUI completed the local model's shield-bearer illustration after archiving dormant temporary files and briefly unloading Huihui 9B. The first sample failed visual review. The selected Turbo render is in the help dialog and both case pages.
 - Published Moonward as a playable CPU Node workload. The initial rule generation reached the 1,050-token output cap. A narrow continuation supplied the missing function tail, and the integrated campaign passed 13 waves in a Chromium touchscreen playtest. [Case and measurements](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html)
 - Reworked the case as an original fantasy game called Moonward, with guard positioning, archers, frost mages, ballistas and new illustrations. Cancelling a restart now returns to the pause dialog. Browser checks cover Escape and clear spell targeting when a wave ends.
 - The campaign draft put build pads too close to the paths and spawned the boss before the finale. Adjusted the layouts and moved the boss to the last wave. Both ComfyUI render attempts waited for shared RAM, so the published game uses original ImageGen illustrations. [Test record](examples/beaconline/public/evidence.json)

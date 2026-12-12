@@ -1,6 +1,6 @@
 # Moonward artwork
 
-Original images were generated with the built-in ImageGen tool. The images were downscaled to WebP and the portrait and creature sheets cropped. The game uses separate HTML text and controls. ComfyUI attempts in the Robot-System workload report were queued while waiting for shared RAM.
+The landscape, hero and building illustrations were generated with the built-in ImageGen tool. The images were downscaled to WebP and the portrait and creature sheets cropped. The game uses separate HTML text and controls. The forest guard is a native local ComfyUI render from an original prompt proposed by Huihui 9B and refined during visual review.
 
 | Files under `public/art` | Illustration brief |
 | --- | --- |
@@ -10,3 +10,4 @@ Original images were generated with the built-in ImageGen tool. The images were 
 | `mira.webp`, `ivo.webp` | A matching portrait pair. The moon sorceress has a green embroidered hood and amber magic. The frost mage wears blue, with silver braids and a crystal clasp. |
 | `pulse.webp`, `arc.webp`, `frost.webp`, `barracks.webp`, `scout.webp`, `ram.webp`, `swarm.webp`, `boss.webp` | Eight independent isometric miniature silhouettes on a charcoal background. An archer tower, ballista, mage tower, barracks, wolf, stone golem, winged imp and antlered king. |
 | `playtest-*.webp` | Screenshots taken while playing the final browser build. |
+| `forest-guard.webp` | An original moon-grove spearman in leaf-green wool with a bronze crescent shield. Local Z-Image Turbo render. [ComfyUI workflow](production-guard-workflow.json) · [Measured record](public/evidence.json). |
