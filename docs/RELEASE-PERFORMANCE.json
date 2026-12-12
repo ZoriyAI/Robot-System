@@ -300,6 +300,12 @@
       "receipts": [],
       "note": "Put the actual Studio screen and quick start up front. Guided Model Server setup and reported input-size rejections in client diagnostics.",
       "note_ru": "Подняли реальный экран Studio и быстрый старт. Добавили подсказки по настройке Model Server и показ причины отказа при длинном запросе."
+    },
+    {
+      "tag": "v0.2.0-rc.3",
+      "receipts": [],
+      "note": "Added live optimizer time ranges, reproducible simulator refusals and read-only MCP verification in a separate guest.",
+      "note_ru": "Добавили оценку оставшегося времени обучения, воспроизведение отказов симулятора и проверку MCP в отдельной VM."
     }
   ]
 }

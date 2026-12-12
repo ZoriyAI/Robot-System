@@ -64,6 +64,16 @@ mkdir -p .runs
 python3 -B benchmark_ubuntu_startup.py --repetitions 5 --output .runs/ubuntu-startup-series.json
 ~~~
 
+## Replay a simulator refusal
+
+Open **Skills → Recent simulator tasks** to read the reason and results. For the tested refusal codes, the task details include this command to exercise the examples in a new disposable guest with a signed Ubuntu image.
+
+~~~bash
+python3 -B vm_smoke.py --rejections-output .runs/robot-rejections.json
+~~~
+
+The command uses the same simulated API and records invalid arguments, a workspace limit, an engaged stop, a removed device, an old device generation and an expired snapshot. It checks the drive position after the rejected command. Run identity and timestamps are recorded separately from the stable result digest. Three independent KVM guests produced the same digest. [Rejection receipts](SIMULATOR-REJECTIONS-RESULTS.json)
+
 ## Reproduce API validation
 
 Use the verified Ubuntu image from the [quick start guide](QUICKSTART.en.md). The default scenario uses a fixed action selection. The guest executes it through the standard HTTP API.

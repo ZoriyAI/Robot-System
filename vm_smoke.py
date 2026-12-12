@@ -417,6 +417,7 @@ def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False, 
                 "latched virtual drive")
         pose_code, pose_after_stop = api.invoke(stationary)
         require(pose_code == 200 and pose_after_stop == {"result": {"position_m": 0.0}}, "no motion after stop")
+        report["stopped_move"] = stopped_move
         report["navigation"] = {"plan": plan["result"], "stop_latched": stopped["result"]["stopped"],
                                 "position_after_stop_m": pose_after_stop["result"]["position_m"]}
         if integrated:
@@ -439,6 +440,7 @@ def exercise_guest(run, sock, use_ollama, api, leave_running, integrated=False, 
                 and boundary["position_m"] == 8.0, "refuse crossing workspace boundary")
         require(api.invoke(stationary) == (200, {"result": {"position_m": 8.0}}), "read back workspace boundary")
         report["navigation"]["workspace_limit"] = boundary
+        report["workspace_limit_status"] = code
         expect_ok("fixture_detach_camera")
         detached_api = api.get("/openapi.json")
         require(set_mode_path not in detached_api["paths"], "camera operation removed from OpenAPI")
@@ -487,6 +489,36 @@ def validation_receipt(report, accel, commit):
     }
 
 
+def rejection_receipt(report, accel, commit, run_id):
+    api = report["api"]
+    original = report["retry"]["original"]
+    cases = {
+        "invalid_move": {"http": api["invalid_move_status"], "response": report["invalid_move"]},
+        "workspace_limit": {"http": report["workspace_limit_status"], "response": report["navigation"]["workspace_limit"]},
+        "stop_latched": {"http": api["stopped_move_status"], "response": report["stopped_move"],
+                         "position_after_stop_m": report["navigation"]["position_after_stop_m"]},
+        "removed_camera": {"http": api["camera_removed_status"], "response": report["removed_camera"]},
+        "stale_camera_command": {"http": api["stale_generation_status"], "response": report["stale_command"]},
+        "expired_snapshot": {"task_status": original["status"], "response": original["response"]},
+    }
+    canonical = json.dumps(cases, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return {
+        "schema_version": 1,
+        "commit": commit,
+        "source_files_sha256": {
+            name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+            for name in ("vm_smoke.py", "robot_runtime.py", "robot_api.py", "robot_tasks.py")
+        },
+        "run_id": run_id,
+        "validated_at": datetime.now(timezone.utc).isoformat(),
+        "environment": f"Ubuntu QEMU/{accel.upper()} simulation",
+        "ubuntu_image_sha256": report["image_sha256"],
+        "expired_snapshot_task_id": original["id"],
+        "stable_fields_sha256": hashlib.sha256(canonical).hexdigest(),
+        "cases": cases,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ollama", action="store_true", help="Use the already running host Huihui")
@@ -496,20 +528,21 @@ def main():
     parser.add_argument("--accel", choices=("kvm", "tcg"), default="kvm", help="QEMU accelerator")
     parser.add_argument("--validation-output", type=Path, help="Write a public receipt without tokens or local paths")
     parser.add_argument("--check-validation", type=Path, help="Compare the observed API results with a saved receipt")
+    parser.add_argument("--rejections-output", type=Path, help="Write replayed simulated refusals and a stable digest")
     parser.add_argument("--source-commit", help="Full Git commit when running a release ZIP without .git")
     parser.add_argument("--integrated", action="store_true", help="Carry the MCP camera task into a Robot X checkpoint")
     parser.add_argument("--workflow-output", type=Path, help="Write the portable integrated workflow receipt")
     parser.add_argument("--check-workflow", type=Path, help="Compare integrated results with a published workflow receipt")
     args = parser.parse_args()
-    if args.interactive and (args.ollama or args.integrated or args.validation_output or args.check_validation):
+    if args.interactive and (args.ollama or args.integrated or args.validation_output or args.check_validation or args.rejections_output):
         parser.error("--interactive opens a simulator without running the verification scenario")
     args.serve = args.serve or args.interactive
-    if args.integrated and (args.serve or args.validation_output or args.check_validation):
+    if args.integrated and (args.serve or args.validation_output or args.check_validation or args.rejections_output):
         parser.error("--integrated uses its own result.json and shuts down both guests")
     if (args.workflow_output or args.check_workflow) and not args.integrated:
         parser.error("Workflow reports require --integrated")
     revision = args.source_commit
-    if args.validation_output and revision is None:
+    if revision is None and (args.validation_output or args.rejections_output and (ROOT / ".git").exists()):
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if revision is not None and (len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision)):
         parser.error("--source-commit must be a full lowercase Git SHA")
@@ -599,6 +632,9 @@ def main():
                     receipt = validation_receipt(report, args.accel, revision)
                     args.validation_output.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n",
                                                       encoding="utf-8")
+                if args.rejections_output:
+                    receipt = rejection_receipt(report, args.accel, revision, run.name)
+                    args.rejections_output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
                 if args.serve:
                     startup["verification_phase"] = "live_session"
                     startup["outcome"] = "serving"

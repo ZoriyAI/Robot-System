@@ -3,6 +3,7 @@
 from collections import deque
 import codecs
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -24,6 +25,38 @@ TRAINING_PHASE = re.compile(rb"^ROBOT_LORA_STAGE (preparation|baseline|optimizin
 TRAINING_PROGRESS = re.compile(rb"^ROBOT_LORA_PROGRESS steps=(\d{1,7}) total=(\d{1,7}) tokens=(\d{1,12}) elapsed_ms=(\d{1,12})$", re.M)
 
 
+TRAINING_RESUME = re.compile(rb"^ROBOT_LORA_RESUME step=\d+$", re.M)
+
+
+def optimizer_estimate(samples):
+    # Drop the first interval of the attempt, including the first step after resume.
+    intervals = []
+    previous = None
+    for current in samples:
+        steps, total, _, elapsed = current
+        if previous:
+            old_steps, old_total, _, old_elapsed = previous
+            if steps == old_steps and total == old_total:
+                continue
+            if total != old_total or steps < old_steps or elapsed <= old_elapsed:
+                intervals.clear()
+            else:
+                interval_ms = elapsed - old_elapsed
+                intervals.append((interval_ms / (steps - old_steps), interval_ms))
+        previous = current
+    if not previous or len(intervals) < 3 or previous[0] >= previous[1]:
+        return None
+    recent = intervals[1:][-5:]
+    remaining = previous[1] - previous[0]
+    rates = [duration for duration, _ in recent]
+    return {
+        "earliest_seconds": max(1, math.floor(min(rates) * remaining / 1000)),
+        "latest_seconds": max(1, math.ceil(max(rates) * remaining / 1000)),
+        "sample_count": len(recent),
+        "refresh_seconds": max(20, math.ceil(3 * max(period for _, period in recent) / 1000)),
+    }
+
+
 def read_training_progress(serial):
     if not serial.is_file():
         return None
@@ -38,14 +71,27 @@ def read_training_progress(serial):
     checkpoints = re.findall(rb"^ROBOT_LORA_(?:CHECKPOINT|RESUME) step=(\d+)$", rows, re.M)
     if checkpoints:
         result["checkpoint_step"] = int(checkpoints[-1])
-    phases = TRAINING_PHASE.findall(rows)
+    phases = list(TRAINING_PHASE.finditer(rows))
     if phases:
-        result["phase"] = phases[-1].decode("ascii")
-    for sample in reversed(TRAINING_PROGRESS.findall(rows)):
-        steps, total, tokens, elapsed = map(int, sample)
+        result["phase"] = phases[-1][1].decode("ascii")
+    samples = []
+    for sample in TRAINING_PROGRESS.finditer(rows):
+        steps, total, tokens, elapsed = values = tuple(map(int, sample.groups()))
         if 0 < total and steps <= total:
-            result.update(optimizer_steps=steps, total_steps=total, input_tokens=tokens, optimizer_elapsed_ms=elapsed)
-            break
+            samples.append((sample.start(), values))
+    if samples:
+        steps, total, tokens, elapsed = samples[-1][1]
+        result.update(optimizer_steps=steps, total_steps=total, input_tokens=tokens, optimizer_elapsed_ms=elapsed)
+        if not phases and steps < total:
+            # Optimizer records can outlive the stage marker in the bounded tail.
+            result["phase"] = "optimizing"
+    if result.get("phase") == "optimizing":
+        boundary = max((record.end() for record in TRAINING_RESUME.finditer(rows)), default=0)
+        if phases:
+            boundary = max(boundary, phases[-1].end())
+        estimate = optimizer_estimate(values for start, values in samples if start > boundary)
+        if estimate:
+            result["optimizer_estimate"] = estimate
     return result or None
 
 
@@ -73,6 +119,8 @@ class Job:
         self.snapshot = []
         self.feedback = ""
         self.console_attempt = 0
+        self.optimizer_sample = None
+        self.optimizer_observed = None
         self.exit_requested = False
         self.guest_exited = False
         self.finished = False
@@ -302,9 +350,20 @@ class Job:
             }
 
     def progress(self):
-        if self.kind == "training" and self.artifacts:
-            return read_training_progress(self.artifacts / "training-result.log")
-        return None
+        if self.kind != "training" or not self.artifacts:
+            return None
+        progress = read_training_progress(self.artifacts / "training-result.log")
+        if self.status() != "running" or not progress or not (estimate := progress.get("optimizer_estimate")):
+            return progress
+        now = time.monotonic()
+        sample = (progress["optimizer_steps"], progress["optimizer_elapsed_ms"])
+        if sample != self.optimizer_sample:
+            self.optimizer_sample = sample
+            self.optimizer_observed = now
+        if now - self.optimizer_observed > estimate["refresh_seconds"]:
+            del progress["optimizer_estimate"]
+            progress["optimizer_estimate_stale"] = True
+        return progress
 
     def simulation_startup(self):
         if self.kind != "simulation" or not self.artifacts:

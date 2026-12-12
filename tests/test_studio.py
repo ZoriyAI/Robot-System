@@ -93,6 +93,57 @@ class StudioTest(TestCase):
         self.assertEqual(read_training_progress(serial)["optimizer_elapsed_ms"], 4700)
         self.assertEqual(read_training_progress(serial)["phase"], "evaluation")
 
+    def test_training_eta_uses_only_recent_laps_after_the_resume_boundary(self):
+        serial = self.folder / "training.log"
+        def sample(step, elapsed):
+            return f"ROBOT_LORA_PROGRESS steps={step} total=30 tokens={step * 10} elapsed_ms={elapsed}\n"
+        prefix = "ROBOT_LORA_STAGE optimizing\n" + "".join(sample(i, i * 1000) for i in range(8))
+        resume = "ROBOT_LORA_RESUME step=6\n" + sample(6, 6000)
+        warmup = sample(7, 9000) + sample(9, 13000)
+        serial.write_text(prefix + resume + warmup, encoding="ascii")
+        self.assertNotIn("optimizer_estimate", read_training_progress(serial))
+        with serial.open("a", encoding="ascii") as log:
+            log.write(sample(9, 13000) + sample(12, 16000))
+        self.assertEqual(read_training_progress(serial)["optimizer_estimate"], {
+            "earliest_seconds": 18, "latest_seconds": 36, "sample_count": 2, "refresh_seconds": 20,
+        })
+        with serial.open("a", encoding="ascii") as log:
+            log.write("ROBOT_LORA_STAGE evaluation\n")
+        self.assertNotIn("optimizer_estimate", read_training_progress(serial))
+
+    def test_training_eta_hides_a_stale_estimate_until_another_step(self):
+        job = studio.Job.__new__(studio.Job)
+        job.kind = "training"
+        job.artifacts = self.folder
+        job.optimizer_sample = job.optimizer_observed = None
+        job.status = lambda: "running"
+        sample = {"optimizer_steps": 4, "optimizer_elapsed_ms": 10000,
+                  "optimizer_estimate": {"refresh_seconds": 20}}
+        with patch("studio_jobs.read_training_progress", side_effect=lambda path: sample.copy()), \
+             patch("studio_jobs.time.monotonic", side_effect=[100, 120, 121, 122]):
+            self.assertIn("optimizer_estimate", job.progress())
+            self.assertIn("optimizer_estimate", job.progress())
+            self.assertTrue(job.progress()["optimizer_estimate_stale"])
+            sample["optimizer_steps"] = 5
+            self.assertIn("optimizer_estimate", job.progress())
+
+    def test_training_eta_survives_optimizer_phase_marker_leaving_the_log_tail(self):
+        serial = self.folder / "training.log"
+        progress = "".join(
+            f"ROBOT_LORA_PROGRESS steps={step} total=1000 tokens={step * 100} elapsed_ms={step * 1000}\n"
+            for step in range(1, 250)
+        )
+        self.assertGreater(len(progress), 16384)
+        serial.write_text("ROBOT_LORA_STAGE optimizing\n" + progress, encoding="ascii")
+        status = read_training_progress(serial)
+        self.assertEqual(status["phase"], "optimizing")
+        self.assertEqual(status["optimizer_estimate"]["earliest_seconds"], 751)
+        with serial.open("a", encoding="ascii") as log:
+            log.write("ROBOT_LORA_STAGE evaluation\n")
+        status = read_training_progress(serial)
+        self.assertEqual(status["phase"], "evaluation")
+        self.assertNotIn("optimizer_estimate", status)
+
     def test_checkpoint_probe_accepts_the_path_given_by_studio(self):
         iso = self.folder / "offline.iso"
         iso.touch()

@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "issue": 97,
+  "scope": "Fresh Ubuntu QEMU/KVM fixed-fixture checks and a separate interactive Studio guest. Physical devices were not attached.",
+  "reproduction": "python3 -B vm_smoke.py --rejections-output .runs/robot-rejections.json",
+  "environment": "Ubuntu QEMU/KVM simulation",
+  "tested_commit": "d0e44b0353cc48892c9ffcfe2903cf330ee38e1e",
+  "ubuntu_image_sha256": "998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60",
+  "stable_fields_sha256": "6e85dcd17757cee3b521fdc4b0244d52f69745142f2da839f5ad135b36fb48a6",
+  "cases": {
+    "invalid_move": {
+      "http": 400,
+      "response": {
+        "error": "invalid_arguments"
+      }
+    },
+    "workspace_limit": {
+      "http": 409,
+      "response": {
+        "error": "outside_workspace",
+        "position_m": 8.0,
+        "workspace": {
+          "min": 0.0,
+          "max": 8.0
+        }
+      }
+    },
+    "stop_latched": {
+      "http": 409,
+      "response": {
+        "error": "emergency_stop_active"
+      },
+      "position_after_stop_m": 0.0
+    },
+    "removed_camera": {
+      "http": 404,
+      "response": {
+        "error": "device_unavailable"
+      }
+    },
+    "stale_camera_command": {
+      "http": 409,
+      "response": {
+        "error": "stale_generation"
+      }
+    },
+    "expired_snapshot": {
+      "task_status": "failed",
+      "response": {
+        "error": "expired_snapshot"
+      }
+    }
+  },
+  "runs": [
+    {
+      "run_id": "20261212T225902741125Z",
+      "validated_at": "2026-12-12T22:59:28.323134+00:00",
+      "expired_snapshot_task_id": "cba42ccf-1a61-47ee-b214-64ef711b6ac0",
+      "stable_fields_sha256": "6e85dcd17757cee3b521fdc4b0244d52f69745142f2da839f5ad135b36fb48a6"
+    },
+    {
+      "run_id": "20261212T225928598896Z",
+      "validated_at": "2026-12-12T22:59:54.075437+00:00",
+      "expired_snapshot_task_id": "5772b501-39c2-4e13-ab77-4ecc087b9c4d",
+      "stable_fields_sha256": "6e85dcd17757cee3b521fdc4b0244d52f69745142f2da839f5ad135b36fb48a6"
+    },
+    {
+      "run_id": "20261212T225954362884Z",
+      "validated_at": "2026-12-12T23:00:26.050914+00:00",
+      "expired_snapshot_task_id": "6c9bfff5-a832-4bdd-bff1-12c7782ad8f8",
+      "stable_fields_sha256": "6e85dcd17757cee3b521fdc4b0244d52f69745142f2da839f5ad135b36fb48a6"
+    }
+  ],
+  "studio": {
+    "schema_version": 1,
+    "environment": "Ubuntu QEMU/KVM, Studio in Chromium 390×844",
+    "doctor": {
+      "checks_passed": [
+        "configuration",
+        "dependency",
+        "handshake",
+        "discovery",
+        "simulator"
+      ],
+      "python": "3.12.9",
+      "mcp": "2.3.0",
+      "tools": [
+        "devices",
+        "skills",
+        "submit_skill",
+        "task_status"
+      ],
+      "device_count": 2,
+      "status": "ready"
+    },
+    "device_state_unchanged": true,
+    "queue_unchanged": true,
+    "queue_count": 0,
+    "displayed_error": "expired_snapshot",
+    "localized": [
+      "en",
+      "ru"
+    ],
+    "clean_shutdown": true
+  }
+}

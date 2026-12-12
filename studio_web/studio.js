@@ -188,6 +188,12 @@ function simulationStartupText(job) {
   return t("simGuestPending", params);
 }
 
+
+function trainingDuration(seconds) {
+  if (seconds < 60) return t("durationSeconds", {value: number(seconds, 0)});
+  return t("durationMinutesSeconds", {minutes: number(Math.floor(seconds / 60), 0), seconds: number(seconds % 60, 0)});
+}
+
 function renderJob(job) {
   const oldPrepared = active?.prepared;
   active = job;
@@ -223,6 +229,16 @@ function renderJob(job) {
     updates.push(t("trainingProgress", {
       epoch: progress.epoch, steps: progress.steps, loss: number(progress.loss, 6),
     }));
+  }
+  if (job?.status === "running" && progress?.phase === "optimizing" && progress.optimizer_steps < progress.total_steps) {
+    const estimate = progress.optimizer_estimate;
+    if (estimate) {
+      updates.push(t("trainingEta", {
+        low: trainingDuration(estimate.earliest_seconds), high: trainingDuration(estimate.latest_seconds),
+      }));
+    } else {
+      updates.push(t(progress.optimizer_estimate_stale ? "trainingEtaStale" : "trainingEtaWaiting"));
+    }
   }
   if (progress?.checkpoint_step) updates.push(t("durableStep", { step: progress.checkpoint_step }));
   const simulationProgress = simulationStartupText(job);
