@@ -202,6 +202,19 @@ The adapters scored 139–154 of 200 across all runs. The base model scored 66 o
 
 To regenerate the table, run `python3 -B training/benchmark_table.py --compare docs/CPU-INTENT-AUDIT-RESULTS.json`. The [exact trial program](experiments/cpu-lora-microbatch-trial.py) ran in a scratch directory beside the trainer, checkpoint helper, validation script and corpus. It takes the unpacked offline payload, seed, microbatch and a new output directory in that order. [All runs](CPU-INTENT-AUDIT-RESULTS.json) · [Charts](https://zoriyai.github.io/Robot-System/#intent-audit-results)
 
+### Qwen2.5‑1.5B with two batch settings
+
+A separate 32 GiB QEMU/KVM guest with four vCPUs compared Qwen2.5‑1.5B on the same 200 held-out requests. Each run used 32 training examples for four epochs. Five pairs alternated order across seeds 142, 317, and 812. All ten adapters reloaded. The number of correct answers matched within every pair.
+
+| Median of five runs | Four examples at once | Two examples at once |
+| --- | ---: | ---: |
+| Peak process RSS | 10.22 GiB | 9.77 GiB |
+| Optimizer time | 169.59 s | 191.15 s |
+| Input throughput | 50.24 tok/s | 44.57 tok/s |
+| Correct intent selections | 178/200 | 178/200 |
+
+The frozen model correctly selected 73 of 200 intents. The ten adapters scored 170–180. Two examples at a time lowered peak RSS in all five pairs. The median paired reduction was 0.46 GiB. The optimizer took longer in four pairs and less time in one. Regenerate the summary with `python3 -B training/benchmark_table.py --compare docs/CPU-LORA-15B-PAIRED-RUNS.json`. [All runs](CPU-LORA-15B-PAIRED-RUNS.json) · [Ranges and paired differences](CPU-LORA-15B-PAIRED-SUMMARY.json)
+
 ## Results of 20, 30, and 50 GiB Checks
 
 ### LoRA Results

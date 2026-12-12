@@ -4,12 +4,17 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.31) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.32) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
 
 [Какие проблемы решает Robot-System](https://zoriyai.github.io/Robot-System/ru/#user-problems) · [Публичная дорожная карта](docs/PUBLIC-ROADMAP.md) · [Как выбираем исправления](docs/PROBLEM-DRIVEN.ru.md) · [Недельный статус](monitoring/status.ru.md)
+
+## Что нового в Preview 32
+
+- **Подсказка по контексту до загрузки модели.** При тестовом лимите 23 ГиБ панель предложила 19 456 токенов для Qwen3‑30B‑A3B Q4 с кэшем F16. Расчёт составил 22,93 ГиБ. [Экран и условия проверки](https://zoriyai.github.io/Robot-System/ru/#model-fit-context)
+- **Сравнение настроек дообучения 1.5B на CPU.** В пяти парах на 32 ГиБ медианный пик RSS составил 10,22 и 9,77 ГиБ. При обработке двух примеров одновременно четыре пары показали большее время. Число правильных ответов совпало. [Графики и данные](https://zoriyai.github.io/Robot-System/ru/#cpu-lora-15b-comparison)
 
 ## Что нового в Preview 31
 - **Меньше памяти на подготовку большого набора инструкций.** Training VM строит индекс строк JSONL и читает нужные примеры порциями. На 12 000 синтетических записей медианный пик памяти, выделенной Python при проверке файлов, снизился с **21,2 до 1,5 МиБ** за пять чередующихся пар. [График](https://zoriyai.github.io/Robot-System/ru/#sft-corpus-memory) · [Дообучение в госте и на хосте](docs/SFT-INDEXED-TRAINING-RESULTS.json) · [Методика и данные](docs/CPU-TRAINING.md#как-training-vm-читает-jsonl)

@@ -33,6 +33,7 @@ const assets = await Promise.all([
 }));
 const english = JSON.parse(await read("english.json"));
 const problems = JSON.parse(await read("user-problems.json"));
+const contextFit = JSON.parse(await read("../docs/MODEL-CONTEXT-FIT-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -60,6 +61,7 @@ const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en
 })));
 const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
+const contextFitImages = await localizedCapture("model-context-fit");
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-STARTUP-PHASE-RESULTS.json"));
 const journalBackends = JSON.parse(await read("../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"));
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
@@ -99,6 +101,7 @@ const serverPanelMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(
   return [language, movie.toString("base64")];
 })));
 const prefillMicrobatch = JSON.parse(await read("../docs/MODEL-PREFILL-MICROBATCH-RESULTS.json"));
+const largerTraining = JSON.parse(await read("../docs/CPU-LORA-15B-PAIRED-SUMMARY.json"));
 const intentAudit = JSON.parse(await read("../docs/CPU-INTENT-AUDIT-RESULTS.json"));
 
 
@@ -573,6 +576,26 @@ function repackResults(russian) {
     `<p class="caption">${text} <a href="../docs/MODEL-CPU-REPACK-RESULTS.json">${russian ? "Все замеры" : "All measurements"}</a></p></section>`;
 }
 
+function contextFitResults(russian) {
+  const language = russian ? "ru" : "en";
+  const trial = contextFit.phone.find(row => row.language === language);
+  const number = new Intl.NumberFormat(language);
+  const size = new Intl.NumberFormat(language, {maximumFractionDigits: 2});
+  const tokens = number.format(trial.f16.suggested_context);
+  const original = number.format(trial.f16.context);
+  const budget = size.format(trial.f16.budget / 2 ** 30);
+  const ram = size.format(trial.at_suggestion.estimated / 2 ** 30);
+  const title = russian ? "Какой контекст попробовать при нехватке памяти" : "Which context to try when RAM is tight";
+  const text = russian
+    ? `Если текущая оценка не укладывается в лимит, панель предлагает меньший контекст. При тестовом лимите ${budget} ГиБ для Qwen3‑30B‑A3B Q4 с кэшем F16 она предложила ${tokens} вместо ${original} токенов. Оценка стала ${ram} ГиБ. Были прочитаны метаданные модели. Сверка с реальным запуском ведётся отдельно.`
+    : `When an estimate exceeds the current budget, the dashboard suggests a smaller context. With a ${budget} GiB test budget and Qwen3‑30B‑A3B Q4 with F16 cache, it suggested ${tokens} instead of ${original} tokens. The estimate became ${ram} GiB. This check read real model metadata. Launch calibration is tracked separately.`;
+  const capture = russian ? "Подсказка по контексту на экране телефона" : "Context suggestion on a phone";
+  return `<section class="feature-measurements" id="model-fit-context"><h3>${title}</h3><div class="fixes-update">` +
+    `<div><p>${text}</p><p class="caption"><a href="../docs/MODEL-CONTEXT-FIT-RESULTS.json">${russian ? "Результаты проверки" : "Test results"}</a></p></div>` +
+    `<figure class="fixes-preview"><img loading="lazy" width="298" height="${russian ? 533 : 488}" ` +
+    `src="data:image/png;base64,${contextFitImages[language]}" alt="${capture}"><figcaption>${capture}</figcaption></figure></div></section>`;
+}
+
 function kvPlannerResults(russian) {
   const language = russian ? "ru" : "en";
   const formatter = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
@@ -978,6 +1001,27 @@ function intentAuditResults(russian) {
     `<p class="caption"><a href="../docs/CPU-INTENT-AUDIT-RESULTS.json">${russian ? "Все прогоны, оценки по языкам и методика" : "All runs, scores by language, and method"}</a></p></section>`;
 }
 
+function largerTrainingResults(russian) {
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const variants = [largerTraining.summary.baseline, largerTraining.summary.candidate];
+  const labels = russian ? ["Четыре примера сразу", "Два примера сразу"] : ["Four examples at once", "Two examples at once"];
+  const setup = russian ? "Qwen2.5‑1.5B · 32 ГиБ · 4 vCPU" : "Qwen2.5‑1.5B · 32 GiB · 4 vCPUs";
+  const charts = [
+    [russian ? "Пик памяти процесса" : "Peak process RSS", "rss_gib", russian ? " ГиБ" : " GiB"],
+    [russian ? "Время шагов оптимизатора" : "Optimizer time", "training_seconds", russian ? " с" : " s"],
+  ].map(([title, key, unit]) => {
+    const rows = variants.map((value, index) => [labels[index], value[key].median, format.format(value[key].median) + unit]);
+    return featurePlot(title, setup, rows, Math.max(...variants.map(value => value[key].median)));
+  }).join("");
+  const heading = russian ? "Как размер порции влияет на дообучение 1.5B" : "How batch size affects 1.5B CPU training";
+  const outcome = russian
+    ? "Пять чередующихся пар, три начальных числа. Число верных ответов совпало в каждой паре, медиана 178 из 200. Два примера за раз уменьшали пик памяти. В четырёх парах оптимизатор работал дольше, в одной быстрее."
+    : "Five alternating pairs and three seeds. The correctness count matched in each pair, with a median of 178 out of 200. Processing two examples at a time used less peak memory. The optimizer took longer in four pairs and less time in one.";
+  return `<section class="measured-workload" id="cpu-lora-15b-comparison"><h3>${heading}</h3><div class="model-server-plots">${charts}</div>` +
+    `<p>${outcome}</p><p class="caption"><a href="../docs/CPU-LORA-15B-PAIRED-RUNS.json">${russian ? "Все прогоны" : "All runs"}</a> · ` +
+    `<a href="../docs/CPU-LORA-15B-PAIRED-SUMMARY.json">${russian ? "Медианы и диапазоны" : "Medians and ranges"}</a></p></section>`;
+}
+
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {
   const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
   const standalone = withMedia
@@ -987,7 +1031,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
     .replace('<div data-model-repack></div>', () => repackResults(russian))
     .replace('<div data-model-hub-capacity></div>', () => hubCapacityResults(russian))
-    .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian))
+    .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian) + contextFitResults(russian))
     .replace('<div data-model-client-traffic></div>', () => clientTrafficResults(russian))
     .replace('<div data-model-client-wait></div>', () => clientQueueResults(russian))
     .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
@@ -1007,7 +1051,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))
     .replace('<div data-training-eval></div>', () => trainingEvaluationResults(russian))
-    .replace('<div data-intent-audit></div>', () => intentAuditResults(russian))
+    .replace('<div data-intent-audit></div>', () => intentAuditResults(russian) + largerTrainingResults(russian))
     .replace('<div data-training-live></div>', () => trainingLiveResults(russian))
     .replace('<div data-release-inventory></div>', () => releaseInventory(russian))
     .replace('<div data-lora-results></div>', () => loraMeasurements(russian))
