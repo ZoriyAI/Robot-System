@@ -17,6 +17,7 @@
 | Управлять виртуальным устройством через HTTP | [Симулятор и HTTP API](ROBOT-SIMULATION.md) |
 | Отправить задание или вызвать навык по MCP | [Задания, навыки и MCP](ROBOT-AGENTS.md) |
 | Дообучить модель на CPU | [Руководство по дообучению](CPU-TRAINING.md) |
+| Перенести обученный адаптер в Model Server | [Проверенный экспорт LoRA](ADAPTER-EXPORT.md) |
 | Продолжить прерванное дообучение | [Восстановление через Studio и CLI](CPU-TRAINING.md#как-продолжить-прерванное-дообучение-на-cpu) · [Результаты проверки](LORA-RECOVERY-RESULTS.json) |
 | Запустить модель на CPU и подключить OpenCode | [Model Server](MODEL-SERVER.ru.md) · [Замеры скорости](MODEL-SERVER-DESIGN.ru.md) |
 | Спланировать ноды и перенести файлы моделей | [Кластер и хранилище](MODEL-CLUSTER.md) |

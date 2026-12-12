@@ -250,5 +250,26 @@
       "guideLabel": "Перейти к симулятору",
       "proofLabel": "Сравнить три протокола гостя"
     }
+  },
+  {
+    "id": "training-adapter-deploy",
+    "guide": "#training",
+    "proof": "ADAPTER-EXPORT-RESULTS.json",
+    "en": {
+      "workflow": "Training VM → Model Server",
+      "problem": "I trained an adapter and need to use it",
+      "action": "Check the exact model and adapter, export one GGUF, then import and activate it.",
+      "evidence": "On 12 held-out routing requests, the same Model Server improved from 3 correct with the base to 10 with the exported model. A base checksum mismatch left the active model in place.",
+      "guideLabel": "Open Training VM",
+      "proofLabel": "Export and inference receipt"
+    },
+    "ru": {
+      "workflow": "Training VM → Model Server",
+      "problem": "Адаптер обучен. Как запустить его на сервере моделей?",
+      "action": "Проверьте базовую модель и адаптер, сохраните их в одном GGUF, затем импортируйте и активируйте его.",
+      "evidence": "На 12 контрольных запросах тот же Model Server дал 3 верных ответа с базой и 10 с экспортированной моделью. Несовпадение хеша базы оставило активную модель на месте.",
+      "guideLabel": "Перейти к Training VM",
+      "proofLabel": "Протокол экспорта и запуска"
+    }
   }
 ]
