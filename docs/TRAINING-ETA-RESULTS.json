@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "issue": 96,
+  "scope": "Two measured optimizer executions of the same pinned offline example. Browser polling yields distinct step samples. This sample does not calibrate other models, hosts or workloads.",
+  "environment": {
+    "guest": "Ubuntu 24.04 QEMU/KVM",
+    "ram_gib": 20,
+    "vcpus": 4,
+    "host_cpu": "Intel Core i5-13400F",
+    "browser": "Chromium 390×844",
+    "model": "Qwen2.5-0.5B-Instruct",
+    "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "training_iso_sha256": "e92d407d8f8ecbf461aa6fe2484a4bfe80fc5d7ab1efaebff1e9b2a62cca73c3"
+  },
+  "method": "For each browser observation subtract the cumulative optimizer time from the completed guest optimizer time. Evaluation and reload are separate. The resumed clock includes previously committed optimizer time, which cancels in the difference.",
+  "source_files_sha256": {
+    "studio_jobs.py": "ec2b04a3ee43b174b8dd6c8e00d1917d2f808e71ca4da9634c04c7a6c21d6296",
+    "studio_web/studio.js": "508f3ef3832c08848618d8954f80fe3189a11c9d1962c622a32e87db23cacd8b"
+  },
+  "interrupt_checkpoint_step": 8,
+  "runs": {
+    "continuous": {
+      "job": "studio-20261212T225627936437Z",
+      "resumed_from_step": null,
+      "steps": 24,
+      "optimizer_elapsed_ms": 71793,
+      "heldout_before": 3,
+      "heldout_after": 10,
+      "heldout_total": 12,
+      "adapter_sha256": "df530461979de9c32ef050395d7c3929a95d436490dd504a8557777ad848ced0",
+      "adapter_reloaded": true,
+      "insufficient_at_start": true,
+      "evaluation_without_estimate": true,
+      "estimates": [
+        {
+          "step": 4,
+          "estimate_seconds": [
+            27,
+            58
+          ],
+          "actual_remaining_seconds": 61.214,
+          "inside": false
+        },
+        {
+          "step": 6,
+          "estimate_seconds": [
+            21,
+            52
+          ],
+          "actual_remaining_seconds": 58.809,
+          "inside": false
+        },
+        {
+          "step": 8,
+          "estimate_seconds": [
+            19,
+            46
+          ],
+          "actual_remaining_seconds": 53.314,
+          "inside": false
+        },
+        {
+          "step": 10,
+          "estimate_seconds": [
+            16,
+            40
+          ],
+          "actual_remaining_seconds": 50.914,
+          "inside": false
+        },
+        {
+          "step": 12,
+          "estimate_seconds": [
+            14,
+            196
+          ],
+          "actual_remaining_seconds": 18.371,
+          "inside": true
+        },
+        {
+          "step": 14,
+          "estimate_seconds": [
+            12,
+            163
+          ],
+          "actual_remaining_seconds": 15.649,
+          "inside": true
+        },
+        {
+          "step": 16,
+          "estimate_seconds": [
+            9,
+            131
+          ],
+          "actual_remaining_seconds": 12.535,
+          "inside": true
+        },
+        {
+          "step": 18,
+          "estimate_seconds": [
+            7,
+            98
+          ],
+          "actual_remaining_seconds": 9.701,
+          "inside": true
+        },
+        {
+          "step": 20,
+          "estimate_seconds": [
+            5,
+            66
+          ],
+          "actual_remaining_seconds": 6.576,
+          "inside": true
+        },
+        {
+          "step": 22,
+          "estimate_seconds": [
+            2,
+            4
+          ],
+          "actual_remaining_seconds": 3.722,
+          "inside": true
+        }
+      ],
+      "count_inside": 6
+    },
+    "resumed": {
+      "job": "studio-20261212T230212988014Z",
+      "resumed_from_step": 8,
+      "steps": 24,
+      "optimizer_elapsed_ms": 44630,
+      "heldout_before": 3,
+      "heldout_after": 10,
+      "heldout_total": 12,
+      "adapter_sha256": "df530461979de9c32ef050395d7c3929a95d436490dd504a8557777ad848ced0",
+      "adapter_reloaded": true,
+      "insufficient_at_start": true,
+      "evaluation_without_estimate": true,
+      "estimates": [
+        {
+          "step": 12,
+          "estimate_seconds": [
+            15,
+            27
+          ],
+          "actual_remaining_seconds": 15.684,
+          "inside": true
+        },
+        {
+          "step": 14,
+          "estimate_seconds": [
+            11,
+            22
+          ],
+          "actual_remaining_seconds": 13.448,
+          "inside": true
+        },
+        {
+          "step": 16,
+          "estimate_seconds": [
+            8,
+            18
+          ],
+          "actual_remaining_seconds": 10.588,
+          "inside": true
+        },
+        {
+          "step": 18,
+          "estimate_seconds": [
+            6,
+            14
+          ],
+          "actual_remaining_seconds": 8.266,
+          "inside": true
+        },
+        {
+          "step": 20,
+          "estimate_seconds": [
+            4,
+            9
+          ],
+          "actual_remaining_seconds": 5.507,
+          "inside": true
+        },
+        {
+          "step": 22,
+          "estimate_seconds": [
+            2,
+            3
+          ],
+          "actual_remaining_seconds": 3.079,
+          "inside": false
+        }
+      ],
+      "count_inside": 5
+    }
+  }
+}

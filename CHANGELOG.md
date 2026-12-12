@@ -19,6 +19,11 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.3 · 2026-12-13
+
+- **Training VM.** Studio estimates optimizer time left from recent step timings and collects a fresh sample after resuming. Before launch, the training form links to measured examples. The receipt compares displayed ranges against elapsed optimizer time in both runs. [Measurements](docs/TRAINING-ETA-RESULTS.json)
+- **Simulator.** Failed task details explain the reason and show a command for a disposable replay. Three Ubuntu QEMU/KVM guests returned the same digest for six refusals. An additional guest verified both Studio languages and a read-only MCP connection check. [Evidence](docs/SIMULATOR-REJECTIONS-RESULTS.json)
+
 ## 0.2.0-rc.2 · 2026-12-12
 
 - The English and Russian READMEs lead with the current download and quick start. The showcase moves the Studio screen into the first phone viewport.

@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.3/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -15,11 +15,13 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [![Viewfinder Studio with a real Robot X checklist and note](docs/assets/studio-showcase.en.webp)](https://zoriyai.github.io/Robot-System/#studio-update)
 
+**Training and simulator improvements.** Viewfinder Studio estimates remaining optimizer time from the current CPU job and explains common simulator refusals with a reproducible example. [Training time](docs/CPU-TRAINING.en.md#estimate-how-long-training-has-left) · [Replay a refusal](docs/ROBOT-SIMULATION.en.md#replay-a-simulator-refusal)
+
 **Measured workload · Moonward.** A Qwen3.8‑27B CPU Node behind Main wrote battle rules for an original browser tower defense. Huihui 9B and ComfyUI on RTX 5090 produced the shield-bearer illustration. See where the first coding answer stopped, how the continuation was recovered, and the three-sector Chromium touchscreen playtest. The game includes four tower roles and movable warrior, mage and archer heroes with skills and XP upgrades. Read the next wave and its gold before starting, then spend enemy rewards on a tower while the battle is live. The tower panel sits directly below the battlefield. Tap a tower to see its level, upgrade price and any missing gold. [Case and measurements](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html) · [Play in Russian](https://zoriyai.github.io/Robot-System/play/moonward/) · [Source](examples/beaconline/)
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.3/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -27,7 +29,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 Open **Workspace** and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Setup** to install the ISO or prepare an Ubuntu training VM.
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.3/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## What you can run
 

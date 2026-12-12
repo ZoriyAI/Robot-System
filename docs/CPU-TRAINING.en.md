@@ -94,6 +94,23 @@ The input rate counts tokens without padding over the completed optimizer time, 
 
 The 20 GiB QEMU/KVM check with four vCPUs processed 5,544 input tokens in 29.162 seconds over 24 steps, about 190.1 input tokens/s. The starting model matched 3 of 12 held-out targets and the reloaded adapter matched 10. A separate job was stopped after saving step 8. **Continue CPU training** reopened the same disk, restored the progress count and produced an adapter with the same SHA‑256. [Actual Studio replay](assets/studio-training-live.en.gif) · [Run and resume receipt](STUDIO-TRAINING-LIVE-RESULTS.json)
 
+### Estimate how long training has left
+
+Use **Compare measured CPU training examples** before launching. The example table gives the model, RAM and observed conditions so you can decide whether the comparison fits your workload.
+
+While the optimizer runs, Studio uses the latest two to five completed timing intervals after the first warm-up interval. It multiplies the fastest and slowest observed rates of time per step by the number of remaining steps. A resumed VM collects a new sample. The display waits for fresh data after a long silence and switches to the evaluation stage once optimization finishes. The range describes optimizer time under recent conditions. Evaluation and adapter reload have separate stages.
+
+The uninterrupted and resumed runs used an isolated 20 GiB QEMU/KVM guest with four vCPUs and a pinned Qwen2.5‑0.5B‑Instruct example. See the receipt for the actual remaining time and where the estimate missed. [Measurements and method](TRAINING-ETA-RESULTS.json) · [Phone capture](assets/training-eta.en.png)
+
+| Observed optimizer sample | On-screen range | Actual time left |
+| --- | ---: | ---: |
+| Uninterrupted, step 4 of 24 | 27–58 s | 61.214 s |
+| Uninterrupted, step 22 | 2–4 s | 3.722 s |
+| Resumed at 8, measured at 12 | 15–27 s | 15.684 s |
+| Resumed, step 22 | 2–3 s | 3.079 s |
+
+The range covered 6 of 10 browser samples for the uninterrupted run and 5 of 6 for the resumed run. A later slowdown widened the range in the uninterrupted run. The examples show how to interpret the estimate on one workload.
+
 ### Read the held-out evaluation time
 
 Training VM generates answers in groups of up to four. It keeps each example's output limit and uses individual requests when padding would exceed the chosen sequence length. In a 32 GiB QEMU/KVM guest with four vCPUs, four paired repeats per phase produced identical texts. Median answer-generation evaluation went from **4.68 to 3.08 s** before training and **3.24 to 1.99 s** after training. The optimizer has its own separate timing in the report.

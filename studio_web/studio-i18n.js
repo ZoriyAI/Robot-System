@@ -120,6 +120,7 @@ const studioCopy = {
   integratedCheck: ["Call a skill through MCP and recover the result in Robot X", "Вызвать навык по MCP и восстановить итог в Robot X"],
   startCheck: ["Run the check", "Запустить проверку"],
   trainingMeasured: ["Measured CPU fine-tuning", "Измеренное дообучение на CPU"],
+  compareTraining: ["Compare measured CPU training examples", "Сравнить измеренные запуски обучения на CPU"],
   trainingMethods: ["QEMU/KVM, 4 vCPUs, 32 steps, and 32 held-out examples. The 20 GiB run was repeated through Studio.", "QEMU/KVM, 4 vCPU, 32 шага и 32 отложенных примера. Профиль 20 ГиБ повторён через Studio."],
   benchmarkTable: ["Benchmark table", "Таблица замеров"],
   model: ["Model", "Модель"],
