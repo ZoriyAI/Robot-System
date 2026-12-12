@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "platform": "Ubuntu 24.04 x86-64 on QEMU/KVM NAT, one isolated local Node",
+  "main": {
+    "model": "qwen38-27b-q4-k-m",
+    "artifact": {
+      "name": "Qwen3.8-27B-Q4_K_M.gguf",
+      "bytes": 16810714464,
+      "sha256": "f5f1dd8920d417aac2718b0bda3403da274301efdd6760b4f0f4b864ff2ad57d"
+    },
+    "manifest_sha256": "bc130875ee97e4338df5250a06192b8204fdf5cb8140c17de9e75c641cde7383",
+    "intake_seconds": 86.088,
+    "confirmed_before_node_join": true
+  },
+  "node": {
+    "ram_gib": 32,
+    "memory_bytes_observed": 33655582720,
+    "vcpus": 6,
+    "engine": "b13171-9dfd06783e12",
+    "context": 8192,
+    "ram_estimate_bytes": 24326907232,
+    "engine_budget_bytes": 28607245312,
+    "guest_https_status": 200,
+    "initial_install_seconds": 15.075,
+    "transferred_bytes": 16810714464,
+    "transfer_seconds": 73.716,
+    "engine_swap_bytes_at_readiness": 0,
+    "independent_nodes": 1,
+    "used_gateway": true
+  },
+  "packaged_cli": {
+    "fresh_package": "Qwen3 0.6B test model",
+    "transferred_bytes": 639446688,
+    "transfer_seconds": 6.074,
+    "activation_seconds": 2.011
+  },
+  "assistant_checks": [
+    {
+      "model": "Qwen3.8 27B Q4_K_M",
+      "execution": "CPU in KVM",
+      "tests": {
+        "sql": {
+          "completed": true,
+          "visible_seconds": 19.37,
+          "wall_seconds": 68.763,
+          "output_tokens": 113,
+          "decode_tokens_per_second": 2.267,
+          "checks": [
+            true,
+            true,
+            true
+          ]
+        },
+        "placement": {
+          "completed": true,
+          "visible_seconds": 19.307,
+          "wall_seconds": 40.354,
+          "output_tokens": 49,
+          "decode_tokens_per_second": 2.28,
+          "checks": [
+            false,
+            true,
+            false,
+            false
+          ]
+        }
+      },
+      "review_completed": true,
+      "guide_check_completed": true
+    },
+    {
+      "model": "Huihui Qwen3.5 9B",
+      "execution": "native GPU service",
+      "tests": {
+        "sql": {
+          "completed": true,
+          "visible_seconds": 0.951,
+          "wall_seconds": 3.137,
+          "output_tokens": 73,
+          "decode_tokens_per_second": 33.386,
+          "checks": [
+            false,
+            true,
+            false
+          ]
+        },
+        "placement": {
+          "completed": true,
+          "visible_seconds": 0.749,
+          "wall_seconds": 2.3,
+          "output_tokens": 52,
+          "decode_tokens_per_second": 33.538,
+          "checks": [
+            false,
+            true,
+            false,
+            true
+          ]
+        }
+      },
+      "review_completed": true,
+      "guide_check_completed": true
+    }
+  ],
+  "panel_capture": {
+    "two_locales_verified": true,
+    "mobile_width_px": 390,
+    "mobile_horizontal_overflow": false
+  },
+  "observed_gateway_transition": {
+    "status": 503,
+    "reason": "no_ready_replica until the next health check",
+    "client_action": "wait until the intended model reappears in GET /v1/models before sending work"
+  },
+  "limits": [
+    "one local VM for provisioning",
+    "Workstation boot and cross-host replication not exercised",
+    "assistant timings are observations of different hardware and model sizes"
+  ],
+  "thread_comparison": {
+    "context": 8192,
+    "prompt_threads": 6,
+    "trial_order": [
+      6,
+      4,
+      6,
+      4
+    ],
+    "median_decode_tokens_s": {
+      "4": 2.0484999999999998,
+      "6": 2.3005
+    },
+    "samples": [
+      {
+        "decode_threads": 6,
+        "prompt_threads": 6,
+        "cache_prompt": false,
+        "completed": true,
+        "visible_seconds": 5.702,
+        "wall_seconds": 26.094,
+        "output_tokens": 48,
+        "decode_tokens_per_second": 2.305
+      },
+      {
+        "decode_threads": 4,
+        "prompt_threads": 6,
+        "cache_prompt": false,
+        "completed": true,
+        "visible_seconds": 5.572,
+        "wall_seconds": 28.165,
+        "output_tokens": 48,
+        "decode_tokens_per_second": 2.08
+      },
+      {
+        "decode_threads": 6,
+        "prompt_threads": 6,
+        "cache_prompt": false,
+        "completed": true,
+        "visible_seconds": 5.97,
+        "wall_seconds": 26.437,
+        "output_tokens": 48,
+        "decode_tokens_per_second": 2.296
+      },
+      {
+        "decode_threads": 4,
+        "prompt_threads": 6,
+        "cache_prompt": false,
+        "completed": true,
+        "visible_seconds": 6.808,
+        "wall_seconds": 30.104,
+        "output_tokens": 48,
+        "decode_tokens_per_second": 2.017
+      }
+    ],
+    "selected_decode_threads": 6,
+    "cached_redeploy_bytes": 0
+  },
+  "observed_opencode_issues": {
+    "parallel_title_and_answer": {
+      "observed_http_status": 429,
+      "change": "one bounded waiting request per model; one stream per worker"
+    },
+    "build_context": {
+      "input_tokens_from_engine_log": 16531,
+      "configured_context": 8192,
+      "ordinary_gateway_live_context_refusal": {
+        "code": "context_length_exceeded",
+        "prompt_tokens": 10012,
+        "context_tokens": 8192,
+        "message": "The request has 10012 input tokens. This deployment supports 8192."
+      }
+    }
+  },
+  "local_design_review": {
+    "assistants": [
+      "Qwen3.8 27B Q4_K_M via local Node",
+      "Huihui Qwen3.5 9B"
+    ],
+    "reviewed": [
+      "launch documentation",
+      "cluster topology",
+      "live node rollout",
+      "Main MCP tools",
+      "architect delegation",
+      "OpenCode plugin direction"
+    ],
+    "accepted": [
+      "verified alternate replica before a rolling change",
+      "maintain explicit desired settings in Main",
+      "verify after deployment and preserve the last valid deployment for rollback"
+    ],
+    "rejected": [
+      "automatic replay of a request after a stream has already started",
+      "invented gains from reducing context or using fewer CPU threads"
+    ]
+  },
+  "real_open_code": {
+    "client": "1.19.0",
+    "exit": 0,
+    "model": "qwen38-27b-q4-k-m",
+    "through_main_gateway": true,
+    "expected_visible_reply": true,
+    "wall_seconds": 55.63
+  },
+  "main_mcp": {
+    "tools": [
+      "check_context",
+      "cluster_status",
+      "plan_placement"
+    ],
+    "ready_context": 8192,
+    "short_request": "fits",
+    "long_request": "too_large",
+    "plan_selected": [
+      "robot-cluster-node-32"
+    ],
+    "reserved_by_mcp": false,
+    "opencode_mcp_connected": true,
+    "opencode_skill_discovered": true,
+    "local_agent_round_trip": {
+      "local_agent_called_main_mcp": true,
+      "selected_tool": "cluster_status",
+      "readback_context": 8192,
+      "answer_matches_context": true
+    }
+  }
+}

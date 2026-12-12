@@ -21,22 +21,28 @@ class BenchmarkContextError(ValueError):
         self.context_tokens = context_tokens
 
 
+def read_context_error(error):
+    with error:
+        raw = error.read(16_384) if error.code == 400 else b""
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return None
+    detail = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(detail, dict) and detail.get("type") == "exceed_context_size_error":
+        prompt, context = detail.get("n_prompt_tokens"), detail.get("n_ctx")
+        if type(prompt) is int and type(context) is int and prompt > context > 0:
+            return prompt, context
+    return None
+
+
 def read_completion(engine, request, timeout):
     try:
         with engine.engine_json("/v1/chat/completions", request, timeout=timeout) as response:
             return json.load(response)
     except HTTPError as error:
-        with error:
-            raw = error.read(16_384) if error.code == 400 else b""
-        try:
-            payload = json.loads(raw)
-        except ValueError:
-            raise error from None
-        detail = payload.get("error") if isinstance(payload, dict) else None
-        if isinstance(detail, dict) and detail.get("type") == "exceed_context_size_error":
-            prompt, context = detail.get("n_prompt_tokens"), detail.get("n_ctx")
-            if type(prompt) is int and type(context) is int and prompt > context > 0:
-                raise BenchmarkContextError(prompt, context) from error
+        if rejected := read_context_error(error):
+            raise BenchmarkContextError(*rejected) from error
         raise
 
 

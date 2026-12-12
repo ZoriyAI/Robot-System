@@ -26,6 +26,8 @@ python3 -B install.py model-server --ram-gib 32 --vcpus 4 --disk-gib 96 --run --
 
 Для своего образа добавьте `--ubuntu-image /путь/к/noble-minimal-cloudimg-amd64.img`. Чтобы вернуться к сохранённой виртуальной машине, используйте `--resume .runs/model-server-YYYYMMDDTHHMMSSffffffZ --open`. Подставьте путь, который Studio вывела при создании машины.
 
+Для запуска в Workstation с NAT или сетевым мостом подготовьте [профиль Workstation](MODEL-CLUSTER.md#подготовка-вм-в-workstation).
+
 ## Запуск на арендованной VM
 
 1. У провайдера выберите Ubuntu 24.04 x86‑64, от 32 ГиБ памяти и SSD с запасом под модели. Настройте вход по SSH‑ключу.

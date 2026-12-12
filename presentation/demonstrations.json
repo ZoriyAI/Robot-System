@@ -1,0 +1,103 @@
+[
+  {
+    "id": "cluster-flow", "en": "How the cluster works", "ru": "Как работает кластер"
+  },
+  {
+    "id": "cluster-node32", "en": "Deploy a model from Main to a real node", "ru": "Развернуть модель с Main на рабочей ноде"
+  },
+  {
+    "id": "model-server-panel", "en": "Set up Model Server and connect OpenCode", "ru": "Настроить Model Server и подключить OpenCode"
+  },
+  {
+    "id": "model-server-setup-preview", "en": "Choose a model and measure a request", "ru": "Выбрать модель и измерить скорость ответа",
+    "frames": [
+      [0, "Choose the model and its performance preset.", "Выберите модель и профиль производительности."],
+      [1, "Apply the settings to the selected model.", "Примените настройки к выбранной модели."],
+      [2, "Choose a task and start the measurement.", "Выберите задачу и запустите замер."],
+      [3, "Read the prompt and generation speeds separately.", "Смотрите скорость обработки запроса и генерации отдельно."]
+    ]
+  },
+  {
+    "id": "model-server-import-preview", "en": "Import and start a GGUF model", "ru": "Загрузить и запустить модель GGUF",
+    "frames": [
+      [0, "Open the model catalogue while your current model runs.", "Откройте каталог, пока текущая модель продолжает работу."],
+      [1, "Choose a URL or a local model file.", "Укажите ссылку или выберите локальный файл модели."],
+      [2, "Check the file size and the available memory and disk.", "Проверьте размер файла, свободную память и место на диске."],
+      [3, "Download and verify the model before activation.", "Дождитесь загрузки и проверки модели перед запуском."],
+      [4, "The verified model is now available in the local library.", "Проверенная модель доступна в локальной библиотеке."]
+    ]
+  },
+  {
+    "id": "model-server-speed-preview", "en": "Compare standard and N-gram decoding", "ru": "Сравнить обычную генерацию и N-gram",
+    "frames": [
+      [0, "Run the same JSON task six times per setting.", "Выполните одну задачу на JSON по шесть раз на настройку."],
+      [1, "Standard decoding: 13.66 tokens/s median, six valid outputs.", "Обычная генерация: медиана 13,66 ток./с, шесть корректных ответов."],
+      [2, "N-gram: 22.28 tokens/s median, six valid outputs.", "N-gram: медиана 22,28 ток./с, шесть корректных ответов."]
+    ]
+  },
+  {
+    "id": "cpu-model-sql-replay", "en": "Compare two CPU models on the same SQL task", "ru": "Сравнить две модели на CPU на одной задаче SQL"
+  },
+  {
+    "id": "agent-journal-replay", "en": "Review the two agents' camera-journal fixes", "ru": "Посмотреть, как два агента исправляют журнал камеры"
+  },
+  {
+    "id": "model-agent-comparison", "en": "Watch Codex Luna and OpenCode solve the same task", "ru": "Посмотреть, как Codex Luna и OpenCode решают одну задачу",
+    "frames": [
+      [0, "Both agents receive the same camera-journal repair task.", "Оба агента получают одну задачу на исправление журнала камеры."],
+      [17, "Each agent reads the relevant code before making a change.", "Каждый агент читает нужный код перед правкой."],
+      [62, "The independent checks give Codex Luna 10 out of 10.", "Codex Luna проходит 10 из 10 независимых проверок."],
+      [80, "OpenCode passes 9 out of 10. One error case remains.", "OpenCode проходит 9 из 10 проверок. Один случай не обработан."]
+    ]
+  },
+  {
+    "id": "studio-first-launch", "en": "Start Viewfinder Studio for the first time", "ru": "Впервые запустить Viewfinder Studio",
+    "frames": [
+      [0, "Check the host tools required for the first launch.", "Проверьте на компьютере инструменты, нужные для первого запуска."],
+      [12, "Start a Robot X session from the workspace.", "Запустите сеанс Robot X из рабочего пространства."],
+      [29, "Save work to the Robot X state disk.", "Сохраните результаты работы на диск состояния Robot X."],
+      [46, "Reopen that disk and verify the saved note and checklist.", "Откройте тот же диск и проверьте заметку и чек-лист."]
+    ]
+  },
+  {
+    "id": "robot-x-preview", "en": "Recover Robot X work after a cold boot", "ru": "Восстановить работу Robot X после холодной загрузки",
+    "frames": [
+      [0, "Boot Robot X with its dedicated state disk.", "Загрузите Robot X с отдельным диском состояния."],
+      [1, "Add a checklist item, save a note, and make a checkpoint.", "Добавьте пункт чек-листа, сохраните заметку и контрольную точку."],
+      [2, "Mark the item done and check it stays completed.", "Отметьте пункт выполненным и проверьте, что отметка сохранилась."],
+      [3, "The saved note and checklist return after a cold boot.", "Заметка и отметка в чек-листе вернулись после холодной загрузки."]
+    ]
+  },
+  {
+    "id": "robot-x-console-recovery", "en": "Recover the Robot X console after an exception", "ru": "Восстановить консоль Robot X после исключения",
+    "frames": [
+      [0, "The disk holds a note and a completed checklist item.", "На диске сохранены заметка и выполненный пункт чек-листа."],
+      [18, "One controlled test exception restarts the console.", "Контрольное исключение перезапускает консоль."],
+      [42, "After restart, the console reads the same saved state.", "После перезапуска консоль читает сохранённое состояние."],
+      [65, "The repeated exception stops the console test.", "Повторное исключение останавливает тест консоли."]
+    ]
+  },
+  {
+    "id": "journal-write", "en": "See how Robot X handles a stalled disk write", "ru": "Посмотреть, как Robot X обрабатывает зависшую запись"
+  },
+  {
+    "id": "mcp-workflow-preview", "en": "Call the camera via MCP and recover the task", "ru": "Вызвать камеру через MCP и восстановить задачу",
+    "frames": [
+      [0, "Call the camera skill and change the virtual resolution.", "Вызовите навык камеры и измените разрешение в симуляторе."],
+      [1, "Set the virtual stop and verify that movement is rejected.", "Включите виртуальный аварийный стоп и проверьте отказ в движении."],
+      [2, "Save the task result to the Robot X state disk.", "Сохраните результат задачи на диск состояния Robot X."],
+      [3, "Boot from the same disk and read the saved task.", "Загрузитесь с тем же диском и прочитайте сохранённую задачу."]
+    ]
+  },
+  {
+    "id": "studio-training-live", "en": "Follow a live CPU training run in Studio", "ru": "Проследить за дообучением на CPU в Studio"
+  },
+  {
+    "id": "cpu-lora-preview", "en": "Train and reload a LoRA adapter on CPU", "ru": "Обучить и заново загрузить адаптер LoRA на CPU",
+    "frames": [
+      [0, "Start Training VM with 20 GiB of RAM and four vCPUs.", "Запустите Training VM с 20 ГиБ памяти и четырьмя vCPU."],
+      [1, "Four training epochs run on the CPU.", "На CPU проходят четыре эпохи обучения."],
+      [2, "The reloaded adapter answers 24 of 32 held-out examples.", "Загруженный заново адаптер отвечает верно на 24 из 32 примеров."]
+    ]
+  }
+]

@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack
 from datetime import datetime, timezone
+from ipaddress import IPv4Address, IPv4Interface
 from pathlib import Path
 from urllib.request import urlopen
 import json
@@ -14,7 +15,7 @@ import subprocess
 import time
 import webbrowser
 
-from ubuntu_image import available_image, checked_image
+from ubuntu_image import VMWARE_IMAGE, available_image, checked_image
 from vm_smoke import IMAGE, ROOT
 
 RUNS = ROOT / ".runs"
@@ -27,6 +28,13 @@ def add_arguments(parser, positive):
     parser.add_argument("--vcpus", type=positive, default=4)
     parser.add_argument("--disk-gib", type=positive, default=96)
     parser.add_argument("--ubuntu-image", type=Path)
+    parser.add_argument("--hypervisor", choices=("qemu", "vmware"), default="qemu",
+                        help="Prepare a QEMU or VMware Workstation guest")
+    parser.add_argument("--vm-name", help="Guest hostname, useful when preparing several Model Server guests")
+    parser.add_argument("--vmware-network", choices=("nat", "bridged"), help="Workstation network (default: NAT)")
+    parser.add_argument("--guest-ip", help="Static guest IPv4 address with prefix, for example 192.168.42.10/24")
+    parser.add_argument("--guest-gateway", help="Gateway IPv4 address, used as DNS unless --guest-dns is supplied")
+    parser.add_argument("--guest-dns", help="Static guest DNS server")
     parser.add_argument("--engine-archive", type=Path, help="Local copy of the pinned CPU archive")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--resume", type=Path, help="Resume an existing Model Server VM")
@@ -51,7 +59,36 @@ def call(*args, **kw):
 def prepare(args):
     if args.ram_gib < 32 or args.disk_gib < 8:
         raise ValueError("Model Server requires 32 GiB RAM and at least 8 GiB guest disk.")
-    image = (args.ubuntu_image or available_image(ROOT / ".images" / IMAGE, ROOT / ".runs")).resolve()
+    name = args.vm_name or "robot-model-server"
+    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", name):
+        raise ValueError("Choose a hostname with 1 to 63 lowercase letters, digits and interior hyphens.")
+    vmware = args.hypervisor == "vmware"
+    network = args.vmware_network or "nat"
+    static_network = None
+    mac = None
+    if args.guest_ip:
+        if not args.guest_gateway:
+            raise ValueError("A static guest address also requires --guest-gateway.")
+        address = IPv4Interface(args.guest_ip)
+        gateway = IPv4Address(args.guest_gateway)
+        dns = IPv4Address(args.guest_dns or args.guest_gateway)
+        if gateway not in address.network or gateway in {address.ip, address.network.network_address,
+                                                         address.network.broadcast_address}:
+            raise ValueError("Choose a distinct gateway inside the guest subnet.")
+        if address.ip in {address.network.network_address, address.network.broadcast_address}:
+            raise ValueError("Choose a usable guest address inside the subnet.")
+        tail = secrets.randbelow(1 << 22)
+        mac = f"00:50:56:{tail >> 16:02x}:{(tail >> 8) & 255:02x}:{tail & 255:02x}"
+        static_network = {"version": 2, "ethernets": {"cluster": {
+            "match": {"macaddress": mac}, "dhcp4": False, "dhcp6": False, "accept-ra": False,
+            "addresses": [str(address)], "routes": [{"to": "default", "via": str(gateway)}],
+            "nameservers": {"addresses": [str(dns)]},
+        }}}
+    images = ROOT / ".images"
+    default = images / "vmware" / VMWARE_IMAGE if vmware else images / IMAGE
+    image = (args.ubuntu_image or available_image(default, RUNS)).resolve()
+    if vmware and image.name != VMWARE_IMAGE:
+        raise ValueError("VMware requires the standard Canonical Noble cloud image with SATA support.")
     digest = checked_image(image)
     when = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     run = RUNS / f"model-server-{when}"
@@ -59,6 +96,9 @@ def prepare(args):
     print(f"VM artifacts: {run}", flush=True)
     call("qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", str(image),
          str(run / "guest.qcow2"), f"{args.disk_gib}G")
+    if vmware:
+        call("qemu-img", "convert", "-f", "qcow2", "-O", "vmdk", "-o", "subformat=monolithicSparse",
+             str(run / "guest.qcow2"), str(run / "guest.vmdk"))
     call("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "robot-model-server",
          "-f", str(run / "ssh-client"))
     seed = run / "seed"
@@ -75,9 +115,10 @@ def prepare(args):
         shutil.copyfile(args.engine_archive, payload / "llama-cpu.tar.gz")
         archive = " --engine-archive /mnt/robot-model-seed/payload/llama-cpu.tar.gz"
     public = (run / "ssh-client.pub").read_text().strip()
+    output = "/dev/ttyS0" if vmware else "/dev/virtio-ports/org.robot.model-server"
     commands = [
         "set -eu",
-        "exec > /dev/virtio-ports/org.robot.model-server 2>&1",
+        f"exec > {output} 2>&1",
         "mkdir -p /mnt/robot-model-seed",
         'mount -o ro "$(blkid -L cidata)" /mnt/robot-model-seed',
         'printf "ROBOT_MODEL_HOST_KEY %s\\n" "$(ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub | cut -d\' \' -f2)"',
@@ -89,13 +130,37 @@ def prepare(args):
              f"  - {json.dumps(public)}", "runcmd:",
              f"  - {json.dumps(['sh', '-c', '\n'.join(commands)])}"]
     (seed / "user-data").write_text("\n".join(cloud) + "\n")
-    (seed / "meta-data").write_text(f"instance-id: {run.name}\nlocal-hostname: robot-model-server\n")
+    (seed / "meta-data").write_text(f"instance-id: {run.name}\nlocal-hostname: {name}\n")
+    if static_network:
+        (seed / "network-config").write_text(json.dumps(static_network, indent=2) + "\n")
     call("xorriso", "-as", "mkisofs", "-quiet", "-o", str(run / "seed.iso"), "-V", "cidata",
          "-rock", "-joliet", str(seed))
     info = {"profile": "model-server", "architecture": "x86_64", "ram_gib": args.ram_gib,
-            "vcpus": args.vcpus, "disk_gib": args.disk_gib, "ubuntu_sha256": digest, "gpu_passthrough": False}
+            "vcpus": args.vcpus, "disk_gib": args.disk_gib, "ubuntu_sha256": digest, "gpu_passthrough": False,
+            "target_hypervisor": args.hypervisor, "hostname": name}
+    if vmware:
+        info["network_mode"] = network
+        info["static_address"] = str(address) if static_network else None
+        write_workstation(run, name, args.ram_gib, args.vcpus, network, mac)
     (run / "profile.json").write_text(json.dumps(info, indent=2) + "\n")
     return run
+
+
+def write_workstation(run, name, ram_gib, vcpus, network, mac):
+    fields = {
+        ".encoding": "UTF-8", "config.version": "8", "virtualHW.version": "19",
+        "displayName": name, "guestOS": "ubuntu-64", "firmware": "efi",
+        "memsize": ram_gib * 1024, "numvcpus": vcpus,
+        "sata0.present": "TRUE", "sata0:0.present": "TRUE", "sata0:0.fileName": "guest.vmdk",
+        "sata0:1.present": "TRUE", "sata0:1.deviceType": "cdrom-image", "sata0:1.fileName": "seed.iso",
+        "sata0:1.startConnected": "TRUE",
+        "ethernet0.present": "TRUE", "ethernet0.virtualDev": "e1000e", "ethernet0.addressType": "generated",
+        "ethernet0.connectionType": network, "ethernet0.startConnected": "TRUE",
+        "serial0.present": "TRUE", "serial0.fileType": "file", "serial0.fileName": "vmware-serial.log",
+    }
+    if mac:
+        fields.update({"ethernet0.addressType": "static", "ethernet0.address": mac})
+    (run / "model-server.vmx").write_text("".join(f'{key} = "{value}"\n' for key, value in fields.items()))
 
 
 def allocate_port():
@@ -147,6 +212,8 @@ def launch(run, show):
     info = json.loads((run / "profile.json").read_text())
     if info.get("profile") != "model-server":
         raise ValueError("Expected a Model Server profile.")
+    if info.get("target_hypervisor", "qemu") != "qemu":
+        raise ValueError("Open the saved model-server.vmx in VMware Workstation.")
     ram, vcpus = info["ram_gib"], info["vcpus"]
     if not os.access("/dev/kvm", os.R_OK | os.W_OK) or vcpus > len(os.sched_getaffinity(0)):
         raise RuntimeError("Check /dev/kvm access and choose a VM vCPU count available on the host.")
@@ -224,6 +291,13 @@ def launch(run, show):
 
 
 def execute(args):
+    network_options = (args.vmware_network, args.guest_ip, args.guest_gateway, args.guest_dns)
+    if args.hypervisor != "vmware" and any(network_options):
+        raise ValueError("Workstation network settings require --hypervisor vmware.")
+    if (args.guest_gateway or args.guest_dns) and not args.guest_ip:
+        raise ValueError("Supply --guest-ip with a static gateway or DNS server.")
+    if args.hypervisor == "vmware" and (args.run or args.open or args.resume or args.guest_install):
+        raise ValueError("Prepare the VMware profile, then boot its model-server.vmx in Workstation.")
     if args.guest_install:
         import sys
         command = [sys.executable, "-B", str(SOURCE / "install_guest.py")]
@@ -236,5 +310,7 @@ def execute(args):
         if args.resume:
             print(f"VM artifacts: {run}", flush=True)
         launch(run, args.open)
+    elif args.hypervisor == "vmware":
+        print(f"VMware Workstation {args.vmware_network or 'nat'} profile: {run / 'model-server.vmx'}", flush=True)
     else:
         print(f"To boot this VM: python3 -B install.py model-server --resume {run}", flush=True)

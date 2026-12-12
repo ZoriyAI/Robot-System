@@ -72,6 +72,9 @@ def evaluate(deployment, nodes, now):
         cap = byte_count(node["engine_limit_bytes"], "Engine RAM limit")
         age = now - timestamp(node["observed_at"])
         budget = memory_budget(cap, available)
+        after_drain = byte_count(node.get("ram_after_drain_ceiling_bytes", available),
+                                 "Post-drain RAM ceiling", minimum=available)
+        possible_budget = memory_budget(cap, after_drain)
         reasons = []
         if age < -CLOCK_TOLERANCE or age > HEARTBEAT_MAX_AGE:
             reasons.append("heartbeat_outside_window")
@@ -79,7 +82,7 @@ def evaluate(deployment, nodes, now):
             reasons.append("node_" + state)
         if node["engine_build"] != engine:
             reasons.append("engine_mismatch")
-        if planned_ram > budget:
+        if planned_ram > possible_budget:
             reasons.append("ram")
         if disk_needed > disk:
             reasons.append("disk")
@@ -88,6 +91,7 @@ def evaluate(deployment, nodes, now):
             "eligible": not reasons,
             "reasons": reasons,
             "engine_budget_bytes": budget,
+            "ram_recheck_required": budget < planned_ram <= possible_budget,
             "disk_available_bytes": disk,
             "download_bytes": download,
             "disk_needed_bytes": disk_needed,

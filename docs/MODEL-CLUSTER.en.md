@@ -2,6 +2,8 @@
 
 [Русский](MODEL-CLUSTER.md) · [Interactive preview](https://zoriyai.github.io/Robot-System/#model-cluster) · [Placement and storage evidence](CLUSTER-PREVIEW-RESULTS.json)
 
+[Deploy from Main to one real Node](CLUSTER-QUICKSTART.en.md) · [32 GiB KVM observations](CLUSTER-NODE32-RESULTS.json)
+
 The **Server** is the management center. It owns the model registry, node inventory, datastores, placement history and the OpenCode endpoint. A **Node** is an execution host. It reports resources, pulls the approved package, checks it locally and runs its active model. Each workload starts with a CPU GGUF and an explicit context size.
 
 | Problem | What the center provides |
@@ -51,6 +53,24 @@ A recovery package includes registry data, deployment policy, aliases, audit his
 Admin, Node, and OpenCode credentials have separate scopes. Node enrollment binds credentials and cluster identity to an expiring invitation. Controller-to-node operations authenticate the current generation and reject stale sessions. Keep prompt and tool arguments out of the operational journal. Drop stale reports from automatic placement. A centralized controller has a recovery procedure and a backed-up registry before a second controller is considered.
 
 The same image was attached to two cold boots of signed Ubuntu in QEMU/KVM. Both guests saw a separate read-only VirtIO disk. Each verified the full image hash, read the index and checked both parts. This tests the block transport and image format. The mount driver is a later stage. [Boot receipts](CLUSTER-PREVIEW-RESULTS.json)
+
+## Prepare Workstation guests
+
+Use the [standard Ubuntu Noble cloud image](https://cloud-images.ubuntu.com/noble/current/) and its matching signed checksum files. Read the local VMnet8 subnet and gateway in Workstation. Choose unused addresses outside the DHCP pool. For example, with subnet `192.168.42.0/24` and gateway `192.168.42.2`, prepare one guest with the following command. Give each additional guest a different name and address.
+
+```bash
+python3 -B install.py model-server --hypervisor vmware --vm-name robot-cluster-node \
+  --ubuntu-image /path/to/noble-server-cloudimg-amd64.img \
+  --guest-ip 192.168.42.11/24 --guest-gateway 192.168.42.2
+```
+
+The profile uses NAT and cloud-init assigns the IPv4 address and gateway. Specify `--guest-dns` if your nameserver differs from the gateway. For a direct LAN connection use `--vmware-network bridged` and the settings for your physical LAN. Open the emitted `model-server.vmx` and check in the guest that `ip -4 route show default` lists the chosen gateway, `getent ahostsv4 cloud-images.ubuntu.com` resolves, and `curl -fIsS --max-time 10 https://cloud-images.ubuntu.com/` succeeds. The installer builds the guests. A Workstation boot and the three guest network checks remain to be verified. [VMware networking reference](https://knowledge.broadcom.com/external/article?legacyId=1006480)
+
+## Connect ready replicas
+
+Use the same model ID, weights and runtime settings on the replicas. Forward each authenticated Model Server endpoint to a distinct loopback port on the gateway machine using verified SSH host keys. Create a JSON config with `client_key_file` and a `replicas` array. Each entry contains `node`, `model`, the deployment manifest SHA-256 as `revision`, the forwarded `port`, and `key_file`. Use separate client and worker keys. Key-file paths are relative to the config file. Start `python3 -B -m model_server.cluster_gateway gateway.json` and use `http://127.0.0.1:18790/v1` as the OpenCode base URL. The gateway verifies that each worker advertises its configured model ID. Node enrollment and automatic manifest verification remain separate acceptance steps. [OpenCode provider setup](https://opencode.ai/docs/providers/#custom)
+
+In the local test, two CPU llama.cpp processes finished three streamed requests. The first handled one, and the second handled two, including the request after the first process stopped. OpenCode also reached two separate controlled HTTP workers through one gateway. [Recorded results](CLUSTER-GATEWAY-RESULTS.json)
 
 ## Repeat this preview
 

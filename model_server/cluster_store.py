@@ -35,6 +35,11 @@ def manifest(document):
     return {"schema": 1, "id": ident, "blobs": parts}
 
 
+def manifest_digest(package):
+    encoded = json.dumps(manifest(package), sort_keys=True, separators=(",", ":")).encode()
+    return sha256(encoded).hexdigest()
+
+
 def sync_directory(path):
     descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:
@@ -93,12 +98,15 @@ def transfer(source, target, part):
 def store_package(document, source, target, *, from_store):
     """Verify all files before publishing the immutable local readiness manifest."""
     package = manifest(document)
+    single_file = not from_store and source.is_file()
+    if single_file and len(package["blobs"]) != 1:
+        raise ValueError("A source file can only supply a single-part manifest.")
     target.mkdir(mode=0o700, parents=True, exist_ok=True)
-    manifest_sha = sha256(json.dumps(package, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    manifest_sha = manifest_digest(package)
     files = []
     for part in package["blobs"]:
         sha = part["sha256"]
-        original = source / "blobs" / sha if from_store else source / part["name"]
+        original = source / "blobs" / sha if from_store else source if single_file else source / part["name"]
         files.append(transfer(original, target / "blobs" / sha, part))
     ready_dir = target / "manifests"
     ready_dir.mkdir(mode=0o700, exist_ok=True)
@@ -121,7 +129,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("ingest", "sync"))
     parser.add_argument("manifest", type=Path)
-    parser.add_argument("source", type=Path)
+    parser.add_argument("source", type=Path, help="Source directory or one GGUF file when using ingest")
     parser.add_argument("datastore", type=Path)
     args = parser.parse_args()
     try:

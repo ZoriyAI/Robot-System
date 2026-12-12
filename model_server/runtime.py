@@ -256,7 +256,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/v1/models" and self.authorized(admin=False):
             active = self.control.engine.current() if not self.control.switching else None
             return self.json(200, {"object": "list", "data": [{"id": active["id"], "object": "model",
-                               "owned_by": "robot-system"}] if active else []})
+                               "owned_by": "robot-system", "context_window": active["context"]}] if active else []})
         return self.json(404, {"error": "Unknown or unauthorized route."})
 
     def do_PUT(self):
@@ -320,7 +320,11 @@ class Handler(BaseHTTPRequestHandler):
                 source = self.control.engine.engine_json("/v1/chat/completions", body, timeout=420)
             except HTTPError as error:
                 status = error.code
-                error.close()
+                if rejected := bench.read_context_error(error):
+                    needed, limit = rejected
+                    return self.json(400, {"error": {"code": "context_length_exceeded",
+                        "message": f"The request has {needed} input tokens and this Node supports {limit}.",
+                        "prompt_tokens": needed, "context_tokens": limit}})
                 return self.json(error.code, {"error": {"message": "llama.cpp rejected the request."}})
             except OSError:
                 return self.json(502, {"error": {"message": "The model engine is unreachable or timed out."}})

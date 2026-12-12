@@ -60,8 +60,8 @@ def result_for(db, operation_id, plan):
     return {"operation":operation_id,"plan":plan,"reservations":leases}
 
 
-def reserve(registry, operation_id, deployment, inventory, now):
-    """Make a provisional reservation in the one local registry."""
+def reserve(registry, operation_id, deployment, inventory, now, *, observed_layout=None):
+    """Reserve provisionally. Observed layout informs capacity, not the request hash."""
     ident = model_id(operation_id)
     input_digest = sha256(json.dumps(deployment, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     with closing(prepare_database(registry)) as db:
@@ -78,12 +78,26 @@ def reserve(registry, operation_id, deployment, inventory, now):
             occupied = {row[0] for row in db.execute("SELECT node_id FROM reservation WHERE state='held'")}
             available = [{**row,"state":"busy"} if row["id"] in occupied and row["state"] == "idle" else row
                          for row in inventory]
-            plan = evaluate(deployment,available,now)
+            planning = {**deployment, "kv_layout": observed_layout} if observed_layout else deployment
+            plan = evaluate(planning,available,now)
             db.execute("INSERT INTO operation VALUES(?,?,?)", (ident,input_digest,json.dumps(plan)))
             expires = epoch_ms(now + RESERVATION_TTL)
             db.executemany("INSERT INTO reservation VALUES(?,?,?,?,'held')",
                            [(uuid4().hex,ident,node,expires) for node in plan["selected_nodes"]])
             return result_for(db,ident,plan)
+
+
+def refresh_reservation(registry, ident, now, *, release=False):
+    """Keep one unexpired deployment reservation alive or release it on exit."""
+    now_ms = epoch_ms(now)
+    with closing(prepare_database(registry)) as db, db:
+        if release:
+            db.execute("UPDATE reservation SET state='released' WHERE id=? AND state='held'", (ident,))
+            return
+        updated = db.execute("UPDATE reservation SET expires_ms=? WHERE id=? AND state='held' AND expires_ms>?",
+                             (epoch_ms(now + RESERVATION_TTL), ident, now_ms))
+        if updated.rowcount != 1:
+            raise RuntimeError("The deployment lost its reservation. Check the node before retrying.")
 
 
 def snapshot_registry(registry, destination):

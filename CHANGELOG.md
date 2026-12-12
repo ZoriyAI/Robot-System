@@ -2,6 +2,23 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-rc.1 · 2026-12-12
+
+- An interrupted deployment can resume after an upload reveals the GGUF cache layout. Placement uses that layout without changing the original operation identity. Main refreshes a held lease before any Node mutation and stops if renewal fails.
+- The phone review found low contrast on the cluster player. Its play and stop states now have distinct, high-contrast controls.
+- The hosted reproducibility check caught workspace-specific paths in the bundled motion script. The showcase was rebuilt with its own locked dependencies and compared byte for byte.
+- Model placement can now reserve a node for a post-drain RAM check when its current model uses part of memory. Main also rechecks the installed engine build before reusing a held reservation, before switching, and while confirming activation. The regression tests cover both faults.
+- **Find all 16 demonstrations in English.** Start the cluster animation right on the showcase or open its GIF. The directory also covers OpenCode, Model Server setup, CPU training, recovery and the parallel agent run. [Cluster animation](https://zoriyai.github.io/Robot-System/#cluster-flow) · [All GIFs](https://zoriyai.github.io/Robot-System/#demo-gifs)
+- Some English and Russian showcase links opened the same historical GIF. Each now opens a localized edition, with explanatory subtitles over retained terminal and UI captures. The cluster diagram can play inline, and a phone-sized test checks every download and both language routes.
+- Expose Main's ready Nodes, actual context windows, and a deployment dry run through separately authenticated MCP tools. Add the `robot-system-main` skill to teach OpenCode when to use them. [Guide](docs/CLUSTER-MCP.en.md)
+- Deploy from the verified Main datastore to a Model Server Node attached through a trusted tunnel, with live capacity checks, model verification, and cache reuse. The first 32 GiB KVM Node ran Qwen3.8 27B Q4_K_M through the gateway. [Guide and live evidence](docs/CLUSTER-QUICKSTART.en.md)
+- After restarting the model on the only Node, the gateway briefly returned `503 no_ready_replica` until the next health poll. The guide now checks the gateway catalogue before sending the first request after a switch. [Recorded behavior](docs/CLUSTER-NODE32-RESULTS.json)
+- OpenCode can send a title request and an answer request at the same time. Main now reserves one bounded waiting slot per model. For overlong requests the gateway relays the engine's verified token counts. An optional Main policy sets a thinking default while preserving the client's explicit choice. [Cluster runbook](docs/CLUSTER-QUICKSTART.en.md)
+- The phone regression now selects the cluster's primary heading and checks the new GIF link explicitly. Adding a second heading previously made the browser test fail.
+- Placement now uses the verified KV layout of an already installed GGUF. The previous generic estimate could refuse a cached model that fit its Node.
+- Prepare NAT or bridged Workstation profiles and assign IPv4 at first boot without DHCP. Workstation returned error -19 when launched from a session with `NoNewPrivs=1`. Verify the guest route, DNS and HTTPS from a successful boot. [Runbook](docs/MODEL-CLUSTER.en.md#prepare-workstation-guests)
+- Serve streamed requests through one authenticated loopback gateway. Two local llama.cpp processes completed three requests, including one after the first process exited. [Instructions and scope](docs/MODEL-CLUSTER.en.md#connect-ready-replicas)
+
 ## 0.2.0-preview.36 · 2026-12-12
 
 - **Node placement preview.** Check the RAM budget, missing bytes, disk, engine match, and report freshness. The test uses verified GGUF identities with fixture node reports.

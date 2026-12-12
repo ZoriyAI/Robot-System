@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-preview.36) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-rc.1) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -12,6 +12,16 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
+
+## What’s new in Release Candidate 1
+
+Scope of this candidate: Linux x86-64 with QEMU/KVM or TCG, Robot X boot and cold recovery, Viewfinder Studio, the simulated device API, CPU training, and Model Server with manually attached nodes. Native VMware, cloud nodes, and physical robot hardware are separate validation tracks.
+
+- **Find all 16 demonstrations in English.** Start the cluster animation right on the showcase or open its GIF. The directory also covers OpenCode, Model Server setup, CPU training, recovery and the parallel agent run. [Cluster animation](https://zoriyai.github.io/Robot-System/#cluster-flow) · [All GIFs](https://zoriyai.github.io/Robot-System/#demo-gifs)
+- **Let OpenCode inspect Main.** The read-only MCP reports ready Nodes and context windows and explains a model placement plan. The bundled OpenCode skill shows when to call each tool. [Setup and skill](docs/CLUSTER-MCP.en.md)
+- **Deploy a model from Main to a real Node.** One 32 GiB Ubuntu/KVM guest received Qwen3.8 27B Q4_K_M in 73.72 seconds and activated it in 15.08 seconds. A later deployment reused the matching file with zero bytes transferred. [Setup and live GIF](docs/CLUSTER-QUICKSTART.en.md) · [Recorded results](docs/CLUSTER-NODE32-RESULTS.json)
+- Prepare separate Workstation guests on NAT with static IPv4, gateway and DNS defined during first boot. Bridged networking is also available. A Workstation boot and guest internet access still need verification. [Setup and checks](docs/MODEL-CLUSTER.en.md#prepare-workstation-guests)
+- Connect OpenCode to explicitly attached replicas through one authenticated loopback address. A live check routed three streamed completions to two llama.cpp processes and kept serving after one exited. [Gateway setup and evidence](docs/MODEL-CLUSTER.en.md#connect-ready-replicas)
 
 ## What’s new in Preview 36
 
@@ -162,7 +172,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 - **Check the computer before starting a VM.** Studio explains whether KVM is missing, unavailable or denied. Save a host report and use the steps for that condition. Fresh Robot X checklists match Studio's language. [First-launch results](docs/STUDIO-FIRST-LAUNCH-RESULTS.json) · [Troubleshooting](docs/STUDIO.en.md#when-kvm-is-unavailable)
 - **Report a task that blocked you.** The project asks for an observed outcome, the affected setup, and a small reproduction. [Report a user problem](https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml) · [Public verification status](monitoring/status.md)
 
-[![Actual Studio launch, checklist, and the note recovered after restarting a Robot X VM](docs/assets/studio-first-launch.gif)](docs/DEMONSTRATIONS.en.md#first-studio-launch-and-cold-reopen)
+[![Actual Studio launch, checklist, and the note recovered after restarting a Robot X VM](docs/assets/studio-first-launch.en.gif)](docs/DEMONSTRATIONS.en.md#first-studio-launch-and-cold-reopen)
 
 ## What’s new in Preview 4
 
@@ -191,7 +201,7 @@ Robot X can acknowledge a journal append on a slow virtual disk after verifying 
 ## What's new in beta.6
 
 - **Add a GGUF model from the dashboard.** Pick a catalog entry, paste a public Hugging Face link, or upload a GGUF. The panel checks disk space and estimates the RAM needed for the selected context before import. [Import walkthrough](docs/MODEL-SERVER.md#store-and-activate-a-gguf)
-- **Build a library while your current model runs.** The server pins the selected revision and verifies every GGUF part before adding it. Activate a model when you are ready, then export its OpenCode connection. [Mobile presentation](https://zoriyai.github.io/Robot-System/#model-server) · [Watch the live import](docs/assets/model-server-import-preview.gif)
+- **Build a library while your current model runs.** The server pins the selected revision and verifies every GGUF part before adding it. Activate a model when you are ready, then export its OpenCode connection. [Mobile presentation](https://zoriyai.github.io/Robot-System/#model-server) · [Watch the live import](docs/assets/model-server-import-preview.en.gif)
 
 ### Earlier beta.5 changes
 
@@ -220,11 +230,11 @@ The project CI also checks the entire MCP workflow in TCG with a fixed action se
 
 **Robot X.** Add a checklist item, record a note, and cold boot from the same state disk. The guest recovers the checked item, session and note.
 
-[![Robot X terminal recording shows task-add, remember, and a cold boot recovering the completed item and saved note](docs/assets/robot-x-preview.gif)](docs/DEMONSTRATIONS.en.md#robot-x--preserve-work-and-restore-it)
+[![Robot X terminal recording shows task-add, remember, and a cold boot recovering the completed item and saved note](docs/assets/robot-x-preview.en.gif)](docs/DEMONSTRATIONS.en.md#robot-x--preserve-work-and-restore-it)
 
 **CPU LoRA.** The Ubuntu guest fine-tunes Qwen2.5‑0.5B in **47.156 s** with 20 GiB and 4 vCPUs, then reloads the adapter. The score on the held-out test rises from **14 to 24 out of 32**.
 
-[![Qwen2.5 CPU fine-tuning recording shows the launch command, four epochs, 47.156 seconds, and 24 correct answers out of 32](docs/assets/cpu-lora-preview.gif)](docs/DEMONSTRATIONS.en.md#cpu-lora--train-and-reload-an-adapter)
+[![Qwen2.5 CPU fine-tuning recording shows the launch command, four epochs, 47.156 seconds, and 24 correct answers out of 32](docs/assets/cpu-lora-preview.en.gif)](docs/DEMONSTRATIONS.en.md#cpu-lora--train-and-reload-an-adapter)
 
 [Commands and transcript](docs/DEMONSTRATIONS.en.md) · [Verified numbers and benchmark method](docs/BENCHMARKS.en.md) · [Performance by release](https://zoriyai.github.io/Robot-System/#release-performance) · [Interactive presentation](https://zoriyai.github.io/Robot-System/)
 
@@ -245,7 +255,7 @@ Robot-System is a **Linux/QEMU prerelease**. Each of the four profiles runs in a
 
 Run the Model Server installation profile from Viewfinder Studio with a QEMU VM from 32 GiB. In beta.5 measurements on a 4-vCPU, 32 GiB VM, Qwen3‑4B generated **22.28 tokens/s** in the repeated JSON test with N‑gram decoding, up from **13.66 tokens/s**. All twelve replies matched. In the separate 64 GiB lab, Nemotron 3.5 Bolt 74B‑A9B reached 5.51 tokens/s on the short CPU test. [Installation and OpenCode](docs/MODEL-SERVER.md) · [Charts and Linux measurements](docs/MODEL-SERVER-DESIGN.md)
 
-Codex Luna and OpenCode with a resident local GPU model each received the same camera-journal repair. The recorded run shows file reads, edits, and test results. Luna passed **10/10** independent checks, and the local OpenCode run passed **9/10**. [Watch the side-by-side GIF](docs/assets/model-agent-comparison.gif) · [Benchmark conditions and CPU result](docs/MODEL-SERVER-DESIGN.md#the-same-task-in-codex-luna-and-opencode)
+Codex Luna and OpenCode with a resident local GPU model each received the same camera-journal repair. The recorded run shows file reads, edits, and test results. Luna passed **10/10** independent checks, and the local OpenCode run passed **9/10**. [Watch the side-by-side GIF](docs/assets/model-agent-comparison.en.gif) · [Benchmark conditions and CPU result](docs/MODEL-SERVER-DESIGN.md#the-same-task-in-codex-luna-and-opencode)
 
 ## Start with Viewfinder Studio
 

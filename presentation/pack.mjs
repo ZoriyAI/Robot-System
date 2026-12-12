@@ -32,6 +32,7 @@ const assets = await Promise.all([
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
 }));
 const english = JSON.parse(await read("english.json"));
+const demonstrations = JSON.parse(await read("demonstrations.json"));
 const nativeTraining = JSON.parse(await read("../docs/CPU-LORA-NATIVE-KVM-RESULTS.json"));
 const mcpDoctor = JSON.parse(await read("../docs/MCP-DOCTOR-RESULTS.json"));
 const problems = JSON.parse(await read("user-problems.json"));
@@ -39,6 +40,7 @@ const contextFit = JSON.parse(await read("../docs/MODEL-CONTEXT-FIT-RESULTS.json
 const largeCpuModels = JSON.parse(await read("../docs/LARGE-CPU-MODEL-RESULTS.json"));
 const largeCpuTuning = JSON.parse(await read("../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json"));
 const clusterPreview = JSON.parse(await read("../docs/CLUSTER-PREVIEW-RESULTS.json"));
+const clusterNodeLive = JSON.parse(await read("../docs/CLUSTER-NODE32-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -67,6 +69,12 @@ const localizedCapture = async stem => Object.fromEntries(await Promise.all(["en
 const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefixImages, ramPlannerImages] = await Promise.all(
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
 const contextFitImages = await localizedCapture("model-context-fit");
+const clusterNodeImages = await localizedCapture("cluster-node32");
+const clusterFlowImages = await localizedCapture("cluster-flow");
+const clusterAnimations = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const file = await readFile(new URL(`../docs/assets/cluster-flow.${language}.gif`, import.meta.url));
+  return [language, `data:image/gif;base64,${file.toString("base64")}`];
+})));
 const ubuntuStartup = JSON.parse(await read("../docs/UBUNTU-STARTUP-PHASE-RESULTS.json"));
 const journalBackends = JSON.parse(await read("../docs/ROBOT-X-JOURNAL-BACKENDS-RESULTS.json"));
 const studioStartup = JSON.parse(await read("../docs/STUDIO-SIMULATOR-STARTUP-RESULTS.json"));
@@ -544,8 +552,34 @@ function modelClusterPreview(russian) {
     : "";
   const move = word("Plan a node move, Server relocation, or Node promotion", "Перенос ноды, смена сервера и повышение ноды");
   const target = word("MODEL-CLUSTER.en.md", "MODEL-CLUSTER.md");
+  const quickstart = word("CLUSTER-QUICKSTART.en.md", "CLUSTER-QUICKSTART.md");
+  const lang = russian ? "ru" : "en";
+  const live = clusterNodeLive.node;
+  const transferSeconds = fmt.format(live.transfer_seconds) + word(" s", " с");
+  const readySeconds = fmt.format(live.initial_install_seconds) + word(" s", " с");
+  const liveTitle = word("A real 32 GiB Node receives its model from Main", "Как нода с 32 ГиБ получает модель от Main");
+  const liveSummary = word(
+    `Main checked and sent Qwen3.8 27B Q4_K_M in ${transferSeconds}. The Node activated it in ${readySeconds} and answered via the gateway. One local QEMU/KVM guest, six vCPUs, 8,192 context.`,
+    `Main проверил и передал модель Qwen3.8 27B Q4_K_M за ${transferSeconds}. Нода запустила её за ${readySeconds} и ответила через шлюз. В опыте одна ВМ QEMU/KVM, шесть vCPU, контекст 8192.`);
+  const screenshot = word("The live Model Server panel shows an active model and memory", "На живой панели Model Server видны активная модель и память");
+  const flowEvidence = `<figure class="bench" id="cluster-flow"><img id="cluster-flow-preview" width="980" height="580" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${clusterFlowImages[lang]}" data-gif="${clusterAnimations[lang]}" alt="${word("OpenCode connects to a central Main Server, which routes to the surrounding nodes", "OpenCode подключается к Main Server в центре, а он распределяет запросы по нодам")}">` +
+    `<figcaption><button type="button" class="copy-command" id="cluster-play" aria-controls="cluster-flow-preview" aria-pressed="false" hidden>${word("Cluster animation", "Анимация кластера")}</button> ` +
+    `<a href="../docs/assets/cluster-flow.${lang}.gif">${word("Open the GIF", "Открыть GIF")}</a>` +
+    `<small>${word("Node 01 comes from the live test. Other nodes illustrate the topology.", "Node 01 проверена вживую. Остальные ноды показывают устройство кластера.")}</small></figcaption></figure>`;
+  const lessons = `<details id="cluster-lessons"><summary>${word("What failed and how Main handles it", "С какими сбоями столкнулись и как Main их обрабатывает")}</summary><ul>` +
+    `<li>${word("OpenCode sent two overlapping calls. Main now holds one waiting request per model while each Node serves one stream.", "OpenCode прислал два запроса одновременно. Main ждёт с одним запросом в очереди, пока нода обслуживает один поток.")}</li>` +
+    `<li>${word("OpenCode Build sent 16,531 input tokens to an 8,192-token deployment. Main reports the context limit. A compact client profile is available for this size of Node.", "OpenCode Build отправил 16 531 входной токен на ноду с контекстом 8192. Main сообщает предел контекста. Для такой ноды подходит компактный профиль клиента.")}</li>` +
+    `<li>${word("Workstation blocked the guest startup with error -19. A QEMU/KVM NAT guest passed DNS and external HTTPS checks.", "Workstation остановил запуск гостя с ошибкой -19. Гость QEMU/KVM с NAT прошёл проверки DNS и внешнего HTTPS.")}</li>` +
+    `</ul></details>`;
+  const liveEvidence = `<div id="cluster-node32"><h4>${liveTitle}</h4><p>${liveSummary}</p>` +
+    `<figure class="bench"><img id="cluster-node32-preview" width="880" height="740" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${clusterNodeImages[lang]}" alt="${screenshot}"><figcaption>` +
+    `<a href="../docs/assets/cluster-node32.${lang}.gif">${word("Watch the GIF", "Смотреть GIF")}</a> · ` +
+    `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
+    `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3><p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${flowEvidence}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
 }
@@ -1284,11 +1318,24 @@ function largerTrainingResults(russian) {
     `<a href="../docs/CPU-LORA-15B-PAIRED-SUMMARY.json">${russian ? "Медианы и диапазоны" : "Medians and ranges"}</a></p></section>`;
 }
 
+function demonstrationIndex(language) {
+  const russian = language === "ru";
+  const title = russian ? "Все GIF" : "All GIFs";
+  const links = demonstrations.map(({id, [language]: label}) =>
+    `<li><a href="../docs/assets/${id}.${language}.gif">${label}</a></li>`).join("");
+  return `<section class="feature-measurements" id="demo-gifs" aria-labelledby="demo-gifs-title">` +
+    `<h3 id="demo-gifs-title">${title}</h3><ul class="demo-gif-links">${links}</ul></section>`;
+}
+
 for (const [filename, page, russian] of [["complete.html", englishPage(template), false], ["complete.ru.html", template, true]]) {
-  const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), page);
+  const language = russian ? "ru" : "en";
+  const localized = page.replace(/href="\.\.\/docs\/assets\/([a-z0-9-]+)\.gif"/g,
+    (_, stem) => `href="../docs/assets/${stem}.${language}.gif"`);
+  const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), localized);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-user-problems></div>', () => userProblems(russian))
+    .replace('<div data-demo-gifs></div>', () => demonstrationIndex(language))
     .replace('<div data-mcp-doctor></div>', () => mcpDoctorResults(russian))
     .replace('<div data-native-training></div>', () => nativeTrainingResults(russian))
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))

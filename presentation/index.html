@@ -38,6 +38,8 @@
           </div>
           <div class="hero-links">
             <a href="#use-cases">Выбрать сценарий</a>
+            <a href="#cluster-flow">Как работает кластер</a>
+            <a href="#demo-gifs">Все GIF</a>
             <a href="#user-problems">Какие проблемы решает</a>
             <a href="../docs/USER-GUIDE.md">Руководство</a>
             <a href="../README.md">GitHub</a>
@@ -134,7 +136,7 @@
             <source id="studio-first-demo-source" src="../docs/assets/studio-first-launch.mp4" type="video/mp4">
           </video>
           <figcaption>На реальных экранах видно проверку компьютера, запуск Robot X и возвращение заметки с того же диска. Видео собрано из этапов прогона.</figcaption>
-          <a href="../docs/STUDIO-FIRST-LAUNCH-RESULTS.json">Открыть результаты проверки</a>
+          <a href="../docs/assets/studio-first-launch.gif">Открыть GIF первого запуска</a> · <a href="../docs/STUDIO-FIRST-LAUNCH-RESULTS.json">Открыть результаты проверки</a>
         </figure>
       </div>
       <div class="use-case-connection">
@@ -198,7 +200,7 @@
             <div class="demo-links">
               <a href="../docs/WORKFLOW-RESULTS.json">Открыть квитанцию JSON</a>
               <a href="../docs/DEMONSTRATIONS.md">Команды прогона</a>
-              <a href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/mcp-workflow-preview.gif">Смотреть GIF прогона</a>
+              <a href="../docs/assets/mcp-workflow-preview.gif">Смотреть GIF прогона</a>
             </div>
           </div>
         </div>
@@ -209,6 +211,7 @@
         </div>
       </div>
       <div class="wrap"><div data-mcp-doctor></div></div>
+      <div class="wrap"><div data-demo-gifs></div></div>
     </section>
     <section class="block wrap" id="studio">
       <div class="section-head"><span class="label">Linux x86-64 · QEMU</span><h2>Viewfinder Studio</h2><p>Распакуйте ZIP, запустите <code>./start-studio.sh</code> и откройте рабочее место Robot X в браузере.</p></div>
@@ -414,7 +417,7 @@ robot&gt; memory
         <h2 id="model-server-title">Model Server</h2>
         <p>Model Server запускает модели на CPU виртуальной машины Ubuntu. Библиотека хранится на её диске. OpenCode работает с проектом на вашем компьютере и получает ответы выбранной модели через SSH.</p>
         <div class="model-server-links model-server-quicklinks">
-          <a class="cta" href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-server-import-preview.gif">Смотреть добавление модели в GIF</a>
+          <a class="cta" href="../docs/assets/model-server-import-preview.gif">Смотреть добавление модели в GIF</a>
           <a href="../docs/MODEL-SERVER.ru.md">Инструкция запуска</a>
           <a href="#large-cpu-models">Замеры двух моделей на 64 ГиБ</a>
           <a href="#model-cluster">Кластер Model Server</a>
@@ -456,7 +459,7 @@ robot&gt; memory
       <div data-agent-results></div>
       <div class="model-server-links">
         <a href="#model-server-panel">Как настроить сервер в панели</a>
-        <a href="https://raw.githubusercontent.com/ZoriyAI/Robot-System/main/docs/assets/model-server-speed-preview.gif">Сравнение скорости в GIF</a>
+        <a href="../docs/assets/model-server-speed-preview.gif">Сравнение скорости в GIF</a>
         <a href="https://github.com/ZoriyAI/Robot-System/archive/refs/heads/main.zip">Скачать исходники</a>
         <a href="../docs/model-server-preview.html?lang=ru">Открыть макет установки</a>
         <a href="../docs/MODEL-SERVER-DESIGN.ru.md">Замеры и модели</a>

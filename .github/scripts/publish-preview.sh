@@ -2,8 +2,14 @@
 set -euo pipefail
 
 [[ "$GITHUB_REPOSITORY" == ZoriyAI/Robot-System && "$GITHUB_REF" == "refs/tags/$ROBOT_PREVIEW_TAG" ]]
-[[ "$ROBOT_PREVIEW_TAG" =~ ^v0\.2\.0-preview\.([1-9][0-9]*)$ ]]
-number=${BASH_REMATCH[1]}
+[[ "$ROBOT_PREVIEW_TAG" =~ ^v0\.2\.0-(preview|rc)\.([1-9][0-9]*)$ ]]
+channel=${BASH_REMATCH[1]}
+number=${BASH_REMATCH[2]}
+if [[ "$channel" == rc ]]; then
+  release_title="Robot-System 0.2.0 Release Candidate $number"
+else
+  release_title="Robot-System 0.2.0 Preview $number"
+fi
 [[ "$ROBOT_PREVIEW_COMMIT" =~ ^[a-f0-9]{40}$ ]]
 [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$ROBOT_PREVIEW_TAG" --jq .sha)" == "$ROBOT_PREVIEW_COMMIT" ]]
 
@@ -18,7 +24,7 @@ proof=$(mktemp "$RUNNER_TEMP/preview-release.XXXXXXXX")
 if ! gh release view "$ROBOT_PREVIEW_TAG" --repo "$GITHUB_REPOSITORY" \
     --json tagName,assets,isPrerelease,isDraft > "$proof"; then
   gh release create "$ROBOT_PREVIEW_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease \
-    --latest=false --title "Robot-System 0.2.0 Preview $number" --notes-file "$kit/RELEASE-NOTES.md" "$kit"/*
+    --latest=false --title "$release_title" --notes-file "$kit/RELEASE-NOTES.md" "$kit"/*
   gh release view "$ROBOT_PREVIEW_TAG" --repo "$GITHUB_REPOSITORY" \
     --json tagName,assets,isPrerelease,isDraft > "$proof"
 fi

@@ -26,6 +26,8 @@ python3 -B install.py model-server --ram-gib 32 --vcpus 4 --disk-gib 96 --run --
 
 To use a different verified Ubuntu image, add `--ubuntu-image /path/to/noble-minimal-cloudimg-amd64.img`. Use `--resume .runs/model-server-YYYYMMDDTHHMMSSffffffZ --open` to reopen the previously printed run path.
 
+To prepare a Workstation VM with NAT or bridged networking, use the [Workstation profile](MODEL-CLUSTER.en.md#prepare-workstation-guests).
+
 ## Set up a rented Ubuntu VM
 
 1. Choose Ubuntu 24.04 x86‑64, at least 32 GiB of memory and enough SSD space for your model library. Enable key-based SSH through your provider.

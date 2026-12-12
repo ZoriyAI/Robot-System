@@ -14,14 +14,13 @@ import subprocess
 import sys
 
 from qemu_firmware import require_firmware
-from ubuntu_image import available_image, checked_image
+from ubuntu_image import VMWARE_IMAGE, available_image, checked_image
 from vm_smoke import IMAGE, ROOT
 import model_server_vm
 
 DEFAULT_RAM_GIB = 30
 DEFAULT_VCPUS = 4
 DEFAULT_DISK_GIB = 32
-VMWARE_IMAGE = "noble-server-cloudimg-amd64.img"
 TRAINING_PROFILE = re.compile(r"training-\d{8}T\d{12}Z")
 
 

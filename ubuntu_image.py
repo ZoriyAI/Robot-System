@@ -7,6 +7,7 @@ import subprocess
 
 
 METADATA_NAMES = ("SHA256SUMS", "SHA256SUMS.gpg")
+VMWARE_IMAGE = "noble-server-cloudimg-amd64.img"
 MAX_METADATA_BYTES = 256 * 1024
 KEYRING = Path(__file__).resolve().parent / "keys" / "ubuntu-cloud-image.gpg"
 SIGNER = "D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81"
