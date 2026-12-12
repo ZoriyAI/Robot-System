@@ -58,6 +58,27 @@ class CapacityTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Current engine budget"):
             choose_memory(17 * GIB, 32768, 21 * GIB, 29 * GIB, layout=layout)
 
+    def test_suggests_a_selectable_lower_context_at_the_current_budget(self):
+        layout = gguf_layout("qwen3", PROPERTIES)
+        weight = 6 * GIB
+        cap = 14 * GIB
+        budget = memory_profile(weight, 4096, layout, "f16")["estimated"]
+        stats = {"MemTotal": 16 * GIB, "MemAvailable": budget + 2 * GIB}
+
+        def plan(context, cache, engine_cap=cap, selected_layout=layout):
+            sample = stats, engine_cap, 12 * GIB
+            return ModelLibrary.resources(weight, context, sample, selected_layout, cache)["ram"]
+
+        f16 = plan(8192, "f16")
+        q8 = plan(8192, "q8_0")
+        self.assertEqual((f16["fit"], f16["budget"], f16["suggested_context"]), ("recheck", budget, 4096))
+        self.assertEqual((q8["fit"], q8["suggested_context"]), ("recheck", 7168))
+        self.assertEqual(plan(4096, "f16")["fit"], "ready")
+        self.assertIsNone(plan(4096, "f16")["suggested_context"])
+        self.assertIsNone(plan(8192, "f16", engine_cap=9 * GIB)["suggested_context"])
+        self.assertEqual(plan(8192, "q8_0", selected_layout=None)["suggested_context"], 1024)
+        self.assertIsNone(plan(1024, "f16", engine_cap=9 * GIB)["suggested_context"])
+
     def test_legacy_metadata_is_used_without_rewriting_the_library(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
