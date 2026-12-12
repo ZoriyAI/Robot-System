@@ -693,6 +693,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <article><h3>How to verify the integration</h3><p>Check that the camera changed to 640×480 and that the result carries the same task ID. A separate test checks that the virtual drive rejects motion outside its workspace and keeps its stop engaged until explicitly reset. A physical robot needs an adapter and a device-specific check.</p><a href="../docs/ROBOT-SIMULATION.en.md">Start the simulator and inspect its API</a></article>
         </div>
       </div>
+      <div class="wrap"><section class="feature-measurements" id="mcp-connection-check"><h3>If your MCP client cannot see the tools</h3><p>The mcp doctor command reports where a connection failed. The 7 checks exercised the real stdio connection and read the simulator's device list. The task queue stayed unchanged.</p><p class="caption"><a href="../docs/ROBOT-AGENTS.en.md#diagnose-a-connection-that-cannot-list-tools">Command and failure stages</a> · <a href="../docs/MCP-DOCTOR-RESULTS.json">All checks</a></p></section></div>
     </section>
     <section class="block wrap" id="studio">
       <div class="section-head"><span class="label">Linux x86-64 · QEMU</span><h2>Viewfinder Studio</h2><p>Extract the ZIP, run <code>./start-studio.sh</code> and open the Robot X workspace in your browser.</p></div>

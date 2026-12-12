@@ -64,6 +64,27 @@ Specify the same command in the MCP-client settings. `devices` reads the guest's
 The dashboard and an external MCP client use the same task queue. To list and invoke a version you published in Studio, add `--skills-dir /path/to/Robot-System/.runs/studio-skills` to the MCP command and point it to the same running simulator. Studio published and ran camera skill r2, then the MCP client submitted that version with the same task ID and read the saved 640×480 result. The queue still contained three records. [Live Studio and MCP check](STUDIO-MCP-SHARED-QUEUE-RESULTS.json)
 
 The server uses a token file and the guest address on `127.0.0.1`. For network access, a separately allowed authentication and placement scheme is needed. [SDK Transport Documentation](https://py.sdk.modelcontextprotocol.io/run/)
+### Diagnose a connection that cannot list tools
+
+Use the same Python environment and two files from the running simulator. If your client starts the bridge with a custom skills directory, use the same option here.
+
+~~~bash
+.venv-robot/bin/python -B robot_agent.py mcp doctor \
+  --api-url-file /path/to/run/api-url --api-token-file /path/to/run/api-token
+~~~
+
+A ready report shows the Python and MCP versions, the four discovered tools, and how many virtual devices answered. An error report gives the last completed checks, the failed stage and one next action. The tool checks the real stdio session and reads the virtual device list. It creates zero tasks and reports no credentials.
+
+| Failed stage | What to check |
+| --- | --- |
+| `configuration` | Use the `api-url` and `api-token` files from the same running simulator. |
+| `dependency` | Run the bridge with Python 3.12 and the installed MCP requirements. |
+| `handshake` | Confirm that the same interpreter can start the bridge over stdio. |
+| `discovery` | Check that the MCP client points to this release of `robot_agent.py`. |
+| `simulator` | Check that the virtual guest is ready and the token belongs to that guest. |
+
+The local test exercised successful discovery, missing configuration and dependencies, mismatched tools, refusal by the guest, and a response timeout. It confirmed the original task queue and device state were unchanged. [Exact verification](MCP-DOCTOR-RESULTS.json)
+
 ### Recover the result in Robot X
 
 Studio's integrated workflow submits one MCP task, reads back the result from Ubuntu, and writes its UUID to the Robot X journal. A cold boot from the same disk verifies the saved result. [Instructions and recording](DEMONSTRATIONS.en.md#mcp-and-robot-x--recover-a-task-result)
