@@ -4,6 +4,7 @@
 
 ## Unreleased showcase changes
 
+- Replaced a separate tower palette and the button below the map with a menu anchored to the pad. The old layout scattered the parts of a single purchase, and circular portrait clipping made combat units look like map pins. The field now uses layered shadows and raster characters, shows affordable upgrades, gives a partial refund for downgrades, and applies ballista damage when a bolt reaches its aimed point. The coordinate-touch regression covers 320×640 and 390×844 plus desktop keyboard navigation.
 - Fixed tower upgrades that appeared unavailable on phones. The inspector sat below the initial viewport, the upgrade button was disabled without explaining a gold shortfall, and hero targeting captured taps on occupied pads. The inspector now follows the map, shows the exact gold shortfall, and opens when the player taps an existing tower, even while targeting. On 320×640 and 390×844 mobile viewports, coordinate taps bought levels two and three with gold earned in live waves.
 - Preview the next wave and its bounty. Fixed the simulation step at 60 Hz after a test at different tick rates changed an otherwise identical battle. Added top-down fantasy boards and a real recording that shows a hero skill funding a tower upgrade.
 - Defeated enemies show their gold reward. An active-wave test spends a kill bounty on a tower upgrade. Added a nine-game mechanics study with developer sources. [Design research](examples/beaconline/DESIGN-RESEARCH.en.md)

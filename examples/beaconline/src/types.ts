@@ -42,7 +42,8 @@ export interface TowerStats {
 export interface Combat {
   enemies: Enemy[];
   towers: Tower[];
-  shots: { from: Point; to: Point; kind: TowerKind; ttl: number }[];
+  bolts: { from: Point; to: Point; seconds: number; remaining: number; splash: number; damage: number }[];
+  shots: { from: Point; to: Point; kind: TowerKind; ttl: number; splash: number }[];
   rewards: { at: Point; gold: number; ttl: number }[];
   gold: number;
   lives: number;

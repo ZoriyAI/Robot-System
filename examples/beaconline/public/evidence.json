@@ -650,5 +650,73 @@
       "skill": "Лунный топот",
       "errors": []
     }
+  },
+  "field_update": {
+    "scenario": "Visible coordinate touches on tower construction and upgrading, real wave rewards, all 13 waves on redesigned maps",
+    "browser": "Pinned Playwright Chromium",
+    "phone_campaign": {
+      "viewport": [
+        390,
+        844
+      ],
+      "report": [
+        {
+          "role": "warrior",
+          "name": "Лунная роща",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "mira",
+          "name": "Пепельный перевал",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "archer",
+          "name": "Сердце Разлома",
+          "lives": 8,
+          "movedByTouch": true,
+          "waves": 5,
+          "liveBrowserWin": true
+        }
+      ],
+      "errors": []
+    },
+    "terrain": {
+      "routes": [
+        1,
+        2,
+        2
+      ],
+      "bolt_speed_world_units_per_second": 540,
+      "first_tier_splash_radius": 52,
+      "refund_rate": 0.55
+    },
+    "field_art": {
+      "model": "Z-Image Turbo BF16",
+      "cutout": "BiRefNet for nine sprites",
+      "sprite_dimensions_before_cutout": [
+        576,
+        576
+      ],
+      "asset_sha256": {
+        "field-arc.webp": "a62b7d676db9dacbd5776632308c52dc4f7269cef943eedb6b4a6aecdda3a83c",
+        "field-barracks.webp": "6a08c388ae35a4e17fdd4e0cb789c732050a997c75a66e3e8a0b136329efcbb3",
+        "field-boss.webp": "52785401ae78903168981364bfe1996c586ac17dfc38a2098d14e519185b623e",
+        "field-frost.webp": "67fadf49c41190bac26249aa0856a905c5c529ddfee0cf224ceaf921ea1eac0e",
+        "field-guard.webp": "b5b1f06c59ffcfad6126d083502120371ddd9771fec27dbd9a8f7749c83351af",
+        "field-menu.webp": "a84325b0a21782298174994c34fccbab34fd76d97208cd737abdcfbc32ed42f5",
+        "field-path.webp": "0feb8b45b7d9c3c937554232def53352a66d899a64801284863533994e4e9ead",
+        "field-pulse.webp": "ee26862592eb3ad84105facbd4e34d1813fca847a70088d84722fb47bcb68178",
+        "field-ram.webp": "473d735aaf694423a71317685ffc47aae8e3f89fabab02233030292e42f434c9",
+        "field-scout.webp": "50568f8f1b7da5fcc74a41d1ab4f82a6e717910d793c7098295d91ed340390fe",
+        "field-swarm.webp": "9e523e417936afb677aa92111943c66f28627df000ae14b1611d04ef40121397"
+      }
+    }
   }
 }

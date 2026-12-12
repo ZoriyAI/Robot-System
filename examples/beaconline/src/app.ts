@@ -12,7 +12,10 @@ const get = <T extends HTMLElement>(id: string) => document.getElementById(id) a
 const button = (id: string) => get<HTMLButtonElement>(id);
 const dialog = (id: string) => get<HTMLDialogElement>(id);
 const input = (id: string) => get<HTMLInputElement>(id);
-const text = (id: string, value: string | number) => { get(id).textContent = String(value); };
+const text = (id: string, value: string | number) => {
+  const node = get(id);
+  if (node.textContent !== String(value)) node.textContent = String(value);
+};
 
 const towerKinds: TowerKind[] = ["barracks", "pulse", "frost", "arc"];
 
@@ -40,7 +43,7 @@ const canvas = get<HTMLCanvasElement>("board");
 const battleClock = new BattleClock();
 const mediaMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let current: Battle | null = null;
-let chosen: TowerKind = "pulse";
+let previewKind: TowerKind | null = null;
 let slot = -1;
 let speed = 1;
 let aiming = false;
@@ -147,6 +150,8 @@ function renderTraining() {
 
 function menu() {
   current = null;
+  closeTowerMenu();
+  document.body.classList.remove("playing");
   paused = false;
   get("game").hidden = true;
   get("home").hidden = false;
@@ -167,23 +172,85 @@ function brief(index: number, returnTo: typeof briefingReturn = null) {
   dialog("briefing").showModal();
 }
 
-function labels() {
+function towerOptions() {
   const grid = get("tower-choices");
-  grid.replaceChildren();
   for (const kind of towerKinds) {
-    const tower = TOWERS[kind];
     const option = document.createElement("button");
     option.type = "button";
     option.className = "tower-choice";
     option.dataset.tower = kind;
-    option.title = tower.description;
-    const heading = document.createTextNode(tower.name);
-    const price = document.createElement("small");
-    price.textContent = tower.tiers[0].cost + " ◈";
-    option.append(image(kind), heading, price);
-    option.addEventListener("click", () => { chosen = kind; repaintHud(true); });
+    option.append(image("field-" + kind), nameWithDetail(TOWERS[kind].name, ""));
+    option.addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse") previewKind = kind;
+    });
+    option.addEventListener("pointerleave", () => { previewKind = null; });
+    option.addEventListener("focus", () => { previewKind = kind; });
+    option.addEventListener("blur", () => { previewKind = null; });
+    option.addEventListener("click", () => {
+      if (!current?.build(slot, kind)) return;
+      playTowerChange("build", TOWERS[kind].name + " готовы к бою.");
+      closeTowerMenu(true);
+    });
     grid.append(option);
   }
+}
+
+function padButton(position: number) {
+  return get("pads").querySelector<HTMLButtonElement>('[data-slot="' + position + '"]');
+}
+
+function closeTowerMenu(restoreFocus = false) {
+  if (slot < 0) return;
+  const tile = padButton(slot);
+  slot = -1;
+  previewKind = null;
+  get("tower-menu").hidden = true;
+  repaintHud(true);
+  if (restoreFocus) tile?.focus({preventScroll:true});
+}
+
+function positionTowerMenu() {
+  const popup = get("tower-menu");
+  const tile = padButton(slot);
+  if (popup.hidden || !tile) return;
+  const fieldNode = get("field");
+  const field = fieldNode.getBoundingClientRect();
+  const anchor = tile.getBoundingClientRect();
+  const view = window.visualViewport;
+  const leftEdge = (view?.offsetLeft ?? 0) + 8;
+  const rightEdge = (view?.offsetLeft ?? 0) + (view?.width ?? window.innerWidth) - 8;
+  const topEdge = (view?.offsetTop ?? 0) + 8;
+  const bottomEdge = (view?.offsetTop ?? 0) + (view?.height ?? window.innerHeight) - 8;
+  const width = popup.offsetWidth;
+  const height = popup.offsetHeight;
+  const center = anchor.left + anchor.width / 2;
+  const left = Math.max(leftEdge, Math.min(center - width / 2, rightEdge - width));
+  const below = anchor.bottom + 6;
+  const above = anchor.top - height - 6;
+  const fitsBelow = below + height <= bottomEdge;
+  const fitsAbove = above >= topEdge;
+  const placeAbove = fitsAbove && (!fitsBelow || anchor.top > field.top + field.height / 2);
+  const top = placeAbove ? above : Math.max(topEdge, Math.min(below, bottomEdge - height));
+  popup.dataset.side = placeAbove ? "above" : "below";
+  popup.style.left = (left - field.left - fieldNode.clientLeft) + "px";
+  popup.style.top = (top - field.top - fieldNode.clientTop) + "px";
+  popup.style.setProperty("--anchor-x", (center - left) + "px");
+}
+
+function playTowerChange(effect: "build" | "upgrade", message: string) {
+  audio.effect(effect);
+  text("feedback", message);
+  const tile = padButton(slot);
+  if (tile) {
+    tile.getAnimations().forEach(animation => animation.cancel());
+    if (!profile.reduceMotion && !mediaMotion.matches) {
+      tile.animate([
+        {boxShadow:"0 0 0 1px #f6d98ac0"},
+        {boxShadow:"0 0 0 14px #f6d98a00"},
+      ], {duration:340,easing:"ease-out"});
+    }
+  }
+  repaintHud(true);
 }
 
 function launch(index: number) {
@@ -196,6 +263,9 @@ function launch(index: number) {
   slot = -1;
   castPoint = null;
   get("home").hidden = true;
+  document.body.classList.add("playing");
+  get<HTMLDetailsElement>("wave-preview").open = false;
+  get("tower-menu").hidden = true;
   get("game").hidden = false;
   text("mission-index", "Сектор " + (index + 1) + " из " + SECTORS.length);
   text("mission-title", current.sector.name);
@@ -211,15 +281,16 @@ function launch(index: number) {
     tile.dataset.slot = String(position);
     tile.style.left = (at[0] / SIZE.width * 100) + "%";
     tile.style.top = (at[1] / SIZE.height * 100) + "%";
-    tile.addEventListener("click", () => {
-      if (!current?.builds.has(position)) {
-        if (aiming) { cast(at); return; }
-        if (placingHero) { orderHero(at); return; }
-      }
+    tile.setAttribute("aria-controls", "tower-menu");
+    tile.addEventListener("click", event => {
+      if (!current?.canAct()) return;
+      if (position === slot) { closeTowerMenu(true); return; }
       aiming = false;
       placingHero = false;
+      previewKind = null;
       slot = position;
       repaintHud(true);
+      if (event.detail === 0) get("tower-menu").focus({preventScroll:true});
     });
     pads.append(tile);
   }
@@ -287,7 +358,7 @@ function repaintHud(force = false) {
   const game = current;
   const { board, phase } = game;
   const clock = Math.ceil(game.ability);
-  const signature = [board.lives,board.gold,board.kills,board.enemies.length,game.pending,game.wave,phase,clock,slot,chosen,
+  const signature = [board.lives,board.gold,board.kills,board.enemies.length,game.pending,game.wave,phase,clock,slot,
     slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming,placingHero,Boolean(game.destination)].join("/");
   if (signature === lastHud && !force) return;
   lastHud = signature;
@@ -297,9 +368,6 @@ function repaintHud(force = false) {
   text("wave", Math.min(game.wave + 1, game.sector.waves.length) + "/" + game.sector.waves.length);
   text("incoming", phase === "prep" ? game.forecast : board.enemies.length + game.pending);
   text("speed", "×" + speed);
-  text("rank", "Ранг " + game.rank);
-  const next = XP_RANKS[game.rank];
-  text("xp", game.xp + " XP" + (next ? " / " + next : " · высший ранг"));
   text("hero-status", game.destination ? "В движении" : "На позиции");
   button("move-hero").disabled = !game.canAct();
   text("ability", HEROES[game.hero].power + (clock > 0 ? " · " + clock + " с" : aiming ? " · выберите цель" : ""));
@@ -307,51 +375,64 @@ function repaintHud(force = false) {
   updateAimState();
   button("next-wave").disabled = phase !== "prep";
   text("next-wave", phase === "wave" ? "Отбиваем волну" : "Начать волну " + (game.wave + 1));
-  const active = game.builds.get(slot);
-  const upgrade = game.upgradeCost(slot);
-  let actionPrice: number | null = null;
-  button("sell").hidden = !active;
-  button("sell").disabled = !game.canAct();
-  if (active) {
-    const info = TOWERS[active.kind].tiers[active.level - 1];
-    const label = TOWERS[active.kind].name + " · уровень " + active.level;
-    const guard = active.guard;
-    const detail = guard
-      ? " · щитоносцы " + GUARDS[active.level - 1].capacity + " · строй " + Math.max(0, Math.ceil(guard.health)) +
-        (guard.recovery > 0 && guard.health <= 0 ? " · пополнение через " + Math.ceil(guard.recovery) + " с" : "")
-      : " · урон " + info.damage + " · дальность " + info.range;
-    text("selected-slot", label + detail);
-    actionPrice = upgrade;
-    text("build", upgrade === null ? "Максимальный уровень" : "Усилить до " + (active.level + 1) + " · " + upgrade + " ◈");
-    button("build").disabled = upgrade === null || board.gold < upgrade || !game.canAct();
-    text("sell", "Вернуть " + Math.floor(active.spent * .55) + " ◈");
-  } else {
-    const tower = TOWERS[chosen];
-    text("selected-slot", slot >= 0 ? "Площадка " + (slot + 1) + " · " + tower.description : "Коснитесь площадки или башни на карте.");
-    text("build", "Построить за " + tower.tiers[0].cost + " ◈");
-    const unreachable = chosen === "barracks" && slot >= 0 && !game.canPostGuards(slot);
-    if (unreachable) text("selected-slot", "Отсюда воины не достают до тропы. Поставьте казарму ближе к дороге.");
-    if (slot >= 0 && !unreachable) actionPrice = tower.tiers[0].cost;
-    button("build").disabled = actionPrice === null || board.gold < actionPrice || !game.canAct();
+  const popup = get("tower-menu");
+  popup.hidden = slot < 0 || !game.canAct();
+  if (!popup.hidden) {
+    const active = game.builds.get(slot);
+    get("tower-choices").hidden = Boolean(active);
+    get("tower-actions").hidden = !active;
+    if (active) {
+      const tower = TOWERS[active.kind];
+      const stats = tower.tiers[active.level - 1];
+      const upgrade = game.upgradeCost(slot);
+      const downgrade = game.downgradeRefund(slot);
+      const next = active.level === 3 ? null : tower.tiers[active.level];
+      const nextGuard = active.level === 3 ? null : GUARDS[active.level];
+      const missing = upgrade === null ? 0 : Math.max(0, upgrade - board.gold);
+      text("selected-slot", tower.name + " · ур. " + active.level);
+      text("tower-detail", active.guard
+        ? "Щитоносцы: " + GUARDS[active.level - 1].capacity + (nextGuard ? " → " + nextGuard.capacity : "")
+        : next ? "Урон: " + stats.damage + " → " + next.damage + " · Дальность: " + stats.range + " → " + next.range
+          : "Урон: " + stats.damage + " · Дальность: " + stats.range);
+      text("build", upgrade === null ? "Максимальный уровень" : "Усилить до " + (active.level + 1) + " · " + upgrade + " ◈");
+      button("build").disabled = upgrade === null || missing > 0;
+      button("downgrade").hidden = downgrade === null;
+      text("downgrade", "Понизить · +" + downgrade + " ◈");
+      text("sell", "Разобрать · +" + game.saleRefund(slot) + " ◈");
+      get("tower-gold-status").hidden = missing === 0;
+      text("tower-gold-status", missing > 0 ? "Не хватает " + missing + " ◈. Золото дают враги." : "");
+    } else {
+      text("selected-slot", "Площадка " + (slot + 1));
+      text("tower-detail", "Выберите башню");
+      for (const option of get("tower-choices").querySelectorAll<HTMLButtonElement>("[data-tower]")) {
+        const kind = option.dataset.tower as TowerKind;
+        const cost = TOWERS[kind].tiers[0].cost;
+        const missing = Math.max(0, cost - board.gold);
+        const blocked = kind === "barracks" && !game.canPostGuards(slot);
+        option.disabled = blocked || missing > 0;
+        option.querySelector("small")!.textContent = cost + " ◈" +
+          (blocked ? " · далеко от тропы" : missing ? " · не хватает " + missing : "");
+      }
+    }
+    positionTowerMenu();
   }
-  const missing = actionPrice === null ? 0 : Math.max(0, actionPrice - board.gold);
-  const goldStatus = get("tower-gold-status");
-  const warning = missing > 0 && game.canAct() ? "Не хватает " + missing + " ◈. Золото дают враги." : "";
-  if (goldStatus.textContent !== warning) goldStatus.textContent = warning;
-  for (const option of document.querySelectorAll<HTMLButtonElement>("[data-tower]"))
-    option.setAttribute("aria-pressed", String(chosen === option.dataset.tower));
   for (const tile of document.querySelectorAll<HTMLButtonElement>("[data-slot]")) {
     const position = Number(tile.dataset.slot);
     const tower = game.builds.get(position);
     tile.classList.toggle("occupied", !!tower);
     tile.dataset.level = tower ? String(tower.level) : "";
     tile.setAttribute("aria-pressed", String(position === slot));
+    tile.setAttribute("aria-expanded", String(position === slot && !popup.hidden));
+    const price = game.upgradeCost(position);
+    const ready = price !== null && board.gold >= price && game.canAct();
+    tile.classList.toggle("upgrade-ready", ready);
     tile.setAttribute("aria-label", "Площадка " + (position + 1) + (tower ?
-      ": " + TOWERS[tower.kind].name + ", уровень " + tower.level : ", свободна"));
+      ": " + TOWERS[tower.kind].name + ", уровень " + tower.level + (ready ? ", доступно усиление" : "") : ", свободна"));
   }
 }
 
 function complete(game: Battle) {
+  closeTowerMenu();
   const won = game.phase === "won";
   if (won) {
     profile.best[game.index] = Math.max(profile.best[game.index], game.board.lives);
@@ -384,33 +465,54 @@ dialog("briefing").addEventListener("close", () => {
 });
 button("open-help").onclick = () => dialog("help").showModal();
 button("open-settings").onclick = () => showSettings();
+button("pause-help").onclick = () => { dialog("pause-dialog").close(); dialog("help").showModal(); };
+dialog("help").addEventListener("close", () => {
+  if (current && paused && !dialog("pause-dialog").open) dialog("pause-dialog").showModal();
+});
 button("pause-settings").onclick = () => { dialog("pause-dialog").close(); showSettings(); };
 button("next-wave").onclick = () => {
   if (!current?.start()) return;
+  closeTowerMenu();
   audio.effect("wave");
   text("feedback", "Защита вступила в бой. Строить и улучшать можно и во время волны.");
   repaintHud(true);
 };
+button("close-tower").onclick = () => closeTowerMenu(true);
 button("build").onclick = () => {
-  if (!current) return;
-  const installed = current.builds.has(slot);
-  const success = installed ? current.upgrade(slot) : current.build(slot, chosen);
-  if (success) {
-    audio.effect(installed ? "upgrade" : "build");
-    text("feedback", installed ? "Башня усилена." : "Башня на позиции.");
-    repaintHud(true);
-  }
+  if (current?.upgrade(slot)) playTowerChange("upgrade", "Башня усилена.");
+};
+button("downgrade").onclick = () => {
+  if (!current?.downgrade(slot)) return;
+  text("feedback", "Уровень понижен. Часть золота возвращена.");
+  repaintHud(true);
+  if (button("downgrade").hidden) get("tower-menu").focus({preventScroll:true});
 };
 button("sell").onclick = () => {
-  if (current?.sell(slot)) { text("feedback", "Площадка освобождена. Часть золота возвращена."); repaintHud(true); }
+  if (!current?.sell(slot)) return;
+  text("feedback", "Площадка освобождена. Часть золота возвращена.");
+  closeTowerMenu(true);
 };
+document.addEventListener("click", event => {
+  if (event.target instanceof Element && !event.target.closest("#tower-menu, [data-slot]")) closeTowerMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || slot < 0 || document.querySelector("dialog[open]")) return;
+  event.preventDefault();
+  closeTowerMenu(true);
+});
+window.addEventListener("resize", positionTowerMenu);
+window.addEventListener("scroll", positionTowerMenu, {passive:true});
+window.visualViewport?.addEventListener("resize", positionTowerMenu);
+window.visualViewport?.addEventListener("scroll", positionTowerMenu);
 button("ability").onclick = () => {
+  closeTowerMenu();
   aiming = !aiming;
   placingHero = false;
   if (aiming) text("feedback", "Коснитесь земли рядом с врагами, чтобы применить навык.");
   repaintHud(true);
 };
 button("move-hero").onclick = () => {
+  closeTowerMenu();
   placingHero = !placingHero;
   aiming = false;
   if (placingHero) text("feedback", "Нажмите на карту, чтобы отправить героя туда.");
@@ -418,6 +520,7 @@ button("move-hero").onclick = () => {
 };
 
 canvas.addEventListener("pointerup", event => {
+  if (slot >= 0) { closeTowerMenu(); return; }
   const bounds = canvas.getBoundingClientRect();
   const position: Point = [(event.clientX - bounds.left) * SIZE.width / bounds.width,
     (event.clientY - bounds.top) * SIZE.height / bounds.height];
@@ -431,12 +534,13 @@ canvas.addEventListener("keydown", event => {
   const direction = keys[event.key];
   if (!direction) return;
   event.preventDefault();
+  closeTowerMenu();
   aiming = false;
   const [x,y] = current.destination ?? current.heroAt;
   orderHero([x + direction[0], y + direction[1]]);
 });
 button("speed").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; repaintHud(true); };
-button("pause").onclick = () => { if (!current) return; paused = true; dialog("pause-dialog").showModal(); };
+button("pause").onclick = () => { if (!current) return; closeTowerMenu(); paused = true; dialog("pause-dialog").showModal(); };
 button("resume").onclick = () => { paused = false; dialog("pause-dialog").close(); };
 dialog("pause-dialog").addEventListener("cancel", () => { paused = false; });
 button("restart").onclick = () => { if (!current) return; dialog("pause-dialog").close(); brief(current.index, "pause-dialog"); };
@@ -494,7 +598,7 @@ function animate(now: number) {
       if (before === "wave" && (current.phase === "won" || current.phase === "lost")) complete(current);
     }
     if (castPoint && now - castAt > 450) castPoint = null;
-    paint(canvas, current, slot, castPoint, current.time, profile.reduceMotion || mediaMotion.matches);
+    paint(canvas, current, slot, previewKind, castPoint, current.time, profile.reduceMotion || mediaMotion.matches);
     repaintHud();
   }
   requestAnimationFrame(animate);
@@ -502,6 +606,6 @@ function animate(now: number) {
 
 if (!SECTORS.every(validateSector)) throw Error("Invalid campaign configuration");
 document.documentElement.classList.toggle("reduce-motion", profile.reduceMotion);
-labels();
+towerOptions();
 menu();
 requestAnimationFrame(animate);

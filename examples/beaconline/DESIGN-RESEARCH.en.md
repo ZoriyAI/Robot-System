@@ -24,6 +24,17 @@ Review dated 12 December 2026. The comparison uses developer changelogs, design 
 - **Hero progression.** Normal attacks and active skills have independent training tiers. First-time wins give campaign XP. Purchasing a tier preserves lifetime rank and persists through reload. The player can command warriors, mages and archers on the map.
 - **Enemy counters and campaign.** Ground mobs can be held by guards. Flying mobs and the boss bypass those guards. Mages chip through armor, archers deal sustained fire, and ballistas cover groups. A three-role touch playthrough completed all 13 waves. [Playtest record](public/evidence.json)
 
+## Kingdom Rush as a mobile design reference
+
+| Area | What Ironhide documents | Moonward implementation |
+| --- | --- | --- |
+| Touch | Tap an available site before choosing a defense. Ready upgrades have a visible highlight. | An empty site opens four priced choices. An occupied site shows its stats and actions. The menu opens above or below the tile and closes when the player switches to a hero skill. [Mobile guide](https://support.ironhidegames.com/support/solutions/articles/4000223620-kingdom-rush-battles-beginners-guide) · [Developer Q&A](https://www.ironhidegames.com/News/Details/420) |
+| Counters | Classic mode has archers, barracks, mages and artillery. Armor creates different counterplay. | Archers target one foe, mages pierce some physical armor and slow, and guards hold foot enemies within reach of ballista fire. Flying enemies and the boss bypass the guard line. [Classic roles](https://www.ironhidegames.com/News/Details/504) · [Armor guide](https://support.ironhidegames.com/support/solutions/articles/4000223666-armor-types-breakdown-kingdom-rush-battles-guide) |
+| Economy | Gold, fixed tower sites and waves are tuned together. | Start-of-stage gold and wave income are listed below. Downgrading returns 55% of the removed tier, rounded down. Dismantling returns 55% of the remaining investment. [Balance notes](https://www.ironhidegames.com/News/Details/532) |
+| Art and motion | Ironhide hand-paints terrain and surfaces contextual information during a battle. | The stage uses original raster sprites with contact shadows, depth ordering and lights matched to the sector. Ballista flight and impact animation show when and where damage happens. [Map devlog](https://www.ironhidegames.com/News/Details/485) · [In-battle information](https://www.ironhidegames.com/News/Details/341) |
+
+The touch test uses real pointer coordinates at 320×640 and 390×844. The combat test proves a shot can miss an enemy leaving the impact area and that repeated upgrade and refund cycles consume gold.
+
 ## Economy and combat physics in numbers
 
 Gold is produced by the starting reserve, successful kills and cleared waves. It is spent on placing and leveling towers. Hero XP is a separate campaign budget. Modeling each source and sink makes it possible to tune the timing of a purchase. [Machinations resource model](https://machinations.io/why-machinations) · [Genesis stage balance](https://www.ironhidegames.com/News/Details/540)
@@ -40,7 +51,7 @@ Enemy motion is expressed as distance along an authored path. Infantry stops at 
 
 The Ashen Pass probe previously ended at integrity **16 / 14 / 14** with the same starting plan stepped at **30 / 60 / 120 Hz**. With the 60 Hz simulation clock all three synthetic display cadences now finish the identical plan at **14** after **79.283 simulated seconds**. The same experiment yields matching results in the other two sectors. This probe uses stationary automatic attacks. The separate touchscreen playthrough uses hero movement and clears the campaign at full integrity. [Fixed simulation timestep](https://new.gafferongames.com/post/fix_your_timestep/) · [Measured receipt](public/evidence.json)
 
-A possible physics experiment is a short projectile flight for heavy bolts, with damage applied at impact. At 520 map units per second a 168-unit shot takes 0.323 seconds. In that time a fast flying foe can move about 28 map units. That gives a real reason to slow or intercept enemies first. Compare misses, perceived delay and wave integrity against the current immediate-impact version before adopting it. Very fast projectiles should be tested along the swept segment. [Continuous collision detection](https://docs.unity3d.com/es/2021.1/Manual/ContinuousCollisionDetection.html)
+A ballista bolt moves at 540 map units per second. At 168 units it arrives after about 0.31 seconds. At tier one it damages enemies within 52 units of the impact point. Guards can keep foot enemies in the area, and mage slow can keep a moving target inside until impact.
 
 ## Candidate experiments
 

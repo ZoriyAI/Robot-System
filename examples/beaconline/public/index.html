@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#111910">
   <meta name="description" content="Печать Луны — браузерная кампания Tower Defense в трёх секторах.">
   <title>Печать Луны · Moonward</title>
-  <link rel="stylesheet" href="style.css?v=tower-controls-1">
-  <script defer src="game.js?v=tower-controls-1"></script>
+  <link rel="stylesheet" href="style.css?v=field-ui-1">
+  <script defer src="game.js?v=field-ui-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -43,7 +43,7 @@
     </section>
 
     <section id="game" hidden aria-labelledby="mission-title">
-      <div class="section-head mission-head">
+      <div class="mission-head">
         <div><p class="eyebrow" id="mission-index"></p><h1 id="mission-title"></h1></div>
         <button id="pause" type="button" class="quiet">Пауза</button>
       </div>
@@ -58,39 +58,43 @@
           <div id="field">
             <canvas tabindex="0" id="board" aria-label="Карта обороны. Нажмите на землю или используйте стрелки, чтобы переместить героя."></canvas>
             <div id="pads"></div>
+            <section id="tower-menu" class="tower-menu" tabindex="-1" aria-labelledby="selected-slot" hidden>
+              <div class="tower-menu-head">
+                <div><h2 id="selected-slot"></h2><p id="tower-detail"></p></div>
+                <button id="close-tower" type="button" class="quiet" aria-label="Закрыть меню площадки">×</button>
+              </div>
+              <div id="tower-choices" class="tower-choices"></div>
+              <div id="tower-actions" class="tower-actions" hidden>
+                <button id="build" type="button" class="primary" aria-describedby="tower-gold-status">Усилить</button>
+                <div class="tower-secondary">
+                  <button id="downgrade" type="button" class="quiet" hidden></button>
+                  <button id="sell" type="button" class="quiet">Разобрать</button>
+                </div>
+                <p id="tower-gold-status" role="status" hidden></p>
+              </div>
+            </section>
           </div>
-          <div id="build-selection" class="build-selection">
-            <p id="selected-slot">Коснитесь площадки или башни на карте.</p>
-            <div class="build-actions">
-              <button id="build" type="button" class="primary" aria-describedby="tower-gold-status">Построить</button>
-              <button id="sell" type="button" class="quiet" hidden>Разобрать</button>
-            </div>
-            <p id="tower-gold-status" role="status"></p>
-          </div>
-          <section id="wave-preview" class="wave-preview" aria-labelledby="wave-preview-title" hidden>
-            <div class="wave-preview-head"><h2 id="wave-preview-title">Следующая волна</h2><span id="wave-bounty"></span></div>
-            <ul id="wave-threats"></ul>
-            <p id="wave-hint"></p>
-          </section>
           <div class="field-actions">
             <button type="button" class="primary" id="next-wave">Начать волну</button>
             <button type="button" id="speed" class="quiet" aria-label="Скорость боя">×1</button>
           </div>
           <p id="feedback" role="status"></p>
         </div>
-        <aside class="control-panel">
+        <aside class="control-panel" aria-label="Управление героем">
           <div class="operator">
             <img id="operator-img" width="58" height="58" src="art/mira.webp" alt="">
-            <div><p class="eyebrow" id="rank"></p><h2 id="operator-name"></h2><p id="xp"></p></div>
+            <div><h2 id="operator-name"></h2><p id="hero-status">На позиции</p></div>
           </div>
           <div class="hero-actions">
             <button id="move-hero" type="button" class="quiet" aria-pressed="false">Переместить</button>
             <button id="ability" type="button" class="quiet" aria-pressed="false"></button>
           </div>
-          <p id="hero-status" class="hero-position">На позиции</p>
-          <h2 class="build-title">Башни</h2>
-          <div id="tower-choices" class="tower-choices"></div>
         </aside>
+        <details id="wave-preview" class="wave-preview" hidden>
+          <summary>Разведка следующей волны <span id="wave-bounty"></span></summary>
+          <ul id="wave-threats"></ul>
+          <p id="wave-hint"></p>
+        </details>
       </div>
     </section>
   </main>
@@ -117,9 +121,9 @@
   <dialog id="help">
     <h2>Как защитить печать</h2>
     <ol>
-      <li>Выберите площадку и башню, затем нажмите «Построить». Перед первой волной у вас есть золото на несколько построек.</li>
+      <li>Коснитесь свободной площадки с плюсом. В меню у площадки выберите башню. Цена указана на каждой карточке. Перед первой волной у вас есть золото на несколько построек.</li>
       <li>Запустите волну. Щитоносцы из казармы удерживают пеших на тропе. Лучники быстро стреляют, маги пробивают броню и замедляют, баллиста поражает группу. Крылатые бесы и Рогатый король проходят мимо щитов.</li>
-      <li>Враги при гибели сразу дают золото. Коснитесь построенной башни. Под картой появятся её уровень и кнопка «Усилить» с ценой. Башни можно улучшать до третьего уровня во время волны.</li>
+      <li>Враги при гибели сразу дают золото. Коснитесь построенной башни. Меню у неё показывает уровень, дальность и цену усиления. Во время волны можно усилить башню до третьего уровня, понизить на один уровень или разобрать с частичным возвратом монет.</li>
       <li>Нажмите на землю или выберите «Переместить» и укажите точку. Герой идёт туда и сам атакует врагов в своём радиусе. С клавиатуры используйте стрелки на карте.</li>
       <li>Для заклинания нажмите кнопку навыка и укажите цель в пределах дальности. После первой победы в каждой миссии опыт можно потратить на атаку и активный навык героя в меню кампании.</li>
     </ol>
@@ -135,6 +139,7 @@
     <div class="dialog-actions">
       <button id="resume" type="button" class="primary">Продолжить бой</button>
       <button id="pause-settings" type="button" class="quiet">Настройки</button>
+      <button id="pause-help" type="button" class="quiet">Как играть</button>
       <button id="restart" type="button" class="quiet">Переиграть миссию</button>
       <button id="menu" type="button" class="quiet">В кампанию</button>
     </div>
