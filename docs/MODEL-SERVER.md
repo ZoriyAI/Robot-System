@@ -182,7 +182,7 @@ The Qwen3‑4B cache grew from 576 MiB at 4096 tokens to 4608 MiB at 32,768 toke
 
 ## Connect OpenCode
 
-1. Check `opencode --version`. In the dashboard, select OpenCode **1.x** or **2.x**, then choose **Prepare connection**.
+1. Check `opencode --version`. In the dashboard, select OpenCode **1.x** or **2.x**, choose an **OpenCode output limit**, then select **Prepare connection**. The default is 1,024 tokens, subject to the active context.
 2. Copy the `opencode.json` example. In a new project save it at the project root. In an existing project, merge the generated provider entry with your settings. The URL is your current loopback tunnel, and the selected ID is `robot-cpu/<model-id>`.
 3. Copy the API key separately. In Bash, launch OpenCode with the key in its environment. Paste the key at the hidden prompt below. OpenCode's file tools run in the local project. Prompt and project content sent to the selected model travels to the VM. [OpenCode v1 configuration](https://opencode.ai/v1/docs/providers/#llamacpp) · [OpenCode v2 configuration](https://opencode.ai/docs/providers/#custom)
 

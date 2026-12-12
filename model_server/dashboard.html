@@ -223,6 +223,16 @@
           <label><span data-ru="Версия OpenCode">OpenCode version</span>
             <select id="version"><option value="1">1.x</option><option value="2">2.x</option></select>
           </label>
+          <label><span data-ru="Лимит ответа OpenCode">OpenCode output limit</span>
+            <select id="client-output-limit" disabled>
+              <option value="512">512</option>
+              <option value="1024" selected>1024</option>
+              <option value="2048">2048</option>
+              <option value="4096">4096</option>
+              <option value="8192">8192</option>
+              <option value="max" id="client-output-max" data-ru="Максимум">Maximum</option>
+            </select>
+          </label>
           <button type="button" id="connect" data-ru="Подготовить подключение" disabled>Prepare connection</button>
         </div>
         <div id="connection" hidden>

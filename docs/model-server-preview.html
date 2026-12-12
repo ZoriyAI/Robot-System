@@ -194,6 +194,12 @@ fieldset{padding:.5rem 0 .78rem;border:0;margin:0;min-width:0}legend{font-size:.
           <div class="actions actions-top">
             <label for="client-version" data-ru="Версия OpenCode">OpenCode version</label>
             <select id="client-version"><option value="v1">1.x</option><option value="v2">2.x</option></select>
+            <label for="client-output" data-ru="Лимит ответа OpenCode">OpenCode output limit</label>
+            <select id="client-output">
+              <option value="1024">1024</option>
+              <option value="2048">2048</option>
+              <option value="4096">4096</option>
+            </select>
           </div>
           <pre tabindex="0" id="connection-config" aria-label="Example opencode.json" data-ru-label="Пример opencode.json"></pre>
           <div class="actions"><button id="copy" type="button" class="secondary" data-ru="Скопировать пример">Copy example</button><button id="open-library" type="button" class="primary" data-ru="Открыть библиотеку">Open model library</button></div>
@@ -260,7 +266,8 @@ function paintModels() {
 function connectionConfig() {
   const name="Robot-System Model Server";
   const settings={baseURL:"http://127.0.0.1:18080/v1"};
-  const models={[active]:{name:modelFor(active).name}};
+  const models={[active]:{name:modelFor(active).name,
+    limit:{context:8192,output:Number(id("client-output").value)}}};
   const config={$schema:"https://opencode.ai/config.json",model:"robot-cpu/"+active};
   if (id("client-version").value==="v1") {
     config.provider={"robot-cpu":{name,npm:"@ai-sdk/openai-compatible",options:settings,models}};
@@ -389,6 +396,7 @@ id("add-selection").addEventListener("click",()=>{
 id("run").addEventListener("click",startPreview);
 id("open-library").addEventListener("click",()=>go(2));
 id("client-version").addEventListener("change",paint);
+id("client-output").addEventListener("change",paint);
 id("copy").addEventListener("click",async()=>{
   const sample=id("connection-config");
   try {

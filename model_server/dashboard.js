@@ -688,6 +688,17 @@ function paint() {
   progress.value = job?.done || 0;
   by("stop").disabled = locked || !active;
   by("connect").disabled = locked || !active;
+  const outputChoice = by("client-output-limit");
+  outputChoice.disabled = locked || !active;
+  if (active) {
+    const cap = Math.floor(active.context / 2);
+    for (const option of outputChoice.options) {
+      option.disabled = option.value !== "max" && Number(option.value) > cap;
+    }
+    if (Number(outputChoice.value) > cap) outputChoice.value = "max";
+    const tokens = new Intl.NumberFormat(t("en", "ru")).format(cap);
+    assign("client-output-max", t("Maximum", "Максимум") + " · " + tokens);
+  }
   by("apply-settings").disabled = locked || !active;
   by("measure").disabled = locked || !active;
   by("workload").disabled = locked;
@@ -695,6 +706,8 @@ function paint() {
     apiKey = "";
     by("connection").hidden = true;
   }
+  by("copy-config").disabled = by("copy-key").disabled = locked || !active;
+  if (!locked) connection();
   cards(snapshot, locked);
   paintImport(locked);
 }
@@ -752,7 +765,10 @@ function connection() {
   const active = snapshot?.active;
   if (!active || !apiKey || active.id !== connectedId) return;
   const baseURL = location.origin + "/v1";
-  const models = { [active.id]: { name: active.name, limit: { context: active.context, output: Math.min(active.context / 2, 1024) } } };
+  const cap = Math.floor(active.context / 2);
+  const selected = by("client-output-limit").value;
+  const output = selected === "max" ? cap : Math.min(cap, Number(selected || 1024));
+  const models = { [active.id]: { name: active.name, limit: { context: active.context, output } } };
   const name = "Robot-System Model Server";
   const config = { $schema: "https://opencode.ai/config.json", model: "robot-cpu/" + active.id };
   if (by("version").value === "1") {
@@ -801,6 +817,7 @@ by("apply-settings").addEventListener("click", () => {
 });
 by("measure").addEventListener("click", measure);
 by("version").addEventListener("change", connection);
+by("client-output-limit").addEventListener("change", connection);
 by("connect").addEventListener("click", async () => {
   try {
     const result = await api("/manage/connect");

@@ -95,6 +95,8 @@ for (const [lang, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]
     const v1 = JSON.parse(await example.textContent());
     expect(v1.model).toBe("robot-cpu/coder30");
     expect(v1.provider["robot-cpu"].options.baseURL).toBe("http://127.0.0.1:18080/v1");
+    await page.locator("#client-output").selectOption("4096");
+    await expect(example).toContainText('"output": 4096');
     await page.locator("#client-version").selectOption("v2");
     const v2 = JSON.parse(await example.textContent());
     expect(v2.model).toBe(v1.model);
@@ -967,5 +969,53 @@ test("Model Server identifies an output limit reached before the visible reply i
   await page.locator("#language").click();
   await expect(rows.nth(0)).toContainText("Лимит токенов исчерпан до ответа");
   await expect(rows.nth(1)).toContainText("Завершён");
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
+
+test("OpenCode export uses the selected output budget and follows the active context", async ({ page }) => {
+  const base = "http://127.0.0.1:33119";
+  const asset = {
+    "/": ["dashboard.html", "text/html"],
+    "/dashboard.css": ["dashboard.css", "text/css"],
+    "/dashboard.js": ["dashboard.js", "text/javascript"],
+  };
+  let context = 8192;
+  const active = () => ({id: "flint11", name: "Flint 1.1", context, threads: 6});
+  await page.route(base + "/**", async route => {
+    const target = new URL(route.request().url()).pathname;
+    if (asset[target]) {
+      const [file, contentType] = asset[target];
+      return route.fulfill({contentType, body: readFileSync(new URL("../../model_server/" + file, import.meta.url))});
+    }
+    if (target === "/manage/status") return route.fulfill({json: {
+      active: active(), job: null, threads: 6, models: [], catalog: [],
+      memory: {MemTotal: 64 * 2**30, MemAvailable: 58 * 2**30},
+    }});
+    if (target === "/manage/connect") return route.fulfill({json: {active: active(), key: "fixture-token"}});
+    if (target === "/manage/measurements") return route.fulfill({json: {records: [], capacity: 24}});
+    return route.fulfill({status: 404});
+  });
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto(base + "/#access=browser-regression");
+  const output = page.locator("#client-output-limit");
+  await expect(output).toBeEnabled();
+  await expect(output).toHaveValue("1024");
+  await expect(output.locator('option[value="8192"]')).toBeDisabled();
+  await page.locator("#connect").click();
+  const connection = page.locator("#config");
+  const readConfig = async () => JSON.parse(await connection.textContent());
+  await expect(connection).toBeVisible();
+  expect((await readConfig()).provider["robot-cpu"].models.flint11.limit).toEqual({context: 8192, output: 1024});
+  await output.selectOption("4096");
+  await expect.poll(async () => (await readConfig()).provider["robot-cpu"].models.flint11.limit.output).toBe(4096);
+  await page.locator("#version").selectOption("2");
+  expect((await readConfig()).providers["robot-cpu"].models.flint11.limit).toEqual({context: 8192, output: 4096});
+  expect(await connection.textContent()).not.toContain("fixture-token");
+  context = 4096;
+  await expect(output).toHaveValue("max");
+  await expect.poll(async () => (await readConfig()).providers["robot-cpu"].models.flint11.limit)
+    .toEqual({context: 4096, output: 2048});
+  await page.locator("#language").click();
+  await expect(page.locator("#client-output-max")).toContainText("Максимум");
   expect(await pageSize(page)).toEqual([390, 390]);
 });
