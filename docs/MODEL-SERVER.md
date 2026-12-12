@@ -211,6 +211,20 @@ In the 32 GiB QEMU/KVM check, OpenCode 1.19.0 used its local read tool and retur
 
 **Token limit before reply** means a completed response reached the output limit during reasoning without returning visible text or a tool call. Check the output-token limit in the client. With an 8,192-token context, Model Server allows up to 4,096 output tokens. Requests that omit an output limit use 1,024 tokens, subject to the same cap. The available context also has to hold the prompt and conversation history. **Generation** includes reasoning tokens counted by the engine. [Observed behavior on two models](CPU-LARGE-MODELS.en.md)
 
+### Read, edit, and test on a CPU Node
+
+Qwen3.8‑27B Q4_K_M read, edited, and passed the test in 3/3 OpenCode sessions through Main on one 32 GiB KVM CPU Node. A final reply arrived in 2/3 sessions. OpenCode 1.19.0 ran in disposable Git repositories. The active llama.cpp model had an 8,192-token context, F16 KV, six threads, and a 512-token output limit. Each session received the same incorrect Python check for whether an answer and its input fit together in the model's context. The agent could read the two fixture files, edit the implementation, and run one named test command.
+
+| Session | Result | Elapsed |
+| ---: | --- | ---: |
+| 1 | Test and final reply | 260.8 s |
+| 2 | Test passed, client timed out | 390.2 s |
+| 3 | Test and final reply | 291.9 s |
+
+The original test failed in each fresh session. The intended one-line edit changed the bound to `incoming + reserved_output <= context`. Each tool workflow preserved the test, executed it through OpenCode and passed an independent repeat over five cases. The timings cover the entire local-client workflow, including the model's several turns.
+
+For your own check, use a spare Git directory. Start a new OpenCode session with a short prompt and restrict the permitted tools to the files and test command you intend to use. Keep **Recent client requests** open. A completed tool call may have a blank **First text** field. A 429 means the client reached an occupied queue or its waiting limit. A context rejection includes both counts when confirmed by llama.cpp. The preliminary wait-limit run and the numeric timings are in the machine-readable record. [Fixture and observations](OPENCODE-CPU-TOOL-TASK-RESULTS.json)
+
 ## When a client waits for its turn
 
 The gateway runs one inference request at a time. One more authenticated request can wait up to 12 seconds. A client receives HTTP `429` and `Retry-After: 2` if the waiting place is taken, the wait expires, or a model switch is in progress. Those requests have yet to enter the inference engine. Allow the first command to finish if the same client is repeatedly busy.

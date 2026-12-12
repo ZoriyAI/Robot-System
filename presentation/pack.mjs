@@ -9,7 +9,7 @@ if (!/^v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:preview|rc)\.[0-9]+)?$/.test(release)) {
 const [source, css, script] = await Promise.all(["index.html", "style.css", "motion-app.js"].map(read));
 const template = source.replaceAll("__CURRENT_RELEASE__", release);
 const notices = await Promise.all(["../LICENSE", "../licenses/Motion-MIT.md",
-  "../licenses/Framer-Motion-MIT.md"].map(read));
+  "../licenses/Framer-Motion-MIT.md", "../licenses/Chart.js-MIT.md", "../licenses/Kurkle-Color-MIT.md"].map(read));
 const icon = (await readFile(new URL("favicon.ico", import.meta.url))).toString("base64");
 const assets = await Promise.all([
   ["src", "studio-workspace.png", "image/png"],
@@ -21,6 +21,7 @@ const assets = await Promise.all([
   ["srcset", "model-server-import-phone.en.png", "image/png"],
   ["srcset", "model-server-import-phone.ru.png", "image/png"],
   ["src", "studio-showcase.webp", "image/webp"],
+  ["src", "studio-showcase.en.webp", "image/webp"],
   ["poster", "mcp-workflow-still.png", "image/png"],
   ["src", "mcp-workflow.mp4", "video/mp4"],
   ["poster", "studio-first-launch.webp", "image/webp"],
@@ -59,6 +60,7 @@ const warmPrefix = JSON.parse(await read("../docs/MODEL-WARM-PREFIX-RESULTS.json
 const repackLab = JSON.parse(await read("../docs/MODEL-CPU-REPACK-RESULTS.json"));
 const kvLab = JSON.parse(await read("../docs/MODEL-KV-CACHE-RESULTS.json"));
 const trafficLab = JSON.parse(await read("../docs/MODEL-TRAFFIC-RESULTS.json"));
+const cpuToolLab = JSON.parse(await read("../docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json"));
 const resumeLab = JSON.parse(await read("../docs/MODEL-DOWNLOAD-RESUME-RESULTS.json"));
 const measuredProfile = JSON.parse(await read("../docs/MODEL-PROFILE-COMPARISON-RESULTS.json"));
 const memoryModes = JSON.parse(await read("../docs/MODEL-CPU-MEMORY-MODES.json"));
@@ -567,6 +569,23 @@ function modelClusterPreview(russian) {
     `<figcaption><button type="button" class="copy-command" id="cluster-play" aria-controls="cluster-flow-preview" aria-pressed="false" hidden>${word("Cluster animation", "Анимация кластера")}</button> ` +
     `<a href="../docs/assets/cluster-flow.${lang}.gif">${word("Open the GIF", "Открыть GIF")}</a>` +
     `<small>${word("Node 01 comes from the live test. Other nodes illustrate the topology.", "Node 01 проверена вживую. Остальные ноды показывают устройство кластера.")}</small></figcaption></figure>`;
+  const stages = [
+    ["deployment", word("Model deployment", "Передача модели"), word(
+      `Main sends an eligible package to the Node. The live 32 GiB node received it in ${transferSeconds} and activated the model in ${readySeconds}.`,
+      `Main отправляет проверенный комплект на подходящую ноду. В опыте нода с 32 ГиБ получила модель за ${transferSeconds} и запустила её за ${readySeconds}.`)],
+    ["request", word("Client request", "Запрос OpenCode"), word(
+      "OpenCode calls Main. Main routes the model ID to a ready Node and relays its streamed response.",
+      "OpenCode отправляет запрос на Main. Main направляет его на готовую ноду с выбранной моделью и возвращает потоковый ответ.")],
+    ["overload", word("Busy node or refusal", "Очередь и отказ"), word(
+      "One request can wait at Main. If the queue is occupied, the next caller gets 429. If a Node reports a context rejection, Main returns the token counts.",
+      "На Main может ждать один запрос. Если очередь занята, следующий клиент получает 429. При отказе по контексту Main возвращает число токенов и предел ноды.")],
+  ];
+  const stageButtons = stages.map(([id, name]) => '<button class="chip" type="button" aria-controls="cluster-stage-' +
+    id + '" aria-pressed="false">' + name + '</button>').join("");
+  const stageText = stages.map(([id, name, description]) => '<div class="cluster-stage" id="cluster-stage-' + id + '">' +
+    '<h4>' + name + '</h4><p>' + description + '</p></div>').join("");
+  const diagramStages = '<div class="showcase-switch" data-showcase-switch data-transition="true" role="group" aria-label="' +
+    word("Explore cluster stages", "Этапы работы кластера") + '" hidden>' + stageButtons + '</div>' + stageText;
   const lessons = `<details id="cluster-lessons"><summary>${word("What failed and how Main handles it", "С какими сбоями столкнулись и как Main их обрабатывает")}</summary><ul>` +
     `<li>${word("OpenCode sent two overlapping calls. Main now holds one waiting request per model while each Node serves one stream.", "OpenCode прислал два запроса одновременно. Main ждёт с одним запросом в очереди, пока нода обслуживает один поток.")}</li>` +
     `<li>${word("OpenCode Build sent 16,531 input tokens to an 8,192-token deployment. Main reports the context limit. A compact client profile is available for this size of Node.", "OpenCode Build отправил 16 531 входной токен на ноду с контекстом 8192. Main сообщает предел контекста. Для такой ноды подходит компактный профиль клиента.")}</li>` +
@@ -579,7 +598,7 @@ function modelClusterPreview(russian) {
     `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
     `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3>${flowEvidence}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
 }
@@ -938,6 +957,38 @@ function clientTrafficResults(russian) {
     `<a href="../docs/MODEL-TRAFFIC-RESULTS.json">${russian ? "Все замеры" : "All timings"}</a></p></div>${image}</div></section>`;
 }
 
+function cpuToolTask(russian) {
+  const language = russian ? "ru" : "en";
+  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  const label = (en, ru) => russian ? ru : en;
+  const {fresh_sessions: runs, node, passes, tool_workflow_passes: toolPasses} = cpuToolLab;
+  const metrics = [
+    {id: "time", title: label("Full workflow time", "Полное время"), units: label(" s", " с"),
+      value: run => run.elapsed_seconds},
+    {id: "input", title: label("Largest request", "Самый длинный запрос"), units: label(" tokens", " токенов"),
+      value: run => Math.max(0, ...run.node_requests.map(row => row.input_tokens).filter(Number.isFinite)) || null},
+  ];
+  const controls = metrics.map(({id, title}, index) => '<button class="chip" type="button" aria-pressed="' +
+    String(index === 0) + '" aria-controls="cpu-tool-' + id + '">' + title + '</button>').join("");
+  const plots = metrics.map(({id, title, units, value}, index) => {
+    const numbers = runs.map(value);
+    const rows = runs.map((run, i) => [label("Session ", "Сессия ") + run.session, numbers[i],
+      numbers[i] === null ? label("Unavailable", "Нет данных") : format.format(numbers[i]) + units]);
+    return '<div id="cpu-tool-' + id + '"' + (index ? " hidden" : "") + '>' +
+      featurePlot(title, "", rows, Math.max(1, ...numbers)) + '</div>';
+  }).join("");
+  const heading = label("OpenCode reads, edits and runs a test", "OpenCode читает, исправляет и запускает тест");
+  const result = label(
+    `On one ${node.ram_gib} GiB KVM CPU node through Main, Qwen3.8‑27B Q4_K_M passed the read, edit and test actions in ${toolPasses} of ${runs.length} sessions. OpenCode returned a final reply in ${passes} sessions. The third reached the deadline after its test passed.`,
+    `На ноде KVM с ${node.ram_gib} ГиБ модель Qwen3.8‑27B Q4_K_M выполнила чтение, правку и тест в ${toolPasses} из ${runs.length} сессий через Main. В ${passes} сессиях OpenCode вернул итоговый ответ. В третьей время истекло после успешного теста.`);
+  return '<section class="feature-measurements" id="cpu-tool-task"><h3>' + heading + '</h3><p>' + result + '</p>' +
+    '<div class="cpu-tool-controls" data-showcase-switch role="group" aria-label="' +
+    label("Compare by", "Сравнить по") + '" hidden>' + controls + '</div>' + plots +
+    '<p><a href="../docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json">' +
+    label("Task, environment and per-request measurements", "Задача, стенд и замеры каждого запроса") +
+    '</a></p></section>';
+}
+
 function downloadResumeResults(russian) {
   const language = russian ? "ru" : "en";
   const formatter = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
@@ -1112,6 +1163,50 @@ function clientQueueResults(russian) {
     `<a href="../docs/MODEL-CLIENT-QUEUE-RESULTS.json">${russian ? "Данные проверок" : "Test data"}</a></p></div>${image}</div></section>`;
 }
 
+function modelThreadComparison(russian, definitions) {
+  const label = (en, ru) => russian ? ru : en;
+  const format = new Intl.NumberFormat(russian ? "ru" : "en", { maximumFractionDigits: 1 });
+  const units = label("tok/s", "ток./с");
+  const colors = ["#78e1d2", "#f6ba80", "#a3bfff"];
+  const threadCounts = [...new Set(comparison.models.flatMap(model => model.bench.map(row => row.threads)))].sort((a, b) => a - b);
+  const threads = threadCounts.map((count, index) => ({
+    count,
+    label: label(count + " threads", count + (count === 4 ? " потока" : " потоков")),
+    color: colors[index % colors.length],
+  }));
+  const data = {
+    models: comparison.models.map(model => model.name),
+    units,
+    threads,
+    metrics: definitions.map(([title, id, tokens]) => ({
+      id,
+      label: title + " · " + tokens + label(" tokens", " токенов"),
+      values: Object.fromEntries(threads.map(({count}) => [count, comparison.models.map(model =>
+        model.bench.find(row => row.threads === count && row[id] === tokens)?.avg_tok_s ?? null)])),
+    })),
+  };
+  const sourceRows = data.metrics.map(metric => '<h4>' + escapeMarkup(metric.label) + '</h4><dl>' +
+    data.models.map((name, index) => '<dt>' + escapeMarkup(name) + '</dt><dd>' +
+      threads.map(({count, label: thread}) => {
+        const value = metric.values[count][index];
+        return thread + ' · ' + (value === null ? label("unmeasured", "не измеряли") : format.format(value) + ' ' + units);
+      }).join(' / ') + '</dd>').join('') + '</dl>').join('');
+  const options = data.metrics.map(metric => '<option value="' + metric.id + '">' + escapeMarkup(metric.label) +
+    '</option>').join('');
+  const legend = threads.map(thread => '<span><i aria-hidden="true" style="background:' + thread.color + '"></i>' +
+    thread.label + '</span>').join('');
+  const payload = JSON.stringify(data).replaceAll("<", "\\u003c");
+  return '<details class="model-thread-comparison" data-model-thread-comparison id="model-thread-comparison">' +
+    '<summary>' + label("Compare measured thread counts", "Сравнить число потоков") + '</summary>' +
+    '<div data-comparison-panel hidden><label>' + label("Measurement", "Показатель") +
+    ' <select>' + options + '</select></label><p class="comparison-legend">' + legend + '</p>' +
+    '<div class="comparison-canvas"><canvas role="img" aria-label="' + escapeMarkup(data.metrics[0].label) +
+    '" aria-describedby="model-comparison-source"></canvas></div></div>' +
+    '<details id="model-comparison-source"><summary>' + label("Numbers for every model", "Числа по каждой модели") +
+    '</summary>' + sourceRows + '</details>' +
+    '<script type="application/json" data-comparison-data>' + payload + '</script></details>';
+}
+
 function modelBenchmarks(russian) {
   const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
   const units = russian ? "ток./с" : "tok/s";
@@ -1176,7 +1271,7 @@ function modelBenchmarks(russian) {
   const quality = russian ? `Совпало с эталоном: ${exactCount} из ${sampleCount} ответов.`
     : `${exactCount} of ${sampleCount} responses matched the expected JSON.`;
   const speedPlot = `<figure class="bench model-server-speed"><figcaption><strong>${caption}</strong><small>${machineLabel}</small></figcaption><ul>${speedRows}</ul><p class="model-server-note">${quality}</p></figure>`;
-  return `<div class="model-server-plots">${plots}</div><p class="model-server-note">${context}</p>${speedPlot}${timing}${agent}`;
+  return `<div class="model-server-plots">${plots}</div>${modelThreadComparison(russian, definitions)}<p class="model-server-note">${context}</p>${speedPlot}${timing}${agent}`;
 }
 
 function pendingChecklistResults(russian) {
@@ -1331,7 +1426,8 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
   const language = russian ? "ru" : "en";
   const localized = page.replace(/href="\.\.\/docs\/assets\/([a-z0-9-]+)\.gif"/g,
     (_, stem) => `href="../docs/assets/${stem}.${language}.gif"`);
-  const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), localized);
+  const localizedHero = russian ? localized : localized.replace("studio-showcase.webp", "studio-showcase.en.webp");
+  const withMedia = assets.reduce((html, [asset, media]) => html.replaceAll(asset, media), localizedHero);
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-user-problems></div>', () => userProblems(russian))
@@ -1343,7 +1439,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-model-repack></div>', () => repackResults(russian))
     .replace('<div data-model-hub-capacity></div>', () => hubCapacityResults(russian))
     .replace('<div data-model-ram-planner></div>', () => kvPlannerResults(russian) + contextFitResults(russian))
-    .replace('<div data-model-client-traffic></div>', () => clientTrafficResults(russian))
+    .replace('<div data-model-client-traffic></div>', () => clientTrafficResults(russian) + cpuToolTask(russian))
     .replace('<div data-model-client-wait></div>', () => clientQueueResults(russian))
     .replace('<div data-model-download-resume></div>', () => downloadResumeResults(russian))
     .replace('<div data-measured-model-profile></div>', () => measuredProfileResults(russian))

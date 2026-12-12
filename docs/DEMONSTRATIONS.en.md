@@ -77,3 +77,15 @@ python3 -B vm_smoke.py --integrated --accel tcg \
 ## Robot X console recovery
 
 The short replay uses text from a real QEMU/KVM serial capture. It shows the preserved state, one controlled invalid instruction in the test build, a working command after restart, and the stop on a second exception. Screen timing was edited for readability. [Watch the MP4](https://zoriyai.github.io/Robot-System/robot-x-console-recovery.mp4) · [Open the GIF](https://zoriyai.github.io/Robot-System/robot-x-console-recovery.gif) · [QEMU results](ROBOT-X-CONSOLE-RECOVERY-RESULTS.json)
+
+## How the showcase uses JavaScript
+
+| Section | Interaction |
+| --- | --- |
+| Studio and Robot X | Real screenshots and recordings load as ordinary media. Motion mini changes the active preview and boot step after user input. |
+| Model Server | Chart.js compares CPU thread counts on the measured models. It initializes on opening the comparison. The numeric list is pre-rendered, including missing measurements. |
+| OpenCode and Training VM | Measured OpenCode timings switch between total time and largest request. Training comparisons have visible HTML numbers and native video controls. |
+| Cluster | Use the manual stage selector alongside the independent GIF. Motion mini marks stage changes, with reduced motion available. |
+| Site navigation | Native links, disclosures, language controls, and hash links work with the static site. |
+
+The showcase carries its vendor JavaScript locally. The latest repository traffic reads returned zero recorded views and clones. User growth figures, model speed and training measurements have separate sources. [Chart.js integration](https://www.chartjs.org/docs/latest/getting-started/integration.html) · [Motion animate](https://motion.dev/docs/animate) · [Published showcase](https://zoriyai.github.io/Robot-System/)

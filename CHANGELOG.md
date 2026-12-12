@@ -2,6 +2,12 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## Unreleased showcase changes
+
+- An optional Chart.js comparison plots the measured 4- and 8-thread Model Server results from the existing JSON. Switch between prompt processing and generation. The numeric details also work without scripts.
+- The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
+- OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
+
 ## 0.2.0-rc.2 · 2026-12-12
 
 - The English and Russian READMEs lead with the current download and quick start. The showcase moves the Studio screen into the first phone viewport.

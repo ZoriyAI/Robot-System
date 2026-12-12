@@ -4,9 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild motion-source.js --bundle --format=iife --target=es2022 --legal-comments=inline --outfile=motion-app.js && node pack.mjs"
+    "build": "esbuild motion-source.js --bundle --format=iife --target=es2022 --minify --legal-comments=inline --outfile=motion-app.js && node pack.mjs"
   },
   "dependencies": {
+    "chart.js": "4.6.3",
     "motion": "13.3.0"
   },
   "devDependencies": {

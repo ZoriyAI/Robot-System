@@ -192,6 +192,41 @@ window.addEventListener("scroll", () => {
 window.addEventListener("resize", updateProgress);
 updateProgress();
 
+const modelComparison = document.querySelector("[data-model-thread-comparison]");
+if (modelComparison) {
+  let chartOpening = false;
+  const showComparison = () => {
+    if (!modelComparison.open || chartOpening) return;
+    chartOpening = true;
+    import("./model-comparison-chart.js").then(module => module.mountModelComparison(modelComparison))
+      .catch(() => { chartOpening = false; });
+  };
+  modelComparison.addEventListener("toggle", showComparison);
+  showComparison();
+}
+
+for (const control of document.querySelectorAll("[data-showcase-switch]")) {
+  const buttons = [...control.querySelectorAll("button")];
+  const panels = buttons.map(button => document.getElementById(button.getAttribute("aria-controls")));
+  let transition;
+  const showPanel = (position, interacted) => {
+    for (const [index, panel] of panels.entries()) {
+      const active = position === index;
+      buttons[index].setAttribute("aria-pressed", String(active));
+      panel.hidden = !active;
+    }
+    if (interacted && control.dataset.transition && !optOut && !motionPreference.matches) {
+      transition?.cancel();
+      transition = animate(panels[position], { opacity: [.66, 1], y: [4, 0] }, { duration: .2 });
+    }
+  };
+  showPanel(0, false);
+  control.hidden = false;
+  for (const [index, button] of buttons.entries()) {
+    button.addEventListener("click", () => showPanel(index, true));
+  }
+}
+
 const languageSwitch = document.querySelector("[data-language-switch]");
 const alternatePage = new URL(languageSwitch.href);
 function keepLanguageLocation() {
