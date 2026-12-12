@@ -1,11 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 import json
 from threading import Event, Lock
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
-from model_server.runtime import Controller
+from model_server.runtime import Controller, Handler
 from model_server.traffic import BUFFER_BYTES, CAPACITY, ResponseMetrics, Traffic
 
 
@@ -134,6 +136,32 @@ class ChatAdmissionTest(unittest.TestCase):
         self.controller.engine = SimpleNamespace(request=ObservedRequestLock())
         self.controller.waiting_chat = Lock()
         self.controller.switching = False
+
+    def test_context_rejection_records_only_the_verified_engine_counts(self):
+        handler = Handler.__new__(Handler)
+        handler.server = SimpleNamespace(controller=self.controller)
+        handler.json = Mock()
+        self.controller.traffic = Traffic()
+        self.controller.engine.current = lambda: ACTIVE
+        payload = {"error": {"type": "exceed_context_size_error", "n_prompt_tokens": 10012,
+                             "n_ctx": 8192, "message": "private upstream diagnostic"}}
+        self.controller.engine.engine_json = Mock(side_effect=HTTPError(
+            "http://127.0.0.1", 400, "Bad Request", {}, BytesIO(json.dumps(payload).encode())))
+
+        handler.proxy_chat({"model": ACTIVE["id"], "messages": [{"role": "user", "content": "private prompt"}]})
+
+        status, response = handler.json.call_args.args
+        self.assertEqual(status, 400)
+        error = response["error"]
+        self.assertEqual((error["code"], error["prompt_tokens"], error["context_tokens"]),
+                         ("context_length_exceeded", 10012, 8192))
+        row, = self.controller.traffic.recent()
+        self.assertEqual((row["outcome"], row["status"]), ("context_length_exceeded", 400))
+        self.assertEqual((row["input_tokens"], row["context"], row["output_tokens"]), (10012, 8192, None))
+        self.assertNotIn("private", json.dumps([response, row]))
+        request = self.controller.engine.request
+        self.assertTrue(request.acquire(blocking=False))
+        request.release()
 
     def test_one_client_waits_and_extra_requests_get_a_clear_refusal(self):
         request_lock = self.controller.engine.request

@@ -587,6 +587,88 @@ test("both showcase languages publish the repair evidence and live simulator cap
   }
 });
 
+test("Model Server guides setup and explains a context refusal on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const model = { id: "connection-check", name: "Connection check", bytes: 900000000, context: 8192 };
+  const state = {
+    active: null, job: null, catalog: [], models: [], disk_available: 8 * 1024 ** 3,
+    memory: { MemTotal: 32 * 1024 ** 2, MemAvailable: 24 * 1024 ** 2 }, threads: 4,
+  };
+  const row = { model: model.id, recorded_at: "2026-12-12T05:00:00Z", outcome: "context_length_exceeded",
+    input_tokens: 10012, context: 8192, status: 400, wall_ms: 28, queue_ms: 0 };
+  await page.route("**/dashboard.*", route => {
+    const filename = new URL(route.request().url()).pathname.split("/").at(-1);
+    const types = { "dashboard.html": "text/html", "dashboard.css": "text/css", "dashboard.js": "text/javascript" };
+    return route.fulfill({ contentType: types[filename],
+      body: readFileSync(new URL("../../model_server/" + filename, import.meta.url), "utf8") });
+  });
+  await page.route("**/manage/**", route => {
+    const endpoint = new URL(route.request().url()).pathname;
+    const responses = {
+      "/manage/status": state, "/manage/measurements": { capacity: 24, records: [] },
+      "/manage/connect": { active: model, key: "fixture-client-key" },
+      "/manage/traffic": { records: [row] },
+    };
+    return route.fulfill({ json: responses[endpoint] });
+  });
+  await page.goto(defaultSite + "/dashboard.html");
+  await page.locator("#gate input").fill("fixture-dashboard-key");
+  await page.getByRole("button", { name: "Open dashboard" }).click();
+  const action = page.locator("#first-run-action");
+  await expect(action).toHaveText("Choose a model source");
+  await action.press("Enter");
+  await expect(page.locator("#import-heading")).toBeFocused();
+
+  state.job = { state: "running", phase: "inspect" };
+  await expect(action).toHaveText("See operation");
+  state.job = null;
+  state.models = [model];
+  await expect(action).toHaveText("Open model library");
+  state.active = model;
+  await expect(action).toHaveText("Set up OpenCode");
+  await action.click();
+  await expect(page.locator("#connect-heading")).toBeFocused();
+  await page.getByRole("button", { name: "Prepare connection" }).click();
+  const config = page.locator("#config");
+  await expect(config).toContainText("{env:ROBOT_MODEL_API_KEY}");
+  await expect(config).not.toContainText("fixture-client-key");
+  await expect(action).toHaveText("Inspect client requests");
+  await action.click();
+  await expect(page.locator("#traffic-heading")).toBeFocused();
+  const requests = page.locator("#traffic-rows");
+  await expect(requests).toContainText("Context too small");
+  await expect(requests).toContainText("10,012 / 8,192 tokens");
+  await page.getByRole("button", { name: "Русский" }).click();
+  await expect(action).toHaveText("Посмотреть запросы клиентов");
+  await expect(requests).toContainText("Запрос не помещается в контекст");
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
+
+test("both showcases show the Studio preview in the first screen at 320 pixels", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const url of [defaultSite + "/", site]) {
+    await page.goto(url);
+    const preview = page.locator("#hero-studio-preview");
+    await expect(preview).toBeInViewport({ ratio: .5 });
+    await expect.poll(() => preview.evaluate(image => image.naturalWidth)).toBe(1152);
+  }
+});
+
+test("both README quickstarts link to the current release assets", () => {
+  const tag = releaseHistory.releases.at(-1).tag;
+  const assetRoot = "https://github.com/ZoriyAI/Robot-System/releases/download/";
+  for (const name of ["README.md", "README.ru.md"]) {
+    const markdown = readFileSync(new URL("../../" + name, import.meta.url), "utf8");
+    for (const asset of ["Viewfinder-Studio-linux-x86_64.zip", "Robot-X-x86_64.iso"]) {
+      const urls = markdown.match(/https:\/\/github\.com\/ZoriyAI\/Robot-System\/releases\/download\/[^) ]+/g);
+      const activeLinks = urls.filter(url => url.endsWith("/" + asset));
+      expect(activeLinks.length).toBeGreaterThan(0);
+      expect(new Set(activeLinks)).toEqual(new Set([assetRoot + tag + "/" + asset]));
+    }
+  }
+});
+
 test("the phone showcase keeps download, demo, and language access in the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });

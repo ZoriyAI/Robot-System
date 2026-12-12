@@ -64,10 +64,12 @@ p {max-width:65ch}
   background-size:3rem 3rem;mask-image:linear-gradient(100deg,transparent 27%,#000 83%)
 }
 .hero-grid {
-  display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(1.8rem,4vw,4.5rem);
+  display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  grid-template-areas:"copy capture" "links capture";grid-template-rows:1fr auto;
+  gap:.55rem clamp(1.8rem,4vw,4.5rem);
   align-items:center;padding-block:clamp(3rem,6.5vw,6.25rem)
 }
-.hero-copy {position:relative;z-index:1;container-type:inline-size}
+.hero-copy {grid-area:copy;position:relative;z-index:1;container-type:inline-size}
 .hero-copy h1 {margin:.65rem 0 1rem;font-size:clamp(2.2rem,6vw,5.55rem);font-size:clamp(2.2rem,15cqw,5.4rem);letter-spacing:-.078em}
 .hero-lead {font-size:clamp(1.25rem,2.35vw,2.05rem);line-height:1.18;letter-spacing:-.035em;font-weight:640;text-wrap:balance}
 .hero-description {margin-top:.9rem;color:#bbc9df;font-size:1.03rem;max-width:43ch}
@@ -84,10 +86,10 @@ p {max-width:65ch}
   width:0;height:0;border-block:.32rem solid transparent;border-left:.5rem solid currentColor;
   margin-inline-end:.12rem
 }
-.hero-links {display:flex;flex-wrap:wrap;gap:.32rem 1rem;margin-top:.85rem;font-size:.88rem;color:#b8cdcf}
+.hero-links {grid-area:links;display:flex;flex-wrap:wrap;gap:.32rem 1rem;font-size:.88rem;color:#b8cdcf}
 .hero-links a {display:inline-flex;align-items:center;min-height:2.75rem}
 .hero-links a:hover {color:var(--cyan)}
-.hero-capture {position:relative;isolation:isolate;min-width:0;margin:0}
+.hero-capture {grid-area:capture;position:relative;isolation:isolate;min-width:0;margin:0}
 .capture-frame {
   padding:.45rem .55rem .25rem;border:1px solid #526381;border-radius:1rem;
   background:#162238;box-shadow:0 1.65rem 4rem #040916a8
@@ -295,7 +297,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .bar {grid-template-columns:1fr auto;gap:.12rem .7rem;padding:.36rem 0 .2rem}
   .site-header nav {grid-row:2;grid-column:1/-1;justify-content:space-between;gap:.3rem;font-size:.84rem}
   .site-header nav a {padding-inline:.15rem}
-  .hero-grid {grid-template-columns:1fr;gap:1.4rem;padding-block:2rem 1.5rem}
+  .hero-grid {grid-template-columns:1fr;grid-template-areas:"copy" "capture" "links";grid-template-rows:auto;gap:1rem;padding-block:2rem 1.5rem}
   .hero-capture {max-width:39rem;width:100%;margin-inline:auto}
   .demo-grid {grid-template-columns:1fr;gap:1rem}
   .matrix {grid-template-columns:repeat(2,1fr)}
@@ -310,7 +312,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .reader-start ol {grid-template-columns:1fr}
   .mode-explainer {grid-template-columns:1fr}
   .mode-explainer article {padding-inline:0;border-inline:0}
-  .hero-grid {padding-block:1.65rem 1.5rem}
+  .hero-grid {padding-block:1.15rem 1.5rem}
   .hero-copy h1 {margin:.55rem 0 .65rem}
   .hero-actions {display:grid;margin-top:1rem}
   .hero-description {margin-top:.55rem;font-size:.96rem;line-height:1.45}
@@ -320,6 +322,11 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   #preview-models img {object-position:50% 5%}
 }
 @media (max-width:23rem) {
+  .hero-grid {padding-top:.85rem;gap:.75rem}
+  .hero-copy .label {display:none}
+  .hero-copy h1 {margin:.25rem 0 .5rem}
+  .hero-actions {margin-top:.75rem}
+  .cta,.hero-secondary {min-height:2.75rem}
   .boot-nav {grid-template-columns:1fr}
   .step {min-height:3rem}
 }
@@ -522,19 +529,10 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
           <p class="label">Linux x86-64 · QEMU</p>
           <h1 id="title">Robot-System</h1>
           <p class="hero-lead">Run AI on CPUs. Test robot software before connecting hardware.</p>
-          <p class="hero-description">Connect a model to OpenCode, try CPU fine-tuning, or test robot commands in a virtual machine.</p>
+          <p class="hero-description">Connect OpenCode, fine-tune a model on your data, or boot Robot X.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/Viewfinder-Studio-linux-x86_64.zip" class="cta">Download Studio for Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip" class="cta">Download Studio for Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Watch the demo</a>
-          </div>
-          <div class="hero-links">
-            <a href="#use-cases">Choose a workflow</a>
-            <a href="#cluster-flow">How the cluster works</a>
-            <a href="#demo-gifs">All GIFs</a>
-            <a href="#user-problems">Problems it solves</a>
-            <a href="../docs/USER-GUIDE.en.md">User guide</a>
-            <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-rc.1">v0.2.0-rc.1</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -560,6 +558,15 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
             <figcaption id="hero-capture-caption" role="status">Robot X recovered its checklist and notes after booting from the same disk.</figcaption>
           </div>
         </figure>
+        <div class="hero-links">
+          <a href="#use-cases">Choose a workflow</a>
+          <a href="#cluster-flow">How the cluster works</a>
+          <a href="#demo-gifs">All GIFs</a>
+          <a href="#user-problems">Problems it solves</a>
+          <a href="../docs/USER-GUIDE.en.md">User guide</a>
+          <a href="../README.md">GitHub</a>
+          <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-rc.2">v0.2.0-rc.2</a>
+        </div>
       </div>
     </section>
     <section class="block wrap use-cases" id="use-cases" aria-labelledby="use-cases-title">
@@ -662,6 +669,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
     <section class="block problem-section" id="user-problems" aria-labelledby="user-problems-title"><div class="wrap"><header class="section-head"><h2 id="user-problems-title">Problems <span class="product-name">Robot-System</span> solves</h2><p id="user-problems-description">Find your situation and open the guide or test record. These results cover Linux x86-64 and QEMU virtual machines.</p></header><table class="problem-table" role="table" aria-labelledby="user-problems-title" aria-describedby="user-problems-description"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Your situation</th><th scope="col" role="columnheader">What you can do</th><th scope="col" role="columnheader">What we verified</th></tr></thead><tbody role="rowgroup"><tr role="row" id="problem-coding-on-cpu"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>I want to use a coding model without a GPU</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Start a model in an Ubuntu VM and connect OpenCode through an SSH tunnel.</p><a href="#model-server">Connect OpenCode</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>In a 32 GiB QEMU guest, OpenCode used its file-reading tool and returned the expected value. A longer coding case timed out. A complete read, edit, and test task is tracked on the roadmap.</p><a href="../docs/MODEL-TRAFFIC-RESULTS.json">File-reading test and timings</a></td></tr>
 <tr role="row" id="problem-model-fit"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>I might download a model that won't fit</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Paste a Hugging Face link. Compare the download's disk requirement with the RAM estimate for the context you selected.</p><a href="#model-server">Check a model before downloading</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>The panel estimated separate disk and RAM needs using real GGUF metadata, including a split download. The RAM estimate depends on the context and cache settings.</p><a href="../docs/MODEL-HUB-CAPACITY-RESULTS.json">Real model metadata and estimates</a></td></tr>
 <tr role="row" id="problem-model-token-limit"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>The model generates tokens, but I see no answer</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Open Recent client requests. If the token limit ended reasoning before a reply, set a larger output budget in the OpenCode export.</p><a href="#large-cpu-followups">Understand output budgets</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>A Flint request reached 480 generated tokens without a visible reply. OpenCode 1.19.0 sent the two configured limits in a separate client check.</p><a href="../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json">Model and client observations</a></td></tr>
+<tr role="row" id="problem-model-context-limit"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>A short OpenCode question is rejected as too long</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Check Recent client requests for the input token count and context limit. Try a new session before increasing the context.</p><a href="#model-server">Open the Model Server workflow</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>One live Main request carried 10,012 input tokens to a node with an 8,192-token limit. The Model Server dashboard now displays both counts on this type of refusal.</p><a href="../docs/CLUSTER-NODE32-RESULTS.json">Live context rejection</a></td></tr>
 <tr role="row" id="problem-training-on-cpu"><th scope="row" role="rowheader"><span class="problem-workflow">Training VM</span>I want to teach a small model using my own examples</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Load a JSONL file of examples, fine-tune a compatible model on CPU, then compare its answers on a separate evaluation set.</p><a href="#training">Try CPU fine-tuning</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>In the published sample, Qwen2.5-0.5B went from 3 to 10 correct answers out of 12 after reloading the adapter. The guide gives the test conditions and the observed time.</p><a href="../docs/SFT-RESULTS.json">Training and evaluation record</a></td></tr>
 <tr role="row" id="problem-training-recovery"><th scope="row" role="rowheader"><span class="problem-workflow">Training VM</span>Stopping training might waste my progress</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Keep the guest disk and resume from the saved training checkpoint.</p><a href="#training">Resume a training run</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>In the CPU LoRA interruption test, resuming from step 8 reproduced the adapter and the saved optimizer and random state.</p><a href="../docs/SFT-RESULTS.json">Interrupted and resumed run</a></td></tr>
 <tr role="row" id="problem-virtual-device"><th scope="row" role="rowheader"><span class="problem-workflow">Simulator · MCP</span>I need to test a robot command before connecting hardware</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What you can do</span><p>Call a skill against a virtual device and inspect the saved result in Studio or through MCP.</p><a href="#workflow">Watch a virtual device test</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">What we verified</span><p>A real MCP client and Studio read one saved virtual-camera result by the same task ID. The test also verified refusal of a forbidden operation.</p><a href="../docs/STUDIO-MCP-SHARED-QUEUE-RESULTS.json">Shared queue verification</a></td></tr>
@@ -886,7 +894,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Build verified</span><h3>Robot X</h3><p>UEFI boot disk, custom kernel, and separate state disk, verified in QEMU. Physical device support depends on the board and storage controller.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Robot X build command">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Copy Robot X command</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/Robot-X-x86_64.iso">Download the ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Robot-X-x86_64.iso">Download the ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Training VM</h3><p>Choose RAM and vCPUs. The installer creates a VMDK and NoCloud seed. The VMware profile generates a VMX for standard Ubuntu with SATA. Validation runs use QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Guest memory" hidden>
@@ -998,7 +1006,7 @@ robot&gt; memory
       </div>
       <p class="caption"><a href="../docs/BENCHMARKS.en.md">Full tables and CSV export</a> · <a href="../docs/STUDIO.en.md">Studio guide</a> · <a href="../docs/ISO.en.md">Bootable ISO</a> · <a href="../docs/CPU-TRAINING.en.md">CPU training method</a></p>
     </section>
-    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>What comes in the release</h2><p>The Git tag ties the Studio ZIP, bootable ISO and verification report to one commit. The report shows whether Studio opened from the archive and Robot X recovered its saved state on the same disk.</p><p>The CycloneDX inventory lists published versions and hashes for MCP, CPU LoRA, the showcase build, browser tests, and llama.cpp. We verified 28 MCP wheels and 47 training wheels. The offline installation ran an MCP skill and rejected a test copy with changed bytes.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/SHA256SUMS">SHA-256</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/PREVIEW-VERIFICATION.json">Build and boot report</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/Robot-System.cdx.json">Download the SBOM</a> · <a href="../docs/RELEASING.en.md#rebuild-and-verify-a-tagged-release">Rebuild from the Git tag</a> · <a href="https://github.com/ZoriyAI/Robot-System/blob/main/CONTRIBUTING.md#first-pull-request">First pull request</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Dependency verification</a></p></div></section>
+    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>What comes in the release</h2><p>The Git tag ties the Studio ZIP, bootable ISO and verification report to one commit. The report shows whether Studio opened from the archive and Robot X recovered its saved state on the same disk.</p><p>The CycloneDX inventory lists published versions and hashes for MCP, CPU LoRA, the showcase build, browser tests, and llama.cpp. We verified 28 MCP wheels and 47 training wheels. The offline installation ran an MCP skill and rejected a test copy with changed bytes.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/SHA256SUMS">SHA-256</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/PREVIEW-VERIFICATION.json">Build and boot report</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Robot-System.cdx.json">Download the SBOM</a> · <a href="../docs/RELEASING.en.md#rebuild-and-verify-a-tagged-release">Rebuild from the Git tag</a> · <a href="https://github.com/ZoriyAI/Robot-System/blob/main/CONTRIBUTING.md#first-pull-request">First pull request</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Dependency verification</a></p></div></section>
     <section class="block boot" id="roadmap">
       <div class="wrap">
         <div class="section-head"><span class="label">Roadmap</span><h2>Model and devices</h2><p>Studio ran a camera skill over MCP. One task ID connects the Ubuntu result and the Robot X checkpoint after a cold boot.</p></div>

@@ -64,10 +64,12 @@ p {max-width:65ch}
   background-size:3rem 3rem;mask-image:linear-gradient(100deg,transparent 27%,#000 83%)
 }
 .hero-grid {
-  display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(1.8rem,4vw,4.5rem);
+  display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  grid-template-areas:"copy capture" "links capture";grid-template-rows:1fr auto;
+  gap:.55rem clamp(1.8rem,4vw,4.5rem);
   align-items:center;padding-block:clamp(3rem,6.5vw,6.25rem)
 }
-.hero-copy {position:relative;z-index:1;container-type:inline-size}
+.hero-copy {grid-area:copy;position:relative;z-index:1;container-type:inline-size}
 .hero-copy h1 {margin:.65rem 0 1rem;font-size:clamp(2.2rem,6vw,5.55rem);font-size:clamp(2.2rem,15cqw,5.4rem);letter-spacing:-.078em}
 .hero-lead {font-size:clamp(1.25rem,2.35vw,2.05rem);line-height:1.18;letter-spacing:-.035em;font-weight:640;text-wrap:balance}
 .hero-description {margin-top:.9rem;color:#bbc9df;font-size:1.03rem;max-width:43ch}
@@ -84,10 +86,10 @@ p {max-width:65ch}
   width:0;height:0;border-block:.32rem solid transparent;border-left:.5rem solid currentColor;
   margin-inline-end:.12rem
 }
-.hero-links {display:flex;flex-wrap:wrap;gap:.32rem 1rem;margin-top:.85rem;font-size:.88rem;color:#b8cdcf}
+.hero-links {grid-area:links;display:flex;flex-wrap:wrap;gap:.32rem 1rem;font-size:.88rem;color:#b8cdcf}
 .hero-links a {display:inline-flex;align-items:center;min-height:2.75rem}
 .hero-links a:hover {color:var(--cyan)}
-.hero-capture {position:relative;isolation:isolate;min-width:0;margin:0}
+.hero-capture {grid-area:capture;position:relative;isolation:isolate;min-width:0;margin:0}
 .capture-frame {
   padding:.45rem .55rem .25rem;border:1px solid #526381;border-radius:1rem;
   background:#162238;box-shadow:0 1.65rem 4rem #040916a8
@@ -295,7 +297,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .bar {grid-template-columns:1fr auto;gap:.12rem .7rem;padding:.36rem 0 .2rem}
   .site-header nav {grid-row:2;grid-column:1/-1;justify-content:space-between;gap:.3rem;font-size:.84rem}
   .site-header nav a {padding-inline:.15rem}
-  .hero-grid {grid-template-columns:1fr;gap:1.4rem;padding-block:2rem 1.5rem}
+  .hero-grid {grid-template-columns:1fr;grid-template-areas:"copy" "capture" "links";grid-template-rows:auto;gap:1rem;padding-block:2rem 1.5rem}
   .hero-capture {max-width:39rem;width:100%;margin-inline:auto}
   .demo-grid {grid-template-columns:1fr;gap:1rem}
   .matrix {grid-template-columns:repeat(2,1fr)}
@@ -310,7 +312,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   .reader-start ol {grid-template-columns:1fr}
   .mode-explainer {grid-template-columns:1fr}
   .mode-explainer article {padding-inline:0;border-inline:0}
-  .hero-grid {padding-block:1.65rem 1.5rem}
+  .hero-grid {padding-block:1.15rem 1.5rem}
   .hero-copy h1 {margin:.55rem 0 .65rem}
   .hero-actions {display:grid;margin-top:1rem}
   .hero-description {margin-top:.55rem;font-size:.96rem;line-height:1.45}
@@ -320,6 +322,11 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
   #preview-models img {object-position:50% 5%}
 }
 @media (max-width:23rem) {
+  .hero-grid {padding-top:.85rem;gap:.75rem}
+  .hero-copy .label {display:none}
+  .hero-copy h1 {margin:.25rem 0 .5rem}
+  .hero-actions {margin-top:.75rem}
+  .cta,.hero-secondary {min-height:2.75rem}
   .boot-nav {grid-template-columns:1fr}
   .step {min-height:3rem}
 }
@@ -521,20 +528,11 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
         <div class="hero-copy">
           <p class="label">Linux x86-64 · QEMU</p>
           <h1 id="title">Robot-System</h1>
-          <p class="hero-lead">Модели без видеокарты. Проверка роботов до подключения железа.</p>
-          <p class="hero-description">Подключите модель к OpenCode, попробуйте дообучение на CPU или проверьте команды робота в виртуальной машине.</p>
+          <p class="hero-lead">Модели на CPU. Проверка роботов в VM.</p>
+          <p class="hero-description">Подключите OpenCode, дообучите модель на своих данных или запустите Robot X.</p>
           <div class="hero-actions">
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
+            <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
-          </div>
-          <div class="hero-links">
-            <a href="#use-cases">Выбрать сценарий</a>
-            <a href="#cluster-flow">Как работает кластер</a>
-            <a href="#demo-gifs">Все GIF</a>
-            <a href="#user-problems">Какие проблемы решает</a>
-            <a href="../docs/USER-GUIDE.md">Руководство</a>
-            <a href="../README.md">GitHub</a>
-            <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-rc.1">v0.2.0-rc.1</a>
           </div>
         </div>
         <figure class="hero-capture">
@@ -560,6 +558,15 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
             <figcaption id="hero-capture-caption" role="status">Robot X восстановил чек-лист и заметки после запуска с того же диска.</figcaption>
           </div>
         </figure>
+        <div class="hero-links">
+          <a href="#use-cases">Выбрать сценарий</a>
+          <a href="#cluster-flow">Как работает кластер</a>
+          <a href="#demo-gifs">Все GIF</a>
+          <a href="#user-problems">Какие проблемы решает</a>
+          <a href="../docs/USER-GUIDE.md">Руководство</a>
+          <a href="../README.md">GitHub</a>
+          <a href="https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-rc.2">v0.2.0-rc.2</a>
+        </div>
       </div>
     </section>
     <section class="block wrap use-cases" id="use-cases" aria-labelledby="use-cases-title">
@@ -662,6 +669,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
     <section class="block problem-section" id="user-problems" aria-labelledby="user-problems-title"><div class="wrap"><header class="section-head"><h2 id="user-problems-title">Какие проблемы решает <span class="product-name">Robot-System</span></h2><p id="user-problems-description">Найдите свою задачу и откройте инструкцию или запись проверки. Здесь собраны результаты для Linux x86-64 и виртуальных машин QEMU.</p></header><table class="problem-table" role="table" aria-labelledby="user-problems-title" aria-describedby="user-problems-description"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Ваша задача</th><th scope="col" role="columnheader">Что можно сделать</th><th scope="col" role="columnheader">Что проверили</th></tr></thead><tbody role="rowgroup"><tr role="row" id="problem-coding-on-cpu"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>Хочу помощника по коду, а видеокарты нет</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Запустите модель в виртуальной Ubuntu и подключите OpenCode через SSH.</p><a href="#model-server">Подключить OpenCode</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В гостевой системе QEMU с 32 ГиБ OpenCode прочитал файл инструментом и вернул ожидаемое значение. Более сложная задача превысила лимит времени. Сценарий с правкой и тестом есть в дорожной карте.</p><a href="../docs/MODEL-TRAFFIC-RESULTS.json">Чтение файла и замеры</a></td></tr>
 <tr role="row" id="problem-model-fit"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>Модель может не поместиться после скачивания</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Вставьте ссылку Hugging Face. Панель отдельно покажет место на диске и оценку RAM для выбранного контекста.</p><a href="#model-server">Проверить модель до скачивания</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>Проверено на реальных метаданных GGUF, в том числе на модели из нескольких частей. Оценка RAM зависит от контекста и настроек кэша.</p><a href="../docs/MODEL-HUB-CAPACITY-RESULTS.json">Метаданные моделей и оценки</a></td></tr>
 <tr role="row" id="problem-model-token-limit"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>Модель генерирует токены, а ответа нет</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Откройте последние запросы. Если лимит исчерпан до ответа, выберите больший лимит при экспорте в OpenCode.</p><a href="#large-cpu-followups">Разобраться с лимитом ответа</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>Запрос к Flint исчерпал 480 токенов без видимого ответа. В отдельной проверке OpenCode 1.19.0 отправил оба заданных значения.</p><a href="../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json">Прогоны модели и клиента</a></td></tr>
+<tr role="row" id="problem-model-context-limit"><th scope="row" role="rowheader"><span class="problem-workflow">Model Server</span>OpenCode отклоняет короткий вопрос из-за размера</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Откройте последние запросы и сравните число входных токенов с пределом. Попробуйте новую сессию перед увеличением контекста.</p><a href="#model-server">Перейти к Model Server</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В одном живом запросе через Main нода получила 10 012 входных токенов при пределе 8192. При таком отказе панель Model Server теперь показывает оба числа.</p><a href="../docs/CLUSTER-NODE32-RESULTS.json">Данные о реальном отказе</a></td></tr>
 <tr role="row" id="problem-training-on-cpu"><th scope="row" role="rowheader"><span class="problem-workflow">Training VM</span>Хочу дообучить небольшую модель на своих примерах</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Загрузите примеры из JSONL, дообучите совместимую модель на CPU и проверьте ответы на отдельной выборке.</p><a href="#training">Попробовать дообучение на CPU</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В опубликованном примере Qwen2.5-0.5B дала 3 правильных ответа из 12 до обучения и 10 из 12 после загрузки адаптера. В инструкции есть время и условия прогона.</p><a href="../docs/SFT-RESULTS.json">Протокол обучения и оценки</a></td></tr>
 <tr role="row" id="problem-training-recovery"><th scope="row" role="rowheader"><span class="problem-workflow">Training VM</span>После остановки придётся учить всё заново</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Сохраните гостевой диск и продолжите с последней записанной точки обучения.</p><a href="#training">Продолжить обучение</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>В тесте CPU LoRA возобновление с шага 8 воспроизвело адаптер, состояние оптимизатора и генератора случайных чисел.</p><a href="../docs/SFT-RESULTS.json">Прерванный и возобновлённый прогоны</a></td></tr>
 <tr role="row" id="problem-virtual-device"><th scope="row" role="rowheader"><span class="problem-workflow">Симулятор · MCP</span>Нужно проверить команды до подключения робота</th><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что можно сделать</span><p>Вызовите навык для виртуального устройства и откройте сохранённый результат в Studio или через MCP.</p><a href="#workflow">Посмотреть проверку устройства</a></td><td role="cell"><span class="problem-mobile-label" aria-hidden="true">Что проверили</span><p>Настоящий клиент MCP и панель Studio прочитали один результат виртуальной камеры по общему номеру задания. В том же тесте запрещённая операция получила отказ.</p><a href="../docs/STUDIO-MCP-SHARED-QUEUE-RESULTS.json">Проверка общей очереди</a></td></tr>
@@ -886,7 +894,7 @@ robot&gt; memory
           <article class="profile"><span class="label">Сборка проверена</span><h3>Robot X</h3><p>UEFI-диск, собственное ядро и отдельный диск состояния. Проверен в QEMU. Профиль физического робота зависит от платы и устройств.</p>
             <pre id="robot-build-command" tabindex="0" role="region" aria-label="Команда сборки Robot X">python3 -B install.py robot-x</pre>
             <button type="button" class="copy-command" data-copy="robot-build-command" hidden>Скопировать команду Robot X</button>
-            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/Robot-X-x86_64.iso">Скачать ISO</a></p>
+            <p><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Robot-X-x86_64.iso">Скачать ISO</a></p>
           </article>
           <article class="profile"><span class="label">CPU-only</span><h3>Учебная VM</h3><p>Укажите RAM и число vCPU. Установщик готовит VMDK и NoCloud. Для VMware он создаёт VMX и использует стандартный Ubuntu с SATA. Контрольные запуски идут в QEMU/KVM.</p>
             <div class="preset" role="group" aria-label="Оперативная память" hidden>
@@ -998,7 +1006,7 @@ robot&gt; memory
       </div>
       <p class="caption"><a href="../docs/BENCHMARKS.md">Подробные таблицы и экспорт CSV</a> · <a href="../docs/STUDIO.md">Графический запуск</a> · <a href="../docs/ISO.md">Установочный ISO</a> · <a href="../docs/CPU-TRAINING.md">Методика CPU-обучения</a></p>
     </section>
-    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>Что входит в выпуск</h2><p>Git-тег связывает ZIP со Studio, загрузочный ISO и отчёт с одним коммитом. В отчёте видно, открылась ли Studio из архива и восстановились ли данные Robot X после повторной загрузки с того же диска.</p><p>В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/SHA256SUMS">SHA-256</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/PREVIEW-VERIFICATION.json">Отчёт о сборке и запуске</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.1/Robot-System.cdx.json">Скачать перечень SBOM</a> · <a href="../docs/RELEASING.md#как-собрать-и-проверить-выпуск-по-тегу">Повторить сборку</a> · <a href="../docs/CONTRIBUTING.ru.md#первый-pull-request">Первый pull request</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Проверка зависимостей</a></p></div></section>
+    <section class="block" id="release-inventory"><div class="wrap"><div class="section-head"><h2>Что входит в выпуск</h2><p>Git-тег связывает ZIP со Studio, загрузочный ISO и отчёт с одним коммитом. В отчёте видно, открылась ли Studio из архива и восстановились ли данные Robot X после повторной загрузки с того же диска.</p><p>В перечне CycloneDX указаны версии и хеши библиотек MCP и CPU LoRA, инструментов сборки, браузерных тестов и llama.cpp. Проверка в Linux включала 28 пакетов MCP и 47 пакетов обучения. Офлайн-установка выполнила навык MCP, а копия файла с изменёнными байтами была отклонена.</p></div><p class="caption"><a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/SHA256SUMS">SHA-256</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/PREVIEW-VERIFICATION.json">Отчёт о сборке и запуске</a> · <a href="https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Robot-System.cdx.json">Скачать перечень SBOM</a> · <a href="../docs/RELEASING.md#как-собрать-и-проверить-выпуск-по-тегу">Повторить сборку</a> · <a href="../docs/CONTRIBUTING.ru.md#первый-pull-request">Первый pull request</a> · <a href="../docs/DEPENDENCY-INTEGRITY-RESULTS.json">Проверка зависимостей</a></p></div></section>
     <section class="block boot" id="roadmap">
       <div class="wrap">
         <div class="section-head"><span class="label">Развитие системы</span><h2>Модель и устройства</h2><p>Studio вызвала навык камеры через MCP. Один ID связывает задачу в Ubuntu и checkpoint Robot X после холодной загрузки.</p></div>

@@ -302,7 +302,7 @@ class Handler(BaseHTTPRequestHandler):
             self.control.traffic.append(sample.finish(None, (time.monotonic() - start) * 1000,
                                                       429, refusal, queue_ms=waited_ms))
             return self.json(429, {"error": {"message": message, "code": refusal}}, retry_after=CHAT_RETRY_SECONDS)
-        sample = None
+        sample = context_error = None
         try:
             active = self.control.engine.current()
             if not active or active["id"] != body.get("model"):
@@ -320,8 +320,9 @@ class Handler(BaseHTTPRequestHandler):
                 source = self.control.engine.engine_json("/v1/chat/completions", body, timeout=420)
             except HTTPError as error:
                 status = error.code
-                if rejected := bench.read_context_error(error):
-                    needed, limit = rejected
+                if context_error := bench.read_context_error(error):
+                    needed, limit = context_error
+                    outcome = "context_length_exceeded"
                     return self.json(400, {"error": {"code": "context_length_exceeded",
                         "message": f"The request has {needed} input tokens and this Node supports {limit}.",
                         "prompt_tokens": needed, "context_tokens": limit}})
@@ -345,8 +346,10 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             self.control.engine.request.release()
             if sample:
-                self.control.traffic.append(sample.finish(active, (time.monotonic() - start) * 1000,
-                                                          status, outcome, queue_ms=waited_ms))
+                row = sample.finish(active, (time.monotonic() - start) * 1000, status, outcome, queue_ms=waited_ms)
+                if context_error:
+                    row["input_tokens"], row["context"] = context_error
+                self.control.traffic.append(row)
 
     def do_POST(self):
         admin = self.path.startswith("/manage/")

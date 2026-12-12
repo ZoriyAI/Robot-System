@@ -246,3 +246,26 @@ pre {white-space:pre-wrap;overflow-wrap:anywhere}
 [hidden] {display:none!important}
 @media(max-width:44rem) {.shell .grid,.import-grid {grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce) {.shell select,.shell input,.shell button {transition:none}}
+
+.shell .first-run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .6rem 1.4rem;
+  margin-bottom: .85rem;
+  border-color: #568789;
+  background: #153039;
+}
+.first-run p {margin: .35rem 0 0}
+.first-run a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 .85rem;
+  border: 1px solid #6ca8ab;
+  border-radius: .4rem;
+  color: #dcf6f4;
+  font-weight: 650;
+}
+.first-run a:hover {background: #244650}

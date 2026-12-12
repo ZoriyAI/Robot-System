@@ -63,6 +63,27 @@
     }
   },
   {
+    "id": "model-context-limit",
+    "guide": "#model-server",
+    "proof": "CLUSTER-NODE32-RESULTS.json",
+    "en": {
+      "workflow": "Model Server",
+      "problem": "A short OpenCode question is rejected as too long",
+      "action": "Check Recent client requests for the input token count and context limit. Try a new session before increasing the context.",
+      "evidence": "One live Main request carried 10,012 input tokens to a node with an 8,192-token limit. The Model Server dashboard now displays both counts on this type of refusal.",
+      "guideLabel": "Open the Model Server workflow",
+      "proofLabel": "Live context rejection"
+    },
+    "ru": {
+      "workflow": "Model Server",
+      "problem": "OpenCode отклоняет короткий вопрос из-за размера",
+      "action": "Откройте последние запросы и сравните число входных токенов с пределом. Попробуйте новую сессию перед увеличением контекста.",
+      "evidence": "В одном живом запросе через Main нода получила 10 012 входных токенов при пределе 8192. При таком отказе панель Model Server теперь показывает оба числа.",
+      "guideLabel": "Перейти к Model Server",
+      "proofLabel": "Данные о реальном отказе"
+    }
+  },
+  {
     "id": "training-on-cpu",
     "guide": "#training",
     "proof": "SFT-RESULTS.json",
