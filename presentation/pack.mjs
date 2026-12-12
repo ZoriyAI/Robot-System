@@ -39,6 +39,7 @@ const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"
 const sft = JSON.parse(await read("../docs/SFT-RESULTS.json"));
 const sftProjection = JSON.parse(await read("../docs/SFT-PROJECTION-RESULTS.json"));
 const sftCorpusMemory = JSON.parse(await read("../docs/SFT-CORPUS-MEMORY-RESULTS.json"));
+const indexedTraining = JSON.parse(await read("../docs/SFT-INDEXED-TRAINING-RESULTS.json"));
 const sftBatch = JSON.parse(await read("../docs/SFT-BATCHED-EVAL-RESULTS.json"));
 const trainingLive = JSON.parse(await read("../docs/STUDIO-TRAINING-LIVE-RESULTS.json"));
 const activation = JSON.parse(await read("../docs/MODEL-ACTIVATION-RESULTS.json"));
@@ -735,11 +736,16 @@ function sftCorpusMemoryResults(russian) {
   const text = russian
     ? "Training VM запоминает позиции строк и читает нужную порцию с диска. Для оценки используются отдельные примеры. На графике память Python во время проверки файлов. Память весов и оптимизатора измеряется при обучении."
     : "Training VM stores row positions and reads the next batch from disk. Evaluation uses a separate set of examples. The chart covers Python allocations during file validation. Model and optimizer memory is measured during training.";
+  const count = indexedTraining.qemu.heldout_after.generation_exact;
+  const total = indexedTraining.qemu.heldout_after.generation_examples;
+  const recorded = russian ? `В полном прогоне с 20 ГиБ адаптер совпал на хосте и в KVM. После обучения он дал ${count}/${total} точных ответов.`
+    : `In the complete 20 GiB run, host and KVM adapters matched. The trained adapter gave ${count}/${total} exact answers.`;
   const guide = russian ? "CPU-TRAINING.md#как-training-vm-читает-jsonl" : "CPU-TRAINING.en.md#how-jsonl-is-read-during-training";
   return `<section class="measured-workload" id="sft-corpus-memory" aria-labelledby="sft-corpus-memory-title">` +
     `<h3 id="sft-corpus-memory-title">${title}</h3><div class="fixes-update"><div><p>${text}</p>` +
     `<p class="caption"><a href="../docs/${guide}">${russian ? "Как подготовить свои примеры" : "Prepare your own examples"}</a> · ` +
-    `<a href="../docs/SFT-CORPUS-MEMORY-RESULTS.json">${russian ? "Все прогоны" : "Raw runs"}</a></p></div>${plot}</div></section>`;
+    `<a href="../docs/SFT-CORPUS-MEMORY-RESULTS.json">${russian ? "Замеры памяти" : "Memory tests"}</a></p>` +
+    `<p class="caption">${recorded} <a href="../docs/SFT-INDEXED-TRAINING-RESULTS.json">${russian ? "Проверка обучения" : "Training proof"}</a></p></div>${plot}</div></section>`;
 }
 
 function releaseInventory(russian) {
