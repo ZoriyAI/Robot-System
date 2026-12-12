@@ -1,0 +1,79 @@
+{
+  "deployment": {
+    "id": "flint11",
+    "context": 8192,
+    "kv_cache": "f16",
+    "engine_build": "b13171-9dfd06783e12",
+    "replicas": 2,
+    "blobs": [
+      {
+        "sha256": "32f914d5bc3c8762f4fa4b4c3565042350365db79d51e9e523b6fb509ae6684b",
+        "bytes": 42350360320
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "lab-32",
+      "state": "idle",
+      "engine_build": "b13171-9dfd06783e12",
+      "observed_at": "2026-12-12T02:44:00+00:00",
+      "ram_available_bytes": 33285996544,
+      "engine_limit_bytes": 29205777612,
+      "disk_available_bytes": 85899345920,
+      "cached_sha256": []
+    },
+    {
+      "id": "lab-48",
+      "state": "idle",
+      "engine_build": "b13171-9dfd06783e12",
+      "observed_at": "2026-12-12T02:44:00+00:00",
+      "ram_available_bytes": 50465865728,
+      "engine_limit_bytes": 43808666419,
+      "disk_available_bytes": 85899345920,
+      "cached_sha256": []
+    },
+    {
+      "id": "lab-64-a",
+      "state": "idle",
+      "engine_build": "b13171-9dfd06783e12",
+      "observed_at": "2026-12-12T02:44:00+00:00",
+      "ram_available_bytes": 67645734912,
+      "engine_limit_bytes": 58411555225,
+      "disk_available_bytes": 85899345920,
+      "cached_sha256": [
+        "32f914d5bc3c8762f4fa4b4c3565042350365db79d51e9e523b6fb509ae6684b"
+      ]
+    },
+    {
+      "id": "lab-64-b",
+      "state": "idle",
+      "engine_build": "b13171-9dfd06783e12",
+      "observed_at": "2026-12-12T02:44:00+00:00",
+      "ram_available_bytes": 67645734912,
+      "engine_limit_bytes": 58411555225,
+      "disk_available_bytes": 85899345920,
+      "cached_sha256": []
+    },
+    {
+      "id": "lab-stale",
+      "state": "idle",
+      "engine_build": "b13171-9dfd06783e12",
+      "observed_at": "2026-12-12T02:42:00+00:00",
+      "ram_available_bytes": 67645734912,
+      "engine_limit_bytes": 58411555225,
+      "disk_available_bytes": 85899345920,
+      "cached_sha256": []
+    },
+    {
+      "id": "lab-disk-low",
+      "state": "idle",
+      "engine_build": "b13171-9dfd06783e12",
+      "observed_at": "2026-12-12T02:44:00+00:00",
+      "ram_available_bytes": 67645734912,
+      "engine_limit_bytes": 58411555225,
+      "disk_available_bytes": 12884901888,
+      "cached_sha256": []
+    }
+  ]
+}

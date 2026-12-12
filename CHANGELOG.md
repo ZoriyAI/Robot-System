@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.36 · 2026-12-12
+
+- **Node placement preview.** Check the RAM budget, missing bytes, disk, engine match, and report freshness. The test uses verified GGUF identities with fixture node reports.
+- **Model sync and the custom volume.** Local sync resumes and verifies each complete package. The Robot-System image reopens using its own index and rejects damaged data. [Architecture and results](docs/MODEL-CLUSTER.en.md)
+
 ## 0.2.0-preview.35 · 2026-12-12
 
 - **Output limit before reply in Model Server.** The request history distinguishes it from a visible reply, refusal, tool call, or interrupted stream. The report retains measurements. [How to read the status](docs/MODEL-SERVER.md#inspect-client-requests)
