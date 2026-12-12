@@ -4,6 +4,7 @@
 
 ## 0.2.0-rc.1 · 2026-12-12
 
+- An interrupted deployment can resume after an upload reveals the GGUF cache layout. Placement uses that layout without changing the original operation identity. Main refreshes a held lease before any Node mutation and stops if renewal fails.
 - The phone review found low contrast on the cluster player. Its play and stop states now have distinct, high-contrast controls.
 - The hosted reproducibility check caught workspace-specific paths in the bundled motion script. The showcase was rebuilt with its own locked dependencies and compared byte for byte.
 - Model placement can now reserve a node for a post-drain RAM check when its current model uses part of memory. Main also rechecks the installed engine build before reusing a held reservation, before switching, and while confirming activation. The regression tests cover both faults.

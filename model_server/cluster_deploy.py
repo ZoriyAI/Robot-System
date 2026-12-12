@@ -132,14 +132,14 @@ def deploy_reserved(datastore, ready_file, registry, operation_id, node, node_id
         # The running engine may be drained first. Only the Node can verify free RAM after it stops.
         report["ram_after_drain_ceiling_bytes"] = before["memory"]["MemTotal"]
     deployment = {"id": ident, "blobs": [part], "engine_build": expected_engine, **settings}
-    if cached and cached.get("kv_layout"):
-        deployment["kv_layout"] = cached["kv_layout"]
-    reservation = reserve(registry, operation_id, deployment, [report], now)
+    reservation = reserve(registry, operation_id, deployment, [report], now,
+                          observed_layout=cached.get("kv_layout") if cached else None)
     if reservation["plan"]["selected_nodes"] != [node_id]:
         raise RuntimeError(f"Node refused placement: {reservation['plan']['candidates']}")
     lease, = reservation["reservations"]
     if lease["state"] != "held":
         raise RuntimeError("This deployment operation already finished. Use a new operation ID after inspecting the node.")
+    refresh_reservation(registry, lease["id"], datetime.now(timezone.utc))
     last_renewal = monotonic()
 
     def renew():

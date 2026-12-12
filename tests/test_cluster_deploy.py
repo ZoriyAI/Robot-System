@@ -1,10 +1,11 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from model_server.cluster_center import reserve
 from model_server.cluster_deploy import deploy
@@ -64,6 +65,14 @@ class ClusterDeploymentTests(unittest.TestCase):
     def deploy(self, operation):
         return deploy(self.store, self.ready, self.registry, operation, self.node, "node-a", ENGINE, SETTINGS)
 
+    def reserve_on_empty_node(self, operation, timestamp):
+        return reserve(self.registry, operation, {"id": "sample", "blobs": [self.part],
+                       "engine_build": ENGINE, **SETTINGS},
+                       [{"id": "node-a", "state": "idle", "disk_available_bytes": 40 * GIB,
+                         "ram_available_bytes": 31 * GIB, "engine_limit_bytes": 27 * GIB,
+                         "observed_at": timestamp.isoformat(), "engine_build": ENGINE, "cached_sha256": []}],
+                       timestamp)
+
     def test_deploys_from_main_then_reuses_only_the_matching_installed_package(self):
         first = self.deploy("deploy-one")
         self.assertEqual(self.node.events, ["upload", "activate"])
@@ -83,15 +92,41 @@ class ClusterDeploymentTests(unittest.TestCase):
         self.assertEqual(self.node.events, [])
 
     def test_engine_mismatch_blocks_reuse_of_an_existing_reservation(self):
-        now = datetime.now(timezone.utc)
-        reserve(self.registry, "held-lease", {"id": "sample", "blobs": [self.part],
-                "engine_build": ENGINE, **SETTINGS},
-                [{"id": "node-a", "state": "idle", "disk_available_bytes": 40 * GIB,
-                  "ram_available_bytes": 31 * GIB, "engine_limit_bytes": 27 * GIB,
-                  "observed_at": now.isoformat(), "engine_build": ENGINE, "cached_sha256": []}], now)
+        self.reserve_on_empty_node("held-lease", datetime.now(timezone.utc))
         self.node.engine = "b13171-aaaaaaaaaaaa"
         with self.assertRaisesRegex(RuntimeError, "engine_mismatch"):
             self.deploy("held-lease")
+        self.assertEqual(self.node.events, [])
+
+    def test_interrupted_upload_can_reuse_its_reservation_after_discovering_layout(self):
+        self.reserve_on_empty_node("resume-upload", datetime.now(timezone.utc))
+        self.node.models = [{"id": "sample", "files": [self.part],
+                             "kv_layout": {"architecture": "qwen3", "layers": 40, "heads": 8,
+                                           "key_length": 128, "value_length": 128}}]
+        result = self.deploy("resume-upload")
+        self.assertEqual(result["transferred_bytes"], 0)
+        self.assertEqual(self.node.events, ["activate"])
+
+    def test_replayed_lease_is_renewed_before_upload(self):
+        started = datetime.now(timezone.utc) - timedelta(seconds=290)
+        lease, = self.reserve_on_empty_node("resume-near-expiry", started)["reservations"]
+        original_upload = self.node.upload
+
+        def check_lease(*args):
+            with sqlite3.connect(self.registry) as db:
+                expires, = db.execute("SELECT expires_ms FROM reservation WHERE id=?", (lease["id"],)).fetchone()
+            self.assertGreater(expires, lease["expires_unix_ms"] + 280_000)
+            return original_upload(*args)
+
+        self.node.upload = check_lease
+        self.deploy("resume-near-expiry")
+        self.assertEqual(self.node.events, ["upload", "activate"])
+
+    def test_a_failed_initial_renewal_leaves_the_node_untouched(self):
+        with patch("model_server.cluster_deploy.refresh_reservation",
+                   side_effect=RuntimeError("The deployment lost its reservation.")):
+            with self.assertRaisesRegex(RuntimeError, "lost its reservation"):
+                self.deploy("renewal-lost")
         self.assertEqual(self.node.events, [])
 
     def test_active_model_allows_a_post_drain_ram_recheck(self):

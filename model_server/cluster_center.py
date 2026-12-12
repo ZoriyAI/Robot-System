@@ -60,8 +60,8 @@ def result_for(db, operation_id, plan):
     return {"operation":operation_id,"plan":plan,"reservations":leases}
 
 
-def reserve(registry, operation_id, deployment, inventory, now):
-    """Make a provisional reservation in the one local registry."""
+def reserve(registry, operation_id, deployment, inventory, now, *, observed_layout=None):
+    """Reserve provisionally. Observed layout informs capacity, not the request hash."""
     ident = model_id(operation_id)
     input_digest = sha256(json.dumps(deployment, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     with closing(prepare_database(registry)) as db:
@@ -78,7 +78,8 @@ def reserve(registry, operation_id, deployment, inventory, now):
             occupied = {row[0] for row in db.execute("SELECT node_id FROM reservation WHERE state='held'")}
             available = [{**row,"state":"busy"} if row["id"] in occupied and row["state"] == "idle" else row
                          for row in inventory]
-            plan = evaluate(deployment,available,now)
+            planning = {**deployment, "kv_layout": observed_layout} if observed_layout else deployment
+            plan = evaluate(planning,available,now)
             db.execute("INSERT INTO operation VALUES(?,?,?)", (ident,input_digest,json.dumps(plan)))
             expires = epoch_ms(now + RESERVATION_TTL)
             db.executemany("INSERT INTO reservation VALUES(?,?,?,?,'held')",
