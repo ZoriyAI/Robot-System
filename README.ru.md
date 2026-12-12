@@ -13,6 +13,8 @@
 
 [![Экран Viewfinder Studio с реальным чек-листом и заметкой Robot X](docs/assets/studio-showcase.webp)](https://zoriyai.github.io/Robot-System/ru/#studio-update)
 
+**Практическая проверка · Печать Луны.** Qwen3.8‑27B на CPU-ноде за Main написала часть боевых правил оригинальной браузерной стратегии. В отчёте описаны обрыв первого ответа, его продолжение и прохождение трёх секторов касаниями в Chromium. В игре есть щитоносцы, лучники, маги и баллисты. [Отчёт и замеры](https://zoriyai.github.io/Robot-System/play/moonward/notes.html) · [Играть](https://zoriyai.github.io/Robot-System/play/moonward/) · [Исходники](examples/beaconline/)
+
 ## Первый запуск в браузере
 
 [Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.

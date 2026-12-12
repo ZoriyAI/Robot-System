@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091321">
+  <title>Moonward · Local model workload</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./"><span aria-hidden="true">◆</span> MOONWARD</a><div><a href="notes.html" lang="ru">Русский</a> · <a href="./">Play</a></div></header>
+  <main class="lab-notes">
+    <p class="eyebrow">Robot-System · Local model workload</p>
+    <h1>How we made Moonward</h1>
+    <p>Moonward is an original touchscreen tower defense with three sectors and 13 waves. We used it to test how a local CPU model handles a code deliverable and what it takes to finish when an answer reaches its output cap.</p>
+    <section>
+      <h2>What each contributor did</h2>
+      <dl class="results">
+        <dt>Qwen3.8‑27B Q4_K_M on Robot-System</dt>
+        <dd>The model ran on a QEMU/KVM CPU Node with 32 GiB and 6 vCPUs behind Main. It wrote enemy movement, target selection, slows, hits and splash damage. The first request hit its 1,050-token output cap. A separate continuation completed the reward logic.</dd>
+        <dt>Huihui 9B on the workstation</dt>
+        <dd>With the retrieved post and first-party references supplied to it, the resident model proposed three sectors and their wave schedule. It generated 1,307 tokens in 54.9 seconds. Integration adjusted the mobile build pads and moved the boss to the final wave.</dd>
+        <dt>Integration and graphics</dt>
+        <dd>Codex integrated the rules and authored the progression, menus, touch controls, graphical interface and audio. The fantasy revision adds barracks, archers, mages and ballistas. Thirteen WebP assets derived from original ImageGen artwork supply the portraits, towers, foes, boss and mission art. Web Audio synthesizes the music and effects.</dd>
+        <dt>ComfyUI on RTX 5090</dt>
+        <dd>The full and lighter attempts both waited for shared RAM including active reservations, with about 28 GiB of VRAM free. Neither attempt supplied artwork to this build.</dd>
+      </dl>
+    </section>
+    <section>
+      <h2>CPU Node timings</h2>
+      <table><thead><tr><th>Request</th><th>Time</th><th>Input</th><th>Output</th></tr></thead><tbody>
+      <tr><th>Battle rules</th><td>549.6 s</td><td>625</td><td>1,050 tokens</td></tr>
+      <tr><th>Continuation</th><td>28.4 s</td><td>81</td><td>47 tokens</td></tr>
+      </tbody></table>
+      <div class="timing-chart" role="group" aria-label="Total wall time per VM request in seconds">
+        <div><label for="rules-time">Battle rules</label><meter id="rules-time" min="0" max="550" value="549.576"></meter><span>549.6 s</span></div>
+        <div><label for="tail-time">Continuation</label><meter id="tail-time" min="0" max="550" value="28.429"></meter><span>28.4 s</span></div>
+      </div>
+      <p>The first text arrived after 58.0 seconds on the first request. These wall times include the gateway and model. The two prompts had different goals and output caps.</p>
+      <p><a href="evidence.json">Read the structured test record</a></p>
+    </section>
+    <section>
+      <h2>Touchscreen playthrough</h2>
+      <p>The Chromium touchscreen run at 390 × 844 cleared all three sectors and 13 waves with 16 integrity left in each sector. Reloading preserved 145 XP, access to Ivo, and preferences. The test advanced the browser clock to make the selected strategy repeatable.</p>
+      <div class="playtest-photos">
+        <figure><img loading="lazy" src="art/playtest-menu.webp" width="390" height="844" alt="Campaign menu and hero portraits"><figcaption>Campaign menu</figcaption></figure>
+        <figure><img loading="lazy" src="art/playtest-briefing.webp" width="390" height="844" alt="First mission briefing set on the coast"><figcaption>First mission briefing</figcaption></figure>
+        <figure><img loading="lazy" src="art/playtest-battle.webp" width="390" height="844" alt="Towers on the map as a wave starts"><figcaption>Sector defense</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h2>Design references</h2>
+      <ul>
+        <li><a href="https://x.com/cnemalek/status/2129475063481041215">The user's RAEA reference post</a> and <a href="https://github.com/shinyobjectz/raea">the RAEA repository</a> informed the rendering discussion. The game ships as a static TypeScript and Canvas build.</li>
+        <li><a href="https://www.ironhidegames.com/News/Details/532">Ironhide's tower defense design notes</a> describe the links between build sites, gold and wave composition.</li>
+        <li><a href="https://store.steampowered.com/app/2239150/Thronefall/">The Thronefall developer page</a> describes the prepare-and-defend loop. Moonward has original maps, heroes, art and rules.</li>
+        <li><a href="https://www.ironhidegames.com/News/Details/504">Ironhide’s tower roles</a> and its <a href="https://support.ironhidegames.com/support/solutions/articles/4000223657-paladin-barracks-skills-breakdown-defend-the-lines-in-kingdom-rush-battles">guide to infantry interdiction</a> informed the original tower roster and the guard tests.</li>
+      </ul>
+    </section>
+    <p><a href="./">Play Moonward in Russian</a></p>
+  </main>
+</body>
+</html>

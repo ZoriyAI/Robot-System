@@ -1,0 +1,12 @@
+# Moonward artwork
+
+Original images were generated with the built-in ImageGen tool. The images were downscaled to WebP and the portrait and creature sheets cropped. The game uses separate HTML text and controls. ComfyUI attempts in the Robot-System workload report were queued while waiting for shared RAM.
+
+| Files under `public/art` | Illustration brief |
+| --- | --- |
+| `moon-grove.webp` | A moon mage with a golden silver-branch staff in an enchanted forest, ancient standing stones, a spectral stag, and a dark left side for the title. |
+| `ashen-pass.webp` | An ash-covered mountain pass, a rune bridge, a remote keep, winged imps and an amber campfire against cold snow. |
+| `rift-heart.webp` | The antlered Shadow King over a violet rift surrounded by standing stones, ancient stairs, an aurora and ribbons of magic. |
+| `mira.webp`, `ivo.webp` | A matching portrait pair. The moon sorceress has a green embroidered hood and amber magic. The frost mage wears blue, with silver braids and a crystal clasp. |
+| `pulse.webp`, `arc.webp`, `frost.webp`, `barracks.webp`, `scout.webp`, `ram.webp`, `swarm.webp`, `boss.webp` | Eight independent isometric miniature silhouettes on a charcoal background. An archer tower, ballista, mage tower, barracks, wolf, stone golem, winged imp and antlered king. |
+| `playtest-*.webp` | Screenshots taken while playing the final browser build. |

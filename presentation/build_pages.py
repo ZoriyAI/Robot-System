@@ -244,6 +244,12 @@ def build(destination):
     for language in ("en", "ru"):
         build_language(destination, language)
     build_tour(destination)
+    game = ROOT / "examples" / "beaconline" / "public"
+    game_page = destination / "play" / "moonward"
+    game_page.mkdir(parents=True, exist_ok=True)
+    for filename in ("index.html", "game.js", "style.css", "notes.html", "notes.en.html", "evidence.json"):
+        shutil.copyfile(game / filename, game_page / filename)
+    shutil.copytree(game / "art", game_page / "art", dirs_exist_ok=True)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
     prototype = destination / "model-server"

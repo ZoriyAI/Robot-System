@@ -1,0 +1,228 @@
+{
+  "case": "Moonward, an original fantasy browser tower defense",
+  "measured_date": "2026-12-12",
+  "sources": {
+    "user_post": "https://x.com/cnemalek/status/2129475063481041215",
+    "raea": "https://github.com/shinyobjectz/raea",
+    "ironhide": "https://www.ironhidegames.com/News/Details/532",
+    "thronefall": "https://store.steampowered.com/app/2239150/Thronefall/",
+    "method": "The coordinator retrieved source material and supplied the URLs and findings to the local models.",
+    "tower_roles": "https://www.ironhidegames.com/News/Details/504",
+    "soldiers": "https://support.ironhidegames.com/support/solutions/articles/4000223657-paladin-barracks-skills-breakdown-defend-the-lines-in-kingdom-rush-battles",
+    "armor": "https://support.ironhidegames.com/support/solutions/articles/4000223666-armor-types-breakdown-kingdom-rush-battles-guide"
+  },
+  "robot_system_node": {
+    "accelerator": "QEMU/KVM",
+    "inference": "CPU",
+    "ram_gib": 32,
+    "vcpus": 6,
+    "context_tokens": 8192,
+    "threads": 6,
+    "kv_cache": "f16",
+    "requests": [
+      {
+        "workflow": "rules",
+        "started_at_utc": "2026-12-12T06:43:11.989721+00:00",
+        "model": "qwen38-27b-q4-k-m",
+        "via_main": true,
+        "guest_ram_gib": 32,
+        "guest_vcpus": 6,
+        "first_text_seconds": 57.958,
+        "wall_seconds": 549.576,
+        "usage": {
+          "completion_tokens": 1050,
+          "prompt_tokens": 625,
+          "total_tokens": 1675,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "finish_reason": "length",
+        "transport": "stream_completed"
+      },
+      {
+        "workflow": "tail",
+        "started_at_utc": "2026-12-12T06:57:07.480334+00:00",
+        "model": "qwen38-27b-q4-k-m",
+        "via_main": true,
+        "guest_ram_gib": 32,
+        "guest_vcpus": 6,
+        "first_text_seconds": 8.533,
+        "wall_seconds": 28.429,
+        "usage": {
+          "completion_tokens": 47,
+          "prompt_tokens": 81,
+          "total_tokens": 128,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "finish_reason": "stop",
+        "transport": "stream_completed"
+      }
+    ]
+  },
+  "resident_workstation": {
+    "model": "huihui_ai/qwen3.5-abliterated:9b",
+    "wall_seconds": 54.928,
+    "prompt_eval_count": 703,
+    "eval_count": 1307,
+    "resident": true,
+    "fantasy_follow_up": {
+      "wall_seconds": 17.373,
+      "prompt_tokens": 307,
+      "completion_tokens": 540,
+      "accepted": "Capacity, deployment range, siege bypass and release scenarios were turned into deterministic tests.",
+      "corrected": "The proposal combined tower classes and contained truncated lore. The game preserves the four distinct roles requested by the owner."
+    }
+  },
+  "integration": [
+    "Integrated the VM continuation, adjusted TypeScript exports, and applied each affected unit's own armor to splash.",
+    "Separated mobile build pads from routes and placed the final boss in the last wave.",
+    "Added menus, animation, mobile controls, music, effects, upgrades, hero abilities and persistent progression.",
+    "Re-themed the campaign as an original fantasy setting. Created barracks with a finite guard squad that holds infantry near the closest route, archers, mage armor mitigation, and ballista splash.",
+    "Fixed a paused battle when a restart briefing was cancelled. The browser regression returns to the pause modal on Escape and resumes through its explicit action.",
+    "Reset spell aiming at the end of a wave. The browser regression verifies that the next pad remains selectable even when the player never casts the primed spell."
+  ],
+  "test_scope": "Deterministic core simulation and Chromium touchscreen emulation at 390x844. Browser clock accelerated the waves. Each test used the recorded build strategy. The final campaign adds four build classes. Core tests cover guard capacity, opening when defeated, an out-of-range rally site, and bypass by flying foes and boss.",
+  "core_playtest": [
+    {
+      "name": "Лунная роща",
+      "waves": 4,
+      "lives": 16,
+      "kills": 30,
+      "hero": "mira",
+      "casts": 3,
+      "buildPlan": [
+        "wave:0",
+        "tower:1:arc",
+        "tower:3:pulse",
+        "wave:1",
+        "tower:5:barracks",
+        "tower:0:frost",
+        "wave:2",
+        "tower:2:arc",
+        "wave:3",
+        "tower:4:pulse",
+        "tower:6:barracks"
+      ]
+    },
+    {
+      "name": "Пепельный перевал",
+      "waves": 4,
+      "lives": 16,
+      "kills": 35,
+      "hero": "ivo",
+      "casts": 5,
+      "buildPlan": [
+        "wave:0",
+        "tower:7:arc",
+        "tower:3:pulse",
+        "tower:6:frost",
+        "wave:1",
+        "tower:5:barracks",
+        "tower:2:pulse",
+        "wave:2",
+        "tower:8:arc",
+        "upgrade:3",
+        "wave:3",
+        "tower:0:barracks",
+        "tower:1:frost"
+      ]
+    },
+    {
+      "name": "Сердце Разлома",
+      "waves": 5,
+      "lives": 16,
+      "kills": 44,
+      "hero": "mira",
+      "casts": 5,
+      "buildPlan": [
+        "wave:0",
+        "tower:7:arc",
+        "tower:6:pulse",
+        "tower:8:frost",
+        "wave:1",
+        "tower:5:arc",
+        "tower:3:barracks",
+        "wave:2",
+        "tower:4:pulse",
+        "tower:2:arc",
+        "wave:3",
+        "tower:1:pulse",
+        "tower:0:frost",
+        "upgrade:6",
+        "wave:4",
+        "upgrade:7"
+      ]
+    }
+  ],
+  "browser_playtest": {
+    "touch": true,
+    "viewport": [
+      390,
+      844
+    ],
+    "profile": {
+      "cleared": 3,
+      "xp": 145,
+      "best": [
+        16,
+        16,
+        16
+      ],
+      "hero": "mira",
+      "music": true,
+      "effects": true,
+      "volume": 0.48,
+      "reduceMotion": true
+    },
+    "report": [
+      {
+        "sector": 1,
+        "name": "Лунная роща",
+        "lives": 16,
+        "liveBrowserWin": true
+      },
+      {
+        "sector": 2,
+        "name": "Пепельный перевал",
+        "lives": 16,
+        "liveBrowserWin": true
+      },
+      {
+        "sector": 3,
+        "name": "Сердце Разлома",
+        "lives": 16,
+        "liveBrowserWin": true
+      }
+    ],
+    "errors": []
+  },
+  "graphics": {
+    "published": "13 optimized WebP game assets from five original ImageGen images. Screenshots separately document the real browser build.",
+    "comfyui": {
+      "device": "RTX 5090",
+      "free_vram_at_first_check_mib": 28463,
+      "attempts": [
+        {
+          "profile": "z_image_turbo_bf16",
+          "result": "queued"
+        },
+        {
+          "profile": "z_image_int8_convrot",
+          "size": [
+            704,
+            384
+          ],
+          "steps": 7,
+          "result": "queued"
+        }
+      ],
+      "scheduler_reason": "Insufficient shared RAM including active reservations",
+      "used_in_game": false,
+      "admission_reservation_gib": 32,
+      "host_ram_floor_gib": 16
+    }
+  }
+}
