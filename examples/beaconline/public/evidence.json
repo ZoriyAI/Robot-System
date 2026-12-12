@@ -1,16 +1,6 @@
 {
   "case": "Moonward, an original fantasy browser tower defense",
   "measured_date": "2026-12-12",
-  "sources": {
-    "user_post": "https://x.com/cnemalek/status/2129475063481041215",
-    "raea": "https://github.com/shinyobjectz/raea",
-    "ironhide": "https://www.ironhidegames.com/News/Details/532",
-    "thronefall": "https://store.steampowered.com/app/2239150/Thronefall/",
-    "method": "The coordinator retrieved source material and supplied the URLs and findings to the local models.",
-    "tower_roles": "https://www.ironhidegames.com/News/Details/504",
-    "soldiers": "https://support.ironhidegames.com/support/solutions/articles/4000223657-paladin-barracks-skills-breakdown-defend-the-lines-in-kingdom-rush-battles",
-    "armor": "https://support.ironhidegames.com/support/solutions/articles/4000223666-armor-types-breakdown-kingdom-rush-battles-guide"
-  },
   "robot_system_node": {
     "accelerator": "QEMU/KVM",
     "inference": "CPU",
@@ -402,14 +392,6 @@
       "kill gold is credited exactly once",
       "an enemy bounty makes a tower upgrade affordable in an ongoing wave"
     ]
-  },
-  "design_review": {
-    "model": "huihui_ai/qwen3.5-abliterated:9b",
-    "duration_seconds": 9.78,
-    "tokens": 293,
-    "finish_reason": "stop",
-    "source_scope": "nine fantasy or adjacent defense games; primary developer sources plus a measured in-game economy and simulation probe",
-    "adoption": "The local proposals on hero positioning and optional biome modifiers informed selected experiments. The release implements visible gold and three hero roles; the other experiments remain documented."
   },
   "battle_redesign": {
     "forecast": "Types, active lanes, counters and potential kill bounty before each wave",
