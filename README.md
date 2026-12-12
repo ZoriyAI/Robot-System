@@ -15,7 +15,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 ## What’s new in Preview 35
 
-- **Qwen3.8‑27B with MTP on CPUs.** In the follow-up with 64 GiB, median generation rose from 1.34 to 2.70 tokens/s and passed the same 9 of 13 checks. [Charts, time to first text, and settings](https://zoriyai.github.io/Robot-System/#large-cpu-followups)
+- **Qwen3.8‑27B with MTP on CPUs.** In the follow-up with 64 GiB, median generation rose from 1.34 to 2.70 tokens/s and passed the same 9 of 13 checks. Flint 1.1 produced visible text on 1 of 3 requests and passed 6 of 13 checks at the 4,096-token cap. [Charts, time to first text, and settings](https://zoriyai.github.io/Robot-System/#large-cpu-followups)
 - **Output budgets in Model Server.** The dashboard identifies streams that ran out of tokens before a reply. Choose the output budget before exporting to OpenCode. Actual OpenCode 1.19.0 sent both tested limits, 1,024 and 4,096. [Instructions](docs/MODEL-SERVER.md#inspect-client-requests)
 
 - **Two requests on a shared timeline.** The replay shows time to visible text and checks passed from the two recorded runs. [SQL replay](https://zoriyai.github.io/Robot-System/#cpu-model-sql-replay) · [GIF](https://zoriyai.github.io/Robot-System/cpu-model-sql-replay.en.gif)

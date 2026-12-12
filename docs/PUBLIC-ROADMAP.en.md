@@ -17,6 +17,7 @@ Robot-System is an engineering preview for Linux x86‑64 and QEMU. The current 
 | A retry must preserve the original result | The simulated queue keeps the initial result and one linked retry ID. Studio shows both. | [QEMU and browser run](STUDIO-SKILLS-RESULTS.json) |
 | An external client needs to run a skill published in Studio | Studio and the external MCP client resolved the same task ID to one saved camera result. | [Live shared queue verification](STUDIO-MCP-SHARED-QUEUE-RESULTS.json) |
 | A large model may exceed the VM's disk or RAM | The panel reads bounded Hugging Face metadata and estimates disk and RAM separately. If the context estimate exceeds the current budget, it suggests a smaller value. | [Pre-download checks](MODEL-SERVER.md#compare-memory-before-downloading) |
+| The engine generates tokens before any visible answer | The request history shows when generation reaches the limit before a reply. The dashboard exports the chosen budget to OpenCode. We verified the actual client requests. | [Verification and guide](MODEL-SERVER.md#inspect-client-requests) |
 | A large JSONL dataset takes memory just to load | The row index reduced Python validation allocations from 21.2 MiB to 1.5 MiB in five paired tests with 12,000 synthetic rows. | [Method and limits](CPU-TRAINING.en.md#how-jsonl-is-read-during-training) |
 
 ## Work that still needs evidence

@@ -6,7 +6,7 @@
 
 - **Output limit before reply in Model Server.** The request history distinguishes it from a visible reply, refusal, tool call, or interrupted stream. The report retains measurements. [How to read the status](docs/MODEL-SERVER.md#inspect-client-requests)
 - **OpenCode output budget in connection settings.** The dashboard keeps the exported configuration within the active context. OpenCode 1.19.0 loaded the exports and sent both chosen budgets. [Verification](docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json)
-- **64 GiB follow-up runs.** We measured MTP for Qwen3.8‑27B in the same CPU profile, with first visible text, end-to-end time, generation throughput, and the score for each task. [Results](docs/CPU-LARGE-MODELS.en.md#follow-up-runs)
+- **64 GiB follow-up runs.** We measured MTP for Qwen3.8‑27B in the same CPU profile, with first visible text, end-to-end time, generation throughput, and the score for each task. Flint 1.1 produced visible text on 1 of 3 requests and passed 6 of 13 checks at the 4,096-token cap. [Results](docs/CPU-LARGE-MODELS.en.md#follow-up-runs)
 
 - **SQL task replay on the showcase.** The shared timeline uses measured events. Both languages have MP4 and GIF versions. [Playback](https://zoriyai.github.io/Robot-System/#cpu-model-sql-replay)
 

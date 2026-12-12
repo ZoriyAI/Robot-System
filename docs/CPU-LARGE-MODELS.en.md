@@ -84,4 +84,21 @@ To reproduce, add `--spec-type draft-mtp --spec-draft-n-max 3` to the llama.cpp 
 
 The first JSON-schema request returned HTTP 500 before generation. The engine rejected boolean `false` at `schedule.items.items`. The repaired schema omits that field.
 
+### Flint 1.1 · 4,096-token cap
+
+We compared two output caps with temperature 0, the same prompts, and an 8,192-token context. The only change was the grader’s `--max-tokens 4096` parameter. The publisher recommends at least 32,768 output tokens with different generation settings for hard problems. This experiment uses its stated context. [RecursiveSI model card](https://huggingface.co/RecursiveSI/flint-v1.1)
+
+| Task | Settings | Checks | First visible text, s | End-to-end, s | Generation, tok/s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Queue report SQL | 480 | 0/3 | — | 53.91 | 9.62 |
+| Queue report SQL | 4096 | 0/3 | — | 484.73 | 8.57 |
+| RAM-constrained schedule | 480 | 0/4 | — | 50.15 | 10.75 |
+| RAM-constrained schedule | 4096 | 0/4 | — | 436.13 | 9.52 |
+| Incident analysis | 480 | 0/6 | — | 46.70 | 12.02 |
+| Incident analysis | 4096 | 6/6 | 275.39 | 280.63 | 9.59 |
+
+At the 4,096 cap, 1 of 3 requests produced visible text. The run passed 6 of 13 checks.
+
+We also sent a live 480-token Flint request through Model Server. The proxy completed the HTTP transfer and the dashboard record identified the limit before reply. The record contains measurements and status.
+
 Choose **OpenCode output limit** before exporting configuration. Actual OpenCode 1.19.0 sent 1,024 and 4,096 according to the dashboard selection to a controlled local HTTP fixture. Browser checks also verified both configuration formats.
