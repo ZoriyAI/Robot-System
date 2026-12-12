@@ -112,6 +112,7 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
     const e = state.enemies[i];
     if (e.health <= 0) {
       state.gold += e.reward;
+      state.rewards.push({ at: positionOn(routes[e.route], e.distance), gold: e.reward, ttl: .95 });
       state.kills++;
       state.enemies.splice(i, 1);
     }

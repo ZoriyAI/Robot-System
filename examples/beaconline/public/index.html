@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#111910">
   <meta name="description" content="Печать Луны — браузерная кампания Tower Defense в трёх секторах.">
   <title>Печать Луны · Moonward</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="game.js"></script>
+  <link rel="stylesheet" href="style.css?v=heroes-1">
+  <script defer src="game.js?v=heroes-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -27,13 +27,17 @@
           <button id="continue" type="button" class="primary">Начать кампанию</button>
         </div>
       </div>
+      <section class="menu-section" aria-labelledby="heroes-title">
+        <div class="section-head"><h2 id="heroes-title">Выберите героя</h2><p id="hero-progress"></p></div>
+        <div id="hero-select" class="hero-select"></div>
+        <div class="training-panel">
+          <h3 id="training-title" tabindex="-1">Обучение героя</h3>
+          <div id="training-choices" class="training-choices"></div>
+        </div>
+      </section>
       <section class="menu-section" id="campaign" aria-labelledby="campaign-title">
         <div class="section-head"><h2 id="campaign-title">Карта кампании</h2><p id="campaign-progress"></p></div>
         <div id="sector-list" class="sector-list"></div>
-      </section>
-      <section class="menu-section" aria-labelledby="heroes-title">
-        <div class="section-head"><h2 id="heroes-title">Маги-хранители</h2><p id="hero-progress"></p></div>
-        <div id="hero-select" class="hero-select"></div>
       </section>
       <p class="credits">Оригинальная игра · Эксперимент Robot-System · <a href="notes.html">Как её сделали</a></p>
     </section>
@@ -52,7 +56,7 @@
             <div><dt>Враги</dt><dd id="incoming">0</dd></div>
           </dl>
           <div id="field">
-            <canvas id="board" aria-label="Карта обороны с путями и площадками"></canvas>
+            <canvas tabindex="0" id="board" aria-label="Карта обороны. Нажмите на землю или используйте стрелки, чтобы переместить героя."></canvas>
             <div id="pads"></div>
           </div>
           <div class="field-actions">
@@ -66,7 +70,11 @@
             <img id="operator-img" width="58" height="58" src="art/mira.webp" alt="">
             <div><p class="eyebrow" id="rank"></p><h2 id="operator-name"></h2><p id="xp"></p></div>
           </div>
-          <button id="ability" type="button" class="quiet" aria-pressed="false"></button>
+          <div class="hero-actions">
+            <button id="move-hero" type="button" class="quiet" aria-pressed="false">Переместить</button>
+            <button id="ability" type="button" class="quiet" aria-pressed="false"></button>
+          </div>
+          <p id="hero-status" class="hero-position">На позиции</p>
           <h2 class="build-title">Башни</h2>
           <div id="tower-choices" class="tower-choices"></div>
           <div id="build-selection" class="build-selection">
@@ -105,8 +113,9 @@
     <ol>
       <li>Выберите площадку и башню, затем нажмите «Построить». Перед первой волной у вас есть золото на несколько построек.</li>
       <li>Запустите волну. Щитоносцы из казармы удерживают пеших на тропе. Лучники быстро стреляют, маги пробивают броню и замедляют, баллиста поражает группу. Крылатые бесы и Рогатый король проходят мимо щитов.</li>
-      <li>Выберите построенную башню, чтобы усилить её до третьего уровня или разобрать.</li>
-      <li>Нажмите способность героя и выберите на карте группу противников. Победы открывают секторы, а опыт усиливает героя.</li>
+      <li>Враги при гибели сразу дают золото. Выберите построенную башню, чтобы за монеты усилить её до третьего уровня прямо во время волны или разобрать.</li>
+      <li>Нажмите на землю или выберите «Переместить» и укажите точку. Герой идёт туда и сам атакует врагов в своём радиусе. С клавиатуры используйте стрелки на карте.</li>
+      <li>Для заклинания нажмите кнопку навыка и укажите цель в пределах дальности. После первой победы в каждой миссии опыт можно потратить на атаку и активный навык героя в меню кампании.</li>
     </ol>
     <figure class="guard-figure">
       <img loading="lazy" src="art/forest-guard.webp" width="512" height="512" alt="Щитоносец Лунной рощи в зелёном плаще с копьём и бронзовым щитом">
@@ -131,6 +140,7 @@
     <p id="result-detail"></p>
     <div class="dialog-actions">
       <button id="result-next" class="primary" type="button"></button>
+      <button id="result-training" class="quiet" type="button" hidden>Потратить опыт</button>
       <button id="result-menu" class="quiet" type="button">К карте кампании</button>
     </div>
   </dialog>

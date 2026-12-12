@@ -1,5 +1,5 @@
 import draft from "./campaign.json";
-import type { EnemyKind, HeroKind, Profile, Sector, Tower, TowerKind, TowerStats } from "./types";
+import type { EnemyKind, Profile, Sector, Tower, TowerKind, TowerStats } from "./types";
 
 export const SIZE = { width: 840, height: 490 };
 export const TOWERS: Record<TowerKind, {
@@ -50,12 +50,6 @@ export const ENEMIES: Record<EnemyKind, { hp: number; speed: number; armor: numb
   boss: { hp: 1450, speed: 36, armor: 13, reward: 95, leak: 8, color: "#ff506b" },
 };
 
-export const HEROES: Record<HeroKind, {name: string; title: string; power: string; description: string; color: string}> = {
-  mira: {name: "Мира", title: "Хранительница рощи", power: "Лунная вспышка",
-    description: "Обжигает лунным пламенем всех врагов в круге. Каждый ранг усиливает вспышку.", color: "#84ffd8"},
-  ivo: {name: "Иво", title: "Маг ледяных печатей", power: "Ледяная печать",
-    description: "Ранит и замедляет группу. С рангом растут радиус и время замедления.", color: "#c9b5ff"},
-};
 export const XP_RANKS = [0, 18, 45, 80, 125];
 export const SCENE_KEYS = ["moon-grove", "ashen-pass", "rift-heart"];
 export const SCENE_COLORS = ["#d6dc91", "#ffc06e", "#d3a9ff"];
@@ -64,7 +58,7 @@ export const SECTORS = draft.levels as unknown as Sector[];
 export function statsFor(tower: Tower): TowerStats { return TOWERS[tower.kind].tiers[tower.level - 1]; }
 
 export const INITIAL_PROFILE: Profile = {
-  cleared: 0, xp: 0, best: [0, 0, 0], hero: "mira", music: false, effects: true, volume: .48, reduceMotion: false,
+  cleared: 0, xp: 0, best: [0, 0, 0], hero: "mira", talents: {}, music: false, effects: true, volume: .48, reduceMotion: false,
 };
 
 export function validateSector(sector: Sector): boolean {

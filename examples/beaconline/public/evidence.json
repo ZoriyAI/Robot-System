@@ -91,8 +91,8 @@
       "waves": 4,
       "lives": 16,
       "kills": 30,
-      "hero": "mira",
-      "casts": 3,
+      "hero": "warrior",
+      "casts": 2,
       "buildPlan": [
         "wave:0",
         "tower:1:arc",
@@ -112,8 +112,8 @@
       "waves": 4,
       "lives": 16,
       "kills": 35,
-      "hero": "ivo",
-      "casts": 5,
+      "hero": "mira",
+      "casts": 3,
       "buildPlan": [
         "wave:0",
         "tower:7:arc",
@@ -135,8 +135,8 @@
       "waves": 5,
       "lives": 16,
       "kills": 44,
-      "hero": "mira",
-      "casts": 5,
+      "hero": "archer",
+      "casts": 6,
       "buildPlan": [
         "wave:0",
         "tower:7:arc",
@@ -163,6 +163,32 @@
       390,
       844
     ],
+    "report": [
+      {
+        "role": "warrior",
+        "name": "Лунная роща",
+        "lives": 16,
+        "movedByTouch": true,
+        "waves": 4,
+        "liveBrowserWin": true
+      },
+      {
+        "role": "mira",
+        "name": "Пепельный перевал",
+        "lives": 16,
+        "movedByTouch": true,
+        "waves": 4,
+        "liveBrowserWin": true
+      },
+      {
+        "role": "archer",
+        "name": "Сердце Разлома",
+        "lives": 16,
+        "movedByTouch": true,
+        "waves": 5,
+        "liveBrowserWin": true
+      }
+    ],
     "profile": {
       "cleared": 3,
       "xp": 145,
@@ -171,36 +197,22 @@
         16,
         16
       ],
-      "hero": "mira",
-      "music": true,
+      "hero": "archer",
+      "talents": {
+        "warrior": {
+          "weapon": 1,
+          "skill": 0
+        }
+      },
+      "music": false,
       "effects": true,
       "volume": 0.48,
-      "reduceMotion": true
+      "reduceMotion": false
     },
-    "report": [
-      {
-        "sector": 1,
-        "name": "Лунная роща",
-        "lives": 16,
-        "liveBrowserWin": true
-      },
-      {
-        "sector": 2,
-        "name": "Пепельный перевал",
-        "lives": 16,
-        "liveBrowserWin": true
-      },
-      {
-        "sector": 3,
-        "name": "Сердце Разлома",
-        "lives": 16,
-        "liveBrowserWin": true
-      }
-    ],
     "errors": []
   },
   "graphics": {
-    "published": "13 optimized WebP assets from original ImageGen artwork, plus a local ComfyUI shield-bearer illustration.",
+    "published": "13 optimized WebP assets from original ImageGen artwork, plus a local ComfyUI shield-bearer illustration. Three playable heroes add separate native ComfyUI renders and BiRefNet alpha cutouts.",
     "comfyui": {
       "device": "RTX 5090",
       "free_vram_at_first_check_mib": 28463,
@@ -251,5 +263,152 @@
         "game_location": "How to play dialog and both case pages"
       }
     }
+  },
+  "prior_playtest": {
+    "touch": true,
+    "viewport": [
+      390,
+      844
+    ],
+    "profile": {
+      "cleared": 3,
+      "xp": 145,
+      "best": [
+        16,
+        16,
+        16
+      ],
+      "hero": "mira",
+      "music": true,
+      "effects": true,
+      "volume": 0.48,
+      "reduceMotion": true
+    },
+    "report": [
+      {
+        "sector": 1,
+        "name": "Лунная роща",
+        "lives": 16,
+        "liveBrowserWin": true
+      },
+      {
+        "sector": 2,
+        "name": "Пепельный перевал",
+        "lives": 16,
+        "liveBrowserWin": true
+      },
+      {
+        "sector": 3,
+        "name": "Сердце Разлома",
+        "lives": 16,
+        "liveBrowserWin": true
+      }
+    ],
+    "errors": []
+  },
+  "playable_heroes": {
+    "scope": "Three roles available from a new game and a retained ice mage after the first win. Validated manual movement during preparation and in the wave, automatic hits, range and cooldown, spell shapes, and XP purchases persisted across reload.",
+    "local_design": {
+      "model": "huihui_ai/qwen3.5-abliterated:9b",
+      "duration_seconds": 8.133,
+      "finish_reason": "stop",
+      "tokens": 247
+    },
+    "render": [
+      {
+        "class": "warrior",
+        "model": "z_image_turbo_bf16.safetensors",
+        "size": [
+          896,
+          896
+        ],
+        "execution_seconds": 2.606,
+        "sha256": "294bbfa1265d99d6858d743e42e13bf8d77d396300d4acc87fb41f7a2fd68f99"
+      },
+      {
+        "class": "mage",
+        "model": "z_image_turbo_bf16.safetensors",
+        "size": [
+          896,
+          896
+        ],
+        "execution_seconds": 2.343,
+        "sha256": "e623fcde4c5d1895cc31f469aa8f91e0fcc347fef228ea1131d579a0717d9f71"
+      },
+      {
+        "class": "archer",
+        "model": "z_image_turbo_bf16.safetensors",
+        "size": [
+          896,
+          896
+        ],
+        "execution_seconds": 2.442,
+        "sha256": "2573ddfbf807f5301bf0049878a791fa9080d2df072fd69b448652aa7e7d7e27"
+      }
+    ],
+    "foreground_mattes": [
+      {
+        "class": "warrior",
+        "matting": "BiRefNet through native ComfyUI with foreground alpha",
+        "sha256_webp": "dfdfc756a1af2920a09dc0453c76f91d4f7250ecfd0ba134e609eb62e24a33e6",
+        "size": [
+          384,
+          384
+        ]
+      },
+      {
+        "class": "mage",
+        "matting": "BiRefNet through native ComfyUI with foreground alpha",
+        "sha256_webp": "5990cbc0ac50bb5d5ac4d16d870e16b050d78f590f58c7fffe94a348e0e159f7",
+        "size": [
+          384,
+          384
+        ]
+      },
+      {
+        "class": "archer",
+        "matting": "BiRefNet through native ComfyUI with foreground alpha",
+        "sha256_webp": "dec5052087219f5f979959761760bcf79e4067e4875add795447a1e5c5425850",
+        "size": [
+          384,
+          384
+        ]
+      }
+    ],
+    "companion_clip": "art/hero-movement.mp4",
+    "experience": {
+      "source": "first victory in each campaign region",
+      "normal_attack_costs": [
+        12,
+        24,
+        42
+      ],
+      "active_ability_costs": [
+        16,
+        30,
+        48
+      ],
+      "published_browser_spending": {
+        "warrior_attack_tier": 1,
+        "spent_xp": 12
+      }
+    }
+  },
+  "gameplay_economy": {
+    "kill_gold": "credited once immediately",
+    "upgrade_currency": "battle gold",
+    "hero_training_currency": "campaign XP",
+    "tests": [
+      "kill gold is credited exactly once",
+      "an enemy bounty makes a tower upgrade affordable in an ongoing wave"
+    ]
+  },
+  "design_review": {
+    "model": "huihui_ai/qwen3.5-abliterated:9b",
+    "duration_seconds": 9.78,
+    "tokens": 293,
+    "finish_reason": "stop",
+    "source_scope": "seven fantasy or adjacent tower defense titles; developer documentation and published changes",
+    "adoption": "The local proposals on hero positioning and optional biome modifiers informed selected experiments. The release implements visible gold and three hero roles; the other experiments remain documented."
   }
 }

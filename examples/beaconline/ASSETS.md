@@ -11,3 +11,5 @@ The landscape, hero and building illustrations were generated with the built-in 
 | `pulse.webp`, `arc.webp`, `frost.webp`, `barracks.webp`, `scout.webp`, `ram.webp`, `swarm.webp`, `boss.webp` | Eight independent isometric miniature silhouettes on a charcoal background. An archer tower, ballista, mage tower, barracks, wolf, stone golem, winged imp and antlered king. |
 | `playtest-*.webp` | Screenshots taken while playing the final browser build. |
 | `forest-guard.webp` | An original moon-grove spearman in leaf-green wool with a bronze crescent shield. Local Z-Image Turbo render. [ComfyUI workflow](production-guard-workflow.json) · [Measured record](public/evidence.json). |
+| `hero-warrior.webp`, `hero-mage.webp`, `hero-archer.webp` | Full-body playable heroes. Three native local Z-Image Turbo jobs, followed by ComfyUI BiRefNet foreground matting and game-ready alpha WebP exports. [Render graphs](workflows/) · [Timings](public/evidence.json). |
+| `hero-movement.mp4`, `hero-movement.webp` | Actual 390 × 844 Chromium touchscreen recording and a still, cropped to show Radan’s movement and controls. |

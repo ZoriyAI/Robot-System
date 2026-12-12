@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091321">
   <title>Печать Луны · Как сделана игра</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=heroes-1">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="./"><span aria-hidden="true">◆</span> MOONWARD</a><div><a href="notes.en.html" lang="en">English</a> · <a href="./">К игре</a></div></header>
@@ -55,8 +55,20 @@
         <figure><img loading="lazy" src="art/playtest-battle.webp" width="390" height="844" alt="Поле на телефоне с башнями и начавшейся волной"><figcaption>Оборона сектора</figcaption></figure>
       </div>
     </section>
+    <section id="playable-heroes">
+      <h2>Управляемые герои</h2>
+      <p>Радан сражается вблизи и топотом задерживает пеших. Мира поражает группу лунным пламенем. Лиора бьёт дальше всех, а её стрела проходит через строй и пробивает броню. После первой победы опыт можно потратить на обычную атаку или активный навык. Иво по-прежнему открывается после первого сектора.</p>
+      <p>В бою герой идёт в выбранную точку и сам атакует в пределах дальности. В записи Радан получает команду касанием. Отдельный прогон прошёл все 13 волн тремя классами и сохранил купленное за опыт усиление после перезагрузки.</p>
+      <figure class="hero-demo">
+        <video controls playsinline preload="metadata" poster="art/hero-movement.webp" aria-label="Запись перемещения Радана">
+          <source src="art/hero-movement.mp4" type="video/mp4">
+        </video>
+        <figcaption>Запись перемещения Радана</figcaption>
+      </figure>
+    </section>
     <section>
       <h2>Источники исследования</h2>
+      <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/examples/beaconline/DESIGN-RESEARCH.ru.md">Сравнение механик фэнтези tower defense</a></p>
       <ul>
         <li><a href="https://x.com/cnemalek/status/2129475063481041215">Пост о RAEA, который дал пользователь</a></li>
         <li><a href="https://github.com/shinyobjectz/raea">RAEA</a> описывает кодируемые сцены и собственный GPU-рендер. Для игры выбрана сборка TypeScript в Canvas, чтобы браузеру не требовалась отдельная установка.</li>

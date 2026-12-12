@@ -3,7 +3,9 @@ export type Route = { points: Point[]; spans: number[]; total: number };
 export type TowerKind = "pulse" | "arc" | "frost" | "barracks";
 export type EnemyKind = "scout" | "ram" | "swarm" | "boss";
 export type Tier = 1 | 2 | 3;
-export type HeroKind = "mira" | "ivo";
+export type HeroKind = "mira" | "ivo" | "warrior" | "archer";
+export type TalentKind = "weapon" | "skill";
+export type HeroTalents = Record<TalentKind, number>;
 
 export interface Enemy {
   kind: EnemyKind;
@@ -41,6 +43,7 @@ export interface Combat {
   enemies: Enemy[];
   towers: Tower[];
   shots: { from: Point; to: Point; kind: TowerKind; ttl: number }[];
+  rewards: { at: Point; gold: number; ttl: number }[];
   gold: number;
   lives: number;
   kills: number;
@@ -60,6 +63,7 @@ export interface Profile {
   xp: number;
   best: number[];
   hero: HeroKind;
+  talents: Partial<Record<HeroKind, HeroTalents>>;
   music: boolean;
   effects: boolean;
   volume: number;

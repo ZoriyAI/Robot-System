@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091321">
   <title>Moonward · Local model workload</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=heroes-1">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="./"><span aria-hidden="true">◆</span> MOONWARD</a><div><a href="notes.html" lang="ru">Русский</a> · <a href="./">Play</a></div></header>
@@ -55,8 +55,20 @@
         <figure><img loading="lazy" src="art/playtest-battle.webp" width="390" height="844" alt="Towers on the map as a wave starts"><figcaption>Sector defense</figcaption></figure>
       </div>
     </section>
+    <section id="playable-heroes">
+      <h2>Playable heroes</h2>
+      <p>Radan fights up close and slows ground troops with a stomp. Mira’s moon flare strikes groups, while Liora attacks farthest and pierces armor through an enemy line. Spend the experience from first-time wins on basic attacks or active abilities. Ivo still unlocks after the first sector.</p>
+      <p>The hero walks to the chosen spot and attacks nearby enemies. The recording shows Radan receiving a touch command. A separate full playthrough cleared all 13 waves with the three roles and retained the earned upgrade after reload.</p>
+      <figure class="hero-demo">
+        <video controls playsinline preload="metadata" poster="art/hero-movement.webp" aria-label="Recording of Radan moving">
+          <source src="art/hero-movement.mp4" type="video/mp4">
+        </video>
+        <figcaption>Recording of Radan moving</figcaption>
+      </figure>
+    </section>
     <section>
       <h2>Design references</h2>
+      <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/examples/beaconline/DESIGN-RESEARCH.en.md">Fantasy tower defense mechanics comparison</a></p>
       <ul>
         <li><a href="https://x.com/cnemalek/status/2129475063481041215">The user's RAEA reference post</a> and <a href="https://github.com/shinyobjectz/raea">the RAEA repository</a> informed the rendering discussion. The game ships as a static TypeScript and Canvas build.</li>
         <li><a href="https://www.ironhidegames.com/News/Details/532">Ironhide's tower defense design notes</a> describe the links between build sites, gold and wave composition.</li>

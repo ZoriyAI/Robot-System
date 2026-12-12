@@ -63,3 +63,84 @@ test("spell targeting ends with a wave and the next pad can be selected", async 
   await page.locator('[data-slot="5"]').tap();
   await expect(page.locator('[data-slot="5"]')).toHaveAttribute("aria-pressed", "true");
 });
+
+test("three hero roles can be selected and a warrior moves on the map using touch", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  for (const kind of ["warrior", "mira", "archer"]) {
+    const hero = page.locator('[data-hero="' + kind + '"]');
+    await expect(hero).toBeEnabled();
+    await expect.poll(() => hero.locator("img").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    await hero.tap();
+    await expect(hero).toHaveAttribute("aria-pressed", "true");
+  }
+  await page.locator('[data-hero="warrior"]').tap();
+  await page.reload();
+  await expect(page.locator('[data-hero="warrior"]')).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Начать кампанию" }).tap();
+  await page.locator("#briefing-start").tap();
+  await expect(page.locator("#operator-name")).toHaveText("Радан");
+  await expect(page.locator("#ability")).toHaveText("Лунный топот");
+  const map = page.locator("#board");
+  const bounds = await map.boundingBox();
+  await page.locator("#move-hero").tap();
+  await page.touchscreen.tap(bounds.x + bounds.width * .14, bounds.y + bounds.height * .75);
+  await expect(page.locator("#hero-status")).toHaveText("В движении");
+  await page.clock.runFor(4_800);
+  await expect(page.locator("#hero-status")).toHaveText("На позиции");
+  await map.press("ArrowRight");
+  await expect(page.locator("#hero-status")).toHaveText("В движении");
+  await page.clock.runFor(500);
+  await page.locator("#next-wave").tap();
+  await page.locator("#move-hero").tap();
+  const battleMap = await map.boundingBox();
+  await page.touchscreen.tap(battleMap.x + battleMap.width * .71, battleMap.y + battleMap.height * .76);
+  await expect(page.locator("#hero-status")).toHaveText("В движении");
+  await expect(page.locator("#next-wave")).toHaveText("Отбиваем волну");
+});
+
+test("a pre-heroes campaign save can spend earned XP and retain upgrades on reload", async ({ page }) => {
+  await page.goto(site + "/play/moonward/");
+  await page.evaluate(() => localStorage.setItem("moonward-campaign-v1", JSON.stringify({
+    cleared: 1, best: [16, 0, 0], xp: 36, hero: "ivo", music: false
+  })));
+  await page.reload();
+  await expect(page.locator('[data-hero="ivo"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#hero-progress")).toContainText("36 XP");
+  await page.locator("#talent-weapon").tap();
+  await expect(page.locator("#hero-progress")).toContainText("24 XP");
+  await page.locator("#talent-skill").tap();
+  await expect(page.locator("#hero-progress")).toContainText("8 XP");
+  await page.reload();
+  await expect(page.locator("#campaign-progress")).toHaveText("Пройдено 1 из 3");
+  await expect(page.locator("#talent-weapon")).toContainText("1/3");
+  await expect(page.locator("#talent-skill")).toContainText("1/3");
+  await expect(page.locator("#talent-skill")).toBeDisabled();
+});
+
+test("enemy bounty pays for a tower upgrade before the wave finishes", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  await page.getByRole("button", { name: "Начать кампанию" }).tap();
+  await page.locator("#briefing-start").tap();
+
+  for (const [kind, pad] of [["arc", 1], ["pulse", 3]]) {
+    await page.locator('[data-tower="' + kind + '"]').tap();
+    await page.locator('[data-slot="' + pad + '"]').tap();
+    await page.locator("#build").tap();
+  }
+  const gold = page.locator("#gold");
+  await expect(gold).toHaveText("55");
+  await expect(page.locator("#build")).toBeDisabled();
+  await page.locator("#next-wave").tap();
+
+  for (let tick = 0; tick < 24 && await page.locator("#build").isDisabled(); tick++) {
+    await page.clock.runFor(300);
+  }
+  const credited = Number(await gold.textContent());
+  expect(credited).toBeGreaterThan(55);
+  await expect(page.locator("#next-wave")).toHaveText("Отбиваем волну");
+  await page.locator("#build").tap();
+  expect(Number(await gold.textContent())).toBeLessThan(credited);
+  await expect(page.locator('[data-slot="3"]')).toHaveAccessibleName(/уровень 2/);
+});
