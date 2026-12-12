@@ -17,8 +17,18 @@ export interface Enemy {
   armor: number;
   reward: number;
   slow: number;
+  frozen?: number;
   haltAt?: number;
   leak: number;
+}
+
+export interface RallyPoint { route: number; distance: number }
+
+export interface Guard extends RallyPoint {
+  health: number;
+  recovery: number;
+  engaged: number;
+  march?: { at: Point; target: RallyPoint };
 }
 
 export interface Tower {
@@ -27,7 +37,9 @@ export interface Tower {
   level: Tier;
   cooldown: number;
   spent: number;
-  guard?: { route: number; distance: number; health: number; recovery: number; engaged: number };
+  technique?: true;
+  frostCharge?: number;
+  guard?: Guard;
 }
 
 export interface TowerStats {
@@ -42,8 +54,9 @@ export interface TowerStats {
 export interface Combat {
   enemies: Enemy[];
   towers: Tower[];
-  bolts: { from: Point; to: Point; seconds: number; remaining: number; splash: number; damage: number }[];
+  bolts: { from: Point; to: Point; seconds: number; remaining: number; splash: number; damage: number; ignites?: true }[];
   shots: { from: Point; to: Point; kind: TowerKind; ttl: number; splash: number }[];
+  embers: { at: Point; radius: number; ttl: number }[];
   rewards: { at: Point; gold: number; ttl: number }[];
   gold: number;
   lives: number;

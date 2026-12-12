@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0e1820">
   <meta name="description" content="Печать Луны — браузерная кампания Tower Defense в трёх секторах.">
   <title>Печать Луны · Moonward</title>
-  <link rel="stylesheet" href="style.css?v=grove-illustrated-1">
-  <script defer src="game.js?v=grove-illustrated-1"></script>
+  <link rel="stylesheet" href="style.css?v=tower-orders-1">
+  <script defer src="game.js?v=tower-orders-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -58,24 +58,38 @@
           <div id="field">
             <canvas tabindex="0" id="board" aria-label="Карта обороны. Нажмите на землю или используйте стрелки, чтобы переместить героя."></canvas>
             <div id="pads"></div>
+            <p id="rally-tip" hidden>Выберите участок тропы</p>
             <section id="tower-menu" class="tower-menu" tabindex="-1" aria-labelledby="selected-slot" hidden>
               <div class="tower-menu-head">
-                <div><h2 id="selected-slot"></h2><p id="tower-detail"></p></div>
+                <img id="selected-tower-art" width="35" height="35" alt="" hidden>
+                <div class="tower-title"><h2 id="selected-slot"></h2><p id="tower-detail"></p></div>
                 <button id="close-tower" type="button" class="quiet" aria-label="Закрыть меню площадки">×</button>
               </div>
               <div id="tower-choices" class="tower-choices"></div>
               <div id="tower-actions" class="tower-actions" hidden>
+                <dl id="tower-stats" aria-label="Характеристики башни">
+                  <div><dt id="stat-label-0"></dt><dd id="stat-value-0"></dd></div>
+                  <div><dt id="stat-label-1"></dt><dd id="stat-value-1"></dd></div>
+                  <div><dt id="stat-label-2"></dt><dd id="stat-value-2"></dd></div>
+                  <div><dt id="stat-label-3"></dt><dd id="stat-value-3"></dd></div>
+                </dl>
                 <button id="build" type="button" class="primary" aria-describedby="tower-gold-status">Усилить</button>
                 <div class="tower-secondary">
                   <button id="downgrade" type="button" class="quiet" hidden></button>
                   <button id="sell" type="button" class="quiet">Разобрать</button>
                 </div>
+                <div id="tower-technique" hidden>
+                  <button id="learn-technique" type="button" class="quiet" aria-describedby="technique-detail"></button>
+                  <p id="technique-detail"></p>
+                </div>
+                <button id="rally-order" type="button" class="quiet" hidden>Точка сбора</button>
                 <p id="tower-gold-status" role="status" hidden></p>
               </div>
             </section>
           </div>
           <div class="field-actions">
             <button type="button" class="primary" id="next-wave">Начать волну</button>
+            <button type="button" id="rally-cancel" class="quiet" hidden>Отмена сбора</button>
             <button type="button" id="speed" class="quiet" aria-label="Скорость боя">×1</button>
           </div>
           <p id="feedback" role="status"></p>
@@ -94,6 +108,7 @@
           <summary>Разведка следующей волны <span id="wave-bounty"></span></summary>
           <ul id="wave-threats"></ul>
           <p id="wave-hint"></p>
+          <p id="wave-clear-bonus"></p>
         </details>
       </div>
     </section>
@@ -122,8 +137,8 @@
     <h2>Как защитить печать</h2>
     <ol>
       <li>Коснитесь свободной площадки с плюсом. В меню у площадки выберите башню. Цена указана на каждой карточке. Перед первой волной у вас есть золото на несколько построек.</li>
-      <li>Запустите волну. Щитоносцы из казармы удерживают пеших на тропе. Лучники быстро стреляют, маги пробивают броню и замедляют, баллиста поражает группу. Крылатые бесы и Рогатый король проходят мимо щитов.</li>
-      <li>Враги при гибели сразу дают золото. Коснитесь построенной башни. Меню у неё показывает уровень, дальность и цену усиления. Во время волны можно усилить башню до третьего уровня, понизить на один уровень или разобрать с частичным возвратом монет.</li>
+      <li>Запустите волну. Щитоносцы из казармы удерживают пеших на тропе. Лучники быстро стреляют, маги пробивают броню и замедляют, баллиста поражает группу. Крылатые бесы и Рогатый король проходят мимо щитов. Чтобы переставить отряд, коснитесь казармы, выберите «Точка сбора» и коснитесь выделенной тропы. С клавиатуры укажите точку стрелками и подтвердите ввод клавишей Enter.</li>
+      <li>Враги при гибели сразу дают золото. Коснитесь построенной башни. Меню у неё показывает уровень, дальность и цену усиления. Во время волны можно усилить башню до третьего уровня, понизить на один уровень или разобрать с частичным возвратом монет. У башни третьего уровня за отдельную плату открывается боевой приём.</li>
       <li>Нажмите на землю или выберите «Переместить» и укажите точку. Герой идёт туда и сам атакует врагов в своём радиусе. С клавиатуры используйте стрелки на карте.</li>
       <li>Для заклинания нажмите кнопку навыка и укажите цель в пределах дальности. После первой победы в каждой миссии опыт можно потратить на атаку и активный навык героя в меню кампании.</li>
     </ol>

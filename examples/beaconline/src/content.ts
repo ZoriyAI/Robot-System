@@ -30,7 +30,7 @@ export const TOWERS: Record<TowerKind, {
     ],
   },
   barracks: {
-    name: "Казарма", symbol: "⛨", description: "Щитоносцы выходят на ближайшую тропу и блокируют пеших врагов.", color: "#f6d790",
+    name: "Казарма", symbol: "⛨", description: "Щитоносцы держат выбранный участок тропы и задерживают пеших.", color: "#f6d790",
     tiers: [
       { cost: 82, damage: 9, range: 138, period: .52, splash: 0, slowSeconds: 0 },
       { cost: 76, damage: 14, range: 138, period: .50, splash: 0, slowSeconds: 0 },
@@ -38,6 +38,17 @@ export const TOWERS: Record<TowerKind, {
     ],
   },
 };
+
+export const TECHNIQUES = {
+  pulse: { name:"Лунный шквал", cost:72, extraTargets:2, fraction:.55,
+    description:"Залп задевает до двух других врагов. Дополнительная стрела наносит 55% урона." },
+  frost: { name:"Стеклянный лёд", cost:80, every:3, duration:1.1,
+    description:"Каждый третий удар останавливает обычного врага на 1,1 с. На босса действует обычное замедление." },
+  arc: { name:"Тлеющий след", cost:92, duration:2.4, damagePerSecond:18, radiusFactor:.72,
+    description:"Болт оставляет огонь в месте падения на 2,4 с. Пешие получают 18 урона в секунду." },
+  barracks: { name:"Лунный заслон", cost:60, damageFactor:.7,
+    description:"Отряд на позиции получает на 30% меньше урона в схватке." },
+} as const;
 
 export const GUARDS = [
   { capacity: 2, health: 100 }, { capacity: 3, health: 160 }, { capacity: 4, health: 230 },

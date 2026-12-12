@@ -19,6 +19,8 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 **Illustrated Grove update.** Portrait play uses a tall battlefield with wave and hero commands in the first phone screen. An illustrated panel at each pad handles construction and changes to existing towers. Huihui 9B reviewed the layout and local ComfyUI rendered the cover, HUD, terrain details and battle results. [Mobile screenshots and test scope](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html#illustrated-grove)
 
+**Towers and squad orders.** Compare actual damage, reach and attack speed before spending gold. The four tower types have distinct upgrade art and a separate tier-three technique. Tap a barracks to move its guards to a reachable stretch of road. [Upgrade guide and screenshots](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html#tower-upgrades)
+
 ## Start with Viewfinder Studio
 
 [Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.

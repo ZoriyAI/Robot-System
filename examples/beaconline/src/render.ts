@@ -3,13 +3,29 @@ import { positionOn } from "./rules";
 import { HEROES, HERO_ORDER } from "./heroes";
 import type { Battle } from "./battle";
 import { fieldSize, toField } from "./view";
-import type { Point, TowerKind } from "./types";
+import { closestRally, rallyTapRadius } from "./rally";
+import type { Point, Tier, TowerKind } from "./types";
 
 const sprites = Object.fromEntries(["pulse", "arc", "frost", "barracks", "scout", "ram", "swarm", "boss", "guard"].map(kind => {
   const image = new Image();
   image.src = "./art/field-" + kind + ".webp";
   return [kind, image];
 })) as Record<string, HTMLImageElement>;
+
+const tierSprites = new Map<string, HTMLImageElement>();
+for (const kind of ["pulse", "arc", "frost", "barracks"] as const) {
+  const levels: Tier[] = kind === "arc" ? [1,2,3] : [2,3];
+  for (const level of levels) {
+    const art = towerArt(kind, level);
+    const image = new Image();
+    image.src = "./art/" + art + ".webp";
+    tierSprites.set(art, image);
+  }
+}
+
+export function towerArt(kind: TowerKind, level: Tier): string {
+  return "field-" + kind + (level === 1 && kind !== "arc" ? "" : "-" + level);
+}
 
 const grounds = ["map-grove", "map-pass", "map-rift"].map(key => {
   const image = new Image();
@@ -127,7 +143,14 @@ function battlefield(game: Battle): HTMLCanvasElement {
   return surface;
 }
 
-export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number, preview: TowerKind | null, cast: Point | null, age: number, reduced: boolean, portrait: boolean) {
+function rallyMark(ctx: CanvasRenderingContext2D, [x, y]: Point, color: string) {
+  disc(ctx, x, y, 11, "#102522");
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  disc(ctx, x, y, 3.5, color);
+}
+
+export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number, preview: TowerKind | null, cast: Point | null, age: number, reduced: boolean, portrait: boolean,
+  rallySlot: number | null, rallyCursor: Point | null) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const view = canvas.getBoundingClientRect();
@@ -149,9 +172,10 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
   ctx.restore();
   const accent = SCENE_COLORS[game.index];
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  if (selected >= 0) {
-    const [x, y] = project(game.sector.pads[selected]);
-    const turret = game.builds.get(selected);
+  const focused = rallySlot ?? selected;
+  if (focused >= 0) {
+    const [x, y] = project(game.sector.pads[focused]);
+    const turret = game.builds.get(focused);
     const range = turret ? statsFor(turret).range : preview ? TOWERS[preview].tiers[0].range : 0;
     if (range > 0) {
       disc(ctx, x, y, range, "#f6d98a24");
@@ -160,6 +184,36 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     }
     ctx.beginPath(); ctx.arc(x, y, 29, 0, Math.PI * 2); ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.stroke();
   }
+  if (rallySlot !== null) {
+    const lanes = game.guardLanes(rallySlot);
+    ctx.beginPath();
+    for (const lane of lanes) {
+      ctx.moveTo(...project(lane.from));
+      ctx.lineTo(...project(lane.to));
+    }
+    ctx.strokeStyle = "#102e2c"; ctx.lineWidth = 14; ctx.stroke();
+    ctx.strokeStyle = "#87e9c8"; ctx.lineWidth = 7; ctx.stroke();
+    if (rallyCursor) {
+      const target = closestRally(lanes, rallyCursor, rallyTapRadius);
+      const point = target ? positionOn(game.routes[target.route], target.distance) : rallyCursor;
+      rallyMark(ctx, project(point), target ? "#fce2a1" : "#e78774");
+    }
+  }
+
+  for (const burn of game.board.embers) {
+    const [x, y] = project(burn.at);
+    const heat = ctx.createRadialGradient(x, y, 0, x, y, burn.radius);
+    heat.addColorStop(0, "#d06130bb");
+    heat.addColorStop(.62, "#be542988");
+    heat.addColorStop(1, "#9f361000");
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, burn.ttl * 2);
+    disc(ctx, x, y, burn.radius, heat);
+    ctx.setLineDash([2,7]);
+    ctx.strokeStyle = "#f9af634f"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.restore();
+  }
+
   const scenery: {depth:number; draw:() => void}[] = [];
   for (const route of game.routes) {
     for (const [point, sprite, color, height] of [
@@ -182,19 +236,38 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
   }
   for (const tower of game.board.towers) {
     const [x, y] = project(tower.at);
-    const size = tower.kind === "frost" || tower.kind === "pulse" ? 67 : 56;
+    const size = (tower.kind === "frost" || tower.kind === "pulse" ? 67 : 56) + (tower.level - 1) * 4;
     const foot = y + 14;
+    const art = tierSprites.get(towerArt(tower.kind, tower.level));
     contact(ctx, x, foot, 56);
-    scenery.push({depth:foot,draw:() => actor(ctx, sprites[tower.kind], x, foot, size)});
+    scenery.push({depth:foot,draw:() => {
+      const sprite = art?.complete && art.naturalWidth ? art : sprites[tower.kind];
+      actor(ctx, sprite, x, foot, size);
+      if (tower.technique) disc(ctx, x, foot - size + 5, 3.3, TOWERS[tower.kind].color);
+    }});
     const guard = tower.guard;
     if (guard && guard.health > 0) {
-      const [gx, gy] = project(positionOn(game.routes[guard.route], guard.distance));
+      const post = guard.march?.target ?? guard;
+      const postPoint = positionOn(game.routes[post.route], post.distance);
+      const [gx, gy] = project(guard.march?.at ?? postPoint);
+      if (guard.march || tower === game.builds.get(focused)) rallyMark(ctx, project(postPoint), "#87e9c8");
       const troops = GUARDS[tower.level - 1].capacity;
       for (let soldier = 0; soldier < troops; soldier++) {
         const offset = (soldier - (troops - 1) / 2) * 16;
-        const step = reduced || soldier >= guard.engaged ? 0 : Math.abs(Math.sin(age * 15 + soldier)) * 2.8;
+        const stepping = Boolean(guard.march) || soldier < guard.engaged;
+        const step = reduced || !stepping ? 0 : Math.abs(Math.sin(age * 15 + soldier)) * 2.8;
         contact(ctx, gx + offset, gy + 3, 21);
         scenery.push({depth:gy,draw:() => actor(ctx, sprites.guard, gx + offset, gy + 3 - step, 33, offset < 0)});
+      }
+      const maxHealth = GUARDS[tower.level - 1].health;
+      if (guard.health < maxHealth || tower === game.builds.get(focused)) {
+        scenery.push({depth:gy,draw:() => {
+          const width = Math.max(20, troops * 12);
+          ctx.fillStyle = "#0f191b";
+          ctx.fillRect(gx - width / 2, gy - 34, width, 4);
+          ctx.fillStyle = "#87e9c8";
+          ctx.fillRect(gx - width / 2, gy - 34, width * Math.min(1, guard.health / maxHealth), 4);
+        }});
       }
     }
   }
@@ -202,13 +275,17 @@ export function paint(canvas: HTMLCanvasElement, game: Battle, selected: number,
     const [x, y] = project(positionOn(game.routes[enemy.route], enemy.distance));
     const size = enemy.kind === "boss" ? 82 : enemy.kind === "ram" ? 50 : 35;
     const flying = enemy.kind === "swarm";
-    const motion = reduced || enemy.haltAt !== undefined ? 0 : Math.abs(Math.sin(age * (flying ? 13 : 9) + enemy.distance / 14)) * (flying ? 6 : 2.4);
+    const motion = reduced || enemy.haltAt !== undefined || enemy.frozen ? 0 : Math.abs(Math.sin(age * (flying ? 13 : 9) + enemy.distance / 14)) * (flying ? 6 : 2.4);
     const hover = flying ? 13 : 0;
     const [nextX] = project(positionOn(game.routes[enemy.route], enemy.distance + 2));
     contact(ctx, x, y, size * .8, flying);
     scenery.push({depth:y,draw:() => {
       if (enemy.slow > 0) disc(ctx, x, y, size * .31, "#9d77ee6f");
       actor(ctx, sprites[enemy.kind], x, y + 3 - motion - hover, size, nextX < x);
+      if (enemy.frozen) {
+        disc(ctx, x, y - size * .35 - hover, size * .46, "#abf1ff49");
+        ctx.strokeStyle = "#bdedff"; ctx.lineWidth = 1.4; ctx.stroke();
+      }
       const half = size * .3;
       const barY = y - size - hover - 5;
       ctx.fillStyle = "#090d12"; ctx.fillRect(x - half, barY, half * 2, 4);

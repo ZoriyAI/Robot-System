@@ -1,5 +1,6 @@
-import { combatStep, positionOn } from "./rules";
-import { ENEMIES, GUARDS, SIZE, statsFor, TOWERS, XP_RANKS } from "./content";
+import { combatStep, enemyTravel, positionOn } from "./rules";
+import { closestRally, rallySegments, rallyTapRadius } from "./rally";
+import { ENEMIES, GUARDS, SIZE, statsFor, TECHNIQUES, TOWERS, XP_RANKS } from "./content";
 import { distance, distanceFromShot, HEROES, NO_TALENTS } from "./heroes";
 import type { Combat, EnemyKind, HeroKind, HeroTalents, Point, Route, Sector, Tower, TowerKind } from "./types";
 
@@ -56,13 +57,14 @@ export class Battle {
     const path = this.routes[0];
     const shelter = positionOn(path, path.total * .56);
     this.heroAt = [shelter[0], Math.max(30, shelter[1] - 45)];
-    this.board = {enemies: [], towers: [], bolts: [], shots: [], rewards: [], gold: [220, 245, 295][index], lives: 16, kills: 0};
+    this.board = {enemies: [], towers: [], bolts: [], shots: [], embers: [], rewards: [], gold: [220, 245, 295][index], lives: 16, kills: 0};
   }
 
   get xp() { return this.baseXp + this.board.kills; }
   get rank() { return XP_RANKS.filter(xp => this.xp >= xp).length; }
   get radius() { return HEROES[this.hero].radius + this.rank * 9 + this.talents.skill * 9; }
   get castRange() { return HEROES[this.hero].castRange + this.talents.skill * 12; }
+  get clearBonus() { return 35 + this.index * 7; }
   get pending() { return this.schedule.length - this.next; }
   get forecast() {
     return this.sector.waves[this.wave]?.reduce((count, group) => count + group[1], 0) ?? 0;
@@ -76,8 +78,9 @@ export class Battle {
     if (!this.canAct() || !at || this.builds.has(slot) || this.board.gold < cost) return false;
     const tower: Tower = {at, kind, level: 1, cooldown: 0, spent: cost};
     if (kind === "barracks") {
-      tower.guard = this.closestRallyPoint(at, statsFor(tower).range);
-      if (!tower.guard) return false;
+      const rally = closestRally(rallySegments(this.routes, at, statsFor(tower).range), at, Infinity);
+      if (!rally) return false;
+      tower.guard = {...rally, health: GUARDS[0].health, recovery: 0, engaged: 0};
     }
     this.board.gold -= cost;
     this.builds.set(slot, tower);
@@ -87,29 +90,45 @@ export class Battle {
 
   canPostGuards(slot: number): boolean {
     const pad = this.sector.pads[slot];
-    return Boolean(pad && this.closestRallyPoint(pad, TOWERS.barracks.tiers[0].range));
+    return Boolean(pad && rallySegments(this.routes, pad, TOWERS.barracks.tiers[0].range).length);
   }
 
-  private closestRallyPoint(point: Point, range: number): Tower["guard"] {
-    let best: Tower["guard"];
-    let nearest = range;
-    this.routes.forEach((route, routeIndex) => {
-      let offset = 0;
-      route.spans.forEach((span, index) => {
-        const [ax, ay] = route.points[index];
-        const [bx, by] = route.points[index + 1];
-        const fraction = ((point[0] - ax) * (bx - ax) + (point[1] - ay) * (by - ay)) / (span * span);
-        const nextDistance = Math.max(36, Math.min(route.total - 36, offset + span * Math.max(0, Math.min(1, fraction))));
-        offset += span;
-        const at = positionOn(route, nextDistance);
-        const separation = Math.hypot(point[0] - at[0], point[1] - at[1]);
-        if (separation < nearest) {
-          nearest = separation;
-          best = { route: routeIndex, distance: nextDistance, health: GUARDS[0].health, recovery: 0, engaged: 0 };
-        }
-      });
-    });
-    return best;
+  guardLanes(slot: number) {
+    const tower = this.builds.get(slot);
+    return tower?.guard ? rallySegments(this.routes, tower.at, statsFor(tower).range) : [];
+  }
+
+  orderGuards(slot: number, point: Point): boolean {
+    const guard = this.builds.get(slot)?.guard;
+    if (!guard || !this.canAct() || !point.every(Number.isFinite)) return false;
+    const target = closestRally(this.guardLanes(slot), point, rallyTapRadius);
+    if (!target) return false;
+    const at = guard.march?.at ?? positionOn(this.routes[guard.route], guard.distance);
+    const destination = positionOn(this.routes[target.route], target.distance);
+    if (guard.health <= 0 || distance(at, destination) < 1) {
+      Object.assign(guard, target, {march: undefined});
+    } else {
+      guard.march = {at, target};
+    }
+    guard.engaged = 0;
+    return true;
+  }
+
+  private marchGuards(dt: number): void {
+    for (const tower of this.board.towers) {
+      const guard = tower.guard;
+      const march = guard?.march;
+      if (!guard || !march) continue;
+      const to = positionOn(this.routes[march.target.route], march.target.distance);
+      const remaining = distance(march.at, to);
+      const travel = 122 * dt;
+      if (travel >= remaining) {
+        Object.assign(guard, march.target, {march: undefined});
+      } else {
+        const [x, y] = march.at;
+        march.at = [x + (to[0] - x) * travel / remaining, y + (to[1] - y) * travel / remaining];
+      }
+    }
   }
 
   private holdTheRoad(dt: number): void {
@@ -124,15 +143,19 @@ export class Battle {
         if (guard.recovery <= 0) guard.health = unit.health;
         continue;
       }
+      if (guard.march) continue;
       const incoming = this.board.enemies.filter(enemy =>
         enemy.kind !== "boss" && enemy.kind !== "swarm" && enemy.route === guard.route && enemy.health > 0 && enemy.haltAt === undefined &&
-        enemy.distance <= guard.distance && enemy.distance + enemy.speed * dt >= guard.distance - 3
+        enemy.distance <= guard.distance && enemy.distance + enemyTravel(enemy, dt) >= guard.distance - 3
       ).sort((a, b) => b.distance - a.distance).slice(0, unit.capacity);
       guard.engaged = incoming.length;
       for (const enemy of incoming) {
         enemy.haltAt = guard.distance;
         enemy.health -= statsFor(tower).damage * dt;
-        guard.health -= (enemy.kind === "ram" ? 18 : 11) * dt;
+        if (!enemy.frozen) {
+          const resistance = tower.technique ? TECHNIQUES.barracks.damageFactor : 1;
+          guard.health -= (enemy.kind === "ram" ? 18 : 11) * dt * resistance;
+        }
       }
       if (guard.health <= 0) guard.recovery = 5;
     }
@@ -159,10 +182,26 @@ export class Battle {
     return true;
   }
 
+  techniqueCost(slot: number): number | null {
+    const tower = this.builds.get(slot);
+    return tower?.level === 3 && !tower.technique ? TECHNIQUES[tower.kind].cost : null;
+  }
+
+  learnTechnique(slot: number): boolean {
+    const tower = this.builds.get(slot);
+    const cost = this.techniqueCost(slot);
+    if (!this.canAct() || !tower || cost === null || this.board.gold < cost) return false;
+    tower.technique = true;
+    tower.spent += cost;
+    this.board.gold -= cost;
+    return true;
+  }
+
   downgradeRefund(slot: number): number | null {
     const tower = this.builds.get(slot);
     if (!tower || tower.level === 1) return null;
-    return refund(TOWERS[tower.kind].tiers[tower.level - 1].cost);
+    const techniqueCost = tower.technique ? TECHNIQUES[tower.kind].cost : 0;
+    return refund(TOWERS[tower.kind].tiers[tower.level - 1].cost + techniqueCost);
   }
 
   downgrade(slot: number): boolean {
@@ -170,12 +209,15 @@ export class Battle {
     const returned = this.downgradeRefund(slot);
     if (!this.canAct() || !tower || returned === null) return false;
     const tierCost = TOWERS[tower.kind].tiers[tower.level - 1].cost;
+    const techniqueCost = tower.technique ? TECHNIQUES[tower.kind].cost : 0;
+    delete tower.technique;
+    delete tower.frostCharge;
     tower.level = tower.level === 3 ? 2 : 1;
     if (tower.guard && tower.guard.health > 0) {
       tower.guard.health *= GUARDS[tower.level - 1].health / GUARDS[tower.level].health;
       tower.guard.engaged = Math.min(tower.guard.engaged, GUARDS[tower.level - 1].capacity);
     }
-    tower.spent -= tierCost;
+    tower.spent -= tierCost + techniqueCost;
     this.board.gold += returned;
     return true;
   }
@@ -293,6 +335,7 @@ export class Battle {
   tick(dt: number) {
     if (!this.canAct()) return;
     this.stepHero(dt);
+    this.marchGuards(dt);
     this.time += dt;
     for (let i = this.board.rewards.length - 1; i >= 0; i--) {
       const coin = this.board.rewards[i];
@@ -317,8 +360,9 @@ export class Battle {
     } else if (this.pending === 0 && this.board.enemies.length === 0) {
       this.board.bolts.length = 0;
       this.board.shots.length = 0;
+      this.board.embers.length = 0;
       this.wave++;
-      this.board.gold += 35 + this.index * 7;
+      this.board.gold += this.clearBonus;
       this.phase = this.wave === this.sector.waves.length ? "won" : "prep";
     }
   }

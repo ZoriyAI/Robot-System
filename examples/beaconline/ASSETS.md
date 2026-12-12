@@ -20,3 +20,5 @@ The landscape, hero and building illustrations were generated with the built-in 
 | `grove-preview-*.webp` | Screenshots from pinned Chromium. The dimensions and completed runs are recorded in [the receipt](public/evidence.json). |
 
 The [selected Grove render graphs](workflows/grove/) accompany the asset hashes and render timings in [evidence.json](public/evidence.json). WebP packaging is separate from generation.
+
+Nine local ComfyUI cutouts distinguish the upgraded tower types and give the ballista a horizontal bow at every tier. [Render graphs](workflows/towers/) · [Asset and render receipt](public/evidence.json). The three `tower-preview-*.webp` files record the in-game upgrade comparison, rally map and purchased technique in Chromium.

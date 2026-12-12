@@ -1,12 +1,13 @@
 import { Battle } from "./battle";
 import { BattleClock } from "./clock";
 import { BeaconAudio } from "./audio";
-import { ENEMIES, GUARDS, INITIAL_PROFILE, SCENE_KEYS, SECTORS, TOWERS, XP_RANKS, validateSector } from "./content";
-import { paint } from "./render";
+import { ENEMIES, GUARDS, INITIAL_PROFILE, SCENE_KEYS, SECTORS, TECHNIQUES, TOWERS, XP_RANKS, validateSector } from "./content";
+import { paint, towerArt } from "./render";
+import { positionOn } from "./rules";
 import { fieldSize, toField, toWorld, worldDirection } from "./view";
 import { ENEMY_NAMES, summarizeWave } from "./forecast";
 import { HEROES, HERO_ORDER, purchaseTalent, restoreTalents, talentPrice, TALENTS, unspentXp } from "./heroes";
-import type { Point, Profile, TowerKind } from "./types";
+import type { Point, Profile, Tower, TowerKind } from "./types";
 
 const storageKey = "moonward-campaign-v1";
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -50,6 +51,8 @@ let slot = -1;
 let speed = 1;
 let aiming = false;
 let placingHero = false;
+let rallySlot: number | null = null;
+let rallyCursor: Point | null = null;
 let paused = false;
 let nextSector = 0;
 let briefingReturn: "pause-dialog" | "result" | null = null;
@@ -181,7 +184,7 @@ function towerOptions() {
     option.type = "button";
     option.className = "tower-choice";
     option.dataset.tower = kind;
-    option.append(image("field-" + kind), nameWithDetail(TOWERS[kind].name, ""));
+    option.append(image(towerArt(kind,1)), nameWithDetail(TOWERS[kind].name, ""));
     option.addEventListener("pointerenter", event => {
       if (event.pointerType === "mouse") previewKind = kind;
     });
@@ -229,13 +232,15 @@ function positionTowerMenu() {
   const x = anchor.left + anchor.width / 2;
   const y = anchor.top + anchor.height / 2;
 
-  const targets = Array.from(document.querySelectorAll<HTMLButtonElement>(
-    "[data-slot], #next-wave, #ability, #move-hero, #speed, #pause"
-  )).filter(el => el !== tile && !el.disabled).map(el => {
-    const rect = el.getBoundingClientRect();
-    return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, penalty: el.hasAttribute("data-slot") ? 40 : 120};
-  });
-  targets.push({x, y, penalty: 1000});
+  const critical = "[data-slot], #next-wave, #ability, #move-hero, #speed, #pause, #gold, #wave, #lives, #incoming";
+  const targets = Array.from(document.querySelectorAll(critical))
+    .filter(el => el !== tile && !(el instanceof HTMLButtonElement && el.disabled))
+    .map(el => {
+      const rect = el.getBoundingClientRect();
+      const penalty = el.hasAttribute("data-slot") ? 40 : el.tagName === "DD" ? 36 : 620;
+      return {x:rect.left + rect.width / 2, y:rect.top + rect.height / 2, penalty};
+    });
+  targets.push({x, y, penalty: 10000});
 
   const gap = 6;
   const candidates = [
@@ -300,6 +305,7 @@ function launch(index: number) {
   paused = false;
   aiming = false;
   placingHero = false;
+  cancelRally();
   speed = 1;
   slot = -1;
   castPoint = null;
@@ -326,6 +332,7 @@ function launch(index: number) {
       if (position === slot) { closeTowerMenu(true); return; }
       aiming = false;
       placingHero = false;
+      cancelRally();
       previewKind = null;
       slot = position;
       repaintHud(true);
@@ -343,6 +350,9 @@ function updateAimState() {
   get("field").classList.toggle("aiming", aiming);
   get("ability").setAttribute("aria-pressed", String(aiming));
   get("field").classList.toggle("moving", placingHero);
+  get("field").classList.toggle("rallying", rallySlot !== null);
+  button("rally-cancel").hidden = rallySlot === null;
+  get("rally-tip").hidden = rallySlot === null;
   get("move-hero").setAttribute("aria-pressed", String(placingHero));
 }
 
@@ -377,6 +387,7 @@ function repaintForecast(game: Battle) {
   if (panel.hidden || panel.dataset.wave === String(game.wave) && panel.dataset.sector === String(game.index)) return;
   panel.dataset.wave = String(game.wave);
   panel.dataset.sector = String(game.index);
+  text("wave-clear-bonus", "За отражение волны · +" + game.clearBonus + " ◈");
   const forecast = summarizeWave(game.sector.waves[game.wave] ?? [], waveRewards);
   const list = get("wave-threats");
   list.replaceChildren();
@@ -393,13 +404,66 @@ function repaintForecast(game: Battle) {
   text("wave-hint", (forecast.lanes > 1 ? "Угроза на двух тропах. " : "") + counter);
 }
 
+function cancelRally(restoreFocus = false) {
+  const tile = rallySlot === null ? null : padButton(rallySlot);
+  rallySlot = null;
+  rallyCursor = null;
+  if (restoreFocus) tile?.focus({preventScroll:true});
+}
+
+function confirmRally(point: Point) {
+  if (rallySlot === null || !current) return;
+  if (!current.orderGuards(rallySlot, point)) {
+    text("feedback", "Выберите выделенный отрезок тропы в радиусе казармы.");
+    return;
+  }
+  cancelRally(true);
+  audio.effect("build");
+  text("feedback", "Точка сбора выбрана. Щитоносцы займут её.");
+  repaintHud(true);
+}
+
+function showTowerStats(tower: Tower) {
+  const {kind, level} = tower;
+  const tiers = TOWERS[kind].tiers;
+  const now = tiers[level - 1];
+  const next = level === 3 ? undefined : tiers[level];
+  const compare = (value: number, upgrade?: number, unit = "") => {
+    const format = (amount: number) => String(amount).replace(".", ",") + unit;
+    return format(value) + (upgrade === undefined || upgrade === value ? "" : " → " + format(upgrade));
+  };
+  const nextGuard = level === 3 ? undefined : GUARDS[level];
+  const entries = tower.guard
+    ? [
+        ["Бойцы", compare(GUARDS[level - 1].capacity, nextGuard?.capacity)],
+        ["Макс. здоровье", compare(GUARDS[level - 1].health, nextGuard?.health)],
+        ["Урон в секунду", compare(now.damage, next?.damage)],
+        ["Радиус сбора", compare(now.range, next?.range)],
+      ]
+    : [
+        ["Урон за удар", compare(now.damage, next?.damage)],
+        ["Дальность", compare(now.range, next?.range)],
+        ["Между атаками", compare(now.period, next?.period, " с")],
+        ...(kind === "frost" ? [["Замедление", compare(now.slowSeconds, next?.slowSeconds, " с")]]
+          : kind === "arc" ? [["Радиус взрыва", compare(now.splash, next?.splash)]] : []),
+      ];
+  for (let index = 0; index < 4; index++) {
+    const label = get("stat-label-" + index);
+    label.parentElement!.hidden = !entries[index];
+    if (entries[index]) {
+      text(label.id, entries[index][0]);
+      text("stat-value-" + index, entries[index][1]);
+    }
+  }
+}
+
 function repaintHud(force = false) {
   if (!current) return;
   const game = current;
   const { board, phase } = game;
   const clock = Math.ceil(game.ability);
   const signature = [board.lives,board.gold,board.kills,board.enemies.length,game.pending,game.wave,phase,clock,slot,
-    slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming,placingHero,Boolean(game.destination)].join("/");
+    slot < 0 ? "-" : game.builds.get(slot)?.level, Math.floor(game.builds.get(slot)?.guard?.health ?? 0),speed,aiming,placingHero,rallySlot,Boolean(game.destination)].join("/");
   if (signature === lastHud && !force) return;
   lastHud = signature;
   repaintForecast(game);
@@ -429,23 +493,35 @@ function repaintHud(force = false) {
     const active = game.builds.get(slot);
     get("tower-choices").hidden = Boolean(active);
     get("tower-actions").hidden = !active;
+    const illustration = get<HTMLImageElement>("selected-tower-art");
+    illustration.hidden = !active;
     if (active) {
       const tower = TOWERS[active.kind];
-      const stats = tower.tiers[active.level - 1];
       const upgrade = game.upgradeCost(slot);
       const downgrade = game.downgradeRefund(slot);
-      const next = active.level === 3 ? null : tower.tiers[active.level];
-      const nextGuard = active.level === 3 ? null : GUARDS[active.level];
       const missing = upgrade === null ? 0 : Math.max(0, upgrade - board.gold);
       text("selected-slot", tower.name + " · ур. " + active.level);
-      text("tower-detail", active.guard
-        ? "Щитоносцы: " + GUARDS[active.level - 1].capacity + (nextGuard ? " → " + nextGuard.capacity : "")
-        : next ? "Урон: " + stats.damage + " → " + next.damage + " · Дальность: " + stats.range + " → " + next.range
-          : "Урон: " + stats.damage + " · Дальность: " + stats.range);
+      text("tower-detail", upgrade === null ? "Характеристики" : "Сейчас → после усиления");
+      const art = towerArt(active.kind, active.level);
+      if (!illustration.src.endsWith("/" + art + ".webp")) asset(art, illustration);
+      showTowerStats(active);
+      button("rally-order").hidden = !active.guard;
+      const technique = TECHNIQUES[active.kind];
+      const techniquePrice = game.techniqueCost(slot);
+      const techniqueShortfall = techniquePrice === null ? 0 : Math.max(0, techniquePrice - board.gold);
+      get("tower-technique").hidden = active.level < 3;
+      text("learn-technique", active.technique ? technique.name + " · действует" : technique.name + " · " + technique.cost + " ◈");
+      button("learn-technique").disabled = active.technique === true || techniqueShortfall > 0;
+      button("learn-technique").dataset.active = String(active.technique === true);
+      const techniqueStatus = active.technique ? " При понижении приём сбрасывается."
+        : techniqueShortfall > 0 ? " Не хватает " + techniqueShortfall + " ◈." : "";
+      text("technique-detail", technique.description + techniqueStatus);
       text("build", upgrade === null ? "Максимальный уровень" : "Усилить до " + (active.level + 1) + " · " + upgrade + " ◈");
+      button("build").hidden = upgrade === null;
       button("build").disabled = upgrade === null || missing > 0;
       button("downgrade").hidden = downgrade === null;
       text("downgrade", "Понизить · +" + downgrade + " ◈");
+      button("downgrade").title = active.technique ? "Приём будет сброшен с частичным возвратом цены" : "";
       text("sell", "Разобрать · +" + game.saleRefund(slot) + " ◈");
       get("tower-gold-status").hidden = missing === 0;
       text("tower-gold-status", missing > 0 ? "Не хватает " + missing + " ◈. Золото дают враги." : "");
@@ -468,7 +544,10 @@ function repaintHud(force = false) {
     const position = Number(tile.dataset.slot);
     const tower = game.builds.get(position);
     tile.classList.toggle("occupied", !!tower);
+    tile.classList.toggle("specialized", !!tower?.technique);
     tile.dataset.level = tower ? String(tower.level) : "";
+    if (tower) tile.dataset.art = towerArt(tower.kind, tower.level);
+    else delete tile.dataset.art;
     tile.setAttribute("aria-pressed", String(position === slot));
     tile.setAttribute("aria-expanded", String(position === slot && !popup.hidden));
     const price = game.upgradeCost(position);
@@ -521,14 +600,43 @@ dialog("help").addEventListener("close", () => {
 button("pause-settings").onclick = () => { dialog("pause-dialog").close(); showSettings(); };
 button("next-wave").onclick = () => {
   if (!current?.start()) return;
+  cancelRally();
   closeTowerMenu();
   audio.effect("wave");
   text("feedback", "Защита вступила в бой. Строить и улучшать можно и во время волны.");
   repaintHud(true);
 };
+button("rally-order").onclick = () => {
+  const guard = current?.builds.get(slot)?.guard;
+  if (!current || !guard) return;
+  rallySlot = slot;
+  const post = guard.march?.target ?? guard;
+  rallyCursor = positionOn(current.routes[post.route], post.distance);
+  aiming = false;
+  placingHero = false;
+  closeTowerMenu();
+  text("feedback", "Коснитесь выделенной тропы. С клавиатуры используйте стрелки и Enter.");
+  canvas.focus({preventScroll:true});
+};
+button("rally-cancel").onclick = () => {
+  cancelRally(true);
+  text("feedback", "Выбор точки сбора отменён.");
+  repaintHud(true);
+};
 button("close-tower").onclick = () => closeTowerMenu(true);
 button("build").onclick = () => {
-  if (current?.upgrade(slot)) playTowerChange("upgrade", "Башня усилена.");
+  if (!current?.upgrade(slot)) return;
+  playTowerChange("upgrade", "Башня усилена.");
+  if (button("build").hidden) {
+    const next = button("learn-technique");
+    (next.disabled ? get("tower-menu") : next).focus({preventScroll:true});
+  }
+};
+button("learn-technique").onclick = () => {
+  const tower = current?.builds.get(slot);
+  if (tower && current?.learnTechnique(slot)) {
+    playTowerChange("upgrade", TECHNIQUES[tower.kind].name + " теперь действует.");
+  }
 };
 button("downgrade").onclick = () => {
   if (!current?.downgrade(slot)) return;
@@ -545,9 +653,14 @@ document.addEventListener("click", event => {
   if (event.target instanceof Element && !event.target.closest("#tower-menu, [data-slot]")) closeTowerMenu();
 });
 document.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || slot < 0 || document.querySelector("dialog[open]")) return;
-  event.preventDefault();
-  closeTowerMenu(true);
+  if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+  if (rallySlot !== null) {
+    event.preventDefault();
+    button("rally-cancel").click();
+  } else if (slot >= 0) {
+    event.preventDefault();
+    closeTowerMenu(true);
+  }
 });
 window.addEventListener("resize", positionTowerMenu);
 portraitField.addEventListener("change", layoutField);
@@ -555,6 +668,7 @@ window.addEventListener("scroll", positionTowerMenu, {passive:true});
 window.visualViewport?.addEventListener("resize", positionTowerMenu);
 window.visualViewport?.addEventListener("scroll", positionTowerMenu);
 button("ability").onclick = () => {
+  cancelRally();
   closeTowerMenu();
   aiming = !aiming;
   placingHero = false;
@@ -562,6 +676,7 @@ button("ability").onclick = () => {
   repaintHud(true);
 };
 button("move-hero").onclick = () => {
+  cancelRally();
   closeTowerMenu();
   placingHero = !placingHero;
   aiming = false;
@@ -576,7 +691,8 @@ canvas.addEventListener("pointerup", event => {
   const dimensions = fieldSize(portrait);
   const position = toWorld([(event.clientX - bounds.left) * dimensions.width / bounds.width,
     (event.clientY - bounds.top) * dimensions.height / bounds.height], portrait);
-  if (aiming) cast(position);
+  if (rallySlot !== null) confirmRally(position);
+  else if (aiming) cast(position);
   else orderHero(position);
 });
 
@@ -584,6 +700,21 @@ canvas.addEventListener("keydown", event => {
   if (!current) return;
   const keys: Record<string, Point> = { ArrowLeft: [-55, 0], ArrowRight: [55, 0], ArrowUp: [0, -55], ArrowDown: [0, 55] };
   const direction = keys[event.key];
+  if (rallyCursor) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      confirmRally(rallyCursor);
+    } else if (direction) {
+      event.preventDefault();
+      const [dx, dy] = worldDirection(direction, portraitField.matches);
+      const dimensions = fieldSize(false);
+      rallyCursor = [
+        Math.max(0, Math.min(dimensions.width, rallyCursor[0] + dx / 2)),
+        Math.max(0, Math.min(dimensions.height, rallyCursor[1] + dy / 2)),
+      ];
+    }
+    return;
+  }
   if (!direction) return;
   event.preventDefault();
   closeTowerMenu();
@@ -593,7 +724,14 @@ canvas.addEventListener("keydown", event => {
   orderHero([x + dx, y + dy]);
 });
 button("speed").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; repaintHud(true); };
-button("pause").onclick = () => { if (!current) return; closeTowerMenu(); paused = true; dialog("pause-dialog").showModal(); };
+button("pause").onclick = () => {
+  if (!current) return;
+  cancelRally();
+  closeTowerMenu();
+  repaintHud(true);
+  paused = true;
+  dialog("pause-dialog").showModal();
+};
 button("resume").onclick = () => { paused = false; dialog("pause-dialog").close(); };
 dialog("pause-dialog").addEventListener("cancel", () => { paused = false; });
 button("restart").onclick = () => { if (!current) return; dialog("pause-dialog").close(); brief(current.index, "pause-dialog"); };
@@ -644,14 +782,18 @@ function animate(now: number) {
       const game = current;
       battleClock.advance(delta, speed, step => game.tick(step));
       if (before === "wave" && current.phase !== "wave") aiming = false;
-      if (!current.canAct()) placingHero = false;
+      if (!current.canAct()) {
+        placingHero = false;
+        cancelRally();
+      }
       if (before === "wave" && current.phase === "prep") {
         text("feedback", "Волна отбита. Усильте оборону перед следующим заходом.");
       }
       if (before === "wave" && (current.phase === "won" || current.phase === "lost")) complete(current);
     }
     if (castPoint && now - castAt > 450) castPoint = null;
-    paint(canvas, current, slot, previewKind, castPoint, current.time, profile.reduceMotion || mediaMotion.matches, portraitField.matches);
+    paint(canvas, current, slot, previewKind, castPoint, current.time,
+      profile.reduceMotion || mediaMotion.matches, portraitField.matches, rallySlot, rallyCursor);
     repaintHud();
   }
   requestAnimationFrame(animate);

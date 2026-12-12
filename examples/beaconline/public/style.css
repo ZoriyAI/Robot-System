@@ -429,3 +429,41 @@ dialog h2 {color:#ffe7bc;font-family:Georgia,serif}
   #feedback {grid-row:4}
   .wave-preview {grid-row:5}
 }
+
+.tower-title { flex:1; min-width:0 }
+#selected-tower-art { object-fit:contain; flex:none }
+#tower-stats {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.2rem;
+  margin:0;
+}
+#tower-stats div {
+  border:1px solid #8c786659;
+  border-radius:.3rem;
+  background:#17262de0;
+  padding:.18rem .35rem;
+}
+#tower-stats dt { font-size:.65rem; line-height:1.12; color:var(--muted) }
+#tower-stats dd { margin:0; font-size:.76rem; color:#ffe4ab; font-variant-numeric:tabular-nums }
+#rally-order { color:#b7ead9; border-color:#75a791 }
+#field.rallying { border-color:var(--teal); cursor:crosshair }
+#field.rallying .pad { pointer-events:none }
+#rally-cancel { padding-inline:.36rem; font-size:.73rem }
+#tower-technique { display:grid; gap:.17rem }
+#learn-technique { border-color:#97c5ac; color:#b7ead9 }
+.specialized::after { border-color:#a1e8cf }
+#technique-detail,#wave-clear-bonus { color:var(--muted); font-size:.69rem; line-height:1.22 }
+#learn-technique[data-active="true"] { opacity:1; color:#bbecd5; background:#213b34 }
+#rally-tip {
+  position:absolute;
+  inset:.45rem auto auto .45rem;
+  z-index:1;
+  pointer-events:none;
+  padding:.2rem .55rem;
+  border:1px solid #74ae97;
+  border-radius:.35rem;
+  color:#c7f3df;
+  background:#122925e8;
+  font-size:.75rem;
+}

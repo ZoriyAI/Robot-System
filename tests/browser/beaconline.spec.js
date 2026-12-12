@@ -201,7 +201,7 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
     const gapY = Math.max(tileBox.y - menuBox.y - menuBox.height, menuBox.y - tileBox.y - tileBox.height);
     expect(Math.max(gapX, gapY)).toBeLessThan(10);
     for (const id of ["#next-wave", "#pause", "#speed", "#move-hero", '[data-slot="3"]'])
-      await expect.poll(() => centerIsReachable(page.locator(id))).toBe(true);
+      await expect.poll(() => centerIsReachable(page.locator(id)), {message:id}).toBe(true);
     await touchInView(page, page.locator("#close-tower"));
 
     await touchInView(page, wave);
@@ -357,4 +357,78 @@ test("a defeat shows the Grove result and can restart the sector", async ({ page
   expect((await request.get(site + "/play/moonward/art/grove-defeat.webp")).ok()).toBe(true);
   await page.locator("#result-next").tap();
   await expect(page.locator("#briefing-title")).toHaveText("Лунная роща");
+});
+
+test("a barracks can change its rally by touch without moving the hero", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  await page.getByRole("button", {name:"Начать кампанию"}).tap();
+  await page.locator("#briefing-start").tap();
+  await buildTower(page, 1, "barracks");
+  const pad = page.locator('[data-slot="1"]');
+  await touchInView(page, pad);
+  await expect(page.locator("#tower-stats")).toContainText("Бойцы2 → 3");
+  await expect(page.locator("#tower-stats")).toContainText("Макс. здоровье100 → 160");
+  await touchInView(page, page.locator("#rally-order"));
+  await expect(page.locator("#field")).toHaveClass(/rallying/);
+  await expect(page.locator("#tower-menu")).toBeHidden();
+
+  const board = await page.locator("#board").boundingBox();
+  const tapWorld = (x, y) => page.touchscreen.tap(board.x + board.width * (490 - y) / 490,
+    board.y + board.height * x / 840);
+  await tapWorld(550, 420);
+  await expect(page.locator("#feedback")).toContainText("в радиусе казармы");
+  await expect(page.locator("#field")).toHaveClass(/rallying/);
+  await tapWorld(283, 302);
+  await expect(page.locator("#field")).not.toHaveClass(/rallying/);
+  await expect(page.locator("#feedback")).toContainText("Точка сбора выбрана");
+  await expect(page.locator("#hero-status")).toHaveText("На позиции");
+  await touchInView(page, pad);
+  await touchInView(page, page.locator("#rally-order"));
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#rally-cancel")).toBeHidden();
+  await expect(pad).toBeFocused();
+});
+
+test("earned gold buys a genuine archer technique after the tower reaches level three", async ({page}) => {
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  await page.getByRole("button", {name:"Начать кампанию"}).tap();
+  await page.locator("#briefing-start").tap();
+  await buildTower(page, 1, "arc");
+  await buildTower(page, 3, "pulse");
+  const tower = page.locator('[data-slot="3"]');
+  const menu = page.locator("#tower-menu");
+  const gold = page.locator("#gold");
+  const wave = page.locator("#next-wave");
+  const upgrade = page.locator("#build");
+  await expect(tower).toHaveAttribute("data-art", "field-pulse");
+  await touchInView(page, tower);
+  await expect(page.locator("#tower-stats")).toContainText("Урон за удар22 → 39");
+  await touchInView(page, page.locator("#close-tower"));
+  for (const phase of [1,2]) {
+    await touchInView(page, wave);
+    await page.clock.runFor(17_000);
+    await expect(wave).toHaveText("Начать волну " + (phase + 1));
+    await touchInView(page, tower);
+    await touchInView(page, upgrade);
+    await expect(tower).toHaveAttribute("data-art", "field-pulse-" + (phase + 1));
+    await expect.poll(() => menu.locator("#selected-tower-art").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    if (phase === 1) {
+      await expect(page.locator("#tower-stats")).toContainText("Урон за удар39 → 64");
+      await touchInView(page, page.locator("#close-tower"));
+    }
+  }
+  const before = Number(await gold.textContent());
+  await expect(page.locator("#technique-detail")).toContainText("двух других врагов");
+  await touchInView(page, page.locator("#learn-technique"));
+  await expect(tower).toHaveClass(/specialized/);
+  await expect(gold).toHaveText(String(before - 72));
+  await expect(page.locator("#learn-technique")).toHaveText("Лунный шквал · действует");
+  for (const target of ["#gold", "#wave", "#next-wave"])
+    await expect.poll(() => centerIsReachable(page.locator(target))).toBe(true);
+  await touchInView(page, page.locator("#downgrade"));
+  await expect(tower).not.toHaveClass(/specialized/);
+  await expect(page.locator("#tower-technique")).toBeHidden();
 });

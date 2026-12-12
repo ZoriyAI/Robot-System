@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { Battle } from "../src/battle";
 import { BattleClock } from "../src/clock";
-import { INITIAL_PROFILE, SECTORS, statsFor, validateSector } from "../src/content";
+import { INITIAL_PROFILE, SECTORS, statsFor, TECHNIQUES, validateSector } from "../src/content";
 import { summarizeWave } from "../src/forecast";
 import { combatStep, positionOn } from "../src/rules";
 import { HEROES, purchaseTalent, restoreTalents, unspentXp } from "../src/heroes";
-import type { Combat, Enemy, HeroKind, Point, Profile, Route, Sector } from "../src/types";
+import type { Combat, Enemy, EnemyKind, HeroKind, Point, Profile, Route, Sector } from "../src/types";
 import { fieldSize, toField, toWorld, worldDirection } from "../src/view";
 
 assert.deepEqual(fieldSize(true), {width:490, height:840});
@@ -50,7 +50,7 @@ assert.deepEqual(summarizeWave([], rewards), { types:[], gold:0, lanes:0 });
 
 const marker: Enemy = {kind:"scout",route:0,distance:10,health:1,maxHealth:1,speed:2,armor:0,reward:13,slow:0,leak:1};
 const isolated: Combat = { enemies:[marker], towers:[{at:[0,0],kind:"pulse",level:1,cooldown:0,spent:65}],
-  bolts:[], shots:[], rewards:[], gold:0, lives:1, kills:0 };
+  bolts:[], shots:[], embers:[], rewards:[], gold:0, lives:1, kills:0 };
 combatStep(isolated, [path], statsFor, .04);
 combatStep(isolated, [path], statsFor, .04);
 assert.equal(isolated.gold,13);
@@ -63,7 +63,7 @@ const target = {...marker,distance:130,health:70,maxHealth:70,speed:40};
 const escapes = {...target, distance:105, speed:300};
 const delayed = {...target,distance:124,speed:0,slow:.9};
 const artillery: Combat = {enemies:[target,escapes,delayed],towers:[{at:[0,0],kind:"arc",level:1,cooldown:0,spent:100}],
-  bolts:[],shots:[],rewards:[],gold:0,lives:5,kills:0};
+  bolts:[],shots:[],embers:[],rewards:[],gold:0,lives:5,kills:0};
 combatStep(artillery,[impactRoute],statsFor,1/60);
 assert.equal(artillery.bolts.length,1);
 assert.equal(target.health,70);
@@ -128,6 +128,131 @@ guard.recovery = 5;
 garrison.tick(.04);
 assert.ok(foot[0].distance > 200);
 assert.equal(guard.engaged, 0);
+
+const fork: Sector = {
+  name:"Две тропы", story:"", pads:[[240,150]], waves:[[]],
+  routes:[[[0,90],[800,90]],[[0,210],[800,210]]],
+};
+const patrol = new Battle(fork, 0, "mira", 0);
+assert.ok(patrol.build(0, "barracks"));
+assert.ok(patrol.start());
+const picket = patrol.builds.get(0)!.guard!;
+assert.equal(picket.route, 0);
+const held = {...walker, distance:picket.distance - 1};
+patrol.board.enemies.push(held);
+patrol.tick(.04);
+assert.equal(held.distance, picket.distance);
+assert.equal(patrol.orderGuards(0, [760,405]), false);
+const beforeMarch = picket.health;
+assert.ok(patrol.orderGuards(0, [276,211]));
+assert.equal(picket.march?.target.route, 1);
+const patrolTarget = picket.march!.target;
+assert.equal(patrol.orderGuards(0, [760,405]), false);
+assert.deepEqual(picket.march?.target, patrolTarget);
+patrol.tick(.04);
+assert.ok(held.distance > picket.distance, "the first route is released while soldiers march");
+assert.equal(picket.health, beforeMarch);
+for (let step = 0; step < 80; step++) patrol.tick(1 / 60);
+assert.equal(picket.march, undefined);
+assert.equal(picket.route, 1);
+assert.ok(Math.abs(picket.distance - 276) < .001);
+const stopped = {...walker, route:1, distance:picket.distance - 1};
+patrol.board.enemies.push(stopped);
+patrol.tick(.04);
+assert.equal(stopped.distance, picket.distance);
+picket.health = 0;
+picket.recovery = 4;
+assert.ok(patrol.orderGuards(0, [220,90]));
+assert.equal(picket.route, 0);
+assert.equal(picket.health, 0);
+assert.equal(picket.recovery, 4);
+
+const academy = new Battle(fork, 0, "mira", 0);
+academy.board.gold = 1000;
+assert.ok(academy.build(0, "pulse"));
+assert.equal(academy.learnTechnique(0), false);
+assert.ok(academy.upgrade(0));
+assert.equal(academy.learnTechnique(0), false);
+assert.ok(academy.upgrade(0));
+const price = TECHNIQUES.pulse.cost;
+const academyGold = academy.board.gold;
+academy.board.gold = price - 1;
+assert.equal(academy.learnTechnique(0), false);
+assert.equal(academy.board.gold, price - 1);
+academy.board.gold = academyGold;
+assert.ok(academy.learnTechnique(0));
+assert.equal(academy.board.gold, academyGold - price);
+assert.equal(academy.learnTechnique(0), false);
+assert.equal(academy.downgradeRefund(0), Math.floor((108 + price) * .55));
+assert.ok(academy.downgrade(0));
+assert.equal(academy.builds.get(0)?.technique, undefined);
+assert.equal(academy.builds.get(0)?.spent, 129);
+
+function combatFixture(tower: Combat["towers"][number], enemies: Enemy[]): Combat {
+  return {enemies,towers:[tower],bolts:[],shots:[],embers:[],rewards:[],gold:0,lives:16,kills:0};
+}
+const troop = (distance: number, kind: EnemyKind = "scout"): Enemy => ({
+  ...walker, kind, speed:0, distance, health:1000, maxHealth:1000, armor:0,
+});
+const shafts = combatFixture({at:[120,0],kind:"pulse",level:3,cooldown:0,spent:309,technique:true},
+  [troop(180),troop(150),troop(110),troop(80),troop(470)]);
+combatStep(shafts,[impactRoute],statsFor,1/60);
+assert.equal(shafts.shots.length, 3);
+assert.deepEqual(shafts.enemies.map(enemy => enemy.health), [936,965,965,1000,1000]);
+
+const spell = combatFixture({at:[120,0],kind:"frost",level:3,cooldown:0,spent:325,technique:true},
+  [{...troop(130),speed:18}]);
+for (let shot = 0; shot < 3; shot++) {
+  spell.towers[0].cooldown = 0;
+  combatStep(spell,[impactRoute],statsFor,1/60);
+  assert.equal(Boolean(spell.enemies[0].frozen), shot === 2);
+}
+const frozenAt = spell.enemies[0].distance;
+for (let step = 0; step < 30; step++) combatStep(spell,[impactRoute],statsFor,1/60);
+assert.equal(spell.enemies[0].distance, frozenAt);
+spell.towers[0].technique = undefined;
+for (let step = 0; step < 65; step++) combatStep(spell,[impactRoute],statsFor,1/60);
+assert.ok(spell.enemies[0].distance > frozenAt);
+const crown = {...troop(140,"boss"),speed:15};
+spell.enemies = [crown];
+spell.towers[0].technique = true;
+spell.towers[0].frostCharge = 2;
+spell.towers[0].cooldown = 0;
+combatStep(spell,[impactRoute],statsFor,1/60);
+assert.equal(crown.frozen, undefined);
+assert.ok(crown.slow > 0);
+
+const siege = combatFixture({at:[0,0],kind:"arc",level:3,cooldown:0,spent:406,technique:true},
+  [troop(170),troop(164,"swarm"),troop(360)]);
+combatStep(siege,[impactRoute],statsFor,1/60);
+assert.equal(siege.embers.length, 0);
+while (siege.bolts.length) combatStep(siege,[impactRoute],statsFor,1/60);
+assert.equal(siege.embers.length, 1);
+assert.deepEqual(siege.embers[0].at, [170,0]);
+siege.towers.length = 0;
+const landed = siege.enemies.map(enemy => enemy.health);
+for (let step = 0; step < 5; step++) combatStep(siege,[impactRoute],statsFor,1/60);
+assert.ok(siege.enemies[0].health < landed[0]);
+assert.equal(siege.enemies[1].health, landed[1]);
+assert.equal(siege.enemies[2].health, landed[2]);
+for (let step = 0; step < 150; step++) combatStep(siege,[impactRoute],statsFor,1/60);
+assert.equal(siege.embers.length, 0);
+
+function guardDamage(specialized: boolean) {
+  const defense = new Battle(fork,0,"mira",0);
+  defense.board.gold = 1000;
+  assert.ok(defense.build(0,"barracks"));
+  assert.ok(defense.upgrade(0));
+  assert.ok(defense.upgrade(0));
+  if (specialized) assert.ok(defense.learnTechnique(0));
+  assert.ok(defense.start());
+  const unit = defense.builds.get(0)!.guard!;
+  defense.board.enemies.push({...walker,distance:unit.distance - 1});
+  const before = unit.health;
+  defense.tick(.04);
+  return before - unit.health;
+}
+assert.ok(Math.abs(guardDamage(true) - guardDamage(false) * .7) < 1e-8);
 
 const classes: HeroKind[] = ["warrior", "mira", "archer"];
 const operatorSector: Sector = { name:"Герои", story:"", routes:[[[0,100],[700,100]]],

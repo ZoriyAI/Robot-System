@@ -893,5 +893,150 @@
       "art/grove-preview-battle.webp",
       "art/grove-preview-victory.webp"
     ]
+  },
+  "tower_progression": {
+    "scenario": "Three tower tiers, paid combat techniques and reachable barracks rally orders.",
+    "sources": [
+      "https://www.ironhidegames.com/News/Details/504",
+      "https://www.ironhidegames.com/News/Details/411",
+      "https://support.ironhidegames.com/support/solutions/articles/4000223665-archer-tower-skills-breakdown-master-every-shot-in-kingdom-rush-battles",
+      "https://support.ironhidegames.com/support/solutions/articles/4000223681-elora-hero-guide-glacial-mage-crowd-control-in-kingdom-rush-battles",
+      "https://support.ironhidegames.com/support/solutions/articles/4000223672-ashbite-hero-guide-firepower-and-crowd-control-in-kingdom-rush-battles"
+    ],
+    "local_review": {
+      "model": "huihui_ai/qwen3.5-abliterated:9b",
+      "source_review": "Reviewed the Ironhide comparisons, combat coverage and gold checks. Developer and browser evidence verified independently."
+    },
+    "browser": {
+      "engine": "pinned Playwright Chromium",
+      "regressions_passed": 14,
+      "rally_touch_viewport": [
+        320,
+        640
+      ],
+      "technique_purchase_touch_viewport": [
+        390,
+        844
+      ],
+      "earned_archer_technique_cost_gold": 72
+    },
+    "campaign": {
+      "viewport": [
+        390,
+        844
+      ],
+      "waves": 13,
+      "report": [
+        {
+          "role": "warrior",
+          "name": "Лунная роща",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "mira",
+          "name": "Пепельный перевал",
+          "lives": 16,
+          "movedByTouch": true,
+          "waves": 4,
+          "liveBrowserWin": true
+        },
+        {
+          "role": "archer",
+          "name": "Сердце Разлома",
+          "lives": 8,
+          "movedByTouch": true,
+          "waves": 5,
+          "liveBrowserWin": true
+        }
+      ],
+      "errors": []
+    },
+    "simulation": {
+      "cases": [
+        "separate hit targets",
+        "every third frost hit and boss immunity",
+        "ground fire after impact but no fire damage to flying enemies",
+        "stationed guard mitigation",
+        "cross-route march and release of the old post",
+        "third-tier cost, refund and technique removal"
+      ]
+    },
+    "comfyui": {
+      "pipeline": "Z-Image Turbo and BiRefNet, alpha WebP",
+      "jobs_completed": 14,
+      "assets_used": [
+        {
+          "asset": "art/field-arc-1.webp",
+          "workflow": "workflows/towers/arc-1.json",
+          "sha256": "ee2bdec3b57de45508c796943165dea028baa25baece0408eab5368f614bbcb0",
+          "prompt_id": "c5709766-f6b1-4917-881d-536a2c011785",
+          "execution_ms": 1435
+        },
+        {
+          "asset": "art/field-arc-2.webp",
+          "workflow": "workflows/towers/arc-2.json",
+          "sha256": "9fa944066184d56f11e0183871a14cd6f314a2c5964009aa74dfa6497e18fc91",
+          "prompt_id": "18242f32-c2c5-42d4-87af-d30a82a84b13",
+          "execution_ms": 1442
+        },
+        {
+          "asset": "art/field-arc-3.webp",
+          "workflow": "workflows/towers/arc-3.json",
+          "sha256": "867c9ce9adfb8fa03b9e8d3b9bbe3a0fd29a7a4fd3cf5e6744db3c0744aab88b",
+          "prompt_id": "147fff82-42c9-4e2f-b819-1b2ceaedabdf",
+          "execution_ms": 1394
+        },
+        {
+          "asset": "art/field-barracks-2.webp",
+          "workflow": "workflows/towers/barracks-2.json",
+          "sha256": "ed8f95c17a37caa45732344a86de17a6c2ad808229d677203d7dc5db38d52446",
+          "prompt_id": "a4ada40a-2236-446a-823b-82cd2b84b208",
+          "execution_ms": 1430
+        },
+        {
+          "asset": "art/field-barracks-3.webp",
+          "workflow": "workflows/towers/barracks-3.json",
+          "sha256": "0810cd9e4c22ed3c42e57e5282978d93cba167897c8e7ae09c99fdda36e3a9ba",
+          "prompt_id": "0ac7616a-dd45-4b7e-ad8f-3a3c45bd5f02",
+          "execution_ms": 1578
+        },
+        {
+          "asset": "art/field-frost-2.webp",
+          "workflow": "workflows/towers/frost-2.json",
+          "sha256": "c8333afd57ea624d53cedd90d855ff12811ead77d8f140a62e956b2c632f6c81",
+          "prompt_id": "804b5e0c-7ab4-40f1-a76b-ae64f38ce5f5",
+          "execution_ms": 1575
+        },
+        {
+          "asset": "art/field-frost-3.webp",
+          "workflow": "workflows/towers/frost-3.json",
+          "sha256": "aac8c2782cb040f07d71443e4e9ae2ab949c2649145cf02147fea4c23e96f3dc",
+          "prompt_id": "52c1c1d6-93eb-4139-90e6-96034e551278",
+          "execution_ms": 1379
+        },
+        {
+          "asset": "art/field-pulse-2.webp",
+          "workflow": "workflows/towers/pulse-2.json",
+          "sha256": "db97ca144032748ef5df1b00ad56215f4387ea340b0c850d09e57fd41d4dd337",
+          "prompt_id": "028130ab-f695-487e-b470-b5d015510be7",
+          "execution_ms": 1419
+        },
+        {
+          "asset": "art/field-pulse-3.webp",
+          "workflow": "workflows/towers/pulse-3.json",
+          "sha256": "f0eca7ac5f9099d09a670ec0a46969965a0e5bc973971e6d2b60a80239f2863b",
+          "prompt_id": "aa0fa34b-33db-4380-ab58-eb2502160e47",
+          "execution_ms": 1418
+        }
+      ]
+    },
+    "previews": [
+      "art/tower-preview-upgrade.webp",
+      "art/tower-preview-rally.webp",
+      "art/tower-preview-technique.webp"
+    ]
   }
 }
