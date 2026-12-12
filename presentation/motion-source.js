@@ -215,9 +215,11 @@ for (const control of document.querySelectorAll("[data-showcase-switch]")) {
       buttons[index].setAttribute("aria-pressed", String(active));
       panel.hidden = !active;
     }
+    transition?.cancel();
     if (interacted && control.dataset.transition && !optOut && !motionPreference.matches) {
-      transition?.cancel();
-      transition = animate(panels[position], { opacity: [.66, 1], y: [4, 0] }, { duration: .2 });
+      transition = animate(panels[position], {
+        opacity: [.66, 1], transform: ["translateY(4px)", "translateY(0px)"],
+      }, { duration: .2 });
     }
   };
   showPanel(0, false);
