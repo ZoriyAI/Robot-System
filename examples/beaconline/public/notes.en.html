@@ -23,7 +23,7 @@
         <dt>Integration and graphics</dt>
         <dd>Codex integrated the rules and authored the progression, menus, touch controls, graphical interface and audio. The fantasy revision adds barracks, archers, mages and ballistas. Thirteen WebP assets derived from original ImageGen artwork supply the portraits, towers, foes, boss and mission art. Web Audio synthesizes the music and effects.</dd>
         <dt>ComfyUI on RTX 5090</dt>
-        <dd>The full and lighter attempts both waited for shared RAM including active reservations, with about 28 GiB of VRAM free. Neither attempt supplied artwork to this build.</dd>
+        <dd>The original attempts waited for host RAM. Archiving dormant temporary files and briefly unloading Huihui 9B let the first render proceed. That sample failed visual review. The full-precision Z-Image Turbo run produced the selected 896 × 896 guard in 6.229 seconds of graph execution, after Huihui was restored.</dd>
       </dl>
     </section>
     <section>
@@ -38,6 +38,13 @@
       </div>
       <p>The first text arrived after 58.0 seconds on the first request. These wall times include the gateway and model. The two prompts had different goals and output caps.</p>
       <p><a href="evidence.json">Read the structured test record</a></p>
+    </section>
+    <section>
+      <h2>From a local prompt to a game illustration</h2>
+      <figure class="guard-figure">
+        <img loading="lazy" src="art/forest-guard.webp" width="512" height="512" alt="Moon Grove shield-bearer carrying a bronze shield and spear">
+        <figcaption>Huihui 9B described the shield-bearer in 2.125 seconds. Codex refined the clothing and silhouette, and ComfyUI rendered the character on the RTX 5090. The same illustration appears in the game’s How to play dialog.</figcaption>
+      </figure>
     </section>
     <section>
       <h2>Touchscreen playthrough</h2>

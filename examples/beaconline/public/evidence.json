@@ -200,7 +200,7 @@
     "errors": []
   },
   "graphics": {
-    "published": "13 optimized WebP game assets from five original ImageGen images. Screenshots separately document the real browser build.",
+    "published": "13 optimized WebP assets from original ImageGen artwork, plus a local ComfyUI shield-bearer illustration.",
     "comfyui": {
       "device": "RTX 5090",
       "free_vram_at_first_check_mib": 28463,
@@ -220,9 +220,36 @@
         }
       ],
       "scheduler_reason": "Insufficient shared RAM including active reservations",
-      "used_in_game": false,
+      "used_in_game": true,
       "admission_reservation_gib": 32,
-      "host_ram_floor_gib": 16
+      "host_ram_floor_gib": 16,
+      "followup": {
+        "prompt_model": "huihui_ai/qwen3.5-abliterated:9b",
+        "prompt_completion_tokens": 47,
+        "prompt_wall_seconds": 2.125,
+        "first_render": {
+          "model": "z_image_int8_convrot.safetensors",
+          "size": [
+            640,
+            640
+          ],
+          "status": "rejected at visual review"
+        },
+        "production_render": {
+          "model": "z_image_turbo_bf16.safetensors",
+          "size": [
+            896,
+            896
+          ],
+          "denoise_steps": 9,
+          "seed": 3583102,
+          "sha256": "c45b37035cda3d48957b734b4ea69ef92c63a4d93ca139a929cfb8e2612abaae",
+          "bytes": 922532,
+          "execution_seconds": 6.229
+        },
+        "runtime_recovery": "Archived inactive temporary files, briefly unloaded the 9B model, completed the first render, then restored and verified the 9B model at its original context. The production render ran with the 9B model available.",
+        "game_location": "How to play dialog and both case pages"
+      }
     }
   }
 }

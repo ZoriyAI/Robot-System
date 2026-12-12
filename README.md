@@ -15,7 +15,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [![Viewfinder Studio with a real Robot X checklist and note](docs/assets/studio-showcase.en.webp)](https://zoriyai.github.io/Robot-System/#studio-update)
 
-**Measured workload · Moonward.** A Qwen3.8‑27B CPU Node behind Main wrote battle rules for an original browser tower defense. See where its first answer stopped, how the continuation was recovered, and the three-sector Chromium touchscreen playtest. The game includes shield-bearers, archers, frost mages and ballistas. [Case and measurements](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html) · [Play in Russian](https://zoriyai.github.io/Robot-System/play/moonward/) · [Source](examples/beaconline/)
+**Measured workload · Moonward.** A Qwen3.8‑27B CPU Node behind Main wrote battle rules for an original browser tower defense. Huihui 9B and ComfyUI on RTX 5090 produced the shield-bearer illustration. See where the first coding answer stopped, how the continuation was recovered, and the three-sector Chromium touchscreen playtest. The game includes shield-bearers, archers, frost mages and ballistas. [Case and measurements](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html) · [Play in Russian](https://zoriyai.github.io/Robot-System/play/moonward/) · [Source](examples/beaconline/)
 
 ## Start with Viewfinder Studio
 

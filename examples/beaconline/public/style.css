@@ -163,3 +163,13 @@ dialog li {margin-block:.4rem}
 .timing-chart meter { width: 100%; height: .85rem; }
 .timing-chart meter::-webkit-meter-optimum-value { background: var(--teal); }
 .timing-chart meter::-moz-meter-bar { background: var(--teal); }
+
+.guard-figure {
+  margin: 1rem 0 0;
+  display: grid;
+  grid-template-columns: minmax(5rem, .6fr) 1fr;
+  align-items: center;
+  gap: .75rem;
+}
+.guard-figure img { height: auto; border: 1px solid var(--edge); border-radius: .6rem; }
+.guard-figure figcaption { color: var(--muted); }
