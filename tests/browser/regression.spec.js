@@ -620,6 +620,7 @@ test("each phone showcase explains all four workflows and links to their practic
 });
 
 test("the public problem table works at phone and desktop widths in both languages", async ({ page }) => {
+  const cases = JSON.parse(readFileSync(new URL("../../presentation/user-problems.json", import.meta.url), "utf8"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -629,12 +630,14 @@ test("the public problem table works at phone and desktop widths in both languag
       const section = page.locator("#user-problems");
       const table = section.getByRole("table");
       await expect(section.getByRole("heading")).toBeInViewport();
-      await expect(table.getByRole("rowheader")).toHaveCount(8);
+      await expect(table.getByRole("rowheader")).toHaveCount(cases.length);
+      const outputBudget = cases.find(entry => entry.id === "model-token-limit");
+      await expect(table.getByRole("rowheader", {name: outputBudget[locale].problem})).toBeVisible();
       await expect(table.getByRole("columnheader")).toHaveCount(3);
       const rows = table.locator("tbody tr");
       const links = await rows.locator("a").evaluateAll(anchors =>
         anchors.map(anchor => [anchor.getAttribute("href"), anchor.textContent.trim(), anchor.offsetHeight]));
-      expect(links).toHaveLength(16);
+      expect(links).toHaveLength(cases.length * 2);
       for (const [index, [href, text, height]] of links.entries()) {
         expect(text).toBeTruthy();
         expect(height).toBeGreaterThanOrEqual(44);
