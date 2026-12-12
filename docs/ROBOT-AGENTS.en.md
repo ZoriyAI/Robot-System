@@ -83,7 +83,7 @@ A ready report shows the Python and MCP versions, the four discovered tools, and
 | `discovery` | Check that the MCP client points to this release of `robot_agent.py`. |
 | `simulator` | Check that the virtual guest is ready and the token belongs to that guest. |
 
-The local test exercised successful discovery, missing configuration and dependencies, mismatched tools, refusal by the guest, and a response timeout. It confirmed the original task queue and device state were unchanged. [Exact verification](MCP-DOCTOR-RESULTS.json)
+The local test exercised successful discovery, missing configuration and dependencies, a failed handshake, mismatched tools, refusal by the guest, and a response timeout. It confirmed the original task queue and device state were unchanged. [Exact verification](MCP-DOCTOR-RESULTS.json) · [Reproduce the fixture](experiments/mcp-doctor-checks.py)
 
 ### Recover the result in Robot X
 

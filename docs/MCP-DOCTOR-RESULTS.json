@@ -3,7 +3,7 @@
   "source_sha256": "cb6a3e7e9363d417965eaaba0d5e85350e5590563b7c3d8a8669380ccdd1bfea",
   "cases": {
     "live-discovery-and-device-read": {
-      "elapsed_s": 1.536,
+      "elapsed_s": 1.906,
       "exit": 0,
       "checks_passed": [
         "configuration",
@@ -24,7 +24,7 @@
       "status": "ready"
     },
     "invalid-address": {
-      "elapsed_s": 0.089,
+      "elapsed_s": 0.127,
       "exit": 1,
       "checks_passed": [],
       "python": "3.12.14",
@@ -33,7 +33,7 @@
       "next_step": "Use api-url and api-token from the same running simulator."
     },
     "missing-files": {
-      "elapsed_s": 0.089,
+      "elapsed_s": 0.134,
       "exit": 1,
       "checks_passed": [],
       "python": "3.12.14",
@@ -42,7 +42,7 @@
       "next_step": "Use api-url and api-token from the same running simulator."
     },
     "missing-dependency": {
-      "elapsed_s": 0.102,
+      "elapsed_s": 0.124,
       "exit": 1,
       "checks_passed": [
         "configuration"
@@ -53,7 +53,7 @@
       "next_step": "Run with Python 3.12 and the project's requirements-mcp.txt."
     },
     "authentication-or-guest-unavailable": {
-      "elapsed_s": 1.457,
+      "elapsed_s": 1.892,
       "exit": 1,
       "checks_passed": [
         "configuration",
@@ -74,7 +74,7 @@
       "next_step": "Check that the simulated guest is ready and the two files come from that run."
     },
     "unexpected-tools-from-stdio": {
-      "elapsed_s": 1.438,
+      "elapsed_s": 1.919,
       "exit": 1,
       "checks_passed": [
         "configuration",
@@ -87,8 +87,21 @@
       "stage": "discovery",
       "next_step": "Check that the client is running this release of robot_agent.py."
     },
+    "bridge-exits-before-handshake": {
+      "elapsed_s": 1.066,
+      "exit": 1,
+      "checks_passed": [
+        "configuration",
+        "dependency"
+      ],
+      "python": "3.12.14",
+      "mcp": "2.3.0",
+      "status": "failed",
+      "stage": "handshake",
+      "next_step": "Check that the same Python can start robot_agent.py mcp serve."
+    },
     "bounded-device-response-timeout": {
-      "elapsed_s": 9.366,
+      "elapsed_s": 9.975,
       "exit": 1,
       "checks_passed": [
         "configuration",
