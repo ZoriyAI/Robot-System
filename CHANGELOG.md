@@ -2,6 +2,12 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.35 · 2026-12-12
+
+- **Output limit before reply in Model Server.** The request history distinguishes it from a visible reply, refusal, tool call, or interrupted stream. The report retains measurements. [How to read the status](docs/MODEL-SERVER.md#inspect-client-requests)
+- **OpenCode output budget in connection settings.** The dashboard keeps the exported configuration within the active context. OpenCode 1.19.0 loaded the exports and sent both chosen budgets. [Verification](docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json)
+- **64 GiB follow-up runs.** We measured MTP for Qwen3.8‑27B in the same CPU profile, with first visible text, end-to-end time, generation throughput, and the score for each task. [Results](docs/CPU-LARGE-MODELS.en.md#follow-up-runs)
+
 ## 0.2.0-preview.34 · 2026-12-12
 
 - **64 GiB runs for Qwen3.8‑27B and Flint 1.1.** Matched tests cover SQL, a RAM-constrained schedule, and incident analysis. The evidence records answers, verdicts, load time, response time, generation speed, and peak RSS. Both showcase languages show when generation used its budget before returning an answer. [Results and reproduction](docs/CPU-LARGE-MODELS.en.md)

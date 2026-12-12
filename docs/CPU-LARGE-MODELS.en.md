@@ -53,3 +53,26 @@ python3 -B docs/experiments/cpu-large-model-tasks.py --base http://127.0.0.1:818
 
 - Qwen3.8-27B Q8_0 · [Pinned model revision and file](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/blob/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-Q8_0.gguf)
 - Flint 1.1 Q8_0 · [Pinned model revision and file](https://huggingface.co/unsloth/flint-v1.1-GGUF/blob/3a53d35c54c9cc25c24d535df4d262e10ab04b33/flint-v1.1-Q8_0.gguf)
+
+## Follow-up runs
+
+[Showcase charts](https://zoriyai.github.io/Robot-System/#large-cpu-followups) · [Measurements, answers, and failures](LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json)
+
+### Qwen3.8‑27B · multi-token prediction
+
+We enabled the draft head already present in the same GGUF and used the same guest configuration. The engine accepted 583 of 686 proposed tokens. Median generation increased from 1.34 to 2.70 tokens/s and peak RSS changed from 28.76 to 29.56 GiB. All three requests finished sooner. First visible text arrived later. The score remained 9/13.
+
+| Task | Settings | Checks | First visible text, s | End-to-end, s | Generation, tok/s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Queue report SQL | Standard | 3/3 | 30.82 | 217.76 | 1.39 |
+| Queue report SQL | MTP | 3/3 | 38.89 | 115.54 | 3.39 |
+| RAM-constrained schedule | Standard | 0/4 | 54.48 | 411.78 | 1.34 |
+| RAM-constrained schedule | MTP | 0/4 | 58.05 | 235.31 | 2.70 |
+| Incident analysis | Standard | 6/6 | 68.22 | 128.04 | 1.22 |
+| Incident analysis | MTP | 6/6 | 72.36 | 101.35 | 2.52 |
+
+To reproduce, add `--spec-type draft-mtp --spec-draft-n-max 3` to the llama.cpp launch. Keep the same GGUF, output cap, and grader. [llama.cpp b13171 documentation](https://github.com/ggml-org/llama.cpp/blob/b13171/docs/speculative.md)
+
+The first JSON-schema request returned HTTP 500 before generation. The engine rejected boolean `false` at `schedule.items.items`. The repaired schema omits that field.
+
+Choose **OpenCode output limit** before exporting configuration. Actual OpenCode 1.19.0 sent 1,024 and 4,096 according to the dashboard selection to a controlled local HTTP fixture. Browser checks also verified both configuration formats.
