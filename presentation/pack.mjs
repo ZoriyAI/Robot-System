@@ -564,9 +564,9 @@ function modelClusterPreview(russian) {
   const screenshot = word("The live Model Server panel shows an active model and memory", "На живой панели Model Server видны активная модель и память");
   const flowEvidence = `<figure class="bench" id="cluster-flow"><img id="cluster-flow-preview" width="980" height="580" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${clusterFlowImages[lang]}" data-gif="${clusterAnimations[lang]}" alt="${word("OpenCode connects to a central Main Server, which routes to the surrounding nodes", "OpenCode подключается к Main Server в центре, а он распределяет запросы по нодам")}">` +
-    `<figcaption><button type="button" class="copy-command" id="cluster-play" aria-controls="cluster-flow-preview" aria-pressed="false" hidden>${word("Play cluster animation", "Запустить анимацию кластера")}</button> ` +
-    `<a href="../docs/assets/cluster-flow.${lang}.gif">${word("Open the GIF", "Открыть GIF")}</a>. ` +
-    `${word("Node 01 comes from the live test. Other nodes illustrate the topology.", "Node 01 проверена вживую. Остальные ноды показывают устройство кластера.")}</figcaption></figure>`;
+    `<figcaption><button type="button" class="copy-command" id="cluster-play" aria-controls="cluster-flow-preview" aria-pressed="false" hidden>${word("Cluster animation", "Анимация кластера")}</button> ` +
+    `<a href="../docs/assets/cluster-flow.${lang}.gif">${word("Open the GIF", "Открыть GIF")}</a>` +
+    `${word("Node 01 comes from the live test. Other nodes illustrate the topology.", "Node 01 проверена вживую. Остальные ноды показывают устройство кластера.")}</small></figcaption></figure>`;
   const lessons = `<details id="cluster-lessons"><summary>${word("What failed and how Main handles it", "С какими сбоями столкнулись и как Main их обрабатывает")}</summary><ul>` +
     `<li>${word("OpenCode sent two overlapping calls. Main now holds one waiting request per model while each Node serves one stream.", "OpenCode прислал два запроса одновременно. Main ждёт с одним запросом в очереди, пока нода обслуживает один поток.")}</li>` +
     `<li>${word("OpenCode Build sent 16,531 input tokens to an 8,192-token deployment. Main reports the context limit. A compact client profile is available for this size of Node.", "OpenCode Build отправил 16 531 входной токен на ноду с контекстом 8192. Main сообщает предел контекста. Для такой ноды подходит компактный профиль клиента.")}</li>` +

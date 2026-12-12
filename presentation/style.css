@@ -478,7 +478,10 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .preset-charts { display:grid; gap: .75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%, 230px),1fr)); }
 .preset-charts .bench { margin:0; }
 
-#cluster-flow figcaption button { margin-inline-end: .6rem; min-height: 44px; }
+#cluster-play { min-height: 44px; border-color: var(--cyan); background: var(--cyan); color: var(--ink); font-weight: 700; }
+#cluster-play[aria-pressed="true"] { background: var(--deep); color: var(--cyan); }
+#cluster-play::before { content: "▶" / ""; margin-inline-end: .55rem; }
+#cluster-play[aria-pressed="true"]::before { content: "■" / ""; }
 .demo-gif-links {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

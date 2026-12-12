@@ -4,6 +4,7 @@
 
 ## 0.2.0-rc.1 · 2026-12-12
 
+- The phone review found low contrast on the cluster player. Its play and stop states now have distinct, high-contrast controls.
 - The hosted reproducibility check caught workspace-specific paths in the bundled motion script. The showcase was rebuilt with its own locked dependencies and compared byte for byte.
 - Model placement can now reserve a node for a post-drain RAM check when its current model uses part of memory. Main also rechecks the installed engine build before reusing a held reservation, before switching, and while confirming activation. The regression tests cover both faults.
 - **Find all 16 demonstrations in English.** Start the cluster animation right on the showcase or open its GIF. The directory also covers OpenCode, Model Server setup, CPU training, recovery and the parallel agent run. [Cluster animation](https://zoriyai.github.io/Robot-System/#cluster-flow) · [All GIFs](https://zoriyai.github.io/Robot-System/#demo-gifs)
