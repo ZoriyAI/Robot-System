@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.2/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 

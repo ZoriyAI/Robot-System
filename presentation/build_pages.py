@@ -120,6 +120,9 @@ def build_language(destination, language):
         source = source.replace('href="complete.html"', 'href="../"')
     else:
         source = source.replace('href="complete.ru.html"', 'href="ru/"')
+    tour = 'Краткий тур' if russian else 'Guided tour'
+    source = source.replace('<div class="hero-links">',
+                            f'<div class="hero-links"><a href="tour/">{tour}</a>', 1)
     metadata = {
         "og:type": "website",
         "og:title": "Robot-System",
@@ -200,9 +203,47 @@ def build_language(destination, language):
     (directory / "index.html").write_text(source, encoding="utf-8")
 
 
+def build_tour(destination):
+    source = ROOT / "presentation" / "tour"
+    release = release_history()["releases"][-1]["tag"]
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:preview|rc)\.[0-9]+)?", release):
+        raise ValueError("Expected a release tag for the Studio download")
+    link = f"{REPOSITORY}/releases/download/{release}/Viewfinder-Studio-linux-x86_64.zip"
+    node = json.loads((ROOT / "docs" / "CLUSTER-NODE32-RESULTS.json").read_text(encoding="utf-8"))["node"]
+    for language, directory, prefix in (
+        ("en", destination / "tour", "../"),
+        ("ru", destination / "ru" / "tour", "../../"),
+    ):
+        decimal = "," if language == "ru" else "."
+        source_page = (source / f"{language}.html").read_text(encoding="utf-8")
+        page = re.sub(r'href="__DOCS__([A-Za-z0-9_.-]+\.(?:md|json))([#?][^"]*)?"',
+                      documentation_link, source_page)
+        values = {
+            "__ROOT__": prefix,
+            "__STUDIO_ZIP__": link,
+            "__PROJECT__": REPOSITORY,
+            "__NODE_RAM__": str(node["ram_gib"]),
+            "__NODE_VCPUS__": str(node["vcpus"]),
+            "__TRANSFER_GIB__": f'{node["transferred_bytes"] / 2**30:.1f}'.replace(".", decimal),
+            "__TRANSFER_SECONDS__": f'{node["transfer_seconds"]:.3f}'.replace(".", decimal),
+            "__INSTALL_SECONDS__": f'{node["initial_install_seconds"]:.3f}'.replace(".", decimal),
+        }
+        for token, value in values.items():
+            page = page.replace(token, value)
+        if re.search(r"__[A-Z_]+__", page):
+            raise ValueError(f"Unresolved tour template value in {language}")
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "index.html").write_text(page, encoding="utf-8")
+    assets = destination / "tour" / "assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    for filename in ("style.css", "app.js"):
+        shutil.copyfile(source / filename, assets / filename)
+
+
 def build(destination):
     for language in ("en", "ru"):
         build_language(destination, language)
+    build_tour(destination)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
     prototype = destination / "model-server"
