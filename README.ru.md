@@ -13,7 +13,7 @@
 
 [![Экран Viewfinder Studio с реальным чек-листом и заметкой Robot X](docs/assets/studio-showcase.webp)](https://zoriyai.github.io/Robot-System/ru/#studio-update)
 
-**Практическая проверка · Печать Луны.** Qwen3.8‑27B на CPU-ноде за Main написала часть боевых правил оригинальной браузерной стратегии. Иллюстрацию щитоносца сделали через Huihui 9B и ComfyUI на RTX 5090. В отчёте описаны обрыв первого ответа, его продолжение и прохождение трёх секторов касаниями в Chromium. В игре четыре вида построек и управляемые герои трёх классов с навыками и улучшениями за опыт. [Отчёт и замеры](https://zoriyai.github.io/Robot-System/play/moonward/notes.html) · [Играть](https://zoriyai.github.io/Robot-System/play/moonward/) · [Исходники](examples/beaconline/) · [Разбор механик](examples/beaconline/DESIGN-RESEARCH.ru.md)
+**Практическая проверка · Печать Луны.** Qwen3.8‑27B на CPU-ноде за Main написала часть боевых правил оригинальной браузерной стратегии. Иллюстрацию щитоносца сделали через Huihui 9B и ComfyUI на RTX 5090. В отчёте описаны обрыв первого ответа, его продолжение и прохождение трёх секторов касаниями в Chromium. В игре четыре вида построек и управляемые герои трёх классов с навыками и улучшениями за опыт. Перед волной видно состав врагов и возможную награду. За добытое золото можно улучшать башни прямо в бою. [Отчёт и замеры](https://zoriyai.github.io/Robot-System/play/moonward/notes.html) · [Играть](https://zoriyai.github.io/Robot-System/play/moonward/) · [Исходники](examples/beaconline/) · [Разбор механик](examples/beaconline/DESIGN-RESEARCH.ru.md)
 
 ## Первый запуск в браузере
 
