@@ -248,6 +248,25 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
   });
 }
 
+test("an open build menu leaves the top edge of the speed button tappable on a 320px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(site + "/play/moonward/");
+  await page.getByRole("button", { name: "Начать кампанию" }).tap();
+  await page.locator("#briefing-start").tap();
+  await touchInView(page, page.locator('[data-slot="4"]'));
+  await expect(page.locator("#tower-menu")).toBeVisible();
+  const speed = page.locator("#speed");
+  await expect(speed).toHaveText("×1");
+  const topEdge = await speed.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + 4 };
+  });
+  await expect.poll(() => speed.evaluate((button, { x, y }) =>
+    button.contains(document.elementFromPoint(x, y)), topEdge)).toBe(true);
+  await page.touchscreen.tap(topEdge.x, topEdge.y);
+  await expect(speed).toHaveText("×2");
+});
+
 test("desktop keyboard opens and dismisses the pad menu, and touch can reach edge pads", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(site + "/play/moonward/");

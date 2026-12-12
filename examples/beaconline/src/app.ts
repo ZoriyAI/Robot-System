@@ -270,10 +270,15 @@ function positionTowerMenu() {
     .filter(el => el !== tile && !(el instanceof HTMLButtonElement && el.disabled))
     .map(el => {
       const rect = el.getBoundingClientRect();
-      const penalty = el.hasAttribute("data-slot") ? 40 : el.tagName === "DD" ? 36 : 620;
-      return {x:rect.left + rect.width / 2, y:rect.top + rect.height / 2, penalty};
+      const isCommand = !el.hasAttribute("data-slot") && el instanceof HTMLButtonElement;
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+        penalty: isCommand ? 620 : el.hasAttribute("data-slot") ? 40 : 36,
+        commandRect: isCommand ? rect : null,
+      };
     });
-  targets.push({x, y, penalty: 10000});
+  targets.push({x, y, penalty: 10000, commandRect: null});
 
   const gap = 6;
   const candidates = [
@@ -288,9 +293,16 @@ function positionTowerMenu() {
   ].map(place => {
     const left = Math.max(leftEdge, Math.min(place.left, rightEdge - w));
     const top = Math.max(allowedTop, Math.min(place.top, allowedBottom - h));
-    const score = targets.reduce((cost, t) => cost +
-      (t.x >= left && t.x <= left + w && t.y >= top && t.y <= top + h ? t.penalty : 0), 0)
-      + (Math.abs(x - left - w / 2) + Math.abs(y - top - h / 2)) / 20;
+    const score = targets.reduce((cost, target) => {
+      const coversCenter = target.x >= left && target.x <= left + w && target.y >= top && target.y <= top + h;
+      if (coversCenter) return cost + target.penalty;
+      const rect = target.commandRect;
+      if (!rect) return cost;
+      // Prefer clear edges when the button's center is already reachable.
+      const width = Math.min(left + w, rect.right) - Math.max(left, rect.left);
+      const height = Math.min(top + h, rect.bottom) - Math.max(top, rect.top);
+      return width > 0 && height > 0 ? cost + 80 + width * height / (rect.width * rect.height) : cost;
+    }, 0) + (Math.abs(x - left - w / 2) + Math.abs(y - top - h / 2)) / 20;
     return {...place, left, top, score};
   }).sort((a,b) => a.score - b.score);
   const best = candidates[0];

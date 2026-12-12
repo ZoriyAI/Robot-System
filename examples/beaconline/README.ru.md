@@ -16,7 +16,7 @@ python3 -B -m http.server 4193 --bind 127.0.0.1 --directory public
 
 ## Общий рейтинг для игроков на одном сервере
 
-Проверено с Node.js 26.
+Для сервера нужен Node.js 22.13 или новее с доступным SQLite. Для запуска по инструкции используйте Node.js 26.
 
 ```sh
 npm run test:leaderboard

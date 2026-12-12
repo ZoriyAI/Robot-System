@@ -3,7 +3,6 @@ import { mkdir, realpath, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { BlockList } from "node:net";
 import { dirname, extname, resolve, sep } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -13,6 +12,12 @@ const port = Number(portValue);
 if (!dbFile || !Number.isInteger(port) || port < 0 || port > 65535) {
   throw new Error("Usage: npm run serve:leaderboard -- <sqlite-path> [port] [bind-address]");
 }
+const { DatabaseSync } = await import("node:sqlite").catch(error => {
+  if (error.code !== "ERR_UNKNOWN_BUILTIN_MODULE") throw error;
+  console.error("Moonward leaderboard needs Node.js 22.13 or newer with node:sqlite. Node.js 26 is recommended.");
+  process.exit(1);
+});
+
 const root = fileURLToPath(new URL(".", import.meta.url));
 const publicDir = await realpath(resolve(root, "public"));
 const compiled = await build({

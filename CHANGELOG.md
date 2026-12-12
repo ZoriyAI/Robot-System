@@ -4,6 +4,7 @@
 
 ## Unreleased showcase changes
 
+- Fixed a tower menu edge that intercepted taps on combat speed on a 320 px phone. The fire technique now explicitly says winged imps are immune. The optional leaderboard explains which Node.js version it needs when SQLite is unavailable. Verified with coordinate taps and isolated SQLite tests. [Moonward guide](examples/beaconline/)
 - Added two distinct tier-IV branches for each tower class and a tier-V upgrade for the selected branch. Both choices are previewable with price and effect. The mobile menu keeps controls and the resource bar reachable. A 320×640 playtest bought tier V with wave income before the Grove finale.
 - Ivo was using opaque portrait art on the field. His full-body ComfyUI cutout now loads as a separate game sprite. All four combat sprite assets were checked for transparent pixels, and Ivo was moved by touch in Chromium.
 - Save the player alias and resume an active campaign battle with its wave, hero, gold and towers. The optional server offers a shared Lunar Grove leaderboard. It replays the command log on a fixed starting profile and stores each player's best result in SQLite. [Moonward guide](examples/beaconline/)

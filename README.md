@@ -21,7 +21,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 **Towers and squad orders.** Compare actual damage, reach and attack speed before spending gold. The four tower types have distinct upgrade art and a separate tier-three technique. Tap a barracks to move its guards to a reachable stretch of road. [Upgrade guide and screenshots](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html#tower-upgrades)
 
-**Five tower levels and saved battles.** Choose between two specializations per tower type at level IV and develop it at level V. Ivo now has a full-body combat sprite. The browser saves the player name and active battle. The optional server ranks verified Lunar Grove replays across players. [Gameplay and ranking guide](examples/beaconline/)
+**Five tower levels and saved battles.** Choose between two specializations per tower type at level IV and develop it at level V. Ivo now has a full-body combat sprite. The browser saves the player name and active battle. The optional server ranks verified Lunar Grove replays across players. On a narrow touchscreen, the tower menu leaves the speed button tappable across its full surface. [Gameplay and ranking guide](examples/beaconline/)
 
 ## Start with Viewfinder Studio
 

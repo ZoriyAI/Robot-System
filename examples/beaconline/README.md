@@ -16,7 +16,7 @@ python3 -B -m http.server 4193 --bind 127.0.0.1 --directory public
 
 Open http://127.0.0.1:4193/. The game runs entirely in the browser. It uses Web Audio. The browser stores the player alias, campaign progress, preferences and active battle locally for this origin. Choose **Continue battle** after a reload to restore the current wave, towers, hero and gold.
 
-To share a ranked table with other people on the same server, run the optional Node.js service. This workflow was verified with Node.js 26.
+To share a ranked table with other people on the same server, run the optional Node.js service. The service requires Node.js 22.13 or newer with SQLite available. Use Node.js 26 for the documented workflow.
 
 ```sh
 npm run build
