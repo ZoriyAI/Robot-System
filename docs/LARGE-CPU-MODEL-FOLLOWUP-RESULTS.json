@@ -410,5 +410,37 @@
         "exit_code": 0
       }
     ]
+  },
+  "sql_replay": {
+    "task": "queue_sql",
+    "playback_multiplier": 32,
+    "source": "LARGE-CPU-MODEL-RESULTS.json",
+    "separate_runs": true,
+    "media": {
+      "cpu-model-sql-replay.en.gif": {
+        "bytes": 525182,
+        "sha256": "1647770ff48a6c5c2a856cd779d8e097a427a9234a29f9c6ec4da15336a15301"
+      },
+      "cpu-model-sql-replay.en.mp4": {
+        "bytes": 93148,
+        "sha256": "6e9a4a958a6dc2c9bd067cf8b5e9f67ec800650dc7cc4dd80c24c7b21eebc921"
+      },
+      "cpu-model-sql-replay.en.png": {
+        "bytes": 57269,
+        "sha256": "e4dce7d76c99eae489090badc2fd844030b2daa83f6c2633e4af8f972103382e"
+      },
+      "cpu-model-sql-replay.ru.gif": {
+        "bytes": 516473,
+        "sha256": "3590ecc8f1e3ba192a42633ccd773bd2b175c4256cb7267da40e03f2476d84b7"
+      },
+      "cpu-model-sql-replay.ru.mp4": {
+        "bytes": 93936,
+        "sha256": "d25845a926f8312de87ed8b435b4a1854923fcd52727513b97aa2ec19e0d651d"
+      },
+      "cpu-model-sql-replay.ru.png": {
+        "bytes": 56863,
+        "sha256": "869238441cd66d6f8ce2b3d20171887671723327ffd774c8e4e26557376203ae"
+      }
+    }
   }
 }

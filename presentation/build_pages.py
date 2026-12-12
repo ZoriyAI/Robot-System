@@ -156,7 +156,11 @@ def build_language(destination, language):
     source = source.replace(f'href="../docs/assets/{server_panel}.gif"', f'href="{relative}{server_panel}.gif"')
     journal_write = f"journal-write.{language}"
     source = source.replace(f'href="../docs/assets/{journal_write}.gif"', f'href="{relative}{journal_write}.gif"')
+    cpu_replay = f"cpu-model-sql-replay.{language}"
+    source = source.replace(f'href="../docs/assets/{cpu_replay}.gif"', f'href="{relative}{cpu_replay}.gif"')
     media = {**MEDIA, "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
+             "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
+             "cpu-model-sql-replay-source": ("src", cpu_replay + ".mp4"),
              "journal-write-video": ("poster", journal_write + ".png"),
              "journal-write-source": ("src", journal_write + ".mp4"),
              "agent-journal-replay": ("poster", agent_replay + ".png"),
@@ -198,6 +202,8 @@ def build(destination):
     image_files.update(f"agent-journal-replay.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
     image_files.update(f"model-server-panel.{language}.{extension}"
+                       for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
+    image_files.update(f"cpu-model-sql-replay.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("gif", "mp4", "png"))
     image_files.update(f"journal-write.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("gif", "mp4", "png"))

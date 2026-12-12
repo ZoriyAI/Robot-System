@@ -54,6 +54,15 @@ python3 -B docs/experiments/cpu-large-model-tasks.py --base http://127.0.0.1:818
 - Qwen3.8-27B Q8_0 · [Pinned model revision and file](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/blob/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-Q8_0.gguf)
 - Flint 1.1 Q8_0 · [Pinned model revision and file](https://huggingface.co/unsloth/flint-v1.1-GGUF/blob/3a53d35c54c9cc25c24d535df4d262e10ab04b33/flint-v1.1-Q8_0.gguf)
 
+The SQL replay uses a shared clock sped up 32×. Both requests were measured in separate guests. [Replay GIF](assets/cpu-model-sql-replay.en.gif)
+
+To render the replay yourself, use Pillow, FFmpeg, and Noto Sans. Create a new output directory and run the command below.
+
+```bash
+mkdir replay-output
+python3 -B docs/experiments/render-cpu-model-replay.py docs/LARGE-CPU-MODEL-RESULTS.json replay-output
+```
+
 ## Follow-up runs
 
 [Showcase charts](https://zoriyai.github.io/Robot-System/#large-cpu-followups) · [Measurements, answers, and failures](LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json)

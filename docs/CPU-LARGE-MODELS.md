@@ -54,6 +54,15 @@ python3 -B docs/experiments/cpu-large-model-tasks.py --base http://127.0.0.1:818
 - Qwen3.8-27B Q8_0 · [Точный файл и ревизия](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/blob/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-Q8_0.gguf)
 - Flint 1.1 Q8_0 · [Точный файл и ревизия](https://huggingface.co/unsloth/flint-v1.1-GGUF/blob/3a53d35c54c9cc25c24d535df4d262e10ab04b33/flint-v1.1-Q8_0.gguf)
 
+Короткий повтор SQL показывает измеренное время на общей шкале с ускорением 32×. Запуски проходили отдельно. [GIF с результатами](assets/cpu-model-sql-replay.ru.gif)
+
+Чтобы самостоятельно собрать повтор, используйте Pillow, FFmpeg и Noto Sans. Создайте новый каталог вывода и запустите команду ниже.
+
+```bash
+mkdir replay-output
+python3 -B docs/experiments/render-cpu-model-replay.py docs/LARGE-CPU-MODEL-RESULTS.json replay-output
+```
+
 ## Повторные прогоны
 
 [Графики с витрины](https://zoriyai.github.io/Robot-System/ru/#large-cpu-followups) · [Замеры, ответы и ошибки](LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json)

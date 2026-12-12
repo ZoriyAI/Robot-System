@@ -99,6 +99,11 @@ const journalWriteVideos = Object.fromEntries(await Promise.all(["en", "ru"].map
 })));
 const hubCapacity = JSON.parse(await read("../docs/MODEL-HUB-CAPACITY-RESULTS.json"));
 const hubCapacityImages = await localizedCapture("model-hub-capacity");
+const cpuReplayImages = await localizedCapture("cpu-model-sql-replay");
+const cpuReplayMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
+  const movie = await readFile(new URL(`../docs/assets/cpu-model-sql-replay.${language}.mp4`, import.meta.url));
+  return [language, movie.toString("base64")];
+})));
 const serverPanelImages = await localizedCapture("model-server-panel");
 const serverPanelMovies = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const movie = await readFile(new URL(`../docs/assets/model-server-panel.${language}.mp4`, import.meta.url));
@@ -391,6 +396,17 @@ function largeCpuModelResults(russian) {
   const raw = russian ? "Данные всех прогонов" : "All run data";
   const guide = russian ? "CPU-LARGE-MODELS.md" : "CPU-LARGE-MODELS.en.md";
   const tableTitle = russian ? "Баллы, время ответа и скорость по задачам" : "Scores, end-to-end time, and speed by task";
+  const lang = russian ? "ru" : "en";
+  const replay = russian ? "Повтор двух прогонов задачи на SQL" : "Replay of the two SQL task runs";
+  const replayCaption = russian
+    ? "Отдельные записи на общей шкале времени. Воспроизведение ускорено в 32 раза."
+    : "The two separate runs use a shared timeline. Playback is sped up 32×.";
+  const gif = russian ? "Скачать GIF" : "Download the GIF";
+  const playback = `<figure class="studio-preview model-server-preview">` +
+    `<video id="cpu-model-sql-replay" width="960" height="540" controls playsinline preload="none" aria-label="${replay}" ` +
+    `poster="data:image/png;base64,${cpuReplayImages[lang]}">` +
+    `<source id="cpu-model-sql-replay-source" type="video/mp4" src="data:video/mp4;base64,${cpuReplayMovies[lang]}"></video>` +
+    `<figcaption>${replayCaption} <a href="../docs/assets/cpu-model-sql-replay.${lang}.gif">${gif}</a></figcaption></figure>`;
   return `<section class="feature-measurements" id="large-cpu-models" aria-labelledby="large-cpu-models-title">` +
     `<h3 id="large-cpu-models-title">${heading}</h3><p>${intro}</p><div class="model-server-plots">${modelPlots}</div>` +
     `<table class="problem-table" role="table" aria-label="${tableTitle}"><thead role="rowgroup"><tr role="row">` +
@@ -398,6 +414,7 @@ function largeCpuModelResults(russian) {
     models.map(model => `<th scope="col" role="columnheader">${escapeMarkup(model.name)}</th>`).join("") +
     `</tr></thead><tbody role="rowgroup">${scenarioRows}</tbody></table>${outcomes}` +
     `<p class="caption">${escapeMarkup(visibleNote)} ${escapeMarkup(scheduleNote)} ${notes}</p>` +
+    playback +
     `<p class="caption"><a href="../docs/${guide}">${report}</a> · <a href="../docs/LARGE-CPU-MODEL-RESULTS.json">${raw}</a></p></section>`;
 }
 

@@ -42,6 +42,27 @@
     }
   },
   {
+    "id": "model-token-limit",
+    "guide": "#large-cpu-followups",
+    "proof": "LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json",
+    "en": {
+      "workflow": "Model Server",
+      "problem": "The model generates tokens, but I see no answer",
+      "action": "Open Recent client requests. If the token limit ended reasoning before a reply, set a larger output budget in the OpenCode export.",
+      "evidence": "A Flint request reached 480 generated tokens without a visible reply. OpenCode 1.19.0 sent the two configured limits in a separate client check.",
+      "guideLabel": "Understand output budgets",
+      "proofLabel": "Model and client observations"
+    },
+    "ru": {
+      "workflow": "Model Server",
+      "problem": "Модель генерирует токены, а ответа нет",
+      "action": "Откройте последние запросы. Если лимит исчерпан до ответа, выберите больший лимит при экспорте в OpenCode.",
+      "evidence": "Запрос к Flint исчерпал 480 токенов без видимого ответа. В отдельной проверке OpenCode 1.19.0 отправил оба заданных значения.",
+      "guideLabel": "Разобраться с лимитом ответа",
+      "proofLabel": "Прогоны модели и клиента"
+    }
+  },
+  {
     "id": "training-on-cpu",
     "guide": "#training",
     "proof": "SFT-RESULTS.json",
