@@ -505,6 +505,10 @@ def rejection_receipt(report, accel, commit, run_id):
     return {
         "schema_version": 1,
         "commit": commit,
+        "source_files_sha256": {
+            name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+            for name in ("vm_smoke.py", "robot_runtime.py", "robot_api.py", "robot_tasks.py")
+        },
         "run_id": run_id,
         "validated_at": datetime.now(timezone.utc).isoformat(),
         "environment": f"Ubuntu QEMU/{accel.upper()} simulation",
@@ -538,7 +542,7 @@ def main():
     if (args.workflow_output or args.check_workflow) and not args.integrated:
         parser.error("Workflow reports require --integrated")
     revision = args.source_commit
-    if (args.validation_output or args.rejections_output) and revision is None:
+    if revision is None and (args.validation_output or args.rejections_output and (ROOT / ".git").exists()):
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if revision is not None and (len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision)):
         parser.error("--source-commit must be a full lowercase Git SHA")
