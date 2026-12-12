@@ -59,7 +59,7 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
 
     const s = stats(tower);
     const pos = tower.at;
-    
+
     // Find target: living, in range, highest fraction of route traversed
     let bestEnemy: Enemy | null = null;
     let bestFraction = -1;
@@ -80,9 +80,9 @@ export function combatStep(state: Combat, routes: Route[], stats: (tower: Combat
     if (bestEnemy) {
       const targetPos = positionOn(routes[bestEnemy.route], bestEnemy.distance);
       state.shots.push({ from: pos, to: targetPos, kind: tower.kind, ttl: 0.15 });
-      
+
       const baseDamage = Math.max(1, s.damage - bestEnemy.armor);
-      
+
       if (tower.kind === "arc" && s.splash > 0) {
         // Splash damage
         for (const e of state.enemies) {
