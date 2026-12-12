@@ -2,6 +2,11 @@
 
 [По-русски](docs/CHANGELOG.ru.md)
 
+## 0.2.0-preview.33 · 2026-12-12
+
+- **Diagnose stdio connections before calling a robot skill.** The doctor reports the failed phase and opens the actual read-only device route. Eight fixture cases verified the handshake, errors and preserved queue. [MCP verification](docs/MCP-DOCTOR-RESULTS.json)
+- **Compare native and guest training with matched resources.** Five paired CPU runs used four threads and the same pinned training data. Exact adapter hashes, time, RSS and held-out scores are available. [Training evidence](docs/CPU-LORA-NATIVE-KVM-RESULTS.json)
+
 ## 0.2.0-preview.32 · 2026-12-12
 
 - **Suggest a smaller context when the RAM estimate exceeds the budget.** The panel shows a value that fits the same current estimate. Tested at 390 pixels in both languages with real Hugging Face metadata, supplied 23 GiB, and a check of the next context step. [Recorded check](docs/MODEL-CONTEXT-FIT-RESULTS.json)

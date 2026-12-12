@@ -1,10 +1,13 @@
 """Validate versioned robot skills and serve bounded MCP tools over stdio."""
 
 import argparse
+import asyncio
+from importlib.metadata import version
 import json
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -152,6 +155,64 @@ def serve_mcp(api, folder):
     server.run(transport="stdio")
 
 
+
+async def diagnose_mcp(api_url_file, api_token_file, skills_dir):
+    """Verify the actual bridge without submitting a task or printing keys."""
+    checked = []
+    report = {"checks_passed": checked, "python": ".".join(map(str, sys.version_info[:3]))}
+
+    def failed(stage, advice):
+        return {**report, "status": "failed", "stage": stage, "next_step": advice}
+
+    try:
+        RobotClient(api_url_file.read_text().strip(), api_token_file)
+    except (OSError, ValueError):
+        return failed("configuration", "Use api-url and api-token from the same running simulator.")
+    checked.append("configuration")
+    try:
+        from mcp import Client, MCPError, StdioServerParameters
+        report["mcp"] = version("mcp")
+    except ImportError:
+        return failed("dependency", "Run with Python 3.12 and the project's requirements-mcp.txt.")
+    checked.append("dependency")
+
+    server = StdioServerParameters(command=sys.executable, args=[
+        "-B", str(Path(__file__).resolve()), "mcp", "serve",
+        "--api-url-file", str(api_url_file), "--api-token-file", str(api_token_file),
+        "--skills-dir", str(skills_dir),
+    ], env={"PYTHONPATH": os.environ["PYTHONPATH"]} if "PYTHONPATH" in os.environ else None)
+    stage = "handshake"
+    advice = {
+        "handshake": "Check that the same Python can start robot_agent.py mcp serve.",
+        "discovery": "Check that the client is running this release of robot_agent.py.",
+        "simulator": "Check that the simulated guest is ready and the two files come from that run.",
+    }
+    try:
+        async with asyncio.timeout(25):
+            async with Client(server, read_timeout_seconds=10) as client:
+                checked.append(stage)
+                stage = "discovery"
+                tools = (await client.list_tools()).tools
+                if sorted(tool.name for tool in tools) != sorted(TOOL_NAMES) or any(
+                    tool.input_schema.get("type") != "object" for tool in tools
+                ):
+                    return failed(stage, advice[stage])
+                report["tools"] = sorted(tool.name for tool in tools)
+                checked.append(stage)
+                stage = "simulator"
+                result = await client.call_tool("devices", {})
+                if result.is_error:
+                    return failed(stage, advice[stage])
+                devices = result.structured_content or json.loads(result.content[0].text)
+                if devices.get("profile") != "simulation" or not isinstance(devices.get("devices"), list):
+                    return failed(stage, advice[stage])
+                report["device_count"] = len(devices["devices"])
+                checked.append(stage)
+    except (MCPError, TimeoutError, OSError, ValueError, RuntimeError, TypeError, AttributeError, IndexError, ExceptionGroup):
+        return failed(stage, advice[stage])
+    return {**report, "status": "ready"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sections = parser.add_subparsers(dest="section", required=True)
@@ -164,9 +225,11 @@ def main():
     mcp = sections.add_parser("mcp").add_subparsers(dest="operation", required=True)
     mcp.add_parser("tools")
     serve = mcp.add_parser("serve")
-    serve.add_argument("--api-url-file", type=Path, required=True)
-    serve.add_argument("--api-token-file", type=Path, required=True)
-    serve.add_argument("--skills-dir", type=Path, default=ROOT / "skills")
+    doctor = mcp.add_parser("doctor", help="Check the stdio bridge and read the simulator device list")
+    for operation in (serve, doctor):
+        operation.add_argument("--api-url-file", type=Path, required=True)
+        operation.add_argument("--api-token-file", type=Path, required=True)
+        operation.add_argument("--skills-dir", type=Path, default=ROOT / "skills")
     args = parser.parse_args()
     try:
         if args.operation == "check":
@@ -176,6 +239,11 @@ def main():
             print(publish_skill(draft, args.skills_dir))
         elif args.operation == "tools":
             print("\n".join(TOOL_NAMES))
+        elif args.operation == "doctor":
+            report = asyncio.run(diagnose_mcp(args.api_url_file, args.api_token_file, args.skills_dir))
+            print(json.dumps(report, ensure_ascii=False))
+            if report["status"] != "ready":
+                parser.exit(1)
         else:
             serve_mcp(RobotClient(args.api_url_file.read_text().strip(), args.api_token_file), args.skills_dir)
     except (OSError, ValueError, ImportError) as error:

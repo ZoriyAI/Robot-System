@@ -246,6 +246,19 @@ On an Ubuntu stand, local Huihui chose camera.set_mode. The guest API applied 64
 
 Data for commands was prepared by local Huihui. Duplicates and ambiguous queries were filtered before launch. The tariff calculation was verified independently against the AWS publication. Quality measurements were made on a fixed held-out sample.
 
+## Native CPU and KVM on the same machine
+
+Five alternating pairs trained Qwen2.5‑0.5B with the same pinned weights, the same examples and evaluation set, the same four host CPU threads, and a 31.34 GiB memory cap without swap. The QEMU guest had 32 GiB allocated and four vCPUs. Native Ubuntu 26.04 used Python 3.12.14. The Ubuntu 24.04 guest used Python 3.12.3. Each pair produced the same adapter SHA‑256 and held-out score.
+
+| Median, five runs per environment | Native | QEMU/KVM |
+| --- | ---: | ---: |
+| Optimizer time | 43.92 s | 47.30 s |
+| Input throughput | 193.98 tok/s | 180.12 tok/s |
+| Peak process RSS | 3.96 GiB | 3.93 GiB |
+| Exact intent selections | 140/200 | 140/200 |
+
+The guest finished the optimizer phase sooner in two pairs and later in three. This comparison measures the two complete environments, including their differences in Ubuntu and Python. The report gives run order, model and fixture hashes, elapsed times, accuracy and background load. Use the [same trial program](experiments/cpu-lora-microbatch-trial.py) and [locked dependencies](#reproduce-training-and-check-200-requests) when repeating it. [Native and KVM runs](CPU-LORA-NATIVE-KVM-RESULTS.json)
+
 ## Batch grouping and memory
 
 On the local 32 GiB KVM guest, we grouped differently sized examples to reduce the padding that PyTorch processes. Three paired seeds used the same training content and four vCPUs. Median padded input positions dropped from 15,836 to 10,668 and median process peak RSS from 6.00 to 5.09 GiB. Optimizer time was 71.83–83.45 s with shuffling and 53.24–106.50 s with grouping. Independent exact-answer scores varied by seed. The trainer continues to use shuffling.

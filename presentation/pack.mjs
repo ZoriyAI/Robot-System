@@ -32,6 +32,8 @@ const assets = await Promise.all([
   return [`${attribute}="../docs/assets/${filename}"`, `${attribute}="data:${type};base64,${asset.toString("base64")}"`];
 }));
 const english = JSON.parse(await read("english.json"));
+const nativeTraining = JSON.parse(await read("../docs/CPU-LORA-NATIVE-KVM-RESULTS.json"));
+const mcpDoctor = JSON.parse(await read("../docs/MCP-DOCTOR-RESULTS.json"));
 const problems = JSON.parse(await read("user-problems.json"));
 const contextFit = JSON.parse(await read("../docs/MODEL-CONTEXT-FIT-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
@@ -141,6 +143,38 @@ function userProblems(russian) {
     `<thead role="rowgroup"><tr role="row">${headers}</tr></thead><tbody role="rowgroup">${rows}</tbody></table>` +
     `<p class="problem-roadmap"><a href="../docs/${copy.roadmapFile}#${russian ? "задачи-по-проблемам-пользователей" : "tasks-from-user-problems"}">` +
     `${copy.roadmapLabel}</a></p></div></section>`;
+}
+
+function mcpDoctorResults(russian) {
+  const count = Object.keys(mcpDoctor.cases).length;
+  const title = russian ? "Если MCP-клиент не видит инструменты" : "If your MCP client cannot see the tools";
+  const text = russian
+    ? `Команда mcp doctor показывает, где возник сбой. В ${count} проверках использовали реальное подключение stdio и читали список виртуальных устройств. Очередь заданий сохранилась.`
+    : `The mcp doctor command reports where a connection failed. The ${count} checks exercised the real stdio connection and read the simulator's device list. The task queue stayed unchanged.`;
+  const doc = russian ? "ROBOT-AGENTS.md#как-найти-причину-если-mcp-клиент-не-видит-инструменты"
+                      : "ROBOT-AGENTS.en.md#diagnose-a-connection-that-cannot-list-tools";
+  return `<section class="feature-measurements" id="mcp-connection-check"><h3>${title}</h3><p>${text}</p>` +
+    `<p class="caption"><a href="../docs/${doc}">${russian ? "Команда и значения ошибок" : "Command and failure stages"}</a> · ` +
+    `<a href="../docs/MCP-DOCTOR-RESULTS.json">${russian ? "Все проверки" : "All checks"}</a></p></section>`;
+}
+
+function nativeTrainingResults(russian) {
+  const title = russian ? "Дообучение на хосте и в KVM" : "CPU training on the host and in KVM";
+  const setup = russian ? "Qwen2.5‑0.5B · 4 потока CPU · 31,34 ГиБ" : "Qwen2.5‑0.5B · 4 CPU threads · 31.34 GiB";
+  const variants = [nativeTraining.summary.native, nativeTraining.summary.guest];
+  const labels = russian ? ["На хосте", "В QEMU/KVM"] : ["On the host", "In QEMU/KVM"];
+  const number = new Intl.NumberFormat(russian ? "ru" : "en", {maximumFractionDigits: 2});
+  const rows = variants.map((variant, index) => {
+    const duration = variant.optimizer_ms.median / 1000;
+    return [labels[index], duration, number.format(duration) + (russian ? " с" : " s")];
+  });
+  const timing = featurePlot(russian ? "Время шагов оптимизатора" : "Optimizer time", setup, rows,
+    Math.max(...rows.map(([, value]) => value)));
+  const details = russian
+    ? "В пяти парах SHA‑256 адаптеров и число верных ответов совпали. В двух парах гость закончил оптимизацию раньше, в трёх позже. Версии Ubuntu и Python различались."
+    : "In five pairs, the adapter hashes and answer counts matched. The guest optimizer finished sooner in two pairs and later in three. Ubuntu and Python versions differed.";
+  return `<section class="measured-workload" id="cpu-training-native-kvm"><h3>${title}</h3>${timing}<p>${details}</p>` +
+    `<p class="caption"><a href="../docs/CPU-LORA-NATIVE-KVM-RESULTS.json">${russian ? "Все прогоны" : "All runs"}</a></p></section>`;
 }
 
 function englishPage(page) {
@@ -1027,6 +1061,8 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
   const standalone = withMedia
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace('<div data-user-problems></div>', () => userProblems(russian))
+    .replace('<div data-mcp-doctor></div>', () => mcpDoctorResults(russian))
+    .replace('<div data-native-training></div>', () => nativeTrainingResults(russian))
     .replace('<div data-cpu-presets></div>', () => cpuPresetResults(russian))
     .replace('<div data-warm-prefix></div>', () => warmPrefixResults(russian))
     .replace('<div data-model-repack></div>', () => repackResults(russian))
