@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Локальные модели на CPU, обучение LoRA, симуляция робота и рабочее место Robot X.">
+  <title>Robot-System · Краткий тур</title>
+  <link rel="canonical" href="https://zoriyai.github.io/Robot-System/ru/tour/">
+  <link rel="alternate" hreflang="en" href="https://zoriyai.github.io/Robot-System/tour/">
+  <link rel="alternate" hreflang="ru" href="https://zoriyai.github.io/Robot-System/ru/tour/">
+  <link rel="stylesheet" href="__ROOT__tour/assets/style.css">
+  <script defer src="__ROOT__tour/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="header">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Robot-System</a>
+    <nav aria-label="Разделы тура">
+      <a href="#scenarios">Сценарии</a>
+      <a href="#cluster">Кластер</a>
+      <a href="#studio">Первый запуск</a>
+    </nav>
+    <div class="header-actions">
+      <a class="language" href="../../tour/" lang="en" hreflang="en" aria-label="English version" data-language-switch>EN</a>
+      <button id="motion-toggle" type="button" aria-pressed="false" hidden>Уменьшить анимацию</button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <p class="label">Linux x86-64 · QEMU</p>
+        <h1 id="hero-title">Модели на CPU.<br>Роботы в симуляции.</h1>
+        <p class="hero-summary">Запустите модель, обучите адаптер или проверьте робота до подключения устройств. Начните с Viewfinder Studio.</p>
+        <div class="actions">
+          <a class="button" href="__STUDIO_ZIP__">Скачать Studio для Linux</a>
+          <a class="text-link" href="#scenarios">К сценариям</a>
+        </div>
+      </div>
+      <figure class="visual hero-media">
+        <img src="__ROOT__studio-showcase.webp" alt="Viewfinder Studio показывает восстановленные задачи и заметки Robot X" width="1152" height="940" fetchpriority="high">
+        <figcaption>Viewfinder Studio после повторного открытия диска состояния Robot X.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="scenarios">
+      <h2>Что вы хотите сделать?</h2>
+      <div class="scenarios">
+        <article class="scenario-card">
+          <div class="scenario-content">
+            <p class="label">Model Server</p>
+            <h3>Подключить локальную модель к OpenCode</h3>
+            <p>Импортируйте GGUF, запустите модель на CPU и подключите OpenCode через SSH-туннель. Model Server оценивает память перед запуском и показывает запросы.</p>
+            <p><strong>Последняя проверка инструментов.</strong> OpenCode внёс правку и прошёл тест из пяти случаев в трёх новых сессиях на ноде KVM с 32 ГиБ. В двух сессиях также пришёл итоговый ответ.</p>
+            <p class="reading"><a href="__DOCS__MODEL-SERVER.ru.md">Как настроить</a><a href="__DOCS__OPENCODE-CPU-TOOL-TASK-RESULTS.json">Результаты проверки</a></p>
+          </div>
+          <figure class="visual scenario-media">
+            <img src="__ROOT__model-server-import-phone.ru.png" alt="Форма импорта GGUF в Model Server на русском" loading="lazy" decoding="async">
+            <figcaption>Импорт модели в Model Server.</figcaption>
+          </figure>
+        </article>
+
+        <article class="scenario-card">
+          <div class="scenario-content">
+            <p class="label">Training VM</p>
+            <h3>Дообучить модель на своих примерах</h3>
+            <p>Подготовьте отдельные примеры для обучения и проверки в образе LoRA. Обучите адаптер на CPU и сравните его с базовой моделью на отложенной выборке.</p>
+            <p><strong>Пример.</strong> На Qwen2.5‑0.5B‑Instruct число точных ответов выросло с 3 до 10 из 12 после 24 шагов. В гостевой KVM было 20 ГиБ и 4 vCPU.</p>
+            <p class="reading"><a href="__DOCS__CPU-TRAINING.md">Руководство по обучению</a><a href="__DOCS__TRAINING-STUDIO-PACKAGER-RESULTS.json">Данные эксперимента</a></p>
+          </div>
+          <figure class="visual scenario-media">
+            <img src="__ROOT__studio-training-live.ru.png" alt="Viewfinder Studio показывает ход обучения в Training VM" loading="lazy" decoding="async">
+            <figcaption><a href="__ROOT__studio-training-live.ru.gif">Открыть GIF с обучением</a></figcaption>
+          </figure>
+        </article>
+
+        <article class="scenario-card">
+          <div class="scenario-content">
+            <p class="label">Симуляция робота</p>
+            <h3>Проверить команду на виртуальном устройстве</h3>
+            <p>Вызывайте навыки через MCP или API симулятора. Посмотрите, как меняется состояние виртуальной камеры или привода, прежде чем подключать устройства.</p>
+            <p><strong>Пример.</strong> Навык MCP переключил камеру с 320×240 на 640×480. После остановки оператором привод отклонил команду движения. Результат задачи восстановился после холодной загрузки Robot X.</p>
+            <p class="reading"><a href="__DOCS__ROBOT-SIMULATION.md">Руководство по симулятору</a><a href="__DOCS__WORKFLOW-RESULTS.json">Результаты сценария</a></p>
+          </div>
+          <figure class="visual scenario-media">
+            <img src="__ROOT__mcp-workflow-still.png" alt="Запись сценария с навыком виртуальной камеры" loading="lazy" decoding="async">
+            <figcaption><a href="__ROOT__mcp-workflow-preview.ru.gif">Открыть GIF со сценарием MCP</a></figcaption>
+          </figure>
+        </article>
+
+        <article class="scenario-card">
+          <div class="scenario-content">
+            <p class="label">Robot X</p>
+            <h3>Продолжить работу после перезапуска</h3>
+            <p>Сохраните чек-лист и заметки на диске состояния Robot X. Выключите VM и откройте тот же диск, чтобы продолжить работу.</p>
+            <p><strong>Проверено.</strong> После холодной загрузки в QEMU/KVM с того же диска восстановлены чек-лист, заметка и контрольная точка сессии.</p>
+            <p class="reading"><a href="__DOCS__QUICKSTART.md">Первый запуск Robot X</a><a href="__DOCS__ROBOT-X-JOURNAL-REPLAY-RESULTS.json">Результаты восстановления</a></p>
+          </div>
+          <figure class="visual scenario-media">
+            <img src="__ROOT__studio-showcase.webp" alt="Рабочая область Robot X с восстановленными записями" loading="lazy" decoding="async">
+            <figcaption><a href="__ROOT__robot-x-preview.ru.gif">Открыть GIF с восстановлением</a></figcaption>
+          </figure>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="cluster">
+      <h2>OpenCode → Main → Node</h2>
+      <p class="section-lead">OpenCode подключается по одному адресу. Main управляет развёртываниями. Готовая нода запускает модель на CPU.</p>
+      <div class="cluster" data-cluster>
+        <div class="cluster-diagram" role="img" aria-label="OpenCode отправляет запрос в Main, который направляет его на ноду">
+          <span class="cluster-node" data-node="opencode">OpenCode</span>
+          <span class="arrow" aria-hidden="true">→</span>
+          <span class="cluster-node" data-node="main">Main</span>
+          <span class="arrow" aria-hidden="true">→</span>
+          <span class="cluster-node" data-node="node">Node</span>
+        </div>
+        <div class="cluster-steps">
+          <details name="route-stage" data-nodes="main node" open>
+            <summary>1. Передать модель</summary>
+            <p>Нода скачивает недостающие файлы модели и сверяет размер и SHA-256. Уже проверенные файлы можно использовать повторно.</p>
+          </details>
+          <details name="route-stage" data-nodes="main node">
+            <summary>2. Проверить память и место на диске</summary>
+            <p>Main сравнивает оценку RAM и объём недостающих файлов с отчётом ноды. Перед загрузкой модели нода повторно проверяет ресурсы.</p>
+          </details>
+          <details name="route-stage" data-nodes="opencode main node">
+            <summary>3. Направить запрос</summary>
+            <p>Main выбирает свободную реплику нужной модели. Одна и та же нода обслуживает поток до завершения.</p>
+          </details>
+          <details name="route-stage" data-nodes="opencode main">
+            <summary>4. Сообщить, что нода занята или недоступна</summary>
+            <p>В Main может ждать один запрос на модель. Если очередь занята, клиент получает HTTP 429. Если готовых реплик нет, Main сообщает, что модель недоступна.</p>
+          </details>
+        </div>
+        <figure class="visual cluster-proof">
+          <img src="__ROOT__cluster-node32.ru.png" alt="Замер передачи модели из Main на одну KVM-ноду" loading="lazy" decoding="async">
+          <figcaption>
+            <strong>Замер на одной ноде.</strong> __NODE_RAM__ ГиБ, __NODE_VCPUS__ vCPU, QEMU/KVM. Main передал __TRANSFER_GIB__ ГиБ модели Qwen3.8‑27B Q4_K_M за __TRANSFER_SECONDS__ с. Активация заняла __INSTALL_SECONDS__ с.
+            <span class="reading"><a href="__ROOT__cluster-node32.ru.gif">Открыть GIF с развёртыванием</a><a href="__DOCS__CLUSTER-NODE32-RESULTS.json">Замеры развёртывания</a></span>
+          </figcaption>
+        </figure>
+        <p class="reading"><a href="__DOCS__CLUSTER-QUICKSTART.md">Первый запуск кластера</a><a href="../#cluster-flow">Полная демонстрация кластера</a></p>
+      </div>
+    </section>
+
+    <section class="section get-started" id="studio">
+      <h2>Первый запуск Viewfinder Studio</h2>
+      <p>Скачайте и распакуйте ZIP для Linux x86-64. В его папке выполните <code>./start-studio.sh</code> и откройте адрес, который появится в терминале.</p>
+      <div class="actions">
+        <a class="button" href="__STUDIO_ZIP__">Скачать Studio для Linux</a>
+        <a href="__DOCS__STUDIO.md">Руководство Studio</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Robot-System · Предварительная версия для некоммерческих исследований</p>
+    <p class="reading"><a href="../">Полная витрина и замеры</a><a href="__PROJECT__">Репозиторий GitHub</a></p>
+  </footer>
+</body>
+</html>

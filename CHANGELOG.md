@@ -4,6 +4,8 @@
 
 ## Unreleased showcase changes
 
+- Added a short English and Russian guided tour featuring the four workflows and native, keyboard-accessible cluster steps. Studio links point to the current release ZIP, and recordings open on demand. [Tour](https://zoriyai.github.io/Robot-System/tour/)
+
 - An optional Chart.js comparison plots the measured 4- and 8-thread Model Server results from the existing JSON. Switch between prompt processing and generation. The numeric details also work without scripts.
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
