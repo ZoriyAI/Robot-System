@@ -371,6 +371,7 @@ function animate(now: number) {
         current.tick(step);
         remainder -= step;
       }
+      if (before === "wave" && current.phase !== "wave") aiming = false;
       if (before === "wave" && current.phase === "prep") {
         text("feedback", "Волна отбита. Усильте оборону перед следующим заходом.");
       }

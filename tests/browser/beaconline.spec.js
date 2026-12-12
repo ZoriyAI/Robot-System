@@ -40,3 +40,26 @@ test("Moonward opens from the tour, accepts touch input and saves preferences", 
   expect(evidence.ok()).toBe(true);
   expect((await evidence.json()).browser_playtest.report.map(sector => sector.liveBrowserWin)).toEqual([true, true, true]);
 });
+
+test("spell targeting ends with a wave and the next pad can be selected", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(site + "/play/moonward/");
+  await page.getByRole("button", { name: "Начать кампанию" }).tap();
+  await page.locator("#briefing-start").tap();
+  await page.locator('[data-tower="arc"]').tap();
+  await page.locator('[data-slot="1"]').tap();
+  await page.locator("#build").tap();
+  await page.locator('[data-tower="pulse"]').tap();
+  await page.locator('[data-slot="3"]').tap();
+  await page.locator("#build").tap();
+  await page.locator("#speed").tap();
+  await page.locator("#speed").tap();
+  await page.locator("#next-wave").tap();
+  await page.locator("#ability").tap();
+  await expect(page.locator("#field")).toHaveClass("aiming");
+  await page.clock.runFor(18_000);
+  await expect(page.locator("#next-wave")).toHaveText("Начать волну 2");
+  await expect(page.locator("#field")).not.toHaveClass("aiming");
+  await page.locator('[data-slot="5"]').tap();
+  await expect(page.locator('[data-slot="5"]')).toHaveAttribute("aria-pressed", "true");
+});

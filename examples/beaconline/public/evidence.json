@@ -81,7 +81,8 @@
     "Separated mobile build pads from routes and placed the final boss in the last wave.",
     "Added menus, animation, mobile controls, music, effects, upgrades, hero abilities and persistent progression.",
     "Re-themed the campaign as an original fantasy setting. Created barracks with a finite guard squad that holds infantry near the closest route, archers, mage armor mitigation, and ballista splash.",
-    "Fixed a paused battle when a restart briefing was cancelled. The browser regression returns to the pause modal on Escape and resumes through its explicit action."
+    "Fixed a paused battle when a restart briefing was cancelled. The browser regression returns to the pause modal on Escape and resumes through its explicit action.",
+    "Reset spell aiming at the end of a wave. The browser regression verifies that the next pad remains selectable even when the player never casts the primed spell."
   ],
   "test_scope": "Deterministic core simulation and Chromium touchscreen emulation at 390x844. Browser clock accelerated the waves. Each test used the recorded build strategy. The final campaign adds four build classes. Core tests cover guard capacity, opening when defeated, an out-of-range rally site, and bypass by flying foes and boss.",
   "core_playtest": [
