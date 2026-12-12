@@ -45,13 +45,16 @@ def sync_directory(path):
 
 @contextmanager
 def exclusive(path):
-    with path.open("ab") as handle:
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    with os.fdopen(descriptor, "wb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise ValueError("Datastore locks must be regular files.")
         fcntl.flock(handle, fcntl.LOCK_EX)
         yield
 
 
 def verified(path, part):
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as source:
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
         info = os.fstat(source.fileno())
         if (not stat.S_ISREG(info.st_mode) or info.st_size != part["bytes"]
                 or file_digest(source, "sha256").hexdigest() != part["sha256"]):
@@ -59,7 +62,7 @@ def verified(path, part):
 
 
 def transfer(source, target, part):
-    target.parent.mkdir(parents=True, exist_ok=True)
+    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with exclusive(target.with_suffix(".lock")):
         if target.exists() or target.is_symlink():
             verified(target, part)
@@ -67,7 +70,7 @@ def transfer(source, target, part):
                     "resumed_bytes": 0, "state": "reused"}
         pending = target.with_suffix(".part")
         offset = saved_length(pending, part["bytes"])
-        with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW), "rb") as payload:
+        with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as payload:
             info = os.fstat(payload.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_size != part["bytes"]:
                 raise ValueError("The source file size differs from the registered artifact.")
@@ -90,6 +93,7 @@ def transfer(source, target, part):
 def store_package(document, source, target, *, from_store):
     """Verify all files before publishing the immutable local readiness manifest."""
     package = manifest(document)
+    target.mkdir(mode=0o700, parents=True, exist_ok=True)
     manifest_sha = sha256(json.dumps(package, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     files = []
     for part in package["blobs"]:
@@ -97,7 +101,7 @@ def store_package(document, source, target, *, from_store):
         original = source / "blobs" / sha if from_store else source / part["name"]
         files.append(transfer(original, target / "blobs" / sha, part))
     ready_dir = target / "manifests"
-    ready_dir.mkdir(exist_ok=True)
+    ready_dir.mkdir(mode=0o700, exist_ok=True)
     ready = ready_dir / f"{package['id']}-{manifest_sha}.json"
     expected = {**package, "manifest_sha256": manifest_sha}
     with exclusive(ready.with_suffix(".lock")):

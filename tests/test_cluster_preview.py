@@ -42,7 +42,7 @@ class PlacementTest(unittest.TestCase):
         self.assertEqual(actual["maintenance"]["reasons"],["node_draining"])
         self.assertEqual(actual["wrong-engine"]["reasons"],["engine_mismatch"])
 
-    def test_split_files_use_total_weight_and_each_replica_NEEDS_its_own_ram(self):
+    def test_split_files_use_total_weight_and_each_replica_needs_its_own_ram(self):
         plan=evaluate(self.deployment(),[node("one",32),node("two",32,cached=(DIGESTS[0],))],NOW)
         self.assertEqual(plan["weight_bytes"],39*GIB)
         self.assertEqual(plan["selected_nodes"],[])
@@ -99,6 +99,21 @@ class StoreTest(unittest.TestCase):
         recovered=store_package(self.package,self.server,self.node,from_store=True)
         self.assertEqual(recovered["state"],"files_verified")
         self.assertEqual(recovered["artifacts"][0]["copied_bytes"],0)
+
+    def test_rejects_link_and_fifo_sources_without_publishing_a_manifest(self):
+        import os
+
+        first=self.source/self.package["blobs"][0]["name"]
+        kept=self.root/"original.gguf"
+        first.replace(kept)
+        first.symlink_to(kept)
+        with self.assertRaises(OSError):
+            store_package(self.package,self.source,self.server,from_store=False)
+        first.rename(self.root/"rejected-link.gguf")
+        os.mkfifo(first)
+        with self.assertRaisesRegex(ValueError,"source file size"):
+            store_package(self.package,self.source,self.server,from_store=False)
+        self.assertFalse((self.server/"manifests").is_dir())
 
     def test_two_imports_share_the_same_verified_artifacts(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
