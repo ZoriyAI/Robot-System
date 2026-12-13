@@ -51,6 +51,7 @@ These tasks extend the verified workflows above. The two highest-priority first 
 | How do I repeat a public benchmark? | Link comparisons to their settings and commands. Repeat inference and training measurements from a downloaded release. | [#100](https://github.com/ZoriyAI/Robot-System/issues/100) |
 | How do I use the adapter I just trained? | Use a verified adapter with the pinned base in Model Server. Detect an incompatible base before activation. | [#101](https://github.com/ZoriyAI/Robot-System/issues/101) |
 | How can I service a Node while people are using it? | Pause new Main requests, let existing work finish, and resume the Node. Verified with a live cloud stream and a separate home model. | [#126](https://github.com/ZoriyAI/Robot-System/issues/126) · [Results](CLUSTER-NODE-MAINTENANCE-RESULTS.json) |
+| Can I close the browser while a model is working? | Open the saved receipt after closing the client. Main retains a waiting job across restart and shows an unknown outcome when delivery and recovery are uncertain. | [#129](https://github.com/ZoriyAI/Robot-System/issues/129) · [Results](CLUSTER-BACKGROUND-JOBS-RESULTS.json) |
 
 Host report export and shared skill recovery are already available. Independent platforms remain in [#33](https://github.com/ZoriyAI/Robot-System/issues/33). New device profiles, model families and additional clients need a named user scenario and their own tests.
 

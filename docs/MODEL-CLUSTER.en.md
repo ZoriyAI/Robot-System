@@ -138,6 +138,16 @@ In Main, choose **Pause for maintenance** on the Node's card. If it is the last 
 
 The pause remains active after a Main restart or an SSH reconnect. Choose **Resume service** after maintenance. Main adds the Node back to routing when its health check passes. The panel and the read-only Main MCP status distinguish an online worker from a worker accepting new requests. The pause covers traffic through this Main.
 
+### Queue a background inference job
+
+Set `"background_jobs_file": "jobs.sqlite3"` inside `node_panel` in the Main configuration. The path is relative to that file. Protect the database and its accompanying files as you would private chat history. Main stores the prompt and answer locally and requires the operator credential.
+
+In Main, open **Background jobs**, choose a Node and its model, write a prompt and set the output limit. Select **Queue request**, then reopen **Job history** for the numbered receipt. Use **Older jobs** to find earlier receipts. While the task waits you can cancel it. A pending task can wait for the chosen Node through an outage or a Main restart. An active task releases its Node slot when it finishes.
+
+Main applies its configured thinking preference to background inference. The worker request uses the same 420-second timeout as interactive inference. The queue limit covers waiting and running jobs. Past receipts remain in the local database after a slot becomes available.
+
+The task stays on the selected Node and model. If the connection breaks after Main dispatches it, the receipt shows **Outcome unknown**. Review it before submitting another attempt. Identical API submissions using one request UUID return the same job. Main rejects a changed request under that UUID. [Live cloud test](CLUSTER-BACKGROUND-JOBS-RESULTS.json)
+
 ## Repeat this preview
 
 The planner fixture uses exact model identities and simulated node resource reports. The storage test uses deterministic synthetic files. Results did not exercise a deployed central Server, network routing, or a mounted Workstation disk.

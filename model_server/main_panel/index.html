@@ -27,6 +27,7 @@
       <ul id="node-list"></ul>
       <p id="empty" class="empty" data-text="empty" hidden>Add a Node to start serving a model through Main.</p>
       <p id="fleet-status" role="status" class="message"></p>
+      <button type="button" id="open-jobs" data-text="jobs" hidden>Background jobs</button>
     </section>
   </main>
   <dialog id="enrollment" aria-labelledby="enrollment-title">
@@ -78,6 +79,33 @@
       </label>
       <div class="dialog-foot"><p id="maintenance-status" role="status" class="message"></p><button type="submit" class="primary" id="maintenance-submit"></button></div>
     </form>
+  </dialog>
+  <dialog id="jobs" aria-labelledby="jobs-title">
+    <div class="dialog-head"><h2 id="jobs-title" data-text="jobs">Background jobs</h2><button type="button" id="jobs-close" data-text="close">Close</button></div>
+    <p data-text="jobsHelp">Queue an inference request and return later for the result.</p>
+    <form id="jobs-form">
+      <div class="fields">
+        <label><span data-text="jobNode">Node and model</span><select id="jobs-node" required></select></label>
+        <label><span data-text="jobTokens">Output token limit</span><input id="jobs-tokens" type="number" value="256" min="1" max="2048" required></label>
+      </div>
+      <label><span data-text="jobPrompt">Prompt</span><textarea id="jobs-prompt" rows="4" maxlength="4000" required></textarea></label>
+      <div class="dialog-foot"><p id="jobs-notice" class="message" role="status"></p><button id="jobs-submit" class="primary" data-text="jobSubmit">Queue request</button></div>
+    </form>
+    <div class="jobs-results">
+      <div>
+        <h3 data-text="jobHistory">Job history</h3><ul id="jobs-list"></ul>
+        <div class="line">
+          <button type="button" id="jobs-newer" data-text="jobsNewer" hidden>Newer jobs</button>
+          <button type="button" id="jobs-older" data-text="jobsOlder" hidden>Older jobs</button>
+        </div>
+      </div>
+      <section id="job-detail" aria-labelledby="job-detail-title" hidden>
+        <h3 id="job-detail-title" data-text="jobReceipt">Job receipt</h3>
+        <p><code id="job-id"></code></p><p id="job-state" role="status"></p>
+        <pre id="job-result"></pre>
+        <button type="button" id="job-cancel" data-text="jobCancel" hidden>Cancel queued job</button>
+      </section>
+    </div>
   </dialog>
 </body>
 </html>

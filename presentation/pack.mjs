@@ -45,6 +45,7 @@ const clusterNodeLive = JSON.parse(await read("../docs/CLUSTER-NODE32-RESULTS.js
 const cloudClusterLive = JSON.parse(await read("../docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json"));
 const mainBotLive = JSON.parse(await read("../docs/MAIN-PANEL-BOT-NODE-RESULTS.json"));
 const maintenance = JSON.parse(await read("../docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json"));
+const backgroundProof = JSON.parse(await read("../docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -77,6 +78,7 @@ const contextFitImages = await localizedCapture("model-context-fit");
 const clusterNodeImages = await localizedCapture("cluster-node32");
 const mainBotImages = await localizedCapture("main-bot-node");
 const maintenanceImages = await localizedCapture("cluster-maintenance");
+const backgroundImages = await localizedCapture("cluster-background-jobs");
 const clusterFlowImages = await localizedCapture("cluster-flow");
 const clusterAnimations = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const file = await readFile(new URL(`../docs/assets/cluster-flow.${language}.gif`, import.meta.url));
@@ -603,7 +605,7 @@ function modelClusterPreview(russian) {
     `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
     `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${nodeBackgroundCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
 }
@@ -660,6 +662,22 @@ function nodeMaintenanceCase(russian) {
     `<li>${word("Main remembered the pause after restart. The cloud model answered again after resuming from the panel.", "Main сохранил паузу после перезапуска. Облачная модель снова ответила после возвращения ноды в работу из панели.")}</li></ol></div>` +
     `<figure class="bench"><img width="390" height="844" loading="lazy" decoding="async" src="data:image/png;base64,${screenshot}" alt="${word("Main panel during the measured maintenance check", "Панель Main во время проверки режима обслуживания")}"><figcaption>${word("Main on a phone-sized screen", "Main на экране телефона")}</figcaption></figure></div>` +
     `<p><a href="../docs/${guide}">${word("How to pause a Node", "Как поставить ноду на паузу")}</a> · <a href="../docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json">${word("Live test", "Живой тест")}</a></p></section>`;
+}
+
+function nodeBackgroundCase(russian) {
+  const word = (en, ru) => russian ? ru : en;
+  const guide = word("MODEL-CLUSTER.en.md#queue-a-background-inference-job", "MODEL-CLUSTER.md#запуск-фоновой-задачи");
+  const screenshot = backgroundImages[russian ? "ru" : "en"];
+  const answer = escapeMarkup(backgroundProof.observed.real_answer);
+  const test = word(
+    `In the live test, we queued 9 + 6 on Vultr, closed the tab, restarted Main and reopened the saved answer (${answer}). A separate SSH interruption left an unknown outcome under the same job ID. The home Node stayed ready.`,
+    `В живом тесте поставили на Vultr задачу 9 + 6, закрыли вкладку, перезапустили Main и открыли сохранённый ответ (${answer}). При отдельном обрыве SSH результат остался неизвестным, а номер задачи сохранился. Домашняя нода оставалась готова.`);
+  return `<section class="feature-measurements" id="cluster-background-jobs" aria-labelledby="background-heading">` +
+    `<h4 id="background-heading">${word("Send work and return for the result", "Отправьте задачу и вернитесь за результатом")}</h4>` +
+    `<div class="fixes-update"><div><p>${word("Choose a Node and queue a prompt from Main. Close the tab while it waits for the model. Open Job history later to see the original receipt, including older jobs.", "Выберите ноду и поставьте запрос в очередь из Main. Вкладку можно закрыть, пока задача ждёт модель. Позже откройте историю и найдите задачу по номеру. Более ранние записи доступны на следующих страницах.")}</p><p>${test}</p>` +
+    `<p>${word("Review aligned the background timeout and thinking preference with interactive requests. Finished receipts stay in the history and free up queue space.", "После ревью у фоновых запросов и интерактивных запросов одинаковые настройки рассуждений и лимит ожидания. Завершённые записи остаются в истории и освобождают место в очереди.")}</p></div>` +
+    `<figure class="bench"><img width="390" height="844" loading="lazy" decoding="async" src="data:image/png;base64,${screenshot}" alt="${word("Main background jobs on a phone-sized screen", "Фоновые задачи Main на экране телефона")}"><figcaption>${word("Live Main panel", "Рабочая панель Main")}</figcaption></figure></div>` +
+    `<p><a href="../docs/${guide}">${word("Run a background job", "Запустить фоновую задачу")}</a> · <a href="../docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json">${word("Live test", "Живой тест")}</a></p></section>`;
 }
 
 function cloudAssistantCase(russian) {

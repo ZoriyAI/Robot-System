@@ -19,6 +19,13 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.9 · 2026-12-13
+
+- Queue a background inference request from Main and return to its saved receipt later. Waiting jobs survive a client close and Main restart. A previously dispatched job with a lost outcome remains visible for operator review. [Guide](docs/MODEL-CLUSTER.en.md#queue-a-background-inference-job)
+- In the live case, a browser submitted a request to a 16 GiB Vultr Node. After closing the tab, restarting Main and resuming the Node, the Russian panel displayed the correct answer. A deliberate interruption of another job left an unknown outcome under the same request ID while the home model remained ready. [Results](docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json)
+- Review found that old receipts consumed the entire queue limit. Main now limits waiting and running jobs, preserves terminal receipts, and pages through history to reach older jobs. The regression covers an older queued receipt that the operator can still cancel. [Queue tests](tests/test_cluster_batch.py)
+- Background requests initially skipped Main's thinking preference and used a shorter timeout than interactive inference. Both paths now use Main's preference and the 420-second worker timeout. The regression observes those values on the worker connection. [Worker request test](tests/test_cluster_batch.py)
+
 ## 0.2.0-rc.8 · 2026-12-13
 
 - Pause or resume a Node from Main. Existing inference streams and bot chats can finish. Main asks for confirmation before pausing the last ready copy of a model and remembers the pause across restarts. [Guide](docs/MODEL-CLUSTER.en.md#pause-a-node-for-maintenance)

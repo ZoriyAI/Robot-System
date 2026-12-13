@@ -336,6 +336,12 @@
       "receipts": [],
       "note": "Verified node maintenance on a running cloud stream and a separate home model. No new comparable CPU LoRA observation.",
       "note_ru": "Проверили обслуживание ноды на активном облачном потоке и отдельной домашней модели. Сопоставимого замера LoRA на CPU нет."
+    },
+    {
+      "tag": "v0.2.0-rc.9",
+      "receipts": [],
+      "note": "Verified a saved background inference receipt on a real CPU cloud Node and an interrupted job. No new matched LoRA run.",
+      "note_ru": "Проверили сохранённый результат фоновой задачи на облачной CPU-ноде и обработку обрыва. Сопоставимого запуска LoRA нет."
     }
   ]
 }
