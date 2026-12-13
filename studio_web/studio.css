@@ -68,6 +68,9 @@ nav small { font-size: .82rem; }
 .mcp-details{flex:1 0 100%;min-width:0;border-top:1px solid var(--line);padding-top:.8rem;display:grid;gap:.65rem}
 .mcp-details label{width:min(100%,35rem)}
 .mcp-details p{font-variant-numeric:tabular-nums}
+#service-schedule summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
+#service-schedule form{display:grid;gap:.65rem;min-width:0}
+#service-schedule form p{margin:.1rem 0 .3rem}
 .card form, form.card { display: grid; gap: .74rem; }
 .card form p, form.card p { margin: 0; }
 .equal { display: grid; gap: .75rem; }

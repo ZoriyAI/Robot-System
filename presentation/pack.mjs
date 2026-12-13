@@ -86,6 +86,8 @@ const studioMCPNodeImages = await localizedCapture("studio-mcp-node");
 const studioServiceNodeImages = await localizedCapture("studio-service-node");
 const agentActivityImages = await localizedCapture("studio-agent-activity");
 const agentWorker = JSON.parse(await read("../docs/AGENT-WORKER-RESULTS.json"));
+const studioAgentScheduleImages = await localizedCapture("studio-agent-schedule");
+const agentSchedule = JSON.parse(await read("../docs/AGENT-SCHEDULE-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -678,6 +680,31 @@ function studioServiceNodeCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/SERVICE-NODE-RESULTS.json">${evidence}</a></div></div>` +
     `<figure class="bench"><img id="studio-service-node-preview" width="370" height="${russian ? 1141 : 1057}" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${studioServiceNodeImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioAgentScheduleCase(russian) {
+  const locale = russian ? "ru" : "en";
+  const copy = (en, ru) => russian ? ru : en;
+  const title = copy("Set up the team’s schedules in Studio", "Настройте расписание команды в Studio");
+  const description = copy(
+    "Pick a worker, enter the path to its adapter and set an interval. You can pause future checks while a task is running and resume using the saved settings.",
+    "Выберите агента, укажите путь к его адаптеру и интервал. Во время работы можно остановить новые опросы, а затем возобновить их по сохранённому расписанию.");
+  const polls = agentSchedule.live.empty_checks_lower_bound;
+  const starts = agentSchedule.live.adapter_starts_on_empty;
+  const result = copy(
+    `In Ubuntu, two Studio schedules checked the empty queue at least ${polls} times and started ${starts} adapters. One queued task started a single adapter and produced a result after the schedule paused.`,
+    `В Ubuntu два таймера из Studio проверили пустую очередь как минимум ${polls} раза. Запусков адаптера было ${starts}. После добавления задачи один адаптер приступил к ней и сохранил результат после паузы.`);
+  const guide = copy("AGENT-WORKER.en.md#set-the-schedule-in-studio", "AGENT-WORKER.md#настройте-расписание-в-studio");
+  const guideLabel = copy("Set the schedule", "Настроить расписание");
+  const evidenceLabel = copy("Read the scheduling test", "Посмотреть проверку расписания");
+  const caption = copy("A paused schedule in Viewfinder Studio on a phone-sized screen", "Пауза опроса в Viewfinder Studio на экране шириной с телефон");
+  const capture = studioAgentScheduleImages[locale];
+  const height = Buffer.from(capture.slice(0, 32), "base64").readUInt32BE(20);
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-agent-schedule" aria-labelledby="studio-agent-schedule-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-agent-schedule-heading">${title}</h3><p>${description}</p><p>${result}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/AGENT-SCHEDULE-RESULTS.json">${evidenceLabel}</a></div></div>` +
+    `<figure class="bench"><img id="studio-agent-schedule-preview" width="336" height="${height}" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
 function studioAgentActivityCase(russian) {
@@ -1710,6 +1737,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
     .replace('<div data-studio-mcp-node></div>', () => studioMCPNodeCase(russian))
     .replace('<div data-studio-service-node></div>', () => studioServiceNodeCase(russian))
+    .replace('<div data-studio-agent-schedule></div>', () => studioAgentScheduleCase(russian))
     .replace('<div data-studio-agent-activity></div>', () => studioAgentActivityCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))

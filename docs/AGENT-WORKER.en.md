@@ -36,7 +36,25 @@ An adapter is a trusted local program you select. It receives one JSON object on
 
 Configure OpenCode 2 with the Model Server address from Main. Give it the MCP Node connection with the shared `robot-system-agent` skill. The supervised worker already owns the task claim, so the adapter and agent only work on the task received on standard input. For repository work, assign a private worktree and ask a reviewer to check the exact commit. Grant tools and repository permissions through the adapter's own configuration. [Main and OpenCode](MODEL-CLUSTER.en.md) · [Review and Git worktrees](TEAM-WORKFLOW.en.md)
 
-To repeat the check on Linux, schedule the same command with systemd as the workspace owner. Use the installation directory as the timer service's working directory and absolute paths for the private state and adapter. Five minutes is a reasonable starting interval. Assign a different role to each worker. If two workers ask for one queued task, Task Orchestrator grants one claim. The periodic job exits after one poll or one adapter run. The schedule itself is configured outside Studio in this release.
+## Set the schedule in Studio
+
+1. Sign in to Ubuntu as the account that runs Studio. Start Service Node and prepare the adapter as above.
+2. Under **Setup → Service Node → Run agents on a schedule**, choose **Worker 1** or **Worker 2**. Enter the full adapter path, including any spaces, and choose how often to check the queue. Start with 300 seconds for ordinary work. **Save and start** runs the first check in a few seconds and saves the settings.
+3. Submit a small test task. Under **Agent work receipts**, open **Task ID and evidence** to compare the full ID with the one you received when submitting the task.
+4. Click **Pause checks** to stop future checks. Any adapter already running keeps its lease and can finish. **Resume checks** uses the saved adapter and interval. Use the role selector to configure each worker independently.
+
+When two workers look for the same task, Task Orchestrator grants one claim. After a check or task finishes, the timer waits for the selected interval. The timer uses the current account's systemd user manager. The settings stay on disk when Studio closes. For unattended work after logout or reboot, an administrator can explicitly enable lingering for that account. [systemd timer behavior](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) · [User manager after logout](https://www.freedesktop.org/software/systemd/man/latest/loginctl.html#enable-linger%20%5BUSER%E2%80%A6%5D)
+
+Use the CLI from the installation directory when the guest has no browser.
+
+```sh
+python3 -B -m service_node.schedule --state "$PWD/.runs/studio-service-node" \
+  --role worker-one configure --runner "$PWD/review-adapter.py" --interval 300
+python3 -B -m service_node.schedule --state "$PWD/.runs/studio-service-node" \
+  --role worker-one status
+```
+
+Replace `status` with `pause` or `resume` to manage the selected timer. Check the printed settings and active state. When a unit file has been edited by another tool, Studio shows a conflict and keeps the existing file. Review that file before retrying.
 
 ## Review the outcome in Studio
 
@@ -54,3 +72,5 @@ The worker renews its claim while the adapter runs and checks ownership again be
 | Studio activity | Two real test receipts read back after reload. English and Russian at 390 and 1280 px. The activity endpoint returned 403 without Studio authorization. |
 
 The first row uses the deterministic adapter. The second row uses the real CPU model in a separate run. The displayed times cover these specific workloads. [Full test record](AGENT-WORKER-RESULTS.json)
+
+The Studio scheduling test used real systemd user units and the native queue in a separate Ubuntu guest run. Both timers checked an empty queue. A task submitted while the schedules were active started one adapter. Pausing the timer during the run kept the result, and Studio showed the active settings after reopening the page. [Scheduling test](AGENT-SCHEDULE-RESULTS.json)

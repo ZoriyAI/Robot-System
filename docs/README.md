@@ -22,7 +22,8 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Run a CPU model for OpenCode on a separate VM | [Model Server guide](MODEL-SERVER.md) · [Measurements](MODEL-SERVER-DESIGN.md) |
 | See what needs internet access when running a model | [Model Server connections by step](MODEL-SERVER.md#when-the-vm-needs-internet) |
 | Share a task queue and keep project notes after a restart | [Service Node](SERVICE-NODE.en.md) |
-| Schedule a worker and review the result in Studio | [Agent worker setup](AGENT-WORKER.en.md) · [Test record](AGENT-WORKER-RESULTS.json) |
+| Start, pause, or resume a worker schedule in Studio | [Schedule guide](AGENT-WORKER.en.md#set-the-schedule-in-studio) · [Schedule verification](AGENT-SCHEDULE-RESULTS.json) |
+| Review the result and reproduce the OpenCode run | [Agent worker setup](AGENT-WORKER.en.md) · [OpenCode record](AGENT-WORKER-RESULTS.json) |
 | Plan nodes and move model files | [Cluster and datastore](MODEL-CLUSTER.en.md) |
 | Connect several agents to the same instructions and skills | [MCP Node](CLUSTER-MCP.en.md#mcp-node) · [Team workflow](TEAM-WORKFLOW.en.md) |
 | Compare large GGUFs in a 64 GiB VM | [Tasks, charts, and reproduction](CPU-LARGE-MODELS.en.md) |
