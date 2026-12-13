@@ -2,6 +2,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import sqlite3
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from time import monotonic, sleep
@@ -123,3 +124,35 @@ class BatchQueueTest(unittest.TestCase):
             self.assertEqual(receipt["id"], records[0]["id"])
             self.assertIsNone(older["next_before"])
             self.assertEqual(queue.cancel(receipt["id"])["status"], "cancelled")
+
+    def test_local_only_blocks_cloud_at_submission_and_after_location_changes(self):
+        self.pool.set_location("demo", "cloud", lambda: None)
+        private = {**self.job, "placement": "local_only"}
+        with BatchQueue(self.path, self.pool, local_worker) as queue:
+            with self.assertRaisesRegex(Conflict, "designated local"):
+                queue.submit(private)
+            self.assertIsNone(queue.get(private["request_id"]))
+            self.pool.set_location("demo", "local", lambda: None)
+            self.assertEqual(queue.submit(private)["status"], "queued")
+            self.pool.set_location("demo", "cloud", lambda: None)
+            self.pool.set_maintenance("demo", False, False, lambda: None)
+            self.assertIsNone(queue.next_job())
+            self.assertTrue(queue.get(private["request_id"])["awaiting_local_node"])
+            self.assertFalse(self.server.visited.is_set())
+            self.pool.set_location("demo", "local", lambda: None)
+            self.assertEqual(self.wait_for(queue, "completed")["result"]["answer"], "15")
+        self.assertEqual(len(self.server.seen), 1)
+
+    def test_old_job_receipts_gain_placement_without_losing_history(self):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("""CREATE TABLE batch_jobs (
+                id TEXT PRIMARY KEY, node TEXT NOT NULL, model TEXT NOT NULL,
+                prompt TEXT NOT NULL, max_tokens INTEGER NOT NULL, status TEXT NOT NULL,
+                created TEXT NOT NULL, updated TEXT NOT NULL, result TEXT
+            )""")
+            db.execute("INSERT INTO batch_jobs VALUES (?,?,?,?,?,?,?,?,NULL)",
+                       (self.job["request_id"], "demo", "math", "Old prompt", 12, "cancelled", "old", "old"))
+        self.path.chmod(0o600)
+        with BatchQueue(self.path, self.pool, local_worker) as queue:
+            old = queue.get(self.job["request_id"])
+            self.assertEqual((old["placement"], old["prompt"], old["status"]), ("selected", "Old prompt", "cancelled"))

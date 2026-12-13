@@ -15,6 +15,14 @@ from .cluster_ssh import SSHWorker
 from .cluster_store import sync_directory
 from .common import Conflict, model_id
 
+NODE_LOCATIONS = {"unspecified", "local", "cloud"}
+
+
+def node_location(value):
+    if not isinstance(value, str) or value not in NODE_LOCATIONS:
+        raise ValueError("Choose local, cloud, or unspecified for the Node location.")
+    return value
+
 
 @dataclass(frozen=True)
 class Enrollment:
@@ -30,6 +38,7 @@ class Enrollment:
     worker_key: str = field(repr=False)
     mode: str
     bot_role: str | None
+    location: str
 
     @classmethod
     def parse(cls, value):
@@ -55,7 +64,7 @@ class Enrollment:
             raise ValueError("Choose the ZeroClaw role for this Bot Node.")
         return cls(model_id(value.get("node")), str(host), port, user, model_id(value.get("identity")),
                    fingerprint, model_id(value.get("model")), digest(value.get("revision")),
-                   worker_port, key, mode, role)
+                   worker_port, key, mode, role, node_location(value.get("location", "unspecified")))
 
 
 def private_file(path, value):
@@ -79,7 +88,7 @@ def save_config(path, document):
 
 class NodePanel:
     def __init__(self, config, settings, options, operator, credentials, status_key, status, prepare, commit_worker,
-                 send_to_bot, set_maintenance):
+                 send_to_bot, set_maintenance, set_location):
         self.config = config
         self.settings = settings
         self.operator = ("Bearer " + operator).encode("ascii")
@@ -90,6 +99,7 @@ class NodePanel:
         self.commit_worker = commit_worker
         self.send_to_bot = send_to_bot
         self.set_maintenance = set_maintenance
+        self.set_location = set_location
         self.lock = Lock()
         self.identities = {model_id(alias): (config.parent / path).resolve(strict=True)
                            for alias, path in options["identities"].items()}
@@ -131,14 +141,19 @@ class NodePanel:
         if type(enabled) is not bool or type(allow_outage) is not bool:
             raise ValueError("Supply a maintenance choice and a model availability choice as booleans.")
         with self.lock:
-            def persist():
-                rows = [{**row, "maintenance": enabled} if row["node"] == node else row
-                        for row in self.settings["replicas"]]
-                settings = {**self.settings, "replicas": rows}
-                save_config(self.config, settings)
-                self.settings = settings
+            return self.set_maintenance(node, enabled, allow_outage, lambda: self.save_node(node, maintenance=enabled))
 
-            return self.set_maintenance(node, enabled, allow_outage, persist)
+    def update_location(self, value):
+        node = model_id(value.get("node"))
+        location = node_location(value.get("location"))
+        with self.lock:
+            return self.set_location(node, location, lambda: self.save_node(node, location=location))
+
+    def save_node(self, node, **fields):
+        rows = [{**row, **fields} if row["node"] == node else row for row in self.settings["replicas"]]
+        settings = {**self.settings, "replicas": rows}
+        save_config(self.config, settings)
+        self.settings = settings
 
     def provision(self, request, worker):
         identity = self.provisioners.get(request.identity)
@@ -199,7 +214,7 @@ class NodePanel:
                 fields["known_hosts_file"] = str(stored_pin.relative_to(self.config.parent))
                 row = {"node": request.node, "model": request.model, "revision": request.revision,
                        "port": request.worker_port, "key_file": str(stored_key.relative_to(self.config.parent)),
-                       "ssh": fields, "node_mode": request.mode}
+                       "ssh": fields, "node_mode": request.mode, "location": request.location}
                 if request.bot_role:
                     row["bot_role"] = request.bot_role
                 if assistant:

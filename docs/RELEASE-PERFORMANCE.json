@@ -348,6 +348,12 @@
       "receipts": [],
       "note": "Verified reason codes and a redacted diagnostics download on a live home and cloud cluster. No new comparable LoRA run.",
       "note_ru": "Проверили причины отказов и локальный отчёт с условными именами на домашней и облачной нодах. Сопоставимого замера LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-rc.11",
+      "receipts": [],
+      "note": "Verified local-only background placement on a live home Node and a separate cloud Node. No new matched LoRA measurement.",
+      "note_ru": "Проверили локальное размещение фоновой задачи на домашней и отдельной облачной нодах. Сопоставимого замера LoRA нет."
     }
   ]
 }

@@ -19,6 +19,12 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.11 · 2026-12-13
+
+- The provenance notice now follows the same product naming as the Russian interface and showcase. Viewfinder Studio is the product name in both languages. The Russian screenshot shows the current interface after Robot X recovered the same virtual disk.
+- Main remembers operator-designated Node locations. A local-only job is checked when queued and immediately before dispatch. A location change holds the job until its selected local Node is eligible again. [Guide](docs/MODEL-CLUSTER.en.md#keep-a-task-on-your-own-machines)
+- Live home and Vultr test verified refusal of a cloud destination for a private job, correct explicit cloud inference, and the waiting private job completing at home after restoring eligibility. [Test record](docs/CLUSTER-LOCAL-PLACEMENT-RESULTS.json)
+
 ## 0.2.0-rc.10 · 2026-12-13
 
 - Main shows why a Node is unavailable and exports a local diagnostic JSON with aliases and measured health checks. A deliberate Vultr SSH interruption showed the correct reason while the home worker stayed ready. [Live results](docs/CLUSTER-DIAGNOSTICS-RESULTS.json)

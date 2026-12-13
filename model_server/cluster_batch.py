@@ -62,8 +62,11 @@ class BatchQueue:
                 db.execute("""CREATE TABLE IF NOT EXISTS batch_jobs (
                     id TEXT PRIMARY KEY, node TEXT NOT NULL, model TEXT NOT NULL,
                     prompt TEXT NOT NULL, max_tokens INTEGER NOT NULL, status TEXT NOT NULL,
-                    created TEXT NOT NULL, updated TEXT NOT NULL, result TEXT
+                    created TEXT NOT NULL, updated TEXT NOT NULL, result TEXT,
+                    placement TEXT NOT NULL DEFAULT 'selected'
                 )""")
+                if "placement" not in {row["name"] for row in db.execute("PRAGMA table_info(batch_jobs)")}:
+                    db.execute("ALTER TABLE batch_jobs ADD COLUMN placement TEXT NOT NULL DEFAULT 'selected'")
                 db.execute("""UPDATE batch_jobs SET status='interrupted', updated=?, result=?
                               WHERE status='running'""",
                            (timestamp(), json.dumps({"reason": "main_restarted_before_result"})))
@@ -84,29 +87,40 @@ class BatchQueue:
         ident = request_id(body.get("request_id"))
         node, model = model_id(body.get("node")), model_id(body.get("model"))
         prompt, max_tokens = body.get("prompt"), body.get("max_tokens")
+        placement = body.get("placement", "selected")
+        if not isinstance(placement, str) or placement not in {"selected", "local_only"}:
+            raise ValueError("Choose the selected Node or local-only placement.")
         if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 4000:
             raise ValueError("Enter a prompt of up to 4,000 characters.")
         if type(max_tokens) is not int or not 1 <= max_tokens <= 2048:
             raise ValueError("Choose an output limit between 1 and 2,048 tokens.")
-        fields = (node, model, prompt.strip(), max_tokens)
+        fields = (node, model, prompt.strip(), max_tokens, placement)
         with closing(self.database()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            prior = db.execute("SELECT node, model, prompt, max_tokens FROM batch_jobs WHERE id=?", (ident,)).fetchone()
+            prior = db.execute("SELECT node, model, prompt, max_tokens,placement FROM batch_jobs WHERE id=?",
+                               (ident,)).fetchone()
             if prior is None:
-                if not any(item["id"] == node and item["model"] == model for item in self.routing.status()["nodes"]):
+                target = self.target(node, model)
+                if target is None:
                     raise ValueError("Choose a configured Node and its current model.")
+                if placement == "local_only" and target["location"] != "local":
+                    raise Conflict("Choose a Node explicitly designated local for a local-only job.")
                 active = db.execute("SELECT COUNT(*) FROM batch_jobs WHERE status IN ('queued','running')").fetchone()[0]
                 if active >= MAX_ACTIVE_JOBS:
                     raise Conflict("The background queue is full. Waiting or running jobs must finish or be cancelled.")
                 at = timestamp()
-                db.execute("INSERT INTO batch_jobs VALUES (?,?,?,?,?,'queued',?,?,NULL)", (ident, *fields, at, at))
+                db.execute("""INSERT INTO batch_jobs(id,node,model,prompt,max_tokens,placement,status,created,updated)
+                              VALUES (?,?,?,?,?,?,'queued',?,?)""", (ident, *fields, at, at))
             elif tuple(prior) != fields:
                 raise Conflict("This request ID is already assigned to another job.")
         self.wake.set()
         return self.get(ident)
 
+    def target(self, node, model):
+        return next((item for item in self.routing.status()["nodes"] if item["id"] == node and item["model"] == model), None)
+
     def list(self, before=None):
-        columns = "SELECT id, node, model, max_tokens, status, created, updated FROM batch_jobs"
+        columns = "SELECT id, node, model, max_tokens, placement, status, created, updated FROM batch_jobs"
         with closing(self.database()) as db:
             where, args = "", ()
             if before is not None:
@@ -126,6 +140,9 @@ class BatchQueue:
         value = dict(row)
         if value["result"] is not None:
             value["result"] = json.loads(value["result"])
+        if value["status"] == "queued" and value["placement"] == "local_only":
+            target = self.target(value["node"], value["model"])
+            value["awaiting_local_node"] = target is None or target["location"] != "local"
         return value
 
     def cancel(self, ident):
@@ -142,7 +159,7 @@ class BatchQueue:
         with closing(self.database()) as db:
             candidates = list(db.execute("SELECT * FROM batch_jobs WHERE status='queued' ORDER BY created, id"))
         for job in candidates:
-            replica = self.routing.take_background(job["node"], job["model"])
+            replica = self.routing.take_background(job["node"], job["model"], job["placement"])
             if replica is None:
                 continue
             claimed = False

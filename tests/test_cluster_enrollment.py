@@ -27,7 +27,7 @@ class EnrollmentTest(unittest.TestCase):
         self.pool = RoutingPool()
         self.panel = NodePanel(self.config, self.settings, {"identities": {"lab": "ssh.key"}},
                                "operator-key", set(), "status-key", lambda: {"nodes": []},
-                               self.prepare, self.attach, Mock(), self.pool.set_maintenance)
+                               self.prepare, self.attach, Mock(), self.pool.set_maintenance, self.pool.set_location)
         self.data = {"node": "example-node", "host": self.host.address, "identity": "lab",
                      "model": "model-4b", "revision": "b" * 64, "worker_key": "a" * 43,
                      "fingerprint": self.host.fingerprint}
@@ -78,3 +78,19 @@ class EnrollmentTest(unittest.TestCase):
         restarted.report(replica, maintenance=row["maintenance"])
         self.assertTrue(restarted.status()["nodes"][0]["connected"])
         self.assertEqual(restarted.models(), [])
+
+    def test_node_location_is_explicit_and_preserved_across_probe_refresh(self):
+        with patch("model_server.cluster_enrollment.scan_host_key", return_value=self.host):
+            self.panel.add({**self.data, "location": "local"})
+        node = self.data["node"]
+        replica = Replica(node, self.data["model"], self.data["revision"], 8788, "test-worker")
+        self.pool.report(replica, location="local")
+        self.panel.update_location({"node": node, "location": "cloud"})
+        self.pool.report(replica)
+        self.assertEqual(self.pool.status()["nodes"][0]["location"], "cloud")
+        row, = json.loads(self.config.read_text())["replicas"]
+        self.assertEqual(row["location"], "cloud")
+        acquired, _ = self.pool.take(self.data["model"])
+        with self.assertRaisesRegex(Conflict, "active request"):
+            self.panel.update_location({"node": node, "location": "local"})
+        self.pool.finish(acquired)

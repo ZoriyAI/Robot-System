@@ -19,7 +19,7 @@ from urllib.parse import parse_qs
 
 from .cluster_batch import BatchQueue
 from .cluster_diagnostics import PROBE_STATES, export_report, probe_worker
-from .cluster_enrollment import NodePanel
+from .cluster_enrollment import NodePanel, node_location
 from .cluster_plan import digest
 from .cluster_ssh import ManagedTunnel, SSHWorker, UnixWorkerConnection
 from .common import CHUNK, INFERENCE_TIMEOUT, Conflict, model_id
@@ -68,7 +68,8 @@ class RoutingPool:
         self.waiting = set()
         self.last_turn = 0
 
-    def report(self, replica, *, ready=True, context_window=None, maintenance=False, probe=None, transport="loopback"):
+    def report(self, replica, *, ready=True, context_window=None, maintenance=False, probe=None, transport="loopback",
+               location="unspecified"):
         model_id(replica.node)
         model_id(replica.model)
         digest(replica.revision)
@@ -95,7 +96,7 @@ class RoutingPool:
                 current.update(observed)
             else:
                 self.replicas[replica.node] = {"replica": replica, "active": False, "turn": 0,
-                                               "maintenance": maintenance, **observed}
+                                               "maintenance": maintenance, "location": node_location(location), **observed}
             self.lock.notify_all()
 
     def connected(self, entry):
@@ -120,6 +121,19 @@ class RoutingPool:
                 self.lock.notify_all()
             return {"id": node, "maintenance": enabled, "active": entry["active"]}
 
+    def set_location(self, node, location, persist):
+        with self.lock:
+            entry = self.replicas.get(node)
+            if entry is None:
+                raise ValueError("Choose a configured Node.")
+            if entry["location"] != location:
+                if entry["active"]:
+                    raise Conflict("Wait for the active request before changing the Node location.")
+                persist()
+                entry["location"] = location
+                self.lock.notify_all()
+            return {"id": node, "location": entry["location"]}
+
     def models(self):
         with self.lock:
             return sorted({entry["replica"].model for entry in self.replicas.values() if self.routable(entry)})
@@ -142,7 +156,8 @@ class RoutingPool:
                               "context_window": entry["context_window"] if connected else None,
                               "has_waiting_request": waiting, "routing_reason": reason,
                               "transport": entry["transport"], "last_probe_duration_ms": probe[1] if probe else None,
-                              "last_probe_age_ms": max(0, round((now - probe[2]) * 1000)) if probe else None})
+                              "last_probe_age_ms": max(0, round((now - probe[2]) * 1000)) if probe else None,
+                              "location": entry["location"]})
             return {"nodes": nodes}
 
     @staticmethod
@@ -206,11 +221,13 @@ class RoutingPool:
             entry["active"] = True
             return entry["replica"]
 
-    def take_background(self, node, model):
+    def take_background(self, node, model, placement):
         with self.lock:
             entry = self.replicas.get(node)
             if (entry is None or entry["replica"].model != model or not self.routable(entry)
-                    or entry["active"] or model in self.waiting):
+                    or entry["active"] or model in self.waiting
+                    or placement not in {"selected", "local_only"}
+                    or (placement == "local_only" and entry["location"] != "local")):
                 return None
             entry["active"] = True
             return entry["replica"]
@@ -323,6 +340,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, panel.chat(body))
             if self.path == "/manage/nodes/maintenance":
                 return self.reply(200, panel.maintenance(body))
+            if self.path == "/manage/nodes/location":
+                return self.reply(200, panel.update_location(body))
             if self.path == "/manage/jobs":
                 return self.reply(202, self.server.batch.submit(body))
             if self.path == "/manage/jobs/cancel":
@@ -360,6 +379,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path in ("/manage/nodes", "/manage/nodes/scan", "/manage/nodes/chat", "/manage/nodes/maintenance",
+                         "/manage/nodes/location",
                          "/manage/jobs", "/manage/jobs/cancel"):
             return self.panel_api()
         if not self.authorized():
@@ -461,7 +481,8 @@ def serve(config, port):
     pool = RoutingPool()
     for replica, item in zip(replicas, settings["replicas"], strict=True):
         pool.report(replica, ready=False, maintenance=item.get("maintenance", False),
-                    transport="ssh" if replica.node in ssh_workers else "loopback")
+                    transport="ssh" if replica.node in ssh_workers else "loopback",
+                    location=item.get("location", "unspecified"))
     stop = Event()
     tunnels = {}
     workers_lock = Lock()
@@ -534,7 +555,7 @@ def serve(config, port):
                     tunnels[replica.node] = tunnel
                     cleanup.callback(tunnel.close)
                     replicas.append(replica)
-                    pool.report(replica, ready=False, context_window=context, transport="ssh")
+                    pool.report(replica, ready=False, context_window=context, transport="ssh", location=request.location)
 
             def bot_request(record, key, message):
                 with workers_lock:
@@ -571,7 +592,7 @@ def serve(config, port):
                     pool.finish(replica)
 
             gateway.panel = NodePanel(config, settings, panel_options, operator, credentials, status_key, pool.status,
-                                      prepare_candidate, commit_worker, send_to_bot, pool.set_maintenance)
+                                      prepare_candidate, commit_worker, send_to_bot, pool.set_maintenance, pool.set_location)
             if batch_path:
                 gateway.batch = cleanup.enter_context(BatchQueue(config.parent / batch_path, pool, connect,
                                                                   default_thinking=gateway.default_thinking))

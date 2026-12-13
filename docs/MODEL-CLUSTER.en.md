@@ -148,6 +148,12 @@ Main applies its configured thinking preference to background inference. The wor
 
 The task stays on the selected Node and model. If the connection breaks after Main dispatches it, the receipt shows **Outcome unknown**. Review it before submitting another attempt. Identical API submissions using one request UUID return the same job. Main rejects a changed request under that UUID. [Live cloud test](CLUSTER-BACKGROUND-JOBS-RESULTS.json)
 
+### Keep a task on your own machines
+
+On each Node card, choose **Node location** and mark it **Local**, **Cloud**, or **Unspecified**. Use your own knowledge of the machine and its network. Main saves this decision across restarts.
+
+When creating a background job, choose **Local Nodes only** for work that needs to stay on your own machines. Main shows your configured local Nodes and checks the location before dispatch. If you unset the location of a waiting job's Node, Main holds the job until the operator marks that same Node local again. Standard background jobs run on the expressly selected Node. The inference key and read-only status key cannot change Node locations. [Home and cloud verification](CLUSTER-LOCAL-PLACEMENT-RESULTS.json)
+
 ### Diagnose a Node and share a redacted report
 
 Check the reason on the Node card. Main distinguishes an unreachable connection, a refused worker key, an unavailable model, an expired check and maintenance. The probe figure measures one model-catalog request, including round-trip delay. It helps diagnose the connection. Inference speed uses separate benchmarks.
