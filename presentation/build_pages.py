@@ -126,9 +126,9 @@ def build_language(destination, language):
     metadata = {
         "og:type": "website",
         "og:title": "Robot-System",
-        "og:description": ("Подключите модель к OpenCode, дообучите её на CPU или проверьте команды робота в виртуальной машине."
+        "og:description": ("Подключите домашние и облачные машины. Запускайте модели для OpenCode и дообучайте их на CPU."
                            if russian else
-                           "Connect a model to OpenCode, fine-tune on CPUs, or test robot commands in a virtual machine."),
+                           "Connect home and cloud machines. Run models for OpenCode and fine-tune them on CPUs."),
         "og:locale": "ru_RU" if russian else "en_US",
         "og:locale:alternate": "en_US" if russian else "ru_RU",
         "og:url": url,
@@ -172,8 +172,10 @@ def build_language(destination, language):
         raise ValueError("Missing cluster animation")
     hero = "studio-showcase.webp" if russian else "studio-showcase.en.webp"
     media = {**MEDIA, "hero-studio-preview": ("src", hero), "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
+             "hero-cluster-preview": ("src", cluster_node + ".png"),
              "cluster-node32-preview": ("src", cluster_node + ".png"),
              "cluster-flow-preview": ("src", cluster_flow + ".png"),
+             "studio-open-main-preview": ("src", f"studio-open-main.{language}.png"),
              "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
              "cpu-model-sql-replay-source": ("src", cpu_replay + ".mp4"),
              "journal-write-video": ("poster", journal_write + ".png"),
@@ -269,6 +271,7 @@ def build(destination):
     image_files.update(f"cluster-background-jobs.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-diagnostics.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-local-placement.{language}.png" for language in ("en", "ru"))
+    image_files.update(f"studio-open-main.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"

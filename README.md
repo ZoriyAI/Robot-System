@@ -1,10 +1,10 @@
 # Robot-System
 
-**Run language models on CPUs. Test robot software before connecting hardware.**
+**Connect your computers in an AI cluster. Run and fine-tune models on hardware you control.**
 
-Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
+Connect home and cloud machines through **Main**, the cluster controller. **Model Server** runs a local model and connects it to OpenCode. **Training VM** fine-tunes a compatible model on CPUs. The simulator checks robot commands against virtual devices, and **Robot X** is a separate bootable mode with a saved checklist and notes. **Viewfinder Studio** is the Robot-System browser panel for Linux x86-64.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.11/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.12/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -27,15 +27,17 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.11/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.12/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
 ~~~
 
+For a cluster, open **Setup → Open cluster panel**. Studio prepares a local Main and guides you to connect your first Node. [How to open Main](docs/STUDIO.en.md#open-the-cluster-panel-from-studio) · [Live browser capture](docs/assets/studio-open-main.en.gif)
+
 Open **Workspace** and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Setup** to install the ISO or prepare an Ubuntu training VM.
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.11/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.12/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## What you can run
 

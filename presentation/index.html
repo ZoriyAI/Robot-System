@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Robot-System запускает языковые модели на CPU и помогает проверять программы робота в виртуальной машине. Четыре сценария с инструкциями и живыми демо.">
+  <meta name="description" content="Robot-System объединяет домашние и облачные машины для запуска моделей. Дообучайте модели на CPU, подключайте OpenCode и проверяйте программы на виртуальных устройствах.">
   <title>Robot-System</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="favicon.ico">
@@ -30,8 +30,8 @@
         <div class="hero-copy">
           <p class="label">Linux x86-64 · QEMU</p>
           <h1 id="title">Robot-System</h1>
-          <p class="hero-lead">Модели на CPU. Проверка роботов в VM.</p>
-          <p class="hero-description">Подключите OpenCode, дообучите модель на своих данных или запустите Robot X.</p>
+          <p class="hero-lead">Свои компьютеры. Свой кластер для ИИ.</p>
+          <p class="hero-description">Подключите домашние и облачные машины. Запускайте и дообучайте модели.</p>
           <div class="hero-actions">
             <a href="https://github.com/ZoriyAI/Robot-System/releases/download/__CURRENT_RELEASE__/Viewfinder-Studio-linux-x86_64.zip" class="cta">Скачать Studio для Linux</a>
             <a href="#workflow" class="hero-secondary"><i class="play-icon" aria-hidden="true"></i> Смотреть демо</a>
@@ -41,14 +41,18 @@
           <div class="capture-frame">
             <div class="capture-header">
               <div class="capture-switch" id="capture-switch" role="group" aria-label="Экраны программы" hidden>
-                <button type="button" aria-controls="preview-robot-x" aria-pressed="true">Robot X</button>
+                <button type="button" aria-controls="preview-cluster" aria-pressed="true">Кластер</button>
+                <button type="button" aria-controls="preview-robot-x" aria-pressed="false">Robot X</button>
                 <button type="button" aria-controls="preview-models" aria-pressed="false">Model Server</button>
               </div>
               <span class="capture-platform">QEMU/KVM</span>
             </div>
             <div class="capture-stage" id="capture-stage">
-              <a class="capture-panel" id="preview-robot-x" data-caption="Robot X восстановил чек-лист и заметки после запуска с того же диска." href="#studio-update" aria-label="Посмотреть изменения Studio">
-                <img id="hero-studio-preview" src="../docs/assets/studio-showcase.webp" alt="Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач" width="1152" height="940" fetchpriority="high" decoding="sync">
+              <a class="capture-panel" id="preview-cluster" data-caption="Main передал модель на ноду с 32 ГиБ и подтвердил её запуск." href="#model-cluster" aria-label="Посмотреть живой тест кластера">
+                <img id="hero-cluster-preview" src="../docs/assets/cluster-node32.ru.png" alt="Панель Main показывает подключённую ноду после передачи модели" width="880" height="740" fetchpriority="high" decoding="sync">
+              </a>
+              <a class="capture-panel" id="preview-robot-x" data-caption="Robot X восстановил чек-лист и заметки после запуска с того же диска." href="#studio-update" aria-label="Посмотреть изменения Studio" hidden>
+                <img id="hero-studio-preview" src="../docs/assets/studio-showcase.webp" alt="Studio показывает восстановленный чек-лист Robot X с одной из четырёх выполненных задач" width="1152" height="940" decoding="async">
               </a>
               <a class="capture-panel" id="preview-models" data-caption="Model Server проверяет диск и память перед загрузкой трёх частей GGUF." href="#model-server" aria-label="Смотреть загрузку модели" hidden>
                 <picture>
@@ -57,7 +61,7 @@
                 </picture>
               </a>
             </div>
-            <figcaption id="hero-capture-caption" role="status">Robot X восстановил чек-лист и заметки после запуска с того же диска.</figcaption>
+            <figcaption id="hero-capture-caption" role="status">Main передал модель на ноду с 32 ГиБ и подтвердил её запуск.</figcaption>
           </div>
         </figure>
         <div class="hero-links">
@@ -74,7 +78,7 @@
     <section class="block wrap use-cases" id="use-cases" aria-labelledby="use-cases-title">
       <div class="section-head">
         <h2 id="use-cases-title">Какую задачу вы хотите решить?</h2>
-        <p>Viewfinder Studio — панель, которая открывается в браузере и помогает запустить нужный режим. Каждый режим работает в отдельной виртуальной машине.</p>
+        <p>Viewfinder Studio — браузерная панель Robot-System. Из неё вы запускаете нужный режим. Для нескольких машин есть кластер с центром управления Main.</p>
       </div>
       <div class="use-case-grid">
         <article class="use-case">

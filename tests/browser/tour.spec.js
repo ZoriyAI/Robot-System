@@ -7,8 +7,8 @@ const releases = JSON.parse(readFileSync(new URL("../../docs/RELEASE-PERFORMANCE
 const version = releases.releases.at(-1).tag;
 
 for (const [language, prefix, alternate, image] of [
-  ["en", "", "/ru/tour/", "studio-showcase.en.webp"],
-  ["ru", "/ru", "/tour/", "studio-showcase.webp"],
+  ["en", "", "/ru/tour/", "cluster-node32.en.png"],
+  ["ru", "/ru", "/tour/", "cluster-node32.ru.png"],
 ]) {
   test(`the ${language} tour fits the 320px first screen and links to its localized proof`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });

@@ -24,6 +24,16 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.12 · 2026-12-13
+
+- Open a local Main directly from Setup in Viewfinder Studio. Studio prepares the controller settings, keeps its local address and settings through restart, and opens the panel at the first Node step. The real Chromium run started from a fresh Linux ZIP and tested both locales. [Browser results](docs/STUDIO-OPEN-MAIN-RESULTS.json)
+
+- The English and Russian showcase and tour now open on the real cluster screen and explain model deployment and CPU training first. Robot X remains accessible as its own workflow. The 320px tour, keyboard screen switching and localized demos passed browser checks.
+
+- After the default showcase preview changed to the cluster, two browser checks still expected Robot X to open first. The tests now check the default cluster screenshot and explicitly open Robot X when validating its proof. The Russian tour copy was shortened to keep the cluster capture in the first 320 px-wide screen.
+
+- Review found that the generated transport key allowed command sessions. The copied key now rejects SSH commands. A live isolated OpenSSH check verified that the approved tunnel still forwards traffic.
+
 ## 0.2.0-rc.11 · 2026-12-13
 
 - The provenance notice now follows the same product naming as the Russian interface and showcase. Viewfinder Studio is the product name in both languages. The Russian screenshot shows the current interface after Robot X recovered the same virtual disk.

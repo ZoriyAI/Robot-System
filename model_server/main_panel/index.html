@@ -56,6 +56,13 @@
         <label><span data-text="workerKey">Node inference key</span><input name="worker_key" type="password" required autocomplete="off"></label>
         <label><span data-text="revision">Deployment SHA-256</span><input name="revision" required minlength="64" maxlength="64" spellcheck="false"></label>
       </div>
+      <details id="connection-help" class="connection-help" hidden>
+        <summary data-text="publicKeyHelp">Connection key for the destination machine</summary>
+        <p data-text="copyKeyHelp">Enter this public key in the destination user's authorized SSH keys. Its restrictions allow Main to reach only the selected services.</p>
+        <pre id="connection-key"></pre>
+        <button type="button" id="copy-connection-key" data-text="copyPublicKey">Copy public key</button>
+        <p id="copy-key-status" class="message" role="status"></p>
+      </details>
       <section class="fingerprint" aria-labelledby="fingerprint-title">
         <div class="line"><h3 id="fingerprint-title" data-text="verify">Verify SSH key</h3><button type="button" id="scan" data-text="scan">Read Node key</button></div>
         <p id="seen" class="key" hidden></p>

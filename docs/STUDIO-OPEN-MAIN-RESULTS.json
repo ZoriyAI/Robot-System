@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "observed_at": "2026-12-13",
+  "environment": {
+    "source_commit": "5d7753d0f208156d1e030bb0b68b254940b1b1fd",
+    "local_archive_sha256": "f2245ca6a0bffe06a769ab8efe4076f102a7efb1d30fee40d64d153d960f9655",
+    "host": "Linux x86-64, local browser and Main",
+    "browser": "Chromium",
+    "fresh_workspace": true
+  },
+  "observed": {
+    "cold_first_open_seconds": 0.256,
+    "browser_widths_css_px": [
+      390,
+      1440
+    ],
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "no_manual_main_configuration": true,
+    "same_workspace_settings_after_studio_restart": true,
+    "one_time_link_cleared": true,
+    "add_node_dialog_usable": true,
+    "same_loopback_address_after_studio_restart": true
+  },
+  "scope": "Opening a fresh local Main and reaching its Add Node form. This run used no connected Nodes. Enrollment requires verified SSH access to an available worker."
+}

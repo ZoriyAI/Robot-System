@@ -1,5 +1,8 @@
 [
   {
+    "id": "studio-open-main", "en": "Open Main from Viewfinder Studio", "ru": "Открыть Main из Viewfinder Studio"
+  },
+  {
     "id": "cluster-flow", "en": "How the cluster works", "ru": "Как работает кластер"
   },
   {

@@ -202,25 +202,29 @@ test("the showcase switches between real screens and respects reduced motion", a
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(defaultSite);
   const switcher = page.locator("#capture-switch");
-  const screens = switcher.getByRole("button");
+  const clusterButton = switcher.getByRole("button", { name: "Cluster", exact: true });
+  const modelButton = switcher.getByRole("button", { name: "Model Server", exact: true });
   const stage = page.locator("#capture-stage");
+  const cluster = page.locator("#preview-cluster");
   const robot = page.locator("#preview-robot-x");
   const models = page.locator("#preview-models");
   await expect(switcher).toBeVisible();
-  await expect(robot).toBeVisible();
+  await expect(cluster).toBeVisible();
+  await expect(clusterButton).toHaveAttribute("aria-pressed", "true");
+  await expect(robot).toBeHidden();
   const before = (await stage.boundingBox()).height;
-  const animated = await screens.nth(1).evaluate(button => {
+  const animated = await modelButton.evaluate(button => {
     button.click();
     return document.querySelector("#preview-models").getAnimations().some(animation =>
       animation.effect.getKeyframes().some(frame => frame.clipPath?.includes("inset")));
   });
   expect(animated).toBe(true);
-  await expect(screens.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(modelButton).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#hero-capture-caption")).toContainText("three GGUF parts");
-  await screens.nth(1).focus();
+  await modelButton.focus();
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowRight");
-  await expect(screens.nth(1)).toBeFocused();
+  await expect(modelButton).toBeFocused();
   await expect(robot).toBeHidden();
   await expect(models).toBeVisible();
   expect((await stage.boundingBox()).height).toBe(before);
@@ -604,7 +608,8 @@ test("both showcases explain the measured Studio changes and render the live her
     await expect(update.locator("dd")).toHaveText(["7 → 1", "1 / 4"]);
     await expect(update.getByRole("link")).toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/blob/main/docs/${guide}`);
     const image = page.locator("#hero-studio-preview");
-    await image.scrollIntoViewIfNeeded();
+    await page.locator('#capture-switch button[aria-controls="preview-robot-x"]').click();
+    await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(1152);
     const pending = page.locator("#robot-x-pending");
     await expect(pending).toContainText("checklist pending");
@@ -753,15 +758,15 @@ test("Model Server guides setup and explains a context refusal on a phone", asyn
   expect(await pageSize(page)).toEqual([390, 390]);
 });
 
-test("both showcases show the Studio preview in the first screen at 320 pixels", async ({ page }) => {
+test("both showcases show the cluster preview in the first screen at 320 pixels", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const url of [defaultSite + "/", site]) {
     await page.goto(url);
-    const preview = page.locator("#hero-studio-preview");
+    const preview = page.locator("#hero-cluster-preview");
     await expect(preview).toBeInViewport({ ratio: .5 });
-    await expect.poll(() => preview.evaluate(image => image.naturalWidth)).toBe(1152);
-    await expect(preview).toHaveAttribute("src", url === site ? /studio-showcase\.webp$/ : /studio-showcase\.en\.webp$/);
+    await expect.poll(() => preview.evaluate(image => image.naturalWidth)).toBe(880);
+    await expect(preview).toHaveAttribute("src", url === site ? /cluster-node32\.ru\.png$/ : /cluster-node32\.en\.png$/);
   }
 });
 
@@ -777,6 +782,18 @@ test("both README quickstarts link to the current release assets", () => {
       expect(new Set(activeLinks)).toEqual(new Set([assetRoot + tag + "/" + asset]));
     }
   }
+});
+
+test("Studio opens Main with a forwarding-only connection key", async ({ page }) => {
+  await page.goto(studio + "/#setup");
+  const opened = page.context().waitForEvent("page");
+  await page.getByRole("button", { name: "Open cluster panel", exact: true }).click();
+  const main = await opened;
+  await main.getByRole("button", { name: "Add Node", exact: true }).click();
+  await main.locator("#connection-help summary").click();
+  const key = main.locator("#connection-key");
+  await expect(key).toHaveText(/^command="\/bin\/false",restrict,port-forwarding,permitopen="127\.0\.0\.1:8788" ssh-ed25519 /);
+  expect(new URL(main.url()).hash).toBe("");
 });
 
 test("the phone showcase keeps download, demo, and language access in the first screen", async ({ page }) => {

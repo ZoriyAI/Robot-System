@@ -51,6 +51,11 @@ nav small { font-size: .82rem; }
 .page { padding-block: 1.35rem; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .card { border: 1px solid var(--line); border-radius: .85rem; background: var(--panel); padding: clamp(1rem, 2.3vw, 1.45rem); min-width: 0; }
+.main-launch{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;flex-wrap:wrap;margin-block:1rem}
+.main-launch h3{margin:0 0 .35rem}
+.main-launch p{margin:0;max-width:57ch;color:var(--muted)}
+.main-launch-controls{display:grid;gap:.4rem}
+.main-launch-controls small:empty{display:none}
 .card form, form.card { display: grid; gap: .74rem; }
 .card form p, form.card p { margin: 0; }
 .equal { display: grid; gap: .75rem; }

@@ -354,6 +354,12 @@
       "receipts": [],
       "note": "Verified local-only background placement on a live home Node and a separate cloud Node. No new matched LoRA measurement.",
       "note_ru": "Проверили локальное размещение фоновой задачи на домашней и отдельной облачной нодах. Сопоставимого замера LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-rc.12",
+      "receipts": [],
+      "note": "Verified the Studio-to-Main launch from a fresh local ZIP and preservation of the controller address after restart. No new comparable CPU LoRA run.",
+      "note_ru": "Проверили открытие Main из Studio на свежем ZIP и сохранение адреса кластера после перезапуска. Сопоставимого замера LoRA нет."
     }
   ]
 }
