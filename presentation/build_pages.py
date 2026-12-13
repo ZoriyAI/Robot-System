@@ -267,6 +267,7 @@ def build(destination):
     image_files.update(f"main-bot-node.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-maintenance.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-background-jobs.{language}.png" for language in ("en", "ru"))
+    image_files.update(f"cluster-diagnostics.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"

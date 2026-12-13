@@ -342,6 +342,12 @@
       "receipts": [],
       "note": "Verified a saved background inference receipt on a real CPU cloud Node and an interrupted job. No new matched LoRA run.",
       "note_ru": "Проверили сохранённый результат фоновой задачи на облачной CPU-ноде и обработку обрыва. Сопоставимого запуска LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-rc.10",
+      "receipts": [],
+      "note": "Verified reason codes and a redacted diagnostics download on a live home and cloud cluster. No new comparable LoRA run.",
+      "note_ru": "Проверили причины отказов и локальный отчёт с условными именами на домашней и облачной нодах. Сопоставимого замера LoRA нет."
     }
   ]
 }

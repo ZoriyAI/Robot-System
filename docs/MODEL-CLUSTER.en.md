@@ -148,6 +148,12 @@ Main applies its configured thinking preference to background inference. The wor
 
 The task stays on the selected Node and model. If the connection breaks after Main dispatches it, the receipt shows **Outcome unknown**. Review it before submitting another attempt. Identical API submissions using one request UUID return the same job. Main rejects a changed request under that UUID. [Live cloud test](CLUSTER-BACKGROUND-JOBS-RESULTS.json)
 
+### Diagnose a Node and share a redacted report
+
+Check the reason on the Node card. Main distinguishes an unreachable connection, a refused worker key, an unavailable model, an expired check and maintenance. The probe figure measures one model-catalog request, including round-trip delay. It helps diagnose the connection. Inference speed uses separate benchmarks.
+
+Choose **Download diagnostic report** to save JSON locally. In the file, Main uses aliases such as `node-1` and `model-1`. The report includes measured check timings, observed context limits, the connection type and state. Keys, addresses, filenames, deployment digests and prompts stay out of the file. Main's read-only MCP also exposes the observed routing reason. [Live outage and recovery check](CLUSTER-DIAGNOSTICS-RESULTS.json) · [Compare workflows](CLUSTER-NODE-MODES.en.md)
+
 ## Repeat this preview
 
 The planner fixture uses exact model identities and simulated node resource reports. The storage test uses deterministic synthetic files. Results did not exercise a deployed central Server, network routing, or a mounted Workstation disk.

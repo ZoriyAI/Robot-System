@@ -40,6 +40,8 @@ ul,ol{margin:0;padding:0;list-style:none}
 #maintenance{width:min(94vw,31rem)}
 #maintenance-description{line-height:1.55}
 .maintenance-node{font-weight:700;overflow-wrap:anywhere}
+.fleet-actions{display:flex;flex-wrap:wrap;gap:.65rem}
+.node-probe{margin-top:.25rem;color:var(--muted)}
 .jobs-results{margin-top:1.5rem;border-top:1px solid var(--line);display:grid;gap:1.4rem;grid-template-columns:minmax(12rem,1fr) minmax(0,1.8fr)}
 #jobs-list{padding:0;list-style:none;display:grid;gap:.5rem}
 #jobs-list button{width:100%;text-align:start;overflow-wrap:anywhere}

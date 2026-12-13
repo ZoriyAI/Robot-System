@@ -19,6 +19,11 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.10 · 2026-12-13
+
+- Main shows why a Node is unavailable and exports a local diagnostic JSON with aliases and measured health checks. A deliberate Vultr SSH interruption showed the correct reason while the home worker stayed ready. [Live results](docs/CLUSTER-DIAGNOSTICS-RESULTS.json)
+- Added a bilingual guide to choosing a cluster workflow, with acceptance tests for standby, model distribution, data placement and recovery. [Node workflows](docs/CLUSTER-NODE-MODES.en.md)
+
 ## 0.2.0-rc.9 · 2026-12-13
 
 - Queue a background inference request from Main and return to its saved receipt later. Waiting jobs survive a client close and Main restart. A previously dispatched job with a lost outcome remains visible for operator review. [Guide](docs/MODEL-CLUSTER.en.md#queue-a-background-inference-job)

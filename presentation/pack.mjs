@@ -46,6 +46,7 @@ const cloudClusterLive = JSON.parse(await read("../docs/CLUSTER-CLOUD-ASSISTANTS
 const mainBotLive = JSON.parse(await read("../docs/MAIN-PANEL-BOT-NODE-RESULTS.json"));
 const maintenance = JSON.parse(await read("../docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json"));
 const backgroundProof = JSON.parse(await read("../docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json"));
+const diagnosticsProof = JSON.parse(await read("../docs/CLUSTER-DIAGNOSTICS-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -79,6 +80,7 @@ const clusterNodeImages = await localizedCapture("cluster-node32");
 const mainBotImages = await localizedCapture("main-bot-node");
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
+const diagnosticsImages = await localizedCapture("cluster-diagnostics");
 const clusterFlowImages = await localizedCapture("cluster-flow");
 const clusterAnimations = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const file = await readFile(new URL(`../docs/assets/cluster-flow.${language}.gif`, import.meta.url));
@@ -605,7 +607,7 @@ function modelClusterPreview(russian) {
     `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
     `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${nodeBackgroundCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${nodeBackgroundCase(russian)}${nodeDiagnosticsCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
 }
@@ -678,6 +680,22 @@ function nodeBackgroundCase(russian) {
     `<p>${word("Review aligned the background timeout and thinking preference with interactive requests. Finished receipts stay in the history and free up queue space.", "После ревью у фоновых запросов и интерактивных запросов одинаковые настройки рассуждений и лимит ожидания. Завершённые записи остаются в истории и освобождают место в очереди.")}</p></div>` +
     `<figure class="bench"><img width="390" height="844" loading="lazy" decoding="async" src="data:image/png;base64,${screenshot}" alt="${word("Main background jobs on a phone-sized screen", "Фоновые задачи Main на экране телефона")}"><figcaption>${word("Live Main panel", "Рабочая панель Main")}</figcaption></figure></div>` +
     `<p><a href="../docs/${guide}">${word("Run a background job", "Запустить фоновую задачу")}</a> · <a href="../docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json">${word("Live test", "Живой тест")}</a></p></section>`;
+}
+
+function nodeDiagnosticsCase(russian) {
+  const word = (en, ru) => russian ? ru : en;
+  const language = russian ? "ru" : "en";
+  const format = new Intl.NumberFormat(language, {maximumFractionDigits: 2});
+  const time = format.format(diagnosticsProof.observed.detect_seconds);
+  const modes = word("CLUSTER-NODE-MODES.en.md", "CLUSTER-NODE-MODES.md");
+  const test = word(
+    `In one live test with Vultr, Main identified a deliberate SSH interruption in ${time} s. The home worker stayed ready. The download used aliases and timing values, with no external browser requests.`,
+    `В одном живом тесте Main обнаружил контрольную потерю SSH-связи с Vultr за ${time} с. Домашняя нода оставалась готова. Браузер сохранил файл с условными именами и замерами без внешних запросов.`);
+  return `<section class="feature-measurements" id="cluster-diagnostics" aria-labelledby="diagnostics-heading">` +
+    `<h4 id="diagnostics-heading">${word("Find out why a Node stopped taking requests", "Узнайте, почему нода перестала принимать запросы")}</h4>` +
+    `<div class="fixes-update"><div><p>${word("Read the latest health check and the reason on the Node card. Download a local report with aliases when you need help.", "Посмотрите последнюю проверку и причину на карточке. Если нужна помощь, скачайте локальный отчёт с условными именами.")}</p><p>${test}</p></div>` +
+    `<figure class="bench"><img width="390" height="844" loading="lazy" decoding="async" src="data:image/png;base64,${diagnosticsImages[language]}" alt="${word("Main shows a cloud Node unreachable while the home worker is ready", "Main показывает потерю связи с облачной нодой. Домашняя нода готова")}"><figcaption>${word("Live Main panel", "Рабочая панель Main")}</figcaption></figure></div>` +
+    `<p><a href="../docs/${modes}">${word("Compare cluster workflows", "Сравнить режимы кластера")}</a> · <a href="../docs/CLUSTER-DIAGNOSTICS-RESULTS.json">${word("Live test", "Живой тест")}</a></p></section>`;
 }
 
 function cloudAssistantCase(russian) {

@@ -53,6 +53,8 @@ These tasks extend the verified workflows above. The two highest-priority first 
 | How can I service a Node while people are using it? | Pause new Main requests, let existing work finish, and resume the Node. Verified with a live cloud stream and a separate home model. | [#126](https://github.com/ZoriyAI/Robot-System/issues/126) · [Results](CLUSTER-NODE-MAINTENANCE-RESULTS.json) |
 | Can I close the browser while a model is working? | Open the saved receipt after closing the client. Main retains a waiting job across restart and shows an unknown outcome when delivery and recovery are uncertain. | [#129](https://github.com/ZoriyAI/Robot-System/issues/129) · [Results](CLUSTER-BACKGROUND-JOBS-RESULTS.json) |
 
+[Compare cluster Node workflows and acceptance checks](CLUSTER-NODE-MODES.en.md).
+
 Host report export and shared skill recovery are already available. Independent platforms remain in [#33](https://github.com/ZoriyAI/Robot-System/issues/33). New device profiles, model families and additional clients need a named user scenario and their own tests.
 
 An external report with the release, system, steps, and observed outcome helps close one of these items. [Report an issue](https://github.com/ZoriyAI/Robot-System/issues/new?template=user-problem.yml) · [Discuss your first run](https://github.com/ZoriyAI/Robot-System/discussions)
