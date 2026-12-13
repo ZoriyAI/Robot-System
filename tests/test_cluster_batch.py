@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from time import monotonic, sleep
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 from model_server.cluster_batch import BatchQueue
@@ -68,11 +69,12 @@ class BatchQueueTest(unittest.TestCase):
             self.assertNotIn("prompt", first.list()["jobs"][0])
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
 
-        with BatchQueue(self.path, self.pool, local_worker) as restarted:
+        with BatchQueue(self.path, self.pool, local_worker, default_thinking=False) as restarted:
             self.assertEqual(restarted.get(initial["id"])["status"], "queued")
             self.pool.set_maintenance("demo", False, False, lambda: None)
             self.assertEqual(self.wait_for(restarted, "completed")["result"]["answer"], "15")
         self.assertEqual(len(self.server.seen), 1)
+        self.assertEqual(self.server.seen[0]["chat_template_kwargs"], {"enable_thinking": False})
 
     def test_transport_loss_does_not_repeat_the_request(self):
         self.server.drop = True
@@ -97,3 +99,13 @@ class BatchQueueTest(unittest.TestCase):
             self.assertEqual(restarted.get(self.job["request_id"])["result"]["reason"], "main_restarted_before_result")
             with self.assertRaises(Conflict):
                 restarted.cancel(self.job["request_id"])
+
+    def test_finished_receipts_remain_and_do_not_consume_queue_slots(self):
+        with patch("model_server.cluster_batch.MAX_ACTIVE_JOBS", 1), BatchQueue(self.path, self.pool, local_worker) as queue:
+            previous = queue.submit(self.job)
+            following = {**self.job, "request_id": str(uuid4())}
+            with self.assertRaises(Conflict):
+                queue.submit(following)
+            queue.cancel(previous["id"])
+            self.assertEqual(queue.submit(following)["status"], "queued")
+            self.assertEqual(queue.get(previous["id"])["status"], "cancelled")

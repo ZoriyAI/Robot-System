@@ -13,7 +13,7 @@ from uuid import UUID
 
 from .common import Conflict, model_id
 
-LIMIT = 256
+MAX_ACTIVE_JOBS = 256
 MAX_OUTPUT = 2 * 1024**2
 logger = logging.getLogger(__name__)
 
@@ -29,10 +29,11 @@ def request_id(value):
 
 
 class BatchQueue:
-    def __init__(self, path, routing, connect):
+    def __init__(self, path, routing, connect, *, default_thinking=None):
         self.path = path
         self.routing = routing
         self.connect = connect
+        self.default_thinking = default_thinking
         self.stopping = Event()
         self.wake = Event()
         self.thread = Thread(target=self.work, name="cluster-batch", daemon=True)
@@ -92,8 +93,9 @@ class BatchQueue:
             if prior is None:
                 if not any(item["id"] == node and item["model"] == model for item in self.routing.status()["nodes"]):
                     raise ValueError("Choose a configured Node and its current model.")
-                if db.execute("SELECT COUNT(*) FROM batch_jobs").fetchone()[0] >= LIMIT:
-                    raise Conflict("The background job store has reached its capacity.")
+                active = db.execute("SELECT COUNT(*) FROM batch_jobs WHERE status IN ('queued','running')").fetchone()[0]
+                if active >= MAX_ACTIVE_JOBS:
+                    raise Conflict("The background queue is full. Waiting or running jobs must finish or be cancelled.")
                 at = timestamp()
                 db.execute("INSERT INTO batch_jobs VALUES (?,?,?,?,?,'queued',?,?,NULL)", (ident, *fields, at, at))
             elif tuple(prior) != fields:
@@ -150,6 +152,8 @@ class BatchQueue:
     def execute(self, job, replica):
         payload = {"model": job["model"], "stream": False, "max_tokens": job["max_tokens"],
                    "messages": [{"role": "user", "content": job["prompt"]}]}
+        if self.default_thinking is not None:
+            payload["chat_template_kwargs"] = {"enable_thinking": self.default_thinking}
         try:
             with closing(self.connect(replica, 240)) as peer:
                 peer.request("POST", "/v1/chat/completions", body=json.dumps(payload),

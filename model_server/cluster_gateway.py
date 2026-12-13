@@ -554,7 +554,8 @@ def serve(config, port):
             gateway.panel = NodePanel(config, settings, panel_options, operator, credentials, status_key, pool.status,
                                       prepare_candidate, commit_worker, send_to_bot, pool.set_maintenance)
             if batch_path:
-                gateway.batch = cleanup.enter_context(BatchQueue(config.parent / batch_path, pool, connect))
+                gateway.batch = cleanup.enter_context(BatchQueue(config.parent / batch_path, pool, connect,
+                                                                  default_thinking=gateway.default_thinking))
         monitor = Thread(target=refresh, name="cluster-readiness", daemon=True)
         monitor.start()
         print(f"Cluster gateway: http://127.0.0.1:{gateway.server_port}/v1", flush=True)

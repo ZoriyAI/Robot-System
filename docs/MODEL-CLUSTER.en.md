@@ -144,6 +144,8 @@ Set `"background_jobs_file": "jobs.sqlite3"` inside `node_panel` in the Main con
 
 In Main, open **Background jobs**, choose a Node and its model, write a prompt and set the output limit. Select **Queue request**, then reopen **Recent jobs** later for the numbered receipt. While the task is waiting you can cancel it. A pending task can wait for the chosen Node through an outage or a Main restart. An active task releases its Node slot when it finishes.
 
+Main applies its configured thinking preference to background inference. The queue limit covers waiting and running jobs. Past receipts remain in the local database after a slot becomes available.
+
 The task stays on the selected Node and model. If the connection breaks after Main dispatches it, the receipt shows **Outcome unknown**. Review it before submitting another attempt. Identical API submissions using one request UUID return the same job. Main rejects a changed request under that UUID. [Live cloud test](CLUSTER-BACKGROUND-JOBS-RESULTS.json)
 
 ## Repeat this preview
