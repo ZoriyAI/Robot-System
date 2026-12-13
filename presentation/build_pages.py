@@ -126,9 +126,9 @@ def build_language(destination, language):
     metadata = {
         "og:type": "website",
         "og:title": "Robot-System",
-        "og:description": ("Подключите модель к OpenCode, дообучите её на CPU или проверьте команды робота в виртуальной машине."
+        "og:description": ("Подключите домашние и облачные машины. Запускайте модели для OpenCode и дообучайте их на CPU."
                            if russian else
-                           "Connect a model to OpenCode, fine-tune on CPUs, or test robot commands in a virtual machine."),
+                           "Connect home and cloud machines. Run models for OpenCode and fine-tune them on CPUs."),
         "og:locale": "ru_RU" if russian else "en_US",
         "og:locale:alternate": "en_US" if russian else "ru_RU",
         "og:url": url,
@@ -172,6 +172,7 @@ def build_language(destination, language):
         raise ValueError("Missing cluster animation")
     hero = "studio-showcase.webp" if russian else "studio-showcase.en.webp"
     media = {**MEDIA, "hero-studio-preview": ("src", hero), "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
+             "hero-cluster-preview": ("src", cluster_node + ".png"),
              "cluster-node32-preview": ("src", cluster_node + ".png"),
              "cluster-flow-preview": ("src", cluster_flow + ".png"),
              "studio-open-main-preview": ("src", f"studio-open-main.{language}.png"),

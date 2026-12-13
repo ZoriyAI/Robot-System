@@ -202,25 +202,29 @@ test("the showcase switches between real screens and respects reduced motion", a
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(defaultSite);
   const switcher = page.locator("#capture-switch");
-  const screens = switcher.getByRole("button");
+  const clusterButton = switcher.getByRole("button", { name: "Cluster", exact: true });
+  const modelButton = switcher.getByRole("button", { name: "Model Server", exact: true });
   const stage = page.locator("#capture-stage");
+  const cluster = page.locator("#preview-cluster");
   const robot = page.locator("#preview-robot-x");
   const models = page.locator("#preview-models");
   await expect(switcher).toBeVisible();
-  await expect(robot).toBeVisible();
+  await expect(cluster).toBeVisible();
+  await expect(clusterButton).toHaveAttribute("aria-pressed", "true");
+  await expect(robot).toBeHidden();
   const before = (await stage.boundingBox()).height;
-  const animated = await screens.nth(1).evaluate(button => {
+  const animated = await modelButton.evaluate(button => {
     button.click();
     return document.querySelector("#preview-models").getAnimations().some(animation =>
       animation.effect.getKeyframes().some(frame => frame.clipPath?.includes("inset")));
   });
   expect(animated).toBe(true);
-  await expect(screens.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(modelButton).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#hero-capture-caption")).toContainText("three GGUF parts");
-  await screens.nth(1).focus();
+  await modelButton.focus();
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowRight");
-  await expect(screens.nth(1)).toBeFocused();
+  await expect(modelButton).toBeFocused();
   await expect(robot).toBeHidden();
   await expect(models).toBeVisible();
   expect((await stage.boundingBox()).height).toBe(before);

@@ -22,6 +22,8 @@ const assets = await Promise.all([
   ["srcset", "model-server-import-phone.ru.png", "image/png"],
   ["src", "studio-showcase.webp", "image/webp"],
   ["src", "studio-showcase.en.webp", "image/webp"],
+  ["src", "cluster-node32.ru.png", "image/png"],
+  ["src", "cluster-node32.en.png", "image/png"],
   ["poster", "mcp-workflow-still.png", "image/png"],
   ["src", "mcp-workflow.mp4", "video/mp4"],
   ["poster", "studio-first-launch.webp", "image/webp"],
@@ -217,6 +219,7 @@ function englishPage(page) {
     return segment.replace(phrase, () => translated);
   })
     .replace('<html lang="ru">', '<html lang="en">')
+    .replaceAll("cluster-node32.ru.png", "cluster-node32.en.png")
     .replaceAll("model-server-import-phone.ru.png", "model-server-import-phone.en.png")
     .replaceAll("studio-skills.ru.webp", "studio-skills.en.webp")
     .replaceAll("training-resume-phone.ru.png", "training-resume-phone.en.png")
