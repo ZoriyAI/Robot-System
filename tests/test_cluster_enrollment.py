@@ -7,6 +7,8 @@ from unittest.mock import Mock, patch
 
 from model_server.cluster_enrollment import NodePanel
 from model_server.cluster_fingerprint import HostKey, node_endpoint
+from model_server.cluster_gateway import Replica, RoutingPool
+from model_server.common import Conflict
 
 
 class EnrollmentTest(unittest.TestCase):
@@ -22,9 +24,10 @@ class EnrollmentTest(unittest.TestCase):
         self.host = HostKey("192.0.2.4", 22, b64encode(fingerprint_blob).decode("ascii"))
         self.prepare = Mock(return_value=8192)
         self.attach = Mock()
+        self.pool = RoutingPool()
         self.panel = NodePanel(self.config, self.settings, {"identities": {"lab": "ssh.key"}},
                                "operator-key", set(), "status-key", lambda: {"nodes": []},
-                               self.prepare, self.attach, Mock())
+                               self.prepare, self.attach, Mock(), self.pool.set_maintenance)
         self.data = {"node": "example-node", "host": self.host.address, "identity": "lab",
                      "model": "model-4b", "revision": "b" * 64, "worker_key": "a" * 43,
                      "fingerprint": self.host.fingerprint}
@@ -54,3 +57,24 @@ class EnrollmentTest(unittest.TestCase):
         for address in ("example.test", "0.0.0.0", "224.0.0.1", "fe80::1%eth0"):
             with self.subTest(address=address), self.assertRaises(ValueError):
                 node_endpoint(address, 22)
+
+    def test_pausing_last_ready_node_requires_consent_and_persists_before_routing_changes(self):
+        with patch("model_server.cluster_enrollment.scan_host_key", return_value=self.host):
+            self.panel.add(self.data)
+        node = self.data["node"]
+        replica = Replica(node, self.data["model"], self.data["revision"], 8788, "test-worker")
+        self.pool.report(replica)
+        with self.assertRaisesRegex(Conflict, "unavailable"):
+            self.panel.maintenance({"node": node, "enabled": True})
+        with patch("model_server.cluster_enrollment.save_config", side_effect=OSError("disk unavailable")):
+            with self.assertRaises(OSError):
+                self.panel.maintenance({"node": node, "enabled": True, "allow_outage": True})
+        self.assertTrue(self.pool.status()["nodes"][0]["ready"])
+        outcome = self.panel.maintenance({"node": node, "enabled": True, "allow_outage": True})
+        self.assertTrue(outcome["maintenance"])
+        row, = json.loads(self.config.read_text())["replicas"]
+        self.assertTrue(row["maintenance"])
+        restarted = RoutingPool()
+        restarted.report(replica, maintenance=row["maintenance"])
+        self.assertTrue(restarted.status()["nodes"][0]["connected"])
+        self.assertEqual(restarted.models(), [])

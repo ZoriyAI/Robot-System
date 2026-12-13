@@ -475,6 +475,8 @@ def main():
     args = parser.parse_args()
     try:
         if args.action == "install":
+            # Systemd runs the bot under a different account. Named credentials use explicit private modes.
+            os.umask(0o022)
             print(json.dumps(install(json.loads(sys.stdin.read(8193)), args.paired, args.reinstall)))
         else:
             serve(args.node)

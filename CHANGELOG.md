@@ -19,6 +19,12 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.8 · 2026-12-13
+
+- Pause or resume a Node from Main. Existing inference streams and bot chats can finish. Main asks for confirmation before pausing the last ready copy of a model and remembers the pause across restarts. [Guide](docs/MODEL-CLUSTER.en.md#pause-a-node-for-maintenance)
+- In a live home and Vultr test, the cloud stream reached its final marker, new cloud requests were refused, and the home model answered. The Russian panel resumed the cloud Node after a Main restart and the model answered again. [Results](docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json)
+- Fixed Bot Node installation when the administrator's inherited file creation mask prevented the dedicated service account from reading its new profile. The RC7 cloud attempt rolled back to the prior active profile. The retry used the expected installer permissions.
+
 ## 0.2.0-rc.7 · 2026-12-13
 
 - Add a remote Model Server from Main by verifying its SSH fingerprint. Main rejects a mismatch before saving and checks model readiness through the verified connection. The live Vultr panel test took 13.63 seconds to reach readiness. [Panel guide](docs/MODEL-CLUSTER.en.md#add-a-node-from-the-main-panel)

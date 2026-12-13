@@ -93,5 +93,25 @@
     "setup": "One existing Model Server guest with the 4B model active before ZeroClaw was installed. Timing runs from submitting the Main form to the ready state. The cloud Node opened no public model or bot service.",
     "gateway": "The first synchronous request hit the default 30-second gateway timeout. A 240-second CPU profile served the subsequent live request.",
     "gpu": "GPU selection checked by deterministic device and memory tests. The rented VM has CPU only."
+  },
+  "published_reinstall": {
+    "release": "v0.2.0-rc.7",
+    "archive_sha256": "1983081b8cce71482e57a13ba861c34279c1f1a82c2d338f06dd931fac26433f",
+    "release_url": "https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-rc.7",
+    "installer_seconds": 2.158,
+    "chat_seconds": 34.077,
+    "instruction_files_verified": [
+      "IDENTITY.md",
+      "AGENTS.md",
+      "SKILL.md"
+    ],
+    "exact_instruction_bytes": true,
+    "main_pairing_unchanged": true,
+    "previous_profile_retained": true,
+    "independent_bot_and_model_server_kept_running": true,
+    "native_tool": "robot__cluster_status",
+    "native_tool_started_and_completed": true,
+    "returned_both_live_models": true,
+    "first_attempt_recovered": "The installer inherited a restrictive file creation mask; the previous Bot Node profile was restored. Running the published installer with its expected file creation mask succeeded."
   }
 }

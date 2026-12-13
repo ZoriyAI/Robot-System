@@ -44,6 +44,7 @@ const clusterPreview = JSON.parse(await read("../docs/CLUSTER-PREVIEW-RESULTS.js
 const clusterNodeLive = JSON.parse(await read("../docs/CLUSTER-NODE32-RESULTS.json"));
 const cloudClusterLive = JSON.parse(await read("../docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json"));
 const mainBotLive = JSON.parse(await read("../docs/MAIN-PANEL-BOT-NODE-RESULTS.json"));
+const maintenance = JSON.parse(await read("../docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -75,6 +76,7 @@ const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefi
 const contextFitImages = await localizedCapture("model-context-fit");
 const clusterNodeImages = await localizedCapture("cluster-node32");
 const mainBotImages = await localizedCapture("main-bot-node");
+const maintenanceImages = await localizedCapture("cluster-maintenance");
 const clusterFlowImages = await localizedCapture("cluster-flow");
 const clusterAnimations = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const file = await readFile(new URL(`../docs/assets/cluster-flow.${language}.gif`, import.meta.url));
@@ -601,7 +603,7 @@ function modelClusterPreview(russian) {
     `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
     `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
 }
@@ -627,18 +629,37 @@ function mainBotNodeCase(russian) {
   const scenario = word(
     "We used the provider's Ubuntu image. After a restart Main reopened the saved Node. A deliberate SSH interruption left the home worker ready, and the cloud bot became reachable again.",
     "Использовали стандартный образ Ubuntu у провайдера. После перезапуска Main снова подключил сохранённую ноду. При контрольном обрыве домашняя нода оставалась готова, а доступ к облачному боту восстановился.");
+  const verified = result.published_reinstall;
+  const reinstall = verified ? word(
+    `We reinstalled Bot Node from the published RC7 archive. All three instruction files matched byte for byte. The existing Main pairing worked, and the bot read both live model IDs through MCP in ${number.format(verified.chat_seconds)} s.`,
+    `Переустановили Bot Node из опубликованного RC7. Все три файла инструкций совпали побайтово. Прежняя привязка к Main сработала, и бот получил оба ID моделей через MCP за ${number.format(verified.chat_seconds)} с.`) : "";
   const guide = word("MODEL-CLUSTER.en.md#add-a-node-from-the-main-panel", "MODEL-CLUSTER.md#добавление-ноды-из-панели-main");
   const noIso = word("MODEL-SERVER.md#use-a-provider-image-without-an-iso", "MODEL-SERVER.ru.md#установка-на-образ-провайдера-без-iso");
   const language = russian ? "ru" : "en";
   return `<section class="feature-measurements" id="main-bot-node-setup" aria-labelledby="main-bot-node-title">` +
     `<h4 id="main-bot-node-title">${word("Add a remote bot from Main", "Подключите облачного бота из Main")}</h4>` +
-    `<div class="fixes-update"><div><p>${intro}</p><p>${scenario}</p>${plot}</div>` +
+    `<div class="fixes-update"><div><p>${intro}</p><p>${scenario}</p>${reinstall ? `<p>${reinstall}</p>` : ""}${plot}</div>` +
     `<figure class="bench"><img id="main-bot-panel-preview" width="390" height="844" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${mainBotImages[language]}" alt="${word("Main panel with a home model and a ready Bot Node", "Панель Main с домашней моделью и готовой Bot Node")}">` +
     `<figcaption>${word("Live Main panel on a phone-sized screen", "Рабочая панель Main на экране телефона")}</figcaption></figure></div>` +
     `<p><a href="../docs/${guide}">${word("Open the panel guide", "Инструкция по панели")}</a> · ` +
     `<a href="../docs/${noIso}">${word("Install without ISO", "Установка без ISO")}</a> · ` +
     `<a href="../docs/MAIN-PANEL-BOT-NODE-RESULTS.json">${word("Cloud verification result", "Результат облачной проверки")}</a></p></section>`;
+}
+
+function nodeMaintenanceCase(russian) {
+  const word = (en, ru) => russian ? ru : en;
+  const state = maintenance.observed;
+  const guide = word("MODEL-CLUSTER.en.md#pause-a-node-for-maintenance", "MODEL-CLUSTER.md#пауза-на-время-обслуживания-ноды");
+  const screenshot = maintenanceImages[russian ? "ru" : "en"];
+  return `<section class="feature-measurements" id="cluster-maintenance" aria-labelledby="maintenance-heading">` +
+    `<h4 id="maintenance-heading">${word("Service a Node without cutting off a reply", "Обслужите ноду, пока она дописывает ответ")}</h4>` +
+    `<div class="fixes-update"><div><p>${word("Pause the Node in Main and let its active work finish. Main asks before pausing the last available copy of a model. Resume the Node after maintenance.", "Поставьте ноду на паузу в Main и дождитесь завершения её текущей работы. Main запросит подтверждение, если это последняя доступная копия модели. После обслуживания верните ноду в работу.")}</p>` +
+    `<ol><li>${word("Vultr completed the stream already in progress.", "Vultr завершил начатый потоковый ответ.")}</li>` +
+    `<li>${word("Main refused new requests for the paused model", "Main отклонил новые запросы к приостановленной модели")} (HTTP ${state.new_cloud_http}). ${word("The home model answered through the same Main.", "Домашняя модель ответила через тот же Main.")}</li>` +
+    `<li>${word("Main remembered the pause after restart. The cloud model answered again after resuming from the panel.", "Main сохранил паузу после перезапуска. Облачная модель снова ответила после возвращения ноды в работу из панели.")}</li></ol></div>` +
+    `<figure class="bench"><img width="390" height="844" loading="lazy" decoding="async" src="data:image/png;base64,${screenshot}" alt="${word("Main panel during the measured maintenance check", "Панель Main во время проверки режима обслуживания")}"><figcaption>${word("Main on a phone-sized screen", "Main на экране телефона")}</figcaption></figure></div>` +
+    `<p><a href="../docs/${guide}">${word("How to pause a Node", "Как поставить ноду на паузу")}</a> · <a href="../docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json">${word("Live test", "Живой тест")}</a></p></section>`;
 }
 
 function cloudAssistantCase(russian) {

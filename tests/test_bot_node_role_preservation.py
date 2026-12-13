@@ -1,4 +1,5 @@
 from hashlib import sha256
+import io
 from pathlib import Path
 from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
@@ -6,7 +7,7 @@ import tomllib
 import unittest
 from unittest.mock import patch
 
-from model_server.bot_node import REQUIRED_ROLE_FILES, copy_gateway_pairing, copy_role_files, pair_gateway, runtime
+from model_server.bot_node import REQUIRED_ROLE_FILES, copy_gateway_pairing, copy_role_files, main, pair_gateway, runtime
 
 
 class BotRolePreservationTest(unittest.TestCase):
@@ -60,3 +61,18 @@ class BotRolePreservationTest(unittest.TestCase):
             self.assertEqual(run.call_args_list[0].args[0], [str(python), "-m", "pip", "--version"])
             self.assertEqual(run.call_args_list[1].args[0], ["/usr/bin/python3", "-m", "venv", str(root / "bot-venv")])
             self.assertTrue((root / "bot-venv/robot-mcp-2.3.0").is_file())
+
+    def test_install_cli_sets_a_consistent_creation_mask_for_the_service_account(self):
+        with (
+            patch("model_server.bot_node.sys.argv", ["bot_node", "install"]),
+            patch("model_server.bot_node.sys.stdin", io.StringIO("{}")),
+            patch("model_server.bot_node.sys.stdout", io.StringIO()),
+            patch("model_server.bot_node.os.umask") as creation_mask,
+            patch("model_server.bot_node.install") as install,
+        ):
+            def checked_install(*args):
+                creation_mask.assert_called_once_with(0o022)
+                return {}
+
+            install.side_effect = checked_install
+            main()
