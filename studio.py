@@ -28,6 +28,7 @@ from studio_main import StudioMain
 from studio_mcp import StudioMCPNode, free_loopback_port
 from service_node.agent_node import agent_action
 from service_node.manager import ServiceNode
+from service_node.github_evidence import github_action
 from service_node.overview import team_status
 from service_node.schedule import WorkerSchedule
 from service_node.team_memory import TeamMemory
@@ -48,6 +49,7 @@ FILES = {
     "/studio-plan.js": (ASSETS / "studio-plan.js", "text/javascript; charset=utf-8"),
     "/studio-team-memory.js": (ASSETS / "studio-team-memory.js", "text/javascript; charset=utf-8"),
     "/studio-agent-node.js": (ASSETS / "studio-agent-node.js", "text/javascript; charset=utf-8"),
+    "/studio-github-evidence.js": (ASSETS / "studio-github-evidence.js", "text/javascript; charset=utf-8"),
     "/studio-team-status.js": (ASSETS / "studio-team-status.js", "text/javascript; charset=utf-8"),
     "/favicon.ico": (ROOT / "presentation" / "favicon.ico", "image/x-icon"),
     "/benchmarks.json": (ROOT / "docs" / "CPU-TRAINING-RESULTS.json", "application/json"),
@@ -576,6 +578,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, workspace.schedule_action(data))
             if self.path == "/api/agent-node":
                 return self.json(200, agent_action(workspace.agent_state, data))
+            if self.path == "/api/service-node/github-evidence":
+                return self.json(200, github_action(workspace.service_node, data))
             if self.path == "/api/service-node/team-status":
                 return self.json(200, team_status(workspace.service_node, data.get("task_id")))
             if self.path == "/api/service-node/team-plan":

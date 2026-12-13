@@ -564,6 +564,7 @@ serviceTaskForm.addEventListener("submit", async event => {
 });
 function renderServiceNode() {
   byId("team-status-panel").hidden = !serviceNodeConfigured;
+  byId("github-evidence-panel").hidden = !serviceNodeConfigured;
   text("service-node-status", t(serviceNodeMessage));
   renderServiceTask();
   byId("service-node-check").hidden = !serviceNodeConfigured;

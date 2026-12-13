@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from service_node.github_evidence import register_github_evidence
 from service_node.manager import ServiceNode
 from service_node.overview import register_status
 from .mcp_node import GATEWAY_VERSION, PROFILE_TOOLS, ROOT, checked_gateway, port_number, trusted_issuer
@@ -19,7 +20,7 @@ OPTIONAL_FIELDS = {"team_memory_port", "metrics_port"}
 QUEUE_READ = ("items_read", "notes_read")
 QUEUE_WRITE = ("advance",)
 TEAM_MEMORY_READ = ("bm_list", "bm_read", "bm_search")
-TEAM_PROFILE_READ = (*PROFILE_TOOLS, "team_status_read")
+TEAM_PROFILE_READ = (*PROFILE_TOOLS, "team_status_read", "github_checks_read")
 PRIVATE_JWK_FIELDS = {"d", "k", "p", "q", "dp", "dq", "qi", "oth"}
 
 
@@ -129,7 +130,9 @@ def serve_profile(path, state=None, role=None):
     server = MCPServer("Robot-System team instructions and skills")
     MCPProfile.load(path).register(server)
     if state is not None and role is not None:
-        register_status(server, ServiceNode(state), role)
+        service = ServiceNode(state)
+        register_status(server, service, role)
+        register_github_evidence(server, service)
     server.run(transport="stdio")
 
 

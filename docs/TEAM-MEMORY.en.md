@@ -17,7 +17,7 @@ Add `"team_memory_port"` to the trusted [Team MCP settings](TEAM-MCP.en.md#start
 
 Make sure `bm_list`, `bm_search` and `bm_read` appear in the role's tool list. Use `project: "team"`. Search for a decision by keyword, or pass the exact reference from Studio as `identifier` to `bm_read`. Use `output_format: "json"` to compare the returned `file_path` and `checksum`.
 
-Use the managed MCP profile revision 3 to give agents the same [Team Memory skill](../.opencode/skills/team-memory/SKILL.md). Agents can read it through `skills_read` as `team-memory`, revision 1. The skill explains how to cite approved context and propose corrections through the task workflow. The native read-only vault and gateway policy enforce the role's access.
+The managed MCP profile includes Team Memory starting with revision 3. Give agents the same [Team Memory skill](../.opencode/skills/team-memory/SKILL.md). Agents can read it through `skills_read` as `team-memory`, revision 1. The skill explains how to cite approved context and propose corrections through the task workflow. The native read-only vault and gateway policy enforce the role's access.
 
 For a [ZeroClaw viewer profile](TEAM-MCP.en.md#give-zeroclaw-a-read-only-task), replace `--task-id <uuid>` with `--note-reference <reference>` in the same adapter command. Allow `team__read_approved_note` and name that tool in the task. Ask the bot to explain which rule it applied and return the reference and SHA‑256. Use those fields to check the result before accepting it.
 

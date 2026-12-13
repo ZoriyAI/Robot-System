@@ -31,10 +31,11 @@ Read the current Main skill before beginning work.
 Check current nodes and measured context through the assigned MCP tools.
 Return the evidence, result and any check that still needs attention.
 """
-PROFILE_REVISION = 3
-PROFILE_SKILLS = ("robot-system-main", "robot-system-agent", "team-memory")
+PROFILE_REVISION = 4
+PROFILE_SKILLS = ("robot-system-main", "robot-system-agent", "team-memory", "github-review")
 QUEUE_INSTRUCTIONS = INSTRUCTIONS + "For assigned queue work, read the Robot-System Agent Node skill.\n"
 TEAM_INSTRUCTIONS = QUEUE_INSTRUCTIONS + "When the team library is available, use the Team Memory skill for approved context.\n"
+REVIEW_INSTRUCTIONS = TEAM_INSTRUCTIONS + "When a review requires GitHub checks, use the GitHub review skill and verify the exact commit.\n"
 
 
 def encode(value):
@@ -114,8 +115,9 @@ class StudioMCPNode:
         entries = [{"name": name, "revision": 1, "sha256": sha256(body.encode()).hexdigest()}
                    for name, body in skills]
         manifest = {"schema_version": 1, "project": PROJECT, "role": ROLE, "revision": PROFILE_REVISION,
-                    "instructions_sha256": sha256(TEAM_INSTRUCTIONS.encode()).hexdigest(), "skills": entries}
-        for directory, revision, instructions in (("profile", 1, INSTRUCTIONS), ("profile-r2", 2, QUEUE_INSTRUCTIONS)):
+                    "instructions_sha256": sha256(REVIEW_INSTRUCTIONS.encode()).hexdigest(), "skills": entries}
+        for directory, revision, instructions in (("profile", 1, INSTRUCTIONS), ("profile-r2", 2, QUEUE_INSTRUCTIONS),
+                                                   ("profile-r3", 3, TEAM_INSTRUCTIONS)):
             legacy = self.root / directory
             legacy_manifest = legacy / "manifest.json"
             if legacy_manifest.exists() or legacy.is_symlink() or legacy_manifest.is_symlink():
@@ -130,7 +132,7 @@ class StudioMCPNode:
         demand_private_directory(profile)
         target = profile / "manifest.json"
         if not target.exists():
-            files = [(profile / "AGENTS.md", TEAM_INSTRUCTIONS)]
+            files = [(profile / "AGENTS.md", REVIEW_INSTRUCTIONS)]
             demand_private_directory(profile / "skills")
             for name, body in skills:
                 directory = profile / "skills" / name

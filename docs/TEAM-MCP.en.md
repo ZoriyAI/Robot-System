@@ -41,6 +41,8 @@ python3 -B -m model_server.team_mcp_node /absolute/path/to/team.json
 
 Use `team_status_read` to see ready and blocked tasks, inspect a worker lease by ID, or explain an item waiting on a dependency. The same state is available in Studio. [Team status and local metrics](TEAM-STATUS.en.md)
 
+The managed GitHub review skill uses `github_checks_read` for one operator-selected public repository and an exact pull request head. [GitHub setup and read-only tool](GITHUB-EVIDENCE.en.md)
+
 ## Add the connection in OpenCode 2
 
 To create a scheduled OpenCode worker and pick a model from Main, follow the [Agent Node guide](AGENT-NODE.en.md). The steps below connect an interactive OpenCode project to a role.

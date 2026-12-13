@@ -1,4 +1,4 @@
-"""Give ZeroClaw a read-only Team MCP task receipt or approved note."""
+"""Give ZeroClaw scoped read-only evidence through Team MCP."""
 
 import argparse
 from hashlib import sha256
@@ -70,12 +70,48 @@ async def read_team_note(endpoint, token, reference):
     return {"reference": reference, "sha256": note["checksum"], "markdown": content}
 
 
-def serve(endpoint, token, task_id, revision, note=None):
+def github_review_input(pull_request, expected_head):
+    if (type(pull_request) is not int or not 1 <= pull_request <= 2_147_483_647
+            or not isinstance(expected_head, str) or not re.fullmatch(r"[0-9a-f]{40}", expected_head)):
+        raise ValueError("Provide one pull request number and its exact commit SHA.")
+    return {"pull_request": pull_request, "expected_head": expected_head}
+
+
+async def read_github_review(endpoint, token, review):
+    from httpx2 import AsyncClient
+    from mcp import Client
+    from mcp.client.streamable_http import streamable_http_client
+
+    async with AsyncClient(headers={"Authorization": "Bearer " + token}, trust_env=False, timeout=38) as http:
+        async with Client(streamable_http_client(endpoint, http_client=http)) as client:
+            result = unpack(await client.call_tool("github_checks_read", review))
+    if result.get("source") != "github-actions" or result.get("pull_request") != review["pull_request"]:
+        raise ValueError("The GitHub evidence did not match the configured pull request.")
+    state, head, run = result.get("state"), result.get("head_sha"), result.get("run")
+    if state not in ("reported", "head_changed", "no_run") or not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}", head):
+        raise ValueError("The GitHub evidence returned an invalid commit state.")
+    view = {"pull_request": review["pull_request"], "head_sha": head, "state": state}
+    if state != "reported":
+        return view
+    if head != review["expected_head"] or not isinstance(run, dict) or not isinstance(run.get("jobs"), list):
+        raise ValueError("The GitHub evidence did not match the expected commit.")
+    checked = run["jobs"]
+    return {**view, "run_id": run["id"], "run_attempt": run["attempt"], "workflow_status": run["status"],
+            "workflow_conclusion": run["conclusion"], "passing_jobs": sum(row.get("conclusion") == "success" for row in checked),
+            "job_total": run["job_total"], "job_list_complete": not run["jobs_truncated"], "association": run["scope"]}
+
+
+def serve(endpoint, token, task_id, revision, note=None, github=None):
     from mcp.server import MCPServer
 
     server = MCPServer("Robot-System Team MCP review")
 
-    if note is not None:
+    if github is not None:
+        @server.tool()
+        async def read_github_review_checks() -> dict:
+            """Read the current GitHub workflow result for this assigned PR and verify its exact commit."""
+            return await read_github_review(endpoint, token, github)
+    elif note is not None:
         @server.tool()
         async def read_approved_note() -> dict:
             """Read a verified project note as context through the Team MCP viewer role."""
@@ -96,12 +132,17 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--task-id")
     source.add_argument("--note-reference")
+    source.add_argument("--github-pr", type=int)
+    parser.add_argument("--expected-head")
     parser.add_argument("--revision", type=int, default=1)
     args = parser.parse_args()
     try:
+        if args.expected_head and args.github_pr is None:
+            raise ValueError("The expected GitHub commit requires a pull request number.")
+        review = github_review_input(args.github_pr, args.expected_head) if args.github_pr is not None else None
         serve(viewer_endpoint(args.endpoint), token_from(args.token_file),
               str(UUID(args.task_id)) if args.task_id is not None else None, positive_revision(args.revision),
-              note_reference(args.note_reference) if args.note_reference is not None else None)
+              note_reference(args.note_reference) if args.note_reference is not None else None, review)
     except (ImportError, OSError, ValueError) as error:
         parser.exit(1, f"Team MCP bot adapter: {error}\n")
 

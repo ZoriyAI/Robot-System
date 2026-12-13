@@ -98,6 +98,8 @@ const agentNode = JSON.parse(await read("../docs/AGENT-NODE-RESULTS.json"));
 const teamProductivity = JSON.parse(await read("../docs/TEAM-PRODUCTIVITY-RESULTS.json"));
 const teamStatusImages = await localizedCapture("studio-team-status");
 const teamStatus = JSON.parse(await read("../docs/TEAM-STATUS-RESULTS.json"));
+const githubEvidenceImages = await localizedCapture("studio-github-evidence");
+const githubEvidence = JSON.parse(await read("../docs/GITHUB-EVIDENCE-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -906,6 +908,37 @@ function studioTeamStatusCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Inspect your queue", "Проверить свою очередь")}</a>` +
     `<a href="../docs/TEAM-STATUS-RESULTS.json">${copy("Live test results", "Результаты живых проверок")}</a></div></div>` +
     `<figure class="bench"><img id="studio-team-status-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioGithubEvidenceCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = githubEvidenceImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 3 });
+  const title = copy("Check the commit your team is reviewing", "Проверьте коммит, который смотрит команда");
+  const caption = copy("Studio shows four successful jobs for the selected commit.",
+    "Studio показывает четыре пройденных задания на выбранном коммите.");
+  const guide = copy("GITHUB-EVIDENCE.en.md", "GITHUB-EVIDENCE.md");
+  const bytes = copy("bytes", "байт");
+  const time = copy("s", "с");
+  const data = githubEvidence;
+  const metrics = [
+    [copy("Public API documents", "Документы GitHub API"), number.format(data.combined_upstream_document_bytes) + " " + bytes],
+    [copy("One Team MCP response", "Один ответ Team MCP"), number.format(data.compact_result_bytes) + " " + bytes],
+    [copy("Live GitHub check through MCP", "Чтение GitHub через MCP"), number.format(data.seconds) + " " + time],
+  ];
+  const bot = copy(`ZeroClaw on Vultr called the tool once and returned the exact commit, run and four passing jobs in ${number.format(data.bot.elapsed_s)} s.`,
+    `ZeroClaw на Vultr один раз вызвал инструмент и за ${number.format(data.bot.elapsed_s)} с вернул точный SHA, запуск и четыре пройденных задания.`);
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-github-evidence" aria-labelledby="studio-github-evidence-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-github-evidence-heading">${title}</h3>` +
+    `<p>${copy("Paste the pull request number and the commit from your assignment. If the head moved, Studio shows the new SHA and clears the earlier checks.",
+      "Введите номер pull request и SHA из задания. Если коммит сменился, Studio покажет новый SHA и уберёт прежние результаты.")}</p><p>${bot}</p>` +
+    `<dl class="team-memory-tests">${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Connect a GitHub repository", "Подключить репозиторий GitHub")}</a>` +
+    `<a href="../docs/GITHUB-EVIDENCE-RESULTS.json">${copy("Read the live test results", "Результаты живого теста")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-github-evidence-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
@@ -1921,6 +1954,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-agent-node></div>', () => studioAgentNodeCase(russian))
     .replace('<div data-team-productivity></div>', () => teamProductivityCase(russian))
     .replace('<div data-studio-team-status></div>', () => studioTeamStatusCase(russian))
+    .replace('<div data-studio-github-evidence></div>', () => studioGithubEvidenceCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

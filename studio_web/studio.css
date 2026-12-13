@@ -83,6 +83,12 @@ nav small { font-size: .82rem; }
   .agent-node-form .hint,.agent-node-form .actions,.agent-node-form [role="status"]{grid-column:1/-1}
 }
 #team-status-panel > summary,#service-schedule summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
+#github-evidence-panel > summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
+#github-evidence-panel form{margin-block:.75rem}
+#github-evidence-result{min-width:0;overflow-wrap:anywhere;padding:.85rem;border:1px solid var(--line);border-radius:.7rem}
+#github-evidence-result ul{list-style:none;padding:0;margin:.65rem 0;display:grid;gap:.35rem}
+#github-evidence-result li{padding:.45rem .55rem;border:1px solid var(--line);border-radius:.4rem}
+#github-evidence-result p{margin:.55rem 0}
 .team-status-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem;margin:.6rem 0;align-items:start}
 .team-status-cards article,#team-status-detail{padding:.8rem;border:1px solid var(--line);border-radius:.55rem;min-width:0;overflow-wrap:anywhere}
 .team-status-cards h4,#team-status-detail h4{margin:0 0 .45rem}
