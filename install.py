@@ -318,6 +318,10 @@ def main():
     guest.add_argument("--checkpoint-every", type=positive, default=0, help="Save a resumable checkpoint every N LoRA steps")
     server = profiles.add_parser("model-server", help="Prepare a CPU Model Server VM with at least 32 GiB RAM")
     model_server_vm.add_arguments(server, positive)
+    agent = profiles.add_parser("agent-node", help="Open the setup panel for an OpenCode Agent Node on Linux")
+    agent.add_argument("--state", type=Path, help="Private workspace for the Agent Node")
+    agent.add_argument("--port", type=int, default=0, help="Studio loopback port")
+    agent.add_argument("--open", action="store_true", help="Open Viewfinder Studio in the default browser")
     args = parser.parse_args()
     if platform.machine() != "x86_64":
         parser.error("x86-64 host required")
@@ -328,6 +332,13 @@ def main():
         subprocess.run(command, check=True)
     elif args.profile == "model-server":
         model_server_vm.execute(args)
+    elif args.profile == "agent-node":
+        command = [sys.executable, "-B", str(ROOT / "studio.py"), "--port", str(args.port)]
+        if args.state:
+            command.extend(("--agent-state", str(args.state)))
+        if args.open:
+            command.append("--open")
+        subprocess.run(command, check=True)
     else:
         if args.resume:
             run, info = training_profile(args.resume)

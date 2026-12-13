@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "scenario": "Configure two independent OpenCode Agent Node schedules in a live Ubuntu QEMU guest. Main exposes an existing home and cloud model.",
+  "opencode": "2.5.1",
+  "browser": "Chromium",
+  "studio": {
+    "worker-one": {
+      "locale": "en",
+      "version": "2.5.1",
+      "mem_ready": true,
+      "discover_s": 3.56,
+      "configure_s": 4.695,
+      "model": "qwen38-27b-q4-k-m",
+      "route_count": 2,
+      "active": true
+    },
+    "worker-two": {
+      "locale": "ru",
+      "version": "2.5.1",
+      "mem_ready": true,
+      "discover_s": 2.182,
+      "configure_s": 5.568,
+      "model": "qwen38-27b-q4-k-m",
+      "route_count": 2,
+      "active": true
+    }
+  },
+  "idle_manual_checks": 2,
+  "idle_adapter_starts": 0,
+  "routes": [
+    "Main home CPU Node",
+    "Vultr CPU Node visible in the Main model list"
+  ],
+  "scope": [
+    "Both configured workers selected the home model.",
+    "Team MCP supplies distinct worker roles for the queue and a viewer connection for OpenCode.",
+    "The successful Vultr run uses worker-fetched Team MCP notes and skills, then a single completed OpenCode model step. Tool-led mode is scoped to read-only operations. It did not finish either of the two longer attempts in this report.",
+    "The two Vultr input token counts compare closely related tasks with different tool and context settings. This is not a matched token-speed benchmark."
+  ],
+  "completed_schedule_run": {
+    "model": "qwen3-4b-q4-k-m",
+    "route": "Main to the existing Vultr CPU Node",
+    "mode": "Prepared context",
+    "schedule": "systemd user timer, worker-two",
+    "status": "awaiting_review",
+    "duration_s": 98.499,
+    "observed_with_setup_and_poll_s": 115.549,
+    "decision": "HOLD",
+    "required_owner_named": true,
+    "model_acknowledged_note_sha256": true,
+    "assigned_skill_fetched_and_verified": true,
+    "steps": [
+      {
+        "reason": "stop",
+        "tokens": {
+          "input": 1121,
+          "output": 310,
+          "reasoning": 0,
+          "cache": {
+            "read": 3,
+            "write": 0
+          }
+        }
+      }
+    ],
+    "model_native_mcp_calls": 0,
+    "verified_runtime_source_sha256": {
+      "service_node/agent_node.py": "fbbba2b300f1dc752683c835ed07cae603c58a4303ffa030f35f77f542d6c21e",
+      "service_node/opencode_runner.py": "cfd70e9c52708c82923cf94b63a495e33057abac14c95b5a404c870b6346de7c",
+      "service_node/worker.py": "2f064b9f6e36bcb97bd553cc22da0564407684241723843848d5808b0da59e98",
+      "service_node/schedule.py": "55f67ecaa708bbb93b5b0aea219b291d668fd4b9800f08af889dc4325dafb7f6"
+    }
+  },
+  "one_of_two_claimed": {
+    "model_starts": 1,
+    "worker_checks": 2,
+    "final_status": "runner_timeout",
+    "claim_released": true
+  },
+  "other_attempts": [
+    {
+      "mode": "Model-led tool calls, home Qwen3.8-27B",
+      "duration_s": 601.102,
+      "status": "runner_timeout",
+      "first_model_step_input_tokens": 3879,
+      "completed_mcp_tools": 2
+    },
+    {
+      "mode": "Model-led tool calls, Vultr Qwen3-4B with compact OpenCode primary agent",
+      "duration_s": 361.252,
+      "status": "runner_timeout",
+      "first_model_step_input_tokens": 3559,
+      "completed_mcp_tools": 2,
+      "mcp_tool_errors": 1
+    },
+    {
+      "mode": "Prepared context with an OpenCode step limit of one",
+      "duration_s": 99.101,
+      "status": "runner_failed",
+      "input_tokens": 1298,
+      "cause": "OpenCode started on its final-step instruction; the terminal reply summarized remaining work instead of following the review receipt format."
+    }
+  ]
+}

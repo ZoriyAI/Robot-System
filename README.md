@@ -4,7 +4,7 @@
 
 Connect home and cloud machines through **Main**, the cluster controller. **Model Server** runs a local model and connects it to OpenCode. **Training VM** fine-tunes a compatible model on CPUs. The simulator checks robot commands against virtual devices, and **Robot X** is a separate bootable mode with a saved checklist and notes. **Viewfinder Studio** is the Robot-System browser panel for Linux x86-64.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.19/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.20/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -41,9 +41,13 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 
 **Give agents the same approved notes.** Publish a handoff in Studio and keep its verified reference with the task. Three Team MCP roles read the same stored SHA‑256 after a library restart. ZeroClaw with Qwen3‑4B applied a saved rule on the Vultr node and recommended holding a merge until the task had an owner. [See Team Memory](https://zoriyai.github.io/Robot-System/#studio-team-memory) · [Instructions](docs/TEAM-MEMORY.en.md) · [Measured results](docs/TEAM-MEMORY-RESULTS.json)
 
+**Run an OpenCode worker with a model from Main.** Choose a ready model and schedule in Studio. In a live guest, an Agent Node used Qwen3‑4B on Vultr and applied an approved note in 98.499 s. Studio retained the receipt with the verified note and skill hashes. [Set up Agent Node](docs/AGENT-NODE.en.md) · [See the setup in Studio](https://zoriyai.github.io/Robot-System/#studio-agent-node)
+
+**Finish independent reviews together.** In three paired experiments, the home and Vultr agents finished two reviews in a median of **30.524 s in parallel**, compared with **52.823 s in sequence**. All 12 answers passed their four-fact checks. [Chart](https://zoriyai.github.io/Robot-System/#team-productivity) · [Method and raw timings](docs/TEAM-PRODUCTIVITY.en.md)
+
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.19/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.20/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -53,7 +57,7 @@ For a cluster, open **Setup → Open cluster panel**. Studio prepares a local Ma
 
 Open **Workspace** and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Setup** to install the ISO or prepare an Ubuntu training VM.
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.19/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.20/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## What you can run
 

@@ -41,6 +41,8 @@ python3 -B -m model_server.team_mcp_node /absolute/path/to/team.json
 
 ## Add the connection in OpenCode 2
 
+To create a scheduled OpenCode worker and pick a model from Main, follow the [Agent Node guide](AGENT-NODE.en.md). The steps below connect an interactive OpenCode project to a role.
+
 Use the role address from the previous step. The example assumes the remote viewer can reach the local forwarded port. Store the viewer token in the client's environment.
 
 ```json

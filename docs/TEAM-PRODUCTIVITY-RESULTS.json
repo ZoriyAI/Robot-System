@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "scenario": "Same model, task text and scoring per route, serial versus parallel. Interval includes actual Team MCP claim, start, task read, inference, lease check and release. Queue submission occurs before timing.",
+  "pairs": [
+    {
+      "order": [
+        "serial",
+        "parallel"
+      ],
+      "runs": {
+        "serial": {
+          "wall_s": 69.4,
+          "workers": [
+            {
+              "role": "worker-one",
+              "route": "main-qwen",
+              "model": "qwen38-27b-q4-k-m",
+              "inference_s": 40.728,
+              "end_to_end_s": 47.759,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            },
+            {
+              "role": "worker-two",
+              "route": "cloud-bot",
+              "model": "qwen3-4b-q4-k-m",
+              "inference_s": 16.262,
+              "end_to_end_s": 21.641,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            }
+          ]
+        },
+        "parallel": {
+          "wall_s": 30.477,
+          "workers": [
+            {
+              "role": "worker-one",
+              "route": "main-qwen",
+              "model": "qwen38-27b-q4-k-m",
+              "inference_s": 24.203,
+              "end_to_end_s": 30.477,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            },
+            {
+              "role": "worker-two",
+              "route": "cloud-bot",
+              "model": "qwen3-4b-q4-k-m",
+              "inference_s": 15.392,
+              "end_to_end_s": 22.298,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": [
+        "parallel",
+        "serial"
+      ],
+      "runs": {
+        "parallel": {
+          "wall_s": 31.427,
+          "workers": [
+            {
+              "role": "worker-one",
+              "route": "main-qwen",
+              "model": "qwen38-27b-q4-k-m",
+              "inference_s": 24.47,
+              "end_to_end_s": 31.427,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            },
+            {
+              "role": "worker-two",
+              "route": "cloud-bot",
+              "model": "qwen3-4b-q4-k-m",
+              "inference_s": 15.483,
+              "end_to_end_s": 23.242,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            }
+          ]
+        },
+        "serial": {
+          "wall_s": 52.692,
+          "workers": [
+            {
+              "role": "worker-one",
+              "route": "main-qwen",
+              "model": "qwen38-27b-q4-k-m",
+              "inference_s": 23.973,
+              "end_to_end_s": 29.677,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            },
+            {
+              "role": "worker-two",
+              "route": "cloud-bot",
+              "model": "qwen3-4b-q4-k-m",
+              "inference_s": 16.817,
+              "end_to_end_s": 23.015,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": [
+        "serial",
+        "parallel"
+      ],
+      "runs": {
+        "serial": {
+          "wall_s": 52.823,
+          "workers": [
+            {
+              "role": "worker-one",
+              "route": "main-qwen",
+              "model": "qwen38-27b-q4-k-m",
+              "inference_s": 24.364,
+              "end_to_end_s": 31.644,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            },
+            {
+              "role": "worker-two",
+              "route": "cloud-bot",
+              "model": "qwen3-4b-q4-k-m",
+              "inference_s": 15.264,
+              "end_to_end_s": 21.179,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            }
+          ]
+        },
+        "parallel": {
+          "wall_s": 30.524,
+          "workers": [
+            {
+              "role": "worker-one",
+              "route": "main-qwen",
+              "model": "qwen38-27b-q4-k-m",
+              "inference_s": 24.616,
+              "end_to_end_s": 30.524,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            },
+            {
+              "role": "worker-two",
+              "route": "cloud-bot",
+              "model": "qwen3-4b-q4-k-m",
+              "inference_s": 14.566,
+              "end_to_end_s": 22.302,
+              "facts": 4,
+              "fact_count": 4,
+              "done": true,
+              "usage": null
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "matched": {
+    "pairs": 3,
+    "median_serial_s": 52.823,
+    "median_parallel_s": 30.524,
+    "elapsed_reduction_pct": 42.21,
+    "throughput_multiplier": 1.731
+  },
+  "tasks": [
+    "Review cluster permissions in English",
+    "Review the first deployment in Russian"
+  ],
+  "fact_checks": {
+    "roles": 3,
+    "viewer_read_only": true,
+    "private_ssh": true,
+    "hosted_oauth_verified": false
+  },
+  "interpretation": "One short paired workload on the existing home and Vultr nodes. The model routing, task text and scoring stayed fixed. Token usage was unavailable for both routes."
+}
