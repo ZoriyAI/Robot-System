@@ -4,6 +4,8 @@
 
 [Changelog](../CHANGELOG.md) · [Roadmap](ROADMAP.en.md) · [GitHub Actions](https://github.com/ZoriyAI/Robot-System/actions) · [Releases](https://github.com/ZoriyAI/Robot-System/releases)
 
+Use the [first regular release checklist](FIRST-REGULAR-RELEASE.en.md) to verify the exact public candidate, first GUI launch and safe rollback.
+
 ## Version and release channel
 
 Use an annotated Git tag of the form `v0.2.0-preview.N` for a public engineering preview. Increase `N` for each new build and use a human-readable GitHub title such as “Robot-System 0.2.0 Preview 4.” Link directly to the published tag. Mark it **Pre-release** in GitHub.

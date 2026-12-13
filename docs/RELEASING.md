@@ -4,6 +4,8 @@
 
 [История изменений](CHANGELOG.ru.md) · [Дорожная карта](ROADMAP.md) · [GitHub Actions](https://github.com/ZoriyAI/Robot-System/actions) · [Выпуски](https://github.com/ZoriyAI/Robot-System/releases)
 
+Для обычного выпуска пройдите [чек-лист первой версии](FIRST-REGULAR-RELEASE.md), включая первый запуск через интерфейс и безопасный откат.
+
 ## Версия и канал выпуска
 
 Для открытой инженерной версии используем аннотированный Git-тег `v0.2.0-preview.N`. Номер `N` растёт с каждой новой сборкой. На GitHub выпуск называется, например, «Robot-System 0.2.0 Preview 4». Ссылки ведут на опубликованный тег, выпуск помечается **Pre-release**.
