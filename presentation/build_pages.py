@@ -174,6 +174,7 @@ def build_language(destination, language):
     media = {**MEDIA, "hero-studio-preview": ("src", hero), "hero-model-phone": ("srcset", phone), "model-server-phone": ("srcset", phone),
              "cluster-node32-preview": ("src", cluster_node + ".png"),
              "cluster-flow-preview": ("src", cluster_flow + ".png"),
+             "studio-open-main-preview": ("src", f"studio-open-main.{language}.png"),
              "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
              "cpu-model-sql-replay-source": ("src", cpu_replay + ".mp4"),
              "journal-write-video": ("poster", journal_write + ".png"),
@@ -269,6 +270,7 @@ def build(destination):
     image_files.update(f"cluster-background-jobs.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-diagnostics.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-local-placement.{language}.png" for language in ("en", "ru"))
+    image_files.update(f"studio-open-main.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"

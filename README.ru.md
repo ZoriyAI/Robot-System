@@ -29,6 +29,8 @@
 ./start-studio.sh
 ~~~
 
+Для кластера выберите **Установка → Открыть панель кластера**. Studio подготовит локальный Main и предложит подключить первую ноду. [Как открыть Main](docs/STUDIO.md#открыть-панель-кластера-из-studio) · [Запись на русском](docs/assets/studio-open-main.ru.gif)
+
 Откройте **Рабочее место**, запустите Robot X, добавьте задачу и после завершения откройте ту же сессию. В разделе **Установка** можно импортировать ISO или подготовить учебную VM.
 
 [Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.11/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)

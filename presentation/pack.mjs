@@ -79,6 +79,7 @@ const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefi
 const contextFitImages = await localizedCapture("model-context-fit");
 const clusterNodeImages = await localizedCapture("cluster-node32");
 const mainBotImages = await localizedCapture("main-bot-node");
+const studioMainImages = await localizedCapture("studio-open-main");
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -609,9 +610,27 @@ function modelClusterPreview(russian) {
     `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
     `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${nodeBackgroundCase(russian)}${nodeLocalPlacementCase(russian)}${nodeDiagnosticsCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${studioMainCase(russian)}${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${nodeBackgroundCase(russian)}${nodeLocalPlacementCase(russian)}${nodeDiagnosticsCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
+}
+
+function studioMainCase(russian) {
+  const word = (en, ru) => russian ? ru : en;
+  const language = russian ? "ru" : "en";
+  const guide = word("STUDIO.en.md#open-the-cluster-panel-from-studio", "STUDIO.md#открыть-панель-кластера-из-studio");
+  const heading = word("Open the cluster panel from Viewfinder Studio", "Откройте панель кластера из Viewfinder Studio");
+  const description = word(
+    "In Studio, open Setup and select Open cluster panel. Studio prepares a local Main. From there, add a computer you can access over SSH.",
+    "В Studio откройте «Установка» и нажмите «Открыть панель кластера». Studio подготовит локальный Main. В нём можно добавить компьютер, доступный по SSH.");
+  const caption = word("Main ready to add its first Node", "Main готов к подключению первой ноды");
+  return `<section class="feature-measurements" id="studio-open-main" aria-labelledby="studio-open-main-heading">` +
+    `<h4 id="studio-open-main-heading">${heading}</h4><div class="fixes-update"><div><p>${description}</p>` +
+    `<p><a href="../docs/${guide}">${word("Read the setup steps", "Посмотреть шаги настройки")}</a> · ` +
+    `<a href="../docs/assets/studio-open-main.${language}.gif">${word("Watch the browser recording", "Открыть запись экрана")}</a> · ` +
+    `<a href="../docs/STUDIO-OPEN-MAIN-RESULTS.json">${word("Browser test results", "Результаты проверки")}</a></p></div>` +
+    `<figure class="bench"><img id="studio-open-main-preview" width="390" height="844" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${studioMainImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></div></section>`;
 }
 
 function mainBotNodeCase(russian) {

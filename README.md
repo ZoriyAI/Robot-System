@@ -33,6 +33,8 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 ./start-studio.sh
 ~~~
 
+For a cluster, open **Setup → Open cluster panel**. Studio prepares a local Main and guides you to connect your first Node. [How to open Main](docs/STUDIO.en.md#open-the-cluster-panel-from-studio) · [Live browser capture](docs/assets/studio-open-main.en.gif)
+
 Open **Workspace** and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Setup** to install the ISO or prepare an Ubuntu training VM.
 
 [Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.11/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
