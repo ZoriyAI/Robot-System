@@ -608,7 +608,8 @@ test("both showcases explain the measured Studio changes and render the live her
     await expect(update.locator("dd")).toHaveText(["7 → 1", "1 / 4"]);
     await expect(update.getByRole("link")).toHaveAttribute("href", `https://github.com/ZoriyAI/Robot-System/blob/main/docs/${guide}`);
     const image = page.locator("#hero-studio-preview");
-    await image.scrollIntoViewIfNeeded();
+    await page.locator('#capture-switch button[aria-controls="preview-robot-x"]').click();
+    await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(1152);
     const pending = page.locator("#robot-x-pending");
     await expect(pending).toContainText("checklist pending");
@@ -757,15 +758,15 @@ test("Model Server guides setup and explains a context refusal on a phone", asyn
   expect(await pageSize(page)).toEqual([390, 390]);
 });
 
-test("both showcases show the Studio preview in the first screen at 320 pixels", async ({ page }) => {
+test("both showcases show the cluster preview in the first screen at 320 pixels", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const url of [defaultSite + "/", site]) {
     await page.goto(url);
-    const preview = page.locator("#hero-studio-preview");
+    const preview = page.locator("#hero-cluster-preview");
     await expect(preview).toBeInViewport({ ratio: .5 });
-    await expect.poll(() => preview.evaluate(image => image.naturalWidth)).toBe(1152);
-    await expect(preview).toHaveAttribute("src", url === site ? /studio-showcase\.webp$/ : /studio-showcase\.en\.webp$/);
+    await expect.poll(() => preview.evaluate(image => image.naturalWidth)).toBe(880);
+    await expect(preview).toHaveAttribute("src", url === site ? /cluster-node32\.ru\.png$/ : /cluster-node32\.en\.png$/);
   }
 });
 
