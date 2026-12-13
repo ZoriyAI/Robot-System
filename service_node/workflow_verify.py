@@ -40,6 +40,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
     parser.add_argument("--task", required=True, help="Task reference from the plan preview")
+    parser.add_argument("--plan-sha256", required=True, help="SHA-256 shown on the approved plan in Studio")
     parser.add_argument("--repo", required=True, type=Path, help="Git repository or worktree to inspect")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
@@ -50,6 +51,8 @@ def main():
         if len(raw) > MAX_PLAN_BYTES:
             raise ValueError("The plan exceeds 32 KiB.")
         plan = prepare_plan(json.loads(raw))
+        if args.plan_sha256 != plan["sha256"]:
+            raise ValueError("The file does not match the approved plan SHA-256.")
         item = next((task for task in plan["items"] if task["ref"] == args.task), None)
         if item is None:
             raise ValueError("The task reference is absent from the approved plan.")

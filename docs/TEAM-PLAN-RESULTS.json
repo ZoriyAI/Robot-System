@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "scenario": "Share one plan across two roles, with independent assignments and a review gate before the tasks that touch the same files.",
+  "environment": {
+    "studio": "Viewfinder Studio in Ubuntu QEMU guest",
+    "task_orchestrator": "4.0.2",
+    "workers": 2,
+    "guest_vcpus": 2,
+    "guest_memory_gib": 4
+  },
+  "studio_runs": {
+    "en": {
+      "studio_authenticated": true,
+      "preview_no_changes": true,
+      "plan_reopened_after_reload": true,
+      "exported_plan_digest_matched": true,
+      "concurrent_disjoint_claims": 2,
+      "dependent_excluded_from_next": true,
+      "explicit_dependent_start_blocked": true,
+      "approval_hidden_from_viewer": true,
+      "approval_denied_while_worker_active": true,
+      "operator_evidence_readback": true,
+      "idempotent_confirmation": true,
+      "dependent_claim_accepted_after_approval": true,
+      "independent_task_remained_working": true,
+      "viewport_checks": [
+        {
+          "language": "ru",
+          "width_px": 390
+        },
+        {
+          "language": "en",
+          "width_px": 1280
+        }
+      ],
+      "elapsed_s": 10.972
+    },
+    "ru": {
+      "studio_authenticated": true,
+      "preview_no_changes": true,
+      "plan_reopened_after_reload": true,
+      "exported_plan_digest_matched": true,
+      "concurrent_disjoint_claims": 2,
+      "dependent_excluded_from_next": true,
+      "explicit_dependent_start_blocked": true,
+      "approval_hidden_from_viewer": true,
+      "approval_denied_while_worker_active": true,
+      "operator_evidence_readback": true,
+      "idempotent_confirmation": true,
+      "dependent_claim_accepted_after_approval": true,
+      "independent_task_remained_working": true,
+      "viewport_checks": [
+        {
+          "language": "ru",
+          "width_px": 390
+        },
+        {
+          "language": "en",
+          "width_px": 1280
+        }
+      ],
+      "elapsed_s": 6.335
+    }
+  },
+  "git": {
+    "environment": "Isolated detached Git worktree of Robot-System",
+    "permitted_change_accepted": true,
+    "rename_outside_scope_rejected": true,
+    "different_plan_digest_rejected": true
+  },
+  "models": {
+    "scenario": "Two separate review tasks used the real queue with two confirmed role claims.",
+    "concurrent_wall_s": 47.372,
+    "workers": [
+      {
+        "route": "Main on a local CPU Node",
+        "model": "qwen38-27b-q4-k-m",
+        "wall_s": 47.193,
+        "expected_facts": 4,
+        "matched_facts": 4
+      },
+      {
+        "route": "ZeroClaw on the existing Vultr CPU Node",
+        "model": "qwen3-4b-q4-k-m",
+        "wall_s": 16.568,
+        "expected_facts": 4,
+        "matched_facts": 4
+      }
+    ]
+  },
+  "scope": [
+    "File overlap is calculated between tasks in one plan. Worker execution isolation and Git branch integration remain separately configured.",
+    "The native direct claim by item ID can temporarily hold a blocked task; the start transition remains gated. The worker uses the native eligibility selector.",
+    "The model tasks produced factual review replies. Those timings are for different tasks and are not a speed comparison."
+  ]
+}

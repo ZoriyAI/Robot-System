@@ -84,6 +84,27 @@
     }
   },
   {
+    "id": "overlapping-agent-edits",
+    "guide": "#studio-team-plan",
+    "proof": "TEAM-PLAN-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "I want agents to work together without colliding on the same files",
+      "action": "Assign paths in one Team Plan. Review the earlier change before the queue releases overlapping work.",
+      "evidence": "Two workers started independent tasks in Ubuntu. Studio confirmed the earlier change before the third task became available. Git caught a rename that crossed the assigned paths.",
+      "guideLabel": "See a team plan",
+      "proofLabel": "Studio and Git checks"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Хочу поручить работу нескольким агентам без конфликтов в одних и тех же файлах",
+      "action": "Распределите пути в одном плане. Проверьте предыдущие правки, чтобы открыть задачу с общими файлами.",
+      "evidence": "Два агента начали независимые задачи в Ubuntu. Третья стала доступна после подтверждения из Studio. Git-проверка обнаружила переименование за пределами разрешённых путей.",
+      "guideLabel": "Посмотреть план команды",
+      "proofLabel": "Проверка Studio и Git"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

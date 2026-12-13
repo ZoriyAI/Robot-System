@@ -8,11 +8,13 @@
   const saved = byId("team-plan-reopen");
   const savedPanel = byId("team-plan-saved");
   const previewPanel = byId("team-plan-preview");
+  const download = byId("team-plan-download");
   const storageKey = "robot-system-open-team-plan";
   const states = { queue: "teamPlanQueue", work: "teamPlanWork", review: "teamPlanReview",
     blocked: "teamPlanBlocked", terminal: "teamPlanTerminal" };
   let preview = null;
   let currentDraft = null;
+  let submittedSignature = null;
   let opened = null;
   let draftStatus = "";
   let savedStatus = "";
@@ -57,9 +59,11 @@
   function dependencyView(plan, key) {
     if (!plan.dependencies.length) return element("p", t("teamPlanFree"));
     const titles = new Map(plan[key].map(item => [key === "tasks" ? item.id : item.ref, item.title]));
+    const approved = new Set(plan.approvals?.filter(gate => gate.role === "terminal").map(gate => gate.id));
     const list = element("ul");
     for (const edge of plan.dependencies) {
-      list.append(element("li", t("teamPlanDependency", { before: titles.get(edge.from), after: titles.get(edge.to) })));
+      const message = approved.has(edge.approval_id) ? "teamPlanDependencyReleased" : "teamPlanDependency";
+      list.append(element("li", t(message, { before: titles.get(edge.from), after: titles.get(edge.to) })));
     }
     return list;
   }
@@ -69,7 +73,8 @@
     const valid = preview?.signature === value;
     previewPanel.hidden = !valid;
     if (valid) previewPanel.replaceChildren(dependencyView(preview.response, "items"));
-    submit.disabled = sending || !valid;
+    submit.disabled = sending || !valid || submittedSignature === value;
+    download.disabled = !valid;
     text("team-plan-draft-status", draftStatus ? t(draftStatus) : "");
   }
 
@@ -132,6 +137,8 @@
     if (!opened) return;
     const title = element("h4", opened.title);
     const id = element("code", opened.id);
+    const digest = element("details");
+    digest.append(element("summary", t("teamPlanSha")), element("code", opened.plan_sha256));
     const list = element("ul", "", "team-plan-items");
     const approved = new Set(opened.approvals.filter(gate => gate.role === "terminal").map(gate => gate.id));
     const waiting = new Set(opened.dependencies.filter(edge => !approved.has(edge.approval_id)).map(edge => edge.to));
@@ -158,7 +165,7 @@
       if (controls) row.append(controls);
       list.append(row);
     }
-    savedPanel.replaceChildren(title, id, dependencyView(opened, "tasks"), list);
+    savedPanel.replaceChildren(title, id, digest, dependencyView(opened, "tasks"), list);
   }
 
   async function openSaved() {
@@ -206,7 +213,7 @@
     }
   });
   submit.addEventListener("click", async () => {
-    if (sending || preview?.signature !== JSON.stringify(draftValue())) return;
+    if (submit.disabled || preview?.signature !== JSON.stringify(draftValue())) return;
     sending = true;
     draftStatus = "teamPlanWorking";
     renderDraft();
@@ -215,13 +222,22 @@
       draftStatus = "teamPlanSent";
       savedStatus = "teamPlanLoaded";
       openRecord(record);
-      preview = null;
+      submittedSignature = preview.signature;
     } catch {
       draftStatus = "teamPlanRejected";
     } finally {
       sending = false;
       renderDraft();
     }
+  });
+  download.addEventListener("click", () => {
+    if (!preview || preview.signature !== JSON.stringify(draftValue())) return;
+    const file = new Blob([JSON.stringify(preview.payload, null, 2) + "\n"], { type: "application/json" });
+    const link = document.createElement("a");
+    link.download = "robot-system-team-plan.json";
+    link.href = URL.createObjectURL(file);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
   add.addEventListener("click", () => { addMember(); draftStatus = ""; renderDraft(); });
   remove.addEventListener("click", () => {

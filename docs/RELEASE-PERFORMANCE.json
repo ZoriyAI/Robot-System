@@ -390,6 +390,12 @@
       "receipts": [],
       "note": "A Vultr Team MCP viewer verified a task and skill over SSH in 6.257 s. A separate native ZeroClaw task using Qwen3-4B took 35.009 s. See TEAM-MCP-RESULTS.json.",
       "note_ru": "Наблюдатель Team MCP на Vultr проверил задачу и навык по SSH за 6,257 с. Отдельный прогон ZeroClaw с Qwen3‑4B занял 35,009 с. Подробности в TEAM-MCP-RESULTS.json."
+    },
+    {
+      "tag": "v0.2.0-rc.18",
+      "receipts": [],
+      "note": "Two agent review tasks ran in parallel through Main and Vultr in 47.372 s. Studio separately verified native approval and file overlap in Ubuntu. See TEAM-PLAN-RESULTS.json.",
+      "note_ru": "Два агента выполнили разные проверки через Main и Vultr за 47,372 с вместе. Отдельно Studio проверила пересечение файлов и подтверждение задачи в Ubuntu. Подробности в TEAM-PLAN-RESULTS.json."
     }
   ]
 }

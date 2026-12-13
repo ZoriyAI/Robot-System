@@ -89,6 +89,8 @@ const agentWorker = JSON.parse(await read("../docs/AGENT-WORKER-RESULTS.json"));
 const studioAgentScheduleImages = await localizedCapture("studio-agent-schedule");
 const agentSchedule = JSON.parse(await read("../docs/AGENT-SCHEDULE-RESULTS.json"));
 const teamMCP = JSON.parse(await read("../docs/TEAM-MCP-RESULTS.json"));
+const teamPlanImages = await localizedCapture("studio-team-plan");
+const teamPlan = JSON.parse(await read("../docs/TEAM-PLAN-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -763,6 +765,39 @@ function teamMCPCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/TEAM-MCP-RESULTS.json">${proofLabel}</a></div></div>` +
     `<div class="team-mcp-lanes">${roles.map(([name, detail], i) =>
       `<details${i === 0 ? " open" : ""}><summary>${name}</summary><p>${detail}</p></details>`).join("")}</div></section>`;
+}
+
+function studioTeamPlanCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const language = copy("en", "ru");
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 3 });
+  const title = copy("Let several agents work on one change", "Поручите одну работу нескольким агентам");
+  const description = copy(
+    "Describe the result in Studio and assign files or folders to each task. The preview shows where assignments overlap. Tasks on separate files can start together.",
+    "Опишите результат в Studio и распределите файлы или каталоги между задачами. Предпросмотр покажет пересечения. Задачи с разными файлами можно начать одновременно.");
+  const proof = copy(
+    "In a live Ubuntu queue, two independent tasks started together. A third task could start after the operator reviewed the earlier work. Studio recovered the full plan and its approval after reopening.",
+    "В живой очереди Ubuntu две независимые задачи начались одновременно, а третья дождалась проверки предыдущей правки. Studio повторно открыла тот же план с записью о подтверждении.");
+  const time = number.format(teamPlan.models.concurrent_wall_s);
+  const modelProof = copy(
+    `Qwen3.8‑27B through Main and ZeroClaw with Qwen3‑4B on Vultr handled separate review tasks in ${time} s together. Each returned four verified facts.`,
+    `Qwen3.8‑27B через Main и ZeroClaw с Qwen3‑4B на Vultr выполнили разные задания по проверке. Параллельный прогон занял ${time} с. Каждый вернул четыре проверенных факта.`);
+  const guide = copy("TEAM-PLAN.en.md", "TEAM-PLAN.md");
+  const guideLabel = copy("Create a plan and verify a Git change", "Создать план и проверить правки в Git");
+  const evidenceLabel = copy("Live test results", "Результаты живых проверок");
+  const caption = copy("Studio reads the accepted change and the second task still in progress.",
+    "Studio показывает принятую правку и независимую задачу, которая ещё выполняется.");
+  const alt = copy("Team plan with a finished task, an independent task in progress and an unlocked task in the queue",
+    "В плане команды одна задача завершена, независимая в работе, зависимая доступна в очереди");
+  const capture = teamPlanImages[language];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const width = header.readUInt32BE(16);
+  const height = header.readUInt32BE(20);
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-team-plan" aria-labelledby="studio-team-plan-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-team-plan-heading">${title}</h3><p>${description}</p><p>${proof}</p><p>${modelProof}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/TEAM-PLAN-RESULTS.json">${evidenceLabel}</a></div></div>` +
+    `<figure class="bench"><img id="studio-team-plan-preview" width="${width}" height="${height}" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${capture}" alt="${alt}"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
 function mainBotNodeCase(russian) {
@@ -1772,6 +1807,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-agent-schedule></div>', () => studioAgentScheduleCase(russian))
     .replace('<div data-studio-agent-activity></div>', () => studioAgentActivityCase(russian))
     .replace('<div data-team-mcp></div>', () => teamMCPCase(russian))
+    .replace('<div data-studio-team-plan></div>', () => studioTeamPlanCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))
