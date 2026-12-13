@@ -291,8 +291,11 @@ function loop(now) {
             sound.ctx.currentTime,.08,
         );
     }
-    visual.render(race, { time: now/1000, dt, state: stage, countdown: priorCount || 3,
-        reduced: id("less-motion").checked, quality: id("quality").value });
+    // Keep the last frame behind dialogs so input and permission timers do not compete with WebGL there.
+    if (stage === "menu" || stage === "countdown" || stage === "race") {
+        visual.render(race, { time: now/1000, dt, state: stage, countdown: priorCount || 3,
+            reduced: id("less-motion").checked, quality: id("quality").value });
+    }
     requestAnimationFrame(loop);
 }
 

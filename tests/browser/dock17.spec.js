@@ -9,6 +9,9 @@ test.use({
 
 test("Dock-17 ships an English race with keyboard controls and a Russian edition", async ({ page }) => {
     test.setTimeout(50000);
+    await page.clock.install();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
     const response = await page.goto(site + "/play/dock17/?qa");
     expect(response.status()).toBe(200);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -16,6 +19,7 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
     await expect(page.getByRole("link", { name: "Русский" })).toHaveAttribute("href", "ru/");
     await expect(page.getByRole("button", { name: "Start race" })).toBeEnabled({ timeout: 12000 });
     await page.getByRole("button", { name: "Start race" }).click();
+    await page.clock.fastForward(3100);
     await expect(page.locator("#racer")).toHaveAttribute("data-stage", "race", { timeout: 18000 });
     await page.keyboard.down("ArrowUp");
     await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(24);
@@ -23,6 +27,7 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
     expect(await page.evaluate(() => window.dock17QA)).toBeUndefined();
+    expect(errors).toEqual([]);
 });
 
 test("Dock-17 calibrates one injected reading and drives with the circular stick", async ({ browser }) => {
@@ -30,6 +35,9 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
     const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
     try {
         const page = await context.newPage();
+        await page.clock.install();
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(error.message));
         await page.addInitScript(() => {
             Object.defineProperty(screen.orientation, "angle", { value: 90 });
             Object.defineProperty(DeviceOrientationEvent, "requestPermission", {
@@ -47,9 +55,11 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
         await expect(page.locator("#input-message")).toContainText("Калибровка завершится автоматически.");
         await page.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent("deviceorientation",
             { beta: 0, gamma: -45, alpha: 0 })));
-        await expect(page.locator("#input-message")).toContainText("Наклон готов.");
+        await page.clock.fastForward(700);
+        await expect(page.locator("#input-message")).toContainText("Наклон готов.", { timeout: 10000 });
         await page.getByRole("button", { name: "Готово" }).tap();
         await page.getByRole("button", { name: "Заезд на время" }).tap();
+        await page.clock.fastForward(3100);
         const stick = page.locator("[data-virtual-stick]");
         await expect(stick).toBeVisible({ timeout: 18000 });
         const bounds = await stick.boundingBox();
@@ -66,6 +76,7 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
         await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(24);
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         await expect(stick).not.toHaveClass(/is-held/);
+        expect(errors).toEqual([]);
     } finally {
         await context.close();
     }
