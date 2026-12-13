@@ -63,6 +63,27 @@
     }
   },
   {
+    "id": "remote-team-access",
+    "guide": "#team-mcp",
+    "proof": "TEAM-MCP-RESULTS.json",
+    "en": {
+      "workflow": "Team MCP",
+      "problem": "I need an agent on another machine to see the same work",
+      "action": "Give it a role address and an expiring token for the team queue and approved skills.",
+      "evidence": "A separate Vultr client read the same task and skill over SSH. Only one of two workers acquired the tested task.",
+      "guideLabel": "See the role addresses",
+      "proofLabel": "Native and remote verification"
+    },
+    "ru": {
+      "workflow": "Team MCP",
+      "problem": "Хочу, чтобы агент с другой машины видел те же задачи и инструкции",
+      "action": "Выдайте ему адрес нужной роли и токен с ограниченным сроком для очереди и общих навыков.",
+      "evidence": "Отдельный клиент на Vultr прочитал ту же задачу и навык через SSH. Из двух агентов право на тестовую задачу получил один.",
+      "guideLabel": "Посмотреть, как подключить роль",
+      "proofLabel": "Проверка MCP и удалённой ноды"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

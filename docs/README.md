@@ -26,6 +26,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Review the result and reproduce the OpenCode run | [Agent worker setup](AGENT-WORKER.en.md) · [OpenCode record](AGENT-WORKER-RESULTS.json) |
 | Plan nodes and move model files | [Cluster and datastore](MODEL-CLUSTER.en.md) |
 | Connect several agents to the same instructions and skills | [MCP Node](CLUSTER-MCP.en.md#mcp-node) · [Team workflow](TEAM-WORKFLOW.en.md) |
+| Give a remote agent a role address for the team queue and skills | [Team MCP](TEAM-MCP.en.md) · [Live connections and claims](TEAM-MCP-RESULTS.json) |
 | Compare large GGUFs in a 64 GiB VM | [Tasks, charts, and reproduction](CPU-LARGE-MODELS.en.md) |
 | Understand waiting and retries with multiple clients | [Model Server request queue](MODEL-SERVER.md#when-a-client-waits-for-its-turn) |
 | Add models by catalog, Hugging Face link, or GGUF file | [Import and capacity checks](MODEL-SERVER.md#store-and-activate-a-gguf) · [Real import GIF](assets/model-server-import-preview.gif) |

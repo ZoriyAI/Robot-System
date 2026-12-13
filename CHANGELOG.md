@@ -30,6 +30,12 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.17 · 2026-12-13
+
+- Team MCP gives each collaborator a role address for the shared queue, instructions and skills. It uses agentgateway 1.8.1 and a separate native queue credential per role. A Vultr viewer read the same task and skill over SSH in 6.257 seconds. [Guide](docs/TEAM-MCP.en.md) · [Test record](docs/TEAM-MCP-RESULTS.json)
+- Verified separate task ownership with two live workers. The first successful claim excluded the other worker. Native Task Orchestrator returned `claim_held` for the losing claim and `not_claim_holder` when it attempted to release the winner's claim. Missing, expired or mismatched gateway credentials were refused.
+- Package a read-only ZeroClaw adapter. The exact source ran on the existing Vultr Node with its Qwen3‑4B model. The bot's final reply matched both the task ID and the approved skill SHA‑256 in 35.009 seconds. [Connection example](docs/TEAM-MCP.en.md#give-zeroclaw-a-read-only-task)
+
 ## 0.2.0-rc.16 · 2026-12-13
 
 - Set the adapter and poll interval for each Service Node worker in Viewfinder Studio. Start, pause and resume user-level systemd timers from the same panel. In Ubuntu, four empty polls started zero adapters. One adapter continued and saved its result when its timer paused. [Guide](docs/AGENT-WORKER.en.md#set-the-schedule-in-studio) · [Schedule verification](docs/AGENT-SCHEDULE-RESULTS.json)
