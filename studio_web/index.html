@@ -31,6 +31,16 @@
     <div id="notice" role="status" hidden></div>
     <section id="setup" class="page">
       <h2><span data-copy="setupHeading">Virtual machine setup</span></h2>
+      <section class="card main-launch" aria-labelledby="cluster-title">
+        <div>
+          <h3 id="cluster-title" data-copy="clusterStartTitle">Connect computers that run models</h3>
+          <p data-copy="clusterStartDescription">Studio prepares the settings and opens Main, where you can connect your first machine.</p>
+        </div>
+        <div class="main-launch-controls">
+          <button type="button" id="open-cluster-main" data-copy="clusterOpen">Open cluster panel</button>
+          <small id="cluster-open-status" role="status"></small>
+        </div>
+      </section>
       <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/STUDIO.en.md#first-launch" data-studio-doc target="_blank" rel="noopener"><span data-copy="requirements">Requirements and dependencies ↗</span></a></p>
       <div class="grid">
         <form id="robot-form" class="card">

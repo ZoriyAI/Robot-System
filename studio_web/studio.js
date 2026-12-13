@@ -426,6 +426,29 @@ byId("open-model-server").addEventListener("click", async () => {
   }
 });
 
+byId("open-cluster-main").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const tab = window.open("about:blank", "_blank");
+  if (tab) tab.opener = null;
+  button.disabled = true;
+  text("cluster-open-status", t("clusterOpening"));
+  try {
+    const link = await api("/api/cluster/open", {});
+    const target = new URL(link.url);
+    const handoff = new URLSearchParams(target.hash.slice(1));
+    handoff.set("lang", studioLanguage);
+    target.hash = handoff.toString();
+    if (tab) tab.location.replace(target.href);
+    else location.assign(target.href);
+    text("cluster-open-status", t("clusterOpened"));
+  } catch (error) {
+    if (tab) tab.close();
+    text("cluster-open-status", t(error.message));
+  } finally {
+    button.disabled = false;
+  }
+});
+
 const training = byId("training-form").elements;
 const packageForm = byId("training-package-form");
 const fileCopies = new Map();

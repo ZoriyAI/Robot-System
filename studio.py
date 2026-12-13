@@ -24,6 +24,7 @@ from training.sft_corpus import MAX_SPLIT_BYTES
 from ubuntu_image import MAX_METADATA_BYTES, available_image, checked_image, expected_digest, metadata
 from vm_smoke import IMAGE, ROOT
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
+from studio_main import StudioMain
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
     image_integrity, input_file, integer, preflight, simulation_accelerator, training_package_options,
@@ -219,6 +220,7 @@ class Workspace:
         self.lock = threading.Lock()
         self.preferences = RUNS / "studio-view.json"
         self.skills_dir = RUNS / "studio-skills"
+        self.cluster = StudioMain(RUNS / "studio-main")
 
     def panel(self):
         try:
@@ -472,6 +474,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(201, workspace.start(data))
             if self.path == "/api/preflight":
                 return self.json(200, preflight(data))
+            if self.path == "/api/cluster/open":
+                return self.json(200, workspace.cluster.open())
             if self.path == "/api/skills/check":
                 return self.json(200, {"skill": validate_skill(data.get("skill"))})
             if self.path == "/api/skills/publish":
@@ -557,6 +561,8 @@ def main():
                 workspace.job.cancel("studio_shutdown")
                 if workspace.job.cancel_worker:
                     workspace.job.cancel_worker.join()
+        finally:
+            workspace.cluster.shutdown()
 
 
 if __name__ == "__main__":

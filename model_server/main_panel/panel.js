@@ -3,7 +3,7 @@
 const strings = {
   en: {
     title: "Cluster nodes", description: "Connect a Model Server or a bot on a remote machine.",
-    add: "Add Node", unlock: "Main operator key", connect: "Open panel", empty: "Add a Node to start serving a model through Main.",
+    add: "Add Node", unlock: "Main operator key", connect: "Open panel", empty: "Connect your first computer that runs a model. Use Add Node to get started.",
     close: "Close", details: "Node details", verify: "Verify SSH key", ready: "Check model", mode: "Node mode",
     modelMode: "Serve a model through Main.", botMode: "Set up a ZeroClaw assistant with a model.", nodeId: "Node name",
     address: "Node IP address", port: "SSH port", user: "SSH user", identity: "SSH identity on Main", model: "Model ID",
@@ -32,11 +32,15 @@ const strings = {
     jobsPlacement: "Where this job may run", selectedPlacement: "Only the selected Node",
     localPlacement: "Local Nodes only", jobPlacementHelp: "A local-only job needs a Node marked Local in Main.",
     awaitingLocalNode: "Waiting for the selected Node to be marked Local.",
+    handoffError: "Open the cluster panel from Studio again to sign in.",
+    publicKeyHelp: "Connection key for the destination machine",
+    copyKeyHelp: "Enter this public key in the destination user's authorized SSH keys. Its restrictions allow Main to reach only the selected services.",
+    copyPublicKey: "Copy public key", copiedPublicKey: "Public key copied.",
   },
   ru: {
     title: "Ноды кластера", description: "Подключите Model Server или бота на другой машине.",
     add: "Добавить ноду", unlock: "Ключ оператора Main", connect: "Открыть панель",
-    empty: "Добавьте ноду, чтобы её модель стала доступна через Main.",
+    empty: "Подключите первый компьютер, на котором работает модель. Для начала нажмите «Добавить ноду».",
     close: "Закрыть", details: "Параметры ноды", verify: "Проверка SSH-ключа", ready: "Проверка модели", mode: "Режим ноды",
     modelMode: "Модель доступна через Main.", botMode: "Готовый помощник ZeroClaw с моделью.", nodeId: "Имя ноды",
     address: "IP-адрес ноды", port: "Порт SSH", user: "Пользователь SSH", identity: "SSH-ключ на Main", model: "ID модели",
@@ -65,6 +69,10 @@ const strings = {
     jobsPlacement: "Где можно выполнять задачу", selectedPlacement: "Только выбранная нода",
     localPlacement: "Только локальные ноды", jobPlacementHelp: "Для локальной задачи нужна нода с отметкой «Локальная» в Main.",
     awaitingLocalNode: "Задача ждёт, пока выбранную ноду снова отметят как локальную.",
+    handoffError: "Откройте панель кластера из Studio ещё раз, чтобы войти.",
+    publicKeyHelp: "Ключ подключения для выбранного компьютера",
+    copyKeyHelp: "Добавьте этот открытый ключ в список разрешённых ключей SSH на выбранном компьютере. Ограничения дают Main доступ только к выбранным службам.",
+    copyPublicKey: "Скопировать открытый ключ", copiedPublicKey: "Открытый ключ скопирован.",
   },
 };
 
@@ -86,6 +94,7 @@ const form = element("node-form");
 const dialog = element("enrollment");
 let language = "en";
 let operatorKey = "";
+let publicKeys = {};
 let lastFleet = [];
 let observedKey = "";
 let currentBot = "";
@@ -212,6 +221,11 @@ function updateMode() {
   const bot = form.elements.mode.value === "bot";
   element("bot-role").hidden = !bot;
   form.elements.bot_role.disabled = !bot;
+  const key = publicKeys[form.elements.identity.value];
+  element("connection-help").hidden = !key;
+  const limits = bot ? ',permitopen="127.0.0.1:42618",permitlisten="127.0.0.1:18792"' : "";
+  element("connection-key").textContent = key ? 'restrict,port-forwarding,permitopen="127.0.0.1:8788"' + limits + " " + key : "";
+  element("copy-key-status").textContent = "";
 }
 
 function openChat(node) {
@@ -262,7 +276,8 @@ element("unlock").addEventListener("submit", async event => {
   button.disabled = true;
   operatorKey = element("operator-key").value.trim();
   try {
-    const { nodes, identities, background_jobs: jobs } = await manage("/manage/nodes");
+    const { nodes, identities, identity_public_keys: keys, background_jobs: jobs } = await manage("/manage/nodes");
+    publicKeys = keys || {};
     const options = identities.map(name => new Option(name, name));
     form.elements.identity.replaceChildren(...options);
     renderNodes(nodes);
@@ -295,6 +310,17 @@ for (const [id, button] of [["enrollment", "submit"], ["chat", "chat-submit"]]) 
   element(id).addEventListener("cancel", event => { if (element(button).disabled) event.preventDefault(); });
 }
 form.addEventListener("change", updateMode);
+element("copy-connection-key").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(element("connection-key").textContent);
+    element("copy-key-status").textContent = strings[language].copiedPublicKey;
+  } catch {
+    const field = document.createRange();
+    field.selectNodeContents(element("connection-key"));
+    getSelection().removeAllRanges();
+    getSelection().addRange(field);
+  }
+});
 for (const name of ["host", "ssh_port"]) {
   form.elements[name].addEventListener("input", () => {
     observedKey = "";
@@ -519,3 +545,22 @@ element("chat-form").addEventListener("submit", async event => {
 });
 setInterval(refresh, 4000);
 setInterval(refreshJobs, 3200);
+
+async function openFromStudio() {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const ticket = fragment.get("studio");
+  if (!ticket) return;
+  history.replaceState(null, "", location.pathname);
+  if (fragment.get("lang") === "ru") translate("ru");
+  try {
+    const response = await fetch("/manage/panel-handoff", {method:"POST", cache:"no-store",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify({ticket})});
+    if (!response.ok) throw new Error("main_handoff_invalid");
+    const data = await response.json();
+    element("operator-key").value = data.operator_key;
+    element("unlock").requestSubmit();
+  } catch {
+    element("unlock-status").textContent = strings[language].handoffError;
+  }
+}
+openFromStudio();

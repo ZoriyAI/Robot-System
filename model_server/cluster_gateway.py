@@ -359,6 +359,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": {"message": "Unknown background job."}})
         return self.reply(200, job)
 
+    def panel_handoff(self):
+        panel = self.panel_request()
+        if panel is None:
+            return
+        if self.headers.get("Origin") != "http://" + self.headers.get("Host", ""):
+            return self.reply(403, {"error": {"message": "main_handoff_invalid"}})
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+            if not 0 < length <= 256 or self.headers.get("Transfer-Encoding") or self.headers.get_content_type() != "application/json":
+                raise ValueError("main_handoff_invalid")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict) or request.keys() != {"ticket"}:
+                raise ValueError("main_handoff_invalid")
+            return self.reply(200, {"operator_key": panel.accept_handoff(request["ticket"])})
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return self.reply(403, {"error": {"message": "main_handoff_invalid"}})
+
     def do_GET(self):
         if self.path in PANEL_ASSETS:
             return self.panel_asset()
@@ -378,6 +395,8 @@ class Handler(BaseHTTPRequestHandler):
             {"id":name,"object":"model","owned_by":"robot-system"} for name in self.server.pool.models()]})
 
     def do_POST(self):
+        if self.path == "/manage/panel-handoff":
+            return self.panel_handoff()
         if self.path in ("/manage/nodes", "/manage/nodes/scan", "/manage/nodes/chat", "/manage/nodes/maintenance",
                          "/manage/nodes/location",
                          "/manage/jobs", "/manage/jobs/cancel"):

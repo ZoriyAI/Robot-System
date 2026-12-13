@@ -1,6 +1,7 @@
 """Main panel enrollment with confirmed SSH fingerprints and persistent worker records."""
 
 from dataclasses import dataclass, field, replace
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import re
 import subprocess
 import tempfile
 from threading import Lock
+from time import time
 
 from .cluster_fingerprint import node_endpoint, scan_host_key
 from .cluster_plan import digest
@@ -101,6 +103,10 @@ class NodePanel:
         self.set_maintenance = set_maintenance
         self.set_location = set_location
         self.lock = Lock()
+        self.handoff_folder = (config.parent / options["handoff_dir"]).resolve(strict=True) if options.get("handoff_dir") else None
+        if self.handoff_folder is not None and (not self.handoff_folder.is_dir()
+                or self.handoff_folder.stat().st_mode & 0o077):
+            raise ValueError("The Studio handoff directory must be private.")
         self.identities = {model_id(alias): (config.parent / path).resolve(strict=True)
                            for alias, path in options["identities"].items()}
         if not self.identities or not all(path.is_file() for path in self.identities.values()):
@@ -115,9 +121,35 @@ class NodePanel:
         rows = {entry["node"]: entry for entry in self.settings["replicas"]}
         nodes = self.status()["nodes"]
         return {"identities": sorted(self.identities),
+                "identity_public_keys": self.identity_public_keys(),
                 "bot_profiles": sorted(self.provisioners),
                 "nodes": [{**node, "mode": rows.get(node["id"], {}).get("node_mode", "model"),
                            "assistant": rows.get(node["id"], {}).get("assistant")} for node in nodes]}
+
+    def identity_public_keys(self):
+        keys = {}
+        for alias, identity in self.identities.items():
+            path = identity.with_name(identity.name + ".pub")
+            if path.is_file() and not path.is_symlink() and path.stat().st_size <= 1024:
+                key = re.match(r"^ssh-ed25519 [A-Za-z0-9+/=]+", path.read_text(encoding="ascii", errors="ignore"))
+                if key:
+                    keys[alias] = key[0]
+        return keys
+
+    def accept_handoff(self, ticket):
+        if self.handoff_folder is None or not isinstance(ticket, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", ticket):
+            raise ValueError("main_handoff_invalid")
+        ident = sha256(ticket.encode("ascii")).hexdigest()
+        path = self.handoff_folder / f"{ident}.json"
+        with self.lock:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 128:
+                raise ValueError("main_handoff_invalid")
+            record = json.loads(path.read_text(encoding="ascii"))
+            expires = record.get("expires")
+            if type(expires) is not int or time() >= expires:
+                raise ValueError("main_handoff_invalid")
+            private_file(path.with_suffix(".used"), "")
+        return self.operator.decode("ascii").removeprefix("Bearer ")
 
     def scan(self, value):
         key = scan_host_key(value.get("host"), value.get("ssh_port", 22))
