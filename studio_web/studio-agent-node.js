@@ -1,0 +1,115 @@
+"use strict";
+
+(() => {
+  const panel = byId("agent-node-panel");
+  const form = byId("agent-node-form");
+  const fields = form.elements;
+  const save = byId("agent-node-save");
+  const control = byId("agent-node-control");
+  const contents = byId("agent-node-status");
+  const keys = ["main_key", "worker_token", "viewer_token"];
+  const connections = ["binary", "main_url", "team_url", ...keys];
+  let busy = false;
+  let checked = null;
+  let schedule = null;
+  let activity = [];
+  let message = "";
+  let failure = "";
+
+  function setModels(models, selected = "") {
+    fields.model.replaceChildren(...models.map(model => new Option(model, model, false, model === selected)));
+    byId("agent-node-model").hidden = !models.length;
+  }
+
+  function render() {
+    const status = busy ? "scheduleBusy" : message || (schedule?.pending ? "schedulePending"
+      : schedule?.active ? "scheduleActive" : schedule?.settings ? "scheduleInactive" : "scheduleUnconfigured");
+    const memory = checked && !checked.memory && message === "agentNodeChecked" ? " " + t("agentNodeMemoryOff") : "";
+    contents.textContent = failure || t(status, { version: checked?.version, model: fields.model.value }) + memory;
+    contents.classList.toggle("error", Boolean(failure));
+    for (const input of fields) input.disabled = busy;
+    save.disabled = busy || !checked?.models.includes(fields.model.value);
+    control.hidden = !schedule?.settings;
+    control.textContent = t(schedule?.active && !schedule?.pending ? "schedulePause" : "scheduleResume");
+    byId("agent-node-attempt-empty").hidden = !schedule?.settings || Boolean(activity.length);
+    byId("agent-node-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
+      (studioLanguage === "ru" ? "AGENT-NODE.md" : "AGENT-NODE.en.md");
+    renderWorkerReceipts(byId("agent-node-attempts"), activity);
+  }
+
+  function requestData(action) {
+    const data = { action, role: fields.role.value };
+    if (action === "probe" || action === "configure") {
+      for (const name of [...connections, "model"]) data[name] = fields[name].value.trim();
+      data.context = fields.context.valueAsNumber;
+      data.interval = fields.interval.valueAsNumber;
+    }
+    return data;
+  }
+
+  async function update(action, { fill = false, announce = false } = {}) {
+    if (busy) return;
+    if ((action === "probe" || action === "configure") && !form.reportValidity()) return;
+    const data = requestData(action);
+    busy = true;
+    failure = "";
+    message = "";
+    if (action === "probe") checked = null;
+    render();
+    try {
+      const result = await api("/api/agent-node", data);
+      if (result.schedule) schedule = result.schedule;
+      if (Array.isArray(result.attempts)) activity = result.attempts;
+      if (action === "status" && fill) {
+        const profile = result.profile;
+        for (const name of connections) fields[name].value = profile?.[name] ?? "";
+        fields.context.value = profile?.context ?? 8192;
+        fields.interval.value = schedule?.settings?.interval ?? 300;
+        checked = null;
+        setModels(profile?.model ? [profile.model] : []);
+      }
+      if (action === "probe") {
+        checked = result;
+        setModels(result.models, data.model);
+        message = result.models.length ? "agentNodeChecked" : "agentNodeNoModels";
+      }
+      if (action === "configure") {
+        checked = result;
+        for (const key of keys) fields[key].value = "";
+        message = "agentNodeSaved";
+      }
+    } catch (error) {
+      failure = error.message;
+    } finally {
+      busy = false;
+      render();
+      if (announce) contents.focus();
+    }
+  }
+
+  panel.addEventListener("toggle", () => { if (panel.open) update("status", { fill: true }); });
+  fields.role.addEventListener("change", () => {
+    schedule = null;
+    activity = [];
+    checked = null;
+    for (const name of connections) fields[name].value = "";
+    setModels([]);
+    update("status", { fill: true });
+  });
+  for (const name of connections) fields[name].addEventListener("input", () => {
+    checked = null;
+    setModels([]);
+    message = "";
+    failure = "";
+    render();
+  });
+  byId("agent-node-probe").addEventListener("click", () => update("probe", { announce: true }));
+  byId("agent-node-refresh").addEventListener("click", () => update("status", { announce: true }));
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!save.disabled) update("configure", { announce: true });
+  });
+  control.addEventListener("click", () => update(schedule?.active && !schedule.pending ? "pause" : "resume", { announce: true }));
+  document.addEventListener("studio-language", render);
+  render();
+})();

@@ -1,0 +1,329 @@
+"""Configure an OpenCode worker with one Team MCP identity and a Main model."""
+
+import argparse
+from base64 import urlsafe_b64decode
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import stat
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from urllib.error import HTTPError, URLError
+from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
+
+from model_server.cluster_enrollment import save_config
+from .manager import ServiceNode
+from .worker import TaskWorker, WORKERS, worker_lock
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+MODEL_ID = re.compile(r"[a-zA-Z0-9_.-]{1,128}")
+ROLE_TOKEN = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
+PROJECT = re.compile(r"robot-service-[a-f0-9]{12}")
+PROFILE_FIELDS = ("binary", "main_url", "model", "main_key", "team_url", "worker_token", "viewer_token", "context")
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def response_json(request, *, failure, timeout=10):
+    try:
+        with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=timeout) as response:
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise ValueError
+            if response.headers.get_content_type() == "text/event-stream":
+                raw = next(line[5:].strip() for line in raw.splitlines() if line.startswith(b"data:") and b'"id"' in line)
+            result = json.loads(raw)
+            if not isinstance(result, dict):
+                raise ValueError
+            return result
+    except HTTPError as error:
+        if error.code in (401, 403):
+            raise ValueError("agentNodeCredential") from None
+        raise ValueError(failure) from None
+    except (OSError, URLError, UnicodeError, StopIteration, ValueError):
+        raise ValueError(failure) from None
+
+
+def local_endpoint(value, path_prefix):
+    if not isinstance(value, str) or len(value) > 100:
+        raise ValueError("agentNodeAddress")
+    match = re.fullmatch(r"http://127\.0\.0\.1:([0-9]{1,5})" + path_prefix, value)
+    if not match or not 1024 <= int(match[1]) <= 65535:
+        raise ValueError("agentNodeAddress")
+    return value
+
+
+def role_project(token, role):
+    if not isinstance(token, str) or len(token) > 8192 or not ROLE_TOKEN.fullmatch(token):
+        raise ValueError("agentNodeCredential")
+    try:
+        payload = token.split(".")[1]
+        identity = json.loads(urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        project = identity["project"]
+        if (identity.get("role") != role or identity.get("sub") != role
+                or not isinstance(project, str) or not PROJECT.fullmatch(project)):
+            raise ValueError
+    except (ValueError, TypeError, KeyError, UnicodeError):
+        raise ValueError("agentNodeCredential") from None
+    # This only reads configuration metadata. Team MCP validates the signed token.
+    return project
+
+
+def trusted_binary(path):
+    if not isinstance(path, str) or not re.fullmatch(r"/[^\x00-\x1f\x7f]{1,1023}", path):
+        raise ValueError("agentNodeBinary")
+    try:
+        executable = Path(path).resolve(strict=True)
+        info = executable.stat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid not in (0, os.getuid())
+                or info.st_mode & 0o022 or not os.access(executable, os.X_OK)):
+            raise ValueError
+    except (OSError, RuntimeError, ValueError):
+        raise ValueError("agentNodeBinary") from None
+    return str(executable)
+
+
+def isolated_environment(directory):
+    env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "TZ") if key in os.environ}
+    env["DO_NOT_TRACK"] = "1"
+    for key in ("DATA", "CONFIG", "STATE", "CACHE"):
+        env[f"XDG_{key}_HOME"] = str(directory / key.lower())
+    return env
+
+
+def opencode_version(binary):
+    with TemporaryDirectory(prefix="robot-agent-version-") as temp:
+        directory = Path(temp)
+        try:
+            result = subprocess.run([binary, "--version"], cwd=directory, env=isolated_environment(directory),
+                                    timeout=8, check=True, capture_output=True, text=True)
+        except (OSError, subprocess.SubprocessError):
+            raise ValueError("agentNodeBinary") from None
+    version = re.fullmatch(r"(?:opencode v)?(2\.[0-9]+\.[0-9]+)", result.stdout.strip())
+    if not version:
+        raise ValueError("agentNodeVersion")
+    return version[1]
+
+
+def ready_models(main_url, key):
+    request = Request(main_url + "/models", headers={"Authorization": "Bearer " + key})
+    result = response_json(request, failure="agentNodeMain")
+    models = result.get("data")
+    if not isinstance(models, list):
+        raise ValueError("agentNodeMain")
+    return sorted({row["id"] for row in models if isinstance(row, dict) and isinstance(row.get("id"), str)
+                   and MODEL_ID.fullmatch(row["id"])})
+
+
+def team_request(endpoint, token, method, params):
+    request = Request(endpoint, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),
+                      headers={"Authorization": "Bearer " + token, "Content-Type": "application/json",
+                               "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25"})
+    envelope = response_json(request, failure="agentNodeTeam", timeout=20)
+    value = envelope.get("result")
+    if envelope.get("id") != 1 or not isinstance(value, dict) or value.get("isError") is True:
+        raise ValueError("agentNodeTeam")
+    return value
+
+
+def team_call(endpoint, token, tool, arguments):
+    result = team_request(endpoint, token, "tools/call", {"name": tool, "arguments": arguments})
+    data = result.get("structuredContent")
+    if data is None:
+        try:
+            data = json.loads(result["content"][0]["text"])
+        except (ValueError, TypeError, KeyError, IndexError):
+            raise ValueError("agentNodeTeam") from None
+    if not isinstance(data, dict):
+        raise ValueError("agentNodeTeam")
+    return data
+
+
+def tool_names(endpoint, token):
+    result = team_request(endpoint, token, "tools/list", {})
+    tools = result.get("tools")
+    if not isinstance(tools, list):
+        raise ValueError("agentNodeTeam")
+    return {row["name"] for row in tools if isinstance(row, dict) and isinstance(row.get("name"), str)}
+
+
+def normalize_settings(settings, role, *, for_probe=False):
+    binary = trusted_binary(settings.get("binary"))
+    main_url = local_endpoint(settings.get("main_url"), "/v1")
+    team_value = settings.get("team_url")
+    if isinstance(team_value, str):
+        team_value = re.sub(r"/mcp(?:/(?:viewer|worker-one|worker-two))?/?$", "", team_value).removesuffix("/")
+    team_url = local_endpoint(team_value, "")
+    main_key = settings.get("main_key")
+    if not isinstance(main_key, str) or not re.fullmatch(r"[A-Za-z0-9_.~-]{16,256}", main_key):
+        raise ValueError("agentNodeCredential")
+    worker_token, viewer_token = settings.get("worker_token"), settings.get("viewer_token")
+    project = role_project(worker_token, role)
+    if role_project(viewer_token, "viewer") != project:
+        raise ValueError("agentNodeCredential")
+    model, context = settings.get("model"), settings.get("context", 8192)
+    if not for_probe and (not isinstance(model, str) or not MODEL_ID.fullmatch(model)):
+        raise ValueError("agentNodeModel")
+    if type(context) is not int or not 2048 <= context <= 131072:
+        raise ValueError("agentNodeContextInvalid")
+    return {"schema": 1, "project": project, "role": role, "binary": binary, "main_url": main_url,
+            "main_key": main_key, "team_url": team_url, "worker_token": worker_token, "viewer_token": viewer_token,
+            "model": model or "", "context": context}
+
+
+def probe(settings):
+    version = opencode_version(settings["binary"])
+    models = ready_models(settings["main_url"], settings["main_key"])
+    if not {"items_read", "advance"} <= tool_names(settings["team_url"] + "/mcp/" + settings["role"], settings["worker_token"]):
+        raise ValueError("agentNodeTeam")
+    viewer = tool_names(settings["team_url"] + "/mcp/viewer", settings["viewer_token"])
+    if "skills_read" not in viewer or "advance" in viewer:
+        raise ValueError("agentNodeTeam")
+    return {"version": version, "models": models, "project": settings["project"], "memory": "bm_read" in viewer}
+
+
+def load_profile(path, role):
+    try:
+        if (path.is_symlink() or not path.is_file() or path.stat().st_uid != os.getuid()
+                or path.stat().st_mode & 0o077 or path.stat().st_size > 24 * 1024):
+            raise ValueError
+        value = json.loads(path.read_text(encoding="utf-8"))
+        if value.get("schema") != 1 or value.get("role") != role:
+            raise ValueError
+        profile = normalize_settings(value, role)
+        if value.get("project") != profile["project"]:
+            raise ValueError
+        return profile
+    except (ValueError, OSError, AttributeError):
+        raise ValueError("agentNodeProfile") from None
+
+
+class AgentNode:
+    """Queue transport for TaskWorker. The model only receives a viewer token."""
+
+    def __init__(self, root, role):
+        if role not in WORKERS:
+            raise ValueError("scheduleRole")
+        self.state = ServiceNode(root)
+        self.root, self.role = self.state.root, role
+        self.config = self.root / (role + ".agent.json")
+        runtime_id = sha256((str(ROOT) + "\n" + sys.executable).encode()).hexdigest()[:12]
+        self.runner = self.root / (role + "-opencode-" + runtime_id)
+        self.unit_id = "robot-agent-" + sha256(str(self.root).encode()).hexdigest()[:12]
+
+    def locked(self, create=False):
+        return self.state.locked(create)
+
+    def load(self):
+        return load_profile(self.config, self.role)
+
+    def settings(self, fields, *, for_probe=False):
+        saved = self.load() if self.config.exists() else {}
+        handoff = {key: fields.get(key) for key in PROFILE_FIELDS}
+        for key in ("main_key", "worker_token", "viewer_token"):
+            if not handoff[key] and key in saved:
+                handoff[key] = saved[key]
+        return normalize_settings(handoff, self.role, for_probe=for_probe)
+
+    def prepare(self, settings):
+        source = shlex.quote(str(ROOT))
+        python = shlex.quote(sys.executable)
+        profile = shlex.quote(str(self.config))
+        launcher = f"#!/bin/sh\ncd {source} || exit 1\nexec {python} -B -m service_node.opencode_runner {profile} {self.role}\n"
+        if self.runner.is_symlink() or self.config.is_symlink():
+            raise ValueError("agentNodeProfile")
+        if self.config.exists() and self.load()["project"] != settings["project"]:
+            raise ValueError("agentNodeProject")
+        if self.runner.exists():
+            if not self.runner.is_file() or not os.access(self.runner, os.X_OK) or self.runner.stat().st_size > 8192:
+                raise ValueError("agentNodeProfile")
+            if self.runner.read_text(encoding="utf-8") != launcher:
+                raise ValueError("agentNodeProfile")
+        else:
+            descriptor = os.open(self.runner, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o700)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                stream.write(launcher)
+        save_config(self.config, settings)
+
+    def task_operation(self, config, role, tool, arguments):
+        if role != self.role or tool not in ("items_read", "advance"):
+            raise ValueError("agentNodeTeam")
+        envelope = team_call(config["team_url"] + "/mcp/" + role, config["worker_token"], tool, arguments)
+        if envelope.get("ok") is not True or not isinstance(envelope.get("data"), dict):
+            raise ValueError("agentNodeTeam")
+        return envelope["data"]
+
+    def recent_attempts(self):
+        return [row for row in self.state.recent_attempts(12) if row["role"] == self.role][:6]
+
+    def view(self):
+        if not self.config.is_file():
+            return None
+        config = self.load()
+        return {key: config[key] for key in ("binary", "model", "main_url", "team_url", "project", "context")}
+
+    def worker(self, timeout=600):
+        return TaskWorker(self, self.role, self.runner, run_timeout=timeout)
+
+
+def agent_action(root, data):
+    from .schedule import WorkerSchedule
+
+    role, action = data.get("role"), data.get("action")
+    node = AgentNode(root, role)
+    schedule = WorkerSchedule(node, agent_node=True)
+    if action == "status":
+        return {"profile": node.view(), "schedule": schedule.status(role), "attempts": node.recent_attempts()}
+    if action == "pause":
+        return {"schedule": schedule.pause(role)}
+    if action == "resume":
+        return {"schedule": schedule.activate(role)}
+    if action not in ("probe", "configure"):
+        raise ValueError("agentNodeAction")
+    settings = node.settings(data, for_probe=action == "probe")
+    checked = probe(settings)
+    if action == "probe":
+        return checked
+    if settings["model"] not in checked["models"]:
+        raise ValueError("agentNodeModel")
+    interval, timeout = data.get("interval", 300), data.get("timeout", 600)
+    if type(interval) is not int or not 15 <= interval <= 86400 or type(timeout) is not int or not 1 <= timeout <= 3600:
+        raise ValueError("scheduleInterval")
+    with node.locked(create=True), worker_lock(node.root, role) as available:
+        if not available:
+            raise ValueError("agentNodeBusy")
+        node.prepare(settings)
+    active = schedule.update(role, str(node.runner), interval, timeout)
+    return {**checked, "profile": node.view(), "schedule": active}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state", required=True, type=Path)
+    parser.add_argument("--role", required=True, choices=WORKERS)
+    parser.add_argument("action", choices=("probe", "configure", "status", "pause", "resume", "run-once"))
+    args = parser.parse_args()
+    try:
+        data = json.load(sys.stdin) if args.action in ("probe", "configure") else {}
+        if not isinstance(data, dict):
+            raise ValueError("agentNodeProfile")
+        if args.action == "run-once":
+            receipt = AgentNode(args.state, args.role).worker().tick()
+        else:
+            receipt = agent_action(args.state, {**data, "role": args.role, "action": args.action})
+        print(json.dumps(receipt, ensure_ascii=False))
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"Agent Node: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

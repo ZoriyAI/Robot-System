@@ -1,0 +1,111 @@
+from base64 import urlsafe_b64encode
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from service_node.agent_node import AgentNode, agent_action, normalize_settings, opencode_version
+from service_node.opencode_runner import read_approved_context, session_config, task_receipt
+from service_node.schedule import render_units
+
+
+PROJECT = "robot-service-1234567890ab"
+TASK_ID = "00000000-0000-4000-8000-000000000001"
+REFERENCE = "approved/" + "4" * 64 + ".md"
+SAMPLE = "Assign a task owner before merging."
+DIGEST = sha256(SAMPLE.encode()).hexdigest()
+
+
+def jwt_shape(role, project=PROJECT):
+    encoded = urlsafe_b64encode(json.dumps({"role": role, "sub": role, "project": project}).encode())
+    return "unit." + encoded.decode().rstrip("=") + ".not_a_signature"
+
+
+class AgentNodeTests(TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        binary = self.root / "opencode release"
+        binary.write_text("#!/bin/sh\nprintf '%s\\n' 'opencode v2.5.1'\n")
+        binary.chmod(0o700)
+        self.node = AgentNode(self.root / "agent", "worker-one")
+        self.inputs = {"binary": str(binary), "main_url": "http://127.0.0.1:41305/v1",
+                       "main_key": "main-key-unit-fixture-abc123", "team_url": "http://127.0.0.1:41306/mcp/worker-one",
+                       "worker_token": jwt_shape("worker-one"), "viewer_token": jwt_shape("viewer"),
+                       "model": "local-gguf", "context": 8192}
+
+    def test_real_cli_version_format_and_credentials_are_private(self):
+        config = normalize_settings(self.inputs, "worker-one")
+        self.assertEqual(opencode_version(config["binary"]), "2.5.1")
+        self.assertEqual(config["project"], PROJECT)
+        self.assertEqual(config["team_url"], "http://127.0.0.1:41306")
+        with self.node.locked(create=True):
+            self.node.prepare(config)
+        self.assertEqual(self.node.root.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(self.node.config.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.node.load(), config)
+        for field in ("main_key", "worker_token", "viewer_token"):
+            self.assertNotIn(field, self.node.view())
+            self.assertNotIn(config[field], self.node.runner.read_text())
+
+    def test_reject_wrong_role_project_and_network_address(self):
+        for changed in (
+            {"worker_token": jwt_shape("worker-two")},
+            {"viewer_token": jwt_shape("viewer", "robot-service-abcdefabcdef")},
+            {"main_url": "http://127.0.0.1:41305@another.example/v1"},
+            {"team_url": "http://192.0.2.10:41306"},
+        ):
+            with self.subTest(keys=list(changed)), self.assertRaises(ValueError):
+                normalize_settings({**self.inputs, **changed}, "worker-one")
+
+    @patch("service_node.agent_node.probe")
+    def test_require_a_ready_model_before_saving_credentials(self, probe):
+        probe.return_value = {"models": ["other-model"]}
+        with self.assertRaisesRegex(ValueError, "agentNodeModel"):
+            agent_action(self.node.root, {**self.inputs, "action": "configure", "role": "worker-one"})
+        self.assertFalse(self.node.config.exists())
+
+    def test_opencode_uses_only_the_selected_main_and_read_tools(self):
+        profile = normalize_settings(self.inputs, "worker-one")
+        config = session_config(profile)
+        self.assertEqual(config["enabled_providers"], ["robot-main"])
+        self.assertEqual(config["model"], "robot-main/local-gguf")
+        self.assertEqual(config["mcp"]["servers"]["team"]["url"], "http://127.0.0.1:41306/mcp/viewer")
+        self.assertEqual(config["permissions"][0], {"action": "*", "resource": "*", "effect": "deny"})
+        rules = {rule["action"] for rule in config["permissions"] if rule["effect"] == "allow"}
+        self.assertIn("team_bm_read", rules)
+        self.assertNotIn("team_advance", rules)
+        self.assertNotIn("shell", rules)
+        self.assertNotIn(profile["worker_token"], json.dumps(config))
+
+    @patch("service_node.opencode_runner.team_call")
+    def test_confirm_attached_notes_before_accepting_model_output(self, call):
+        profile = normalize_settings(self.inputs, "worker-one")
+        call.return_value = {"file_path": REFERENCE, "content": SAMPLE, "checksum": DIGEST}
+        notes = read_approved_context(profile, "Review this release using " + REFERENCE)
+        self.assertEqual(call.call_args.args[:3], (profile["team_url"] + "/mcp/viewer", profile["viewer_token"], "bm_read"))
+        self.assertEqual(notes, [{"reference": REFERENCE, "sha256": DIGEST, "markdown": SAMPLE}])
+        answer = {"summary": "Hold this change until it has an owner.", "evidence": []}
+        for used in ([], [{"reference": REFERENCE, "sha256": "wrong", "applied": "Requires an owner."}]):
+            with self.assertRaises(ValueError):
+                task_receipt({"task_id": TASK_ID}, {**answer, "notes": used}, notes)
+        accepted = task_receipt({"task_id": TASK_ID}, {**answer, "notes": [
+            {"reference": REFERENCE, "sha256": DIGEST, "applied": "Requires an owner."},
+        ]}, notes)
+        self.assertEqual(accepted["task_id"], TASK_ID)
+        self.assertIn(DIGEST, accepted["evidence"][0])
+        call.return_value["checksum"] = "invalid"
+        with self.assertRaises(ValueError):
+            read_approved_context(profile, REFERENCE)
+
+    def test_agent_schedule_uses_distinct_units_and_the_remote_queue_mode(self):
+        settings = {"python": "/usr/bin/python3", "root": "/opt/robot-code", "runner": "/opt/agent tool",
+                    "interval": 90, "timeout": 600}
+        units = render_units(self.node.unit_id, self.node.root, self.node.role, settings, agent_node=True)
+        name = f"{self.node.unit_id}-worker-one.service"
+        self.assertIn('"--agent-node"', units[name])
+        ordinary = render_units(PROJECT, self.node.root, self.node.role, settings)
+        self.assertNotIn("--agent-node", ordinary[f"{PROJECT}-worker-one.service"])

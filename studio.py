@@ -26,6 +26,7 @@ from vm_smoke import IMAGE, ROOT
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
 from studio_main import StudioMain
 from studio_mcp import StudioMCPNode, free_loopback_port
+from service_node.agent_node import agent_action
 from service_node.manager import ServiceNode
 from service_node.schedule import WorkerSchedule
 from service_node.team_memory import TeamMemory
@@ -45,6 +46,7 @@ FILES = {
     "/studio-skills.js": (ASSETS / "studio-skills.js", "text/javascript; charset=utf-8"),
     "/studio-plan.js": (ASSETS / "studio-plan.js", "text/javascript; charset=utf-8"),
     "/studio-team-memory.js": (ASSETS / "studio-team-memory.js", "text/javascript; charset=utf-8"),
+    "/studio-agent-node.js": (ASSETS / "studio-agent-node.js", "text/javascript; charset=utf-8"),
     "/favicon.ico": (ROOT / "presentation" / "favicon.ico", "image/x-icon"),
     "/benchmarks.json": (ROOT / "docs" / "CPU-TRAINING-RESULTS.json", "application/json"),
     "/benchmarks.csv": (ROOT / "docs" / "CPU-LORA.csv", "text/csv; charset=utf-8"),
@@ -222,7 +224,7 @@ def download_ubuntu_file(base, path, max_size):
 
 
 class Workspace:
-    def __init__(self, service_state=None):
+    def __init__(self, service_state=None, agent_state=None):
         self.token = secrets.token_urlsafe(32)
         self.job = None
         self.lock = threading.Lock()
@@ -231,6 +233,7 @@ class Workspace:
         self.cluster = StudioMain(RUNS / "studio-main")
         self.mcp_node = StudioMCPNode(RUNS / "studio-mcp-node", self.cluster)
         self.service_node = ServiceNode(service_state or RUNS / "studio-service-node")
+        self.agent_state = agent_state or RUNS / "studio-agent-node"
         self.worker_schedule = WorkerSchedule(self.service_node)
         self.team_memory = TeamMemory(self.service_node)
         self.service_receipt = None
@@ -569,6 +572,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, workspace.service_action(self.path.rsplit("/", 1)[1], data))
             if self.path == "/api/service-node/schedules":
                 return self.json(200, workspace.schedule_action(data))
+            if self.path == "/api/agent-node":
+                return self.json(200, agent_action(workspace.agent_state, data))
             if self.path == "/api/service-node/team-plan":
                 return self.json(200, workspace.team_plan_action(data))
             if self.path == "/api/service-node/team-memory":
@@ -630,6 +635,7 @@ def main():
     parser.add_argument("--port", type=int, default=0, help="Loopback port (default: select a free port)")
     parser.add_argument("--open", action="store_true", help="Open the GUI in the default browser")
     parser.add_argument("--service-state", type=Path, help="Open an existing private Service Node workspace")
+    parser.add_argument("--agent-state", type=Path, help="Open an existing private Agent Node workspace")
     parser.add_argument("--doctor", action="store_true", help="Print host prerequisites and available resources")
     parser.add_argument("--fetch-ubuntu", choices=tuple(UBUNTU_IMAGES), help=argparse.SUPPRESS)
     parser.add_argument("--workdir", type=Path, help=argparse.SUPPRESS)
@@ -646,7 +652,7 @@ def main():
     if args.doctor:
         print(json.dumps(diagnostics(), indent=2))
         return
-    workspace = Workspace(service_state=args.service_state)
+    workspace = Workspace(service_state=args.service_state, agent_state=args.agent_state)
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     with Server(args.port, workspace) as server:
         print(f"Viewfinder Studio: {server.origin}", flush=True)

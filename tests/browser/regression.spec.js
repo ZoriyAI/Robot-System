@@ -694,6 +694,61 @@ test("both showcase languages publish the repair evidence and live simulator cap
   }
 });
 
+test("Agent Node finds a Main model, starts one role and localizes the work receipt", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const paths = [];
+  const profile = { binary: "/opt/opencode/bin/opencode", main_url: "http://127.0.0.1:41305/v1",
+    team_url: "http://127.0.0.1:41306", model: "local-gguf", context: 8192 };
+  const work = { role: "worker-one", task_id: "00000000-0000-4000-8000-000000000001", attempt_id: "a".repeat(24),
+    status: "awaiting_review", elapsed_s: 12.4, result: { summary: "Hold this change until a task owner is assigned.",
+      evidence: ["Team Memory SHA-256 verified"] } };
+  let running = false;
+  await page.route("**/api/agent-node", async route => {
+    const data = route.request().postDataJSON();
+    paths.push(data.action);
+    const schedule = { active: running, pending: false, settings: running ? { interval: 300 } : null };
+    if (data.action === "probe") return route.fulfill({ json: { version: "2.5.1", models: ["local-gguf"], memory: true } });
+    if (data.action === "configure") {
+      expect(data.model).toBe("local-gguf");
+      expect(data.role).toBe("worker-one");
+      expect(data.viewer_token).toBe("viewer-test-token");
+      running = true;
+      return route.fulfill({ json: { version: "2.5.1", models: ["local-gguf"], memory: true, profile,
+        schedule: { ...schedule, active: true, settings: { interval: 300 } } } });
+    }
+    if (data.action === "pause") {
+      return route.fulfill({ json: { schedule: { ...schedule, active: false } } });
+    }
+    return route.fulfill({ json: { profile: running ? profile : null, schedule, attempts: running ? [work] : [] } });
+  });
+  await page.goto(studio + "/#setup");
+  const panel = page.locator("#agent-node-panel");
+  await panel.locator(":scope > summary").click();
+  await expect(panel.getByRole("status")).toBeVisible();
+  await panel.getByLabel("OpenCode 2 executable").fill(profile.binary);
+  await panel.getByLabel("Main API address").fill(profile.main_url);
+  await panel.getByLabel("Main client key").fill("main-test-key");
+  await panel.getByLabel("Team MCP gateway address").fill(profile.team_url);
+  await panel.getByLabel("Worker role token").fill("worker-test-token");
+  await panel.getByLabel("Viewer role token for OpenCode").fill("viewer-test-token");
+  const save = panel.getByRole("button", { name: "Save and start" });
+  await expect(save).toBeDisabled();
+  await panel.getByRole("button", { name: "Check connections and find models" }).click();
+  await expect(panel.getByLabel("Model from Main")).toHaveValue("local-gguf");
+  await save.click();
+  await expect(panel.getByRole("status")).toContainText("local-gguf");
+  await expect(panel.getByLabel("Viewer role token for OpenCode")).toHaveValue("");
+  await page.getByRole("button", { name: "RU", exact: true }).click();
+  await panel.getByRole("button", { name: "Обновить результаты" }).click();
+  await expect(panel.getByText(work.result.summary)).toBeVisible();
+  await panel.getByText("ID задачи и подтверждения", { exact: false }).click();
+  await expect(panel.getByText(work.task_id)).toBeVisible();
+  await panel.getByRole("button", { name: "Приостановить опрос" }).click();
+  await expect(panel.getByText(work.result.summary)).toBeVisible();
+  expect(paths).toEqual(["status", "probe", "configure", "status", "pause"]);
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
+
 test("Model Server guides setup and explains a context refusal on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const model = { id: "connection-check", name: "Connection check", bytes: 900000000, context: 8192 };

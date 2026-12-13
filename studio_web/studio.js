@@ -634,10 +634,13 @@ function renderServiceWorkerResults() {
   byId("service-worker-empty").hidden = serviceWorkerAttempts.length > 0;
   byId("service-worker-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
     (studioLanguage === "ru" ? "AGENT-WORKER.md" : "AGENT-WORKER.en.md");
-  const list = byId("service-worker-results");
+  renderWorkerReceipts(byId("service-worker-results"), serviceWorkerAttempts);
+}
+
+function renderWorkerReceipts(list, attempts) {
   const expanded = new Set([...list.querySelectorAll("details[open]")].map(details => details.dataset.attempt));
   const seconds = new Intl.NumberFormat(studioLanguage, { maximumFractionDigits: 2 });
-  const rows = serviceWorkerAttempts.map(attempt => {
+  const rows = attempts.map(attempt => {
     const row = document.createElement("li");
     const label = document.createElement("strong");
     const message = document.createElement("p");

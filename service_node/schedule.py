@@ -30,17 +30,19 @@ def unit_argument(value):
     return '"' + value + '"'
 
 
-def render_units(project, state, role, settings):
+def render_units(project, state, role, settings, *, agent_node=False):
     name = f"{project}-{role}"
     working = clean_path(settings["root"]).replace("%", "%%")
     # WorkingDirectory consumes the full value. A trailing backslash would extend the line.
     if working.endswith("\\"):
         raise ValueError("schedulePath")
-    args = (
+    args = [
         clean_path(settings["python"]), "-B", "-m", "service_node.worker",
         "--state", clean_path(str(state)), "--role", role,
         "--runner", clean_path(settings["runner"]), "--timeout", str(settings["timeout"]),
-    )
+    ]
+    if agent_node:
+        args.append("--agent-node")
     command = " ".join(unit_argument(value) for value in args)
     return {
         name + ".service": (
@@ -60,8 +62,9 @@ def render_units(project, state, role, settings):
 
 
 class WorkerSchedule:
-    def __init__(self, node, unit_dir=None):
+    def __init__(self, node, unit_dir=None, *, agent_node=False):
         self.node = node
+        self.agent_node = agent_node
         if unit_dir is None:
             config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
             if not config_home.is_absolute():
@@ -128,8 +131,12 @@ class WorkerSchedule:
         return states
 
     def stored_units(self, config, role, profile):
-        return [render_units(config["project"], self.node.root, role, settings)
+        return [self.units(config, role, settings)
                 for settings in profile.values() if settings is not None]
+
+    def units(self, config, role, settings):
+        name = self.node.unit_id if self.agent_node else config["project"]
+        return render_units(name, self.node.root, role, settings, agent_node=self.agent_node)
 
     def update(self, role, runner, interval, timeout):
         self.profile(role)
@@ -156,7 +163,7 @@ class WorkerSchedule:
             if desired is None:
                 raise ValueError("scheduleMissing")
             old_units = self.stored_units(config, role, profile)
-            next_units = render_units(config["project"], self.node.root, role, desired)
+            next_units = self.units(config, role, desired)
             # Before first ownership, an existing file must remain under its original author.
             self.check_unit_files(next_units, old_units)
             self.verify_sources_available(next_units, allow_owned=bool(old_units))

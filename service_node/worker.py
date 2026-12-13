@@ -25,6 +25,21 @@ class AdapterCleanupError(ValueError):
     """The adapter did not stop. Retain its task state for operator review."""
 
 
+@contextmanager
+def worker_lock(root, role):
+    if root.is_symlink() or root.stat().st_mode & 0o077:
+        raise ValueError("Use an owner-only Service Node directory.")
+    path = root / (role + ".poll.lock")
+    handle = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(handle, "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+        else:
+            yield True
+
+
 class TaskWorker:
     def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120):
         if role not in WORKERS:
@@ -41,19 +56,8 @@ class TaskWorker:
         self.run_timeout = run_timeout
         self.lease_seconds = lease_seconds
 
-    @contextmanager
     def locked(self):
-        if self.node.root.is_symlink() or self.node.root.stat().st_mode & 0o077:
-            raise ValueError("Use an owner-only Service Node directory.")
-        path = self.node.root / (self.role + ".poll.lock")
-        handle = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
-        with os.fdopen(handle, "w") as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                yield False
-            else:
-                yield True
+        return worker_lock(self.node.root, self.role)
 
     def advance(self, config, operation):
         result = self.node.task_operation(config, self.role, "advance", {"atomic": True, "ops": [operation]})
@@ -74,10 +78,10 @@ class TaskWorker:
             return False
 
     def tick(self):
-        config = self.node.load()
         with self.locked() as locked:
             if not locked:
                 return {"status": "busy", "runner_started": False}
+            config = self.node.load()
             attempt = secrets.token_hex(12)
             receipt = self.advance(config, {"op": "claim", "ttlSeconds": self.lease_seconds, "claimRef": attempt,
                 "select": {"role": "queue", "type": "task", "tags": [config["project"]], "orderBy": "oldest"}})
@@ -218,9 +222,15 @@ def main():
     parser.add_argument("--role", choices=WORKERS, required=True)
     parser.add_argument("--runner", type=Path, required=True, help="Local adapter executable that reads a task from stdin")
     parser.add_argument("--timeout", type=int, default=600, help="Maximum adapter wall time in seconds")
+    parser.add_argument("--agent-node", action="store_true", help="Use the saved Team MCP role of this Agent Node")
     args = parser.parse_args()
     try:
-        result = TaskWorker(ServiceNode(args.state), args.role, args.runner, run_timeout=args.timeout).tick()
+        if args.agent_node:
+            from .agent_node import AgentNode
+            node = AgentNode(args.state, args.role)
+        else:
+            node = ServiceNode(args.state)
+        result = TaskWorker(node, args.role, args.runner, run_timeout=args.timeout).tick()
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Service worker: {error}\n")
     print(json.dumps(result, ensure_ascii=False))
