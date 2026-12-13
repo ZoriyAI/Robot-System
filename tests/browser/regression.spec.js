@@ -784,6 +784,18 @@ test("both README quickstarts link to the current release assets", () => {
   }
 });
 
+test("Studio opens Main with a forwarding-only connection key", async ({ page }) => {
+  await page.goto(studio + "/#setup");
+  const opened = page.context().waitForEvent("page");
+  await page.getByRole("button", { name: "Open cluster panel", exact: true }).click();
+  const main = await opened;
+  await main.getByRole("button", { name: "Add Node", exact: true }).click();
+  await main.locator("#connection-help summary").click();
+  const key = main.locator("#connection-key");
+  await expect(key).toHaveText(/^command="\/bin\/false",restrict,port-forwarding,permitopen="127\.0\.0\.1:8788" ssh-ed25519 /);
+  expect(new URL(main.url()).hash).toBe("");
+});
+
 test("the phone showcase keeps download, demo, and language access in the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });

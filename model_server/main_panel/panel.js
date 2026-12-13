@@ -34,7 +34,7 @@ const strings = {
     awaitingLocalNode: "Waiting for the selected Node to be marked Local.",
     handoffError: "Open the cluster panel from Studio again to sign in.",
     publicKeyHelp: "Connection key for the destination machine",
-    copyKeyHelp: "Enter this public key in the destination user's authorized SSH keys. Its restrictions allow Main to reach only the selected services.",
+    copyKeyHelp: "Add this line to the destination user's authorized SSH keys. Use it for Main's tunnel. SSH command and shell sessions are disabled for this key.",
     copyPublicKey: "Copy public key", copiedPublicKey: "Public key copied.",
   },
   ru: {
@@ -71,7 +71,7 @@ const strings = {
     awaitingLocalNode: "Задача ждёт, пока выбранную ноду снова отметят как локальную.",
     handoffError: "Откройте панель кластера из Studio ещё раз, чтобы войти.",
     publicKeyHelp: "Ключ подключения для выбранного компьютера",
-    copyKeyHelp: "Добавьте этот открытый ключ в список разрешённых ключей SSH на выбранном компьютере. Ограничения дают Main доступ только к выбранным службам.",
+    copyKeyHelp: "Добавьте эту строку в разрешённые ключи SSH на выбранном компьютере. Ключ предназначен для туннеля Main. SSH-команды и вход в оболочку для него отключены.",
     copyPublicKey: "Скопировать открытый ключ", copiedPublicKey: "Открытый ключ скопирован.",
   },
 };
@@ -224,7 +224,8 @@ function updateMode() {
   const key = publicKeys[form.elements.identity.value];
   element("connection-help").hidden = !key;
   const limits = bot ? ',permitopen="127.0.0.1:42618",permitlisten="127.0.0.1:18792"' : "";
-  element("connection-key").textContent = key ? 'restrict,port-forwarding,permitopen="127.0.0.1:8788"' + limits + " " + key : "";
+  const tunnelOptions = 'command="/bin/false",restrict,port-forwarding,permitopen="127.0.0.1:8788"';
+  element("connection-key").textContent = key ? tunnelOptions + limits + " " + key : "";
   element("copy-key-status").textContent = "";
 }
 

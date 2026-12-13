@@ -269,7 +269,7 @@
   "Очередь симулятора после новой попытки. Откройте полный снимок.": "The simulator queue after retrying a task. Open the full capture.",
   "Robot-System объединяет домашние и облачные машины для запуска моделей. Дообучайте модели на CPU, подключайте OpenCode и проверяйте программы на виртуальных устройствах.": "Connect home and cloud machines to run AI models. Fine-tune on CPUs, connect OpenCode, and test software against virtual devices.",
   "Свои компьютеры. Свой кластер для ИИ.": "Your computers. Your AI cluster.",
-  "Подключите домашние и облачные машины. Запускайте модели для OpenCode и дообучайте их на своих данных.": "Connect home and cloud machines. Run models for OpenCode and fine-tune them on your data.",
+  "Подключите домашние и облачные машины. Запускайте и дообучайте модели.": "Connect home and cloud machines. Run and fine-tune models.",
   "Выбрать сценарий": "Choose a workflow",
   "Какую задачу вы хотите решить?": "What do you want to do?",
   "Viewfinder Studio — браузерная панель Robot-System. Из неё вы запускаете нужный режим. Для нескольких машин есть кластер с центром управления Main.": "Viewfinder Studio is the Robot-System browser panel. Use it to launch a workflow or open Main, which manages the machines in your cluster.",

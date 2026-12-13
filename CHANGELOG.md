@@ -32,6 +32,8 @@
 
 - After the default showcase preview changed to the cluster, two browser checks still expected Robot X to open first. The tests now check the default cluster screenshot and explicitly open Robot X when validating its proof. The Russian tour copy was shortened to keep the cluster capture in the first 320 px-wide screen.
 
+- Review found that the generated transport key allowed command sessions. The copied key now rejects SSH commands. A live isolated OpenSSH check verified that the approved tunnel still forwards traffic.
+
 ## 0.2.0-rc.11 · 2026-12-13
 
 - The provenance notice now follows the same product naming as the Russian interface and showcase. Viewfinder Studio is the product name in both languages. The Russian screenshot shows the current interface after Robot X recovered the same virtual disk.

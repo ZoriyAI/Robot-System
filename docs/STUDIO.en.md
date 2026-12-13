@@ -54,7 +54,7 @@ New Robot X disks hold 1024 entries. An old log can be transferred via **Session
 
 ## Open the cluster panel from Studio
 
-In **Setup**, find **Connect computers that run models** and select **Open cluster panel**. Studio prepares a local Main and opens it. Choose **Add Node** to connect a machine you can access over SSH. The form shows the restricted public key and asks you to verify the server fingerprint. When you close Studio, this Main stops and keeps its settings, local address and keys in the unpacked workspace.
+In **Setup**, find **Connect computers that run models** and select **Open cluster panel**. Studio prepares a local Main and opens it. Choose **Add Node** to connect a machine you can access over SSH. The form shows the forwarding key and asks you to verify the server fingerprint. The generated key line blocks SSH command and shell sessions. When you close Studio, this Main stops and keeps its settings, local address and keys in the unpacked workspace.
 
 On a fresh ZIP on Linux, the first click opened Main in 0.256 seconds. We also checked both languages at 390 and 1440 CSS pixels and verified the settings and address remained after restarting Studio. [Recorded test](STUDIO-OPEN-MAIN-RESULTS.json) · [English GIF](assets/studio-open-main.en.gif) · [Connect a Node](MODEL-CLUSTER.en.md)
 
