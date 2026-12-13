@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { site } from "./playwright.config.js";
 
-test.use({ launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } });
+// Verify the controls on CI's software renderer without treating its frame time as a performance result.
+test.use({
+    viewport: { width: 960, height: 540 },
+    launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+});
 
 test("Dock-17 ships an English race with keyboard controls and a Russian edition", async ({ page }) => {
+    test.setTimeout(50000);
     const response = await page.goto(site + "/play/dock17/?qa");
     expect(response.status()).toBe(200);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -11,9 +16,9 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
     await expect(page.getByRole("link", { name: "Русский" })).toHaveAttribute("href", "ru/");
     await expect(page.getByRole("button", { name: "Start race" })).toBeEnabled({ timeout: 12000 });
     await page.getByRole("button", { name: "Start race" }).click();
-    await expect(page.locator("#racer")).toHaveAttribute("data-stage", "race", { timeout: 8000 });
+    await expect(page.locator("#racer")).toHaveAttribute("data-stage", "race", { timeout: 18000 });
     await page.keyboard.down("ArrowUp");
-    await expect.poll(async () => Number(await page.locator("#speed").textContent())).toBeGreaterThan(24);
+    await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(24);
     await page.keyboard.up("ArrowUp");
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
@@ -21,6 +26,7 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
 });
 
 test("Dock-17 calibrates one injected reading and drives with the circular stick", async ({ browser }) => {
+    test.setTimeout(50000);
     const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
     try {
         const page = await context.newPage();
@@ -45,7 +51,7 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
         await page.getByRole("button", { name: "Готово" }).tap();
         await page.getByRole("button", { name: "Заезд на время" }).tap();
         const stick = page.locator("[data-virtual-stick]");
-        await expect(stick).toBeVisible({ timeout: 8000 });
+        await expect(stick).toBeVisible({ timeout: 18000 });
         const bounds = await stick.boundingBox();
         expect(bounds.width).toBeGreaterThanOrEqual(112);
         for (const name of ["Тормоз", "Форсаж"]) {
@@ -57,7 +63,7 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{
             x: bounds.x + bounds.width * .5, y: bounds.y + bounds.height * .16,
         }] });
-        await expect.poll(async () => Number(await page.locator("#speed").textContent())).toBeGreaterThan(24);
+        await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(24);
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         await expect(stick).not.toHaveClass(/is-held/);
     } finally {
