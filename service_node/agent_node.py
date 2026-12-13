@@ -11,7 +11,7 @@ import shlex
 import stat
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkstemp
 from urllib.error import HTTPError
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
@@ -265,6 +265,14 @@ class AgentNode:
                 stream.write(launcher)
         save_config(self.config, settings)
 
+    def restore_profile(self, previous):
+        if previous is not None:
+            save_config(self.config, previous)
+            return
+        descriptor, location = mkstemp(prefix=self.role + "-unconfirmed-", suffix=".json", dir=self.root)
+        os.close(descriptor)
+        os.replace(self.config, location)
+
     def task_operation(self, config, role, tool, arguments):
         if role != self.role or tool not in ("items_read", "advance"):
             raise ValueError("agentNodeTeam")
@@ -309,11 +317,21 @@ def agent_action(root, data):
     interval, timeout = data.get("interval", 300), data.get("timeout", 600)
     if type(interval) is not int or not 15 <= interval <= 86400 or type(timeout) is not int or not 1 <= timeout <= 3600:
         raise ValueError("scheduleInterval")
-    with node.locked(create=True), worker_lock(node.root, role) as available:
+    # Establish the private workspace before serializing this role's queue poll and update.
+    with node.locked(create=True):
+        pass
+    with worker_lock(node.root, role) as available:
         if not available:
             raise ValueError("agentNodeBusy")
-        node.prepare(settings)
-    active = schedule.update(role, str(node.runner), interval, timeout)
+        with node.locked():
+            previous = node.load() if node.config.exists() else None
+            node.prepare(settings)
+        try:
+            active = schedule.update(role, str(node.runner), interval, timeout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            with node.locked():
+                node.restore_profile(previous)
+            raise
     return {**checked, "profile": node.view(), "schedule": active}
 
 

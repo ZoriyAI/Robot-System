@@ -74,6 +74,23 @@ class AgentNodeTests(TestCase):
             agent_action(self.node.root, {**self.inputs, "action": "configure", "role": "worker-one"})
         self.assertFalse(self.node.config.exists())
 
+    @patch("service_node.schedule.WorkerSchedule.update", side_effect=ValueError("scheduleConflict"))
+    @patch("service_node.agent_node.probe")
+    def test_failed_timer_update_preserves_the_previous_active_model(self, probe, _update):
+        probe.return_value = {"models": ["local-gguf", "other-model"]}
+        requested = {**self.inputs, "action": "configure", "role": "worker-one"}
+        with self.assertRaisesRegex(ValueError, "scheduleConflict"):
+            agent_action(self.node.root, requested)
+        self.assertFalse(self.node.config.exists())
+        saved = list(self.node.root.glob("worker-one-unconfirmed-*.json"))
+        self.assertEqual(len(saved), 1)
+        self.assertEqual(saved[0].stat().st_mode & 0o777, 0o600)
+        with self.node.locked():
+            self.node.prepare(normalize_settings(self.inputs, "worker-one"))
+        with self.assertRaisesRegex(ValueError, "scheduleConflict"):
+            agent_action(self.node.root, {**requested, "model": "other-model"})
+        self.assertEqual(self.node.load()["model"], "local-gguf")
+
     def test_opencode_uses_only_the_selected_main_and_read_tools(self):
         profile = normalize_settings({**self.inputs, "dispatch": "tools"}, "worker-one")
         config = session_config(profile)

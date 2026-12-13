@@ -37,6 +37,7 @@
 - The real binary prints `opencode v2.5.1`. The first Agent Node probe expected digits only and rejected this version. The corrected check accepts the OpenCode 2 display format and passed the live setup. [Regression](tests/test_agent_node.py)
 - Loading a saved role could clear a field typed just as the setup opened. Studio now waits for the role settings before enabling the form and keeps its draft when the section is closed and reopened. [Browser regression](tests/browser/regression.spec.js)
 - Both tool-led trials reached their deadlines. In prepared mode, a one-step limit added OpenCode's final-step summary instruction too early. The runner now gives that mode room to finish a normal answer, checks the final event, and ignores intermediate text from tool steps. Vultr returned a verified review receipt in 98.499 s. [Attempt results](docs/AGENT-NODE-RESULTS.json)
+- A timer update could fail after the worker settings were saved. Agent Node now holds the polling lock across the change and restores the previous settings if the timer update fails. [Recovery regression](tests/test_agent_node.py)
 - Paired tests on the same home and Vultr models measured a 42.21% reduction in median completion time for two independent reviews. All 12 answers matched the expected facts. [Method and measured timings](docs/TEAM-PRODUCTIVITY.en.md)
 
 ## 0.2.0-rc.19 · 2026-12-14
