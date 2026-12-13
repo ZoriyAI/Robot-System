@@ -199,7 +199,8 @@ def normalize_settings(settings, role, *, for_probe=False, verify_executable=Tru
         raise ValueError("agentNodeDispatchMode")
     return {"schema": 1, "project": project, "role": role, "binary": binary, "main_url": main_url,
             "main_key": main_key, "team_url": team_url, "worker_token": worker_token, "viewer_token": viewer_token,
-            "model": model or "", "context": context, "dispatch": dispatch, "share_attempts": settings.get("share_attempts") is True}
+            "model": model or "", "context": context, "dispatch": dispatch, "share_attempts": settings.get("share_attempts") is True,
+            "share_usage": settings.get("share_usage") is True}
 
 
 def probe(settings):
@@ -212,8 +213,9 @@ def probe(settings):
     viewer = tool_names(settings["team_url"] + "/mcp/viewer", settings["viewer_token"])
     if "skills_read" not in viewer or {"advance", "team_attempt_submit"} & viewer:
         raise ValueError("agentNodeTeam")
+    sharing = "team_attempt_submit" in worker and "team_attempt_read" in viewer
     return {"version": version, "models": models, "project": settings["project"], "memory": "bm_read" in viewer,
-            "share_attempts": "team_attempt_submit" in worker and "team_attempt_read" in viewer}
+            "share_attempts": sharing, "share_usage": sharing and "team_attempt_metrics_read" in viewer}
 
 
 def load_profile(path, role):
@@ -354,11 +356,16 @@ class AgentNode:
         data = {"task_id": task_id, "attempt_id": attempt_id, "claimed_at": claimed_at, "model": config["model"],
                 "outcome": receipt["status"], "elapsed_ms": round(receipt["elapsed_s"] * 1000),
                 "receipt_sha256": digest}
+        usage = (receipt["result"] or {}).get("usage")
+        if config["share_usage"] and usage is not None:
+            data["usage"] = usage
         endpoint = config["team_url"] + "/mcp/" + self.role
         for _ in range(2):
             try:
                 confirmed = team_call(endpoint, config["worker_token"], "team_attempt_submit", data, timeout=8)
-                if all(confirmed.get(key) == data[key] for key in ("task_id", "attempt_id", "receipt_sha256")) and confirmed.get("receipt_id") == identity:
+                if (all(confirmed.get(key) == data[key] for key in ("task_id", "attempt_id", "receipt_sha256"))
+                        and confirmed.get("receipt_id") == identity
+                        and ("usage" not in data or confirmed.get("usage_recorded") is True)):
                     return {"state": "stored", "receipt_id": identity}
             except ValueError:
                 continue
@@ -372,7 +379,8 @@ class AgentNode:
 
     def worker(self, timeout=600, *, runner=None):
         return TaskWorker(self, self.role, self.runner if runner is None else runner,
-                          run_timeout=timeout, check_capacity=self.check_capacity, share_attempt=self.share_attempt)
+                          run_timeout=timeout, check_capacity=self.check_capacity, share_attempt=self.share_attempt,
+                          read_usage=runner is None or Path(runner).resolve() == self.runner)
 
 
 def agent_action(root, data):
@@ -399,6 +407,7 @@ def agent_action(root, data):
     if settings["model"] not in checked["models"]:
         raise ValueError("agentNodeModel")
     settings["share_attempts"] = checked.get("share_attempts") is True
+    settings["share_usage"] = checked.get("share_usage") is True
     interval, timeout = data.get("interval", 300), data.get("timeout", 600)
     if type(interval) is not int or not 15 <= interval <= 86400 or type(timeout) is not int or not 1 <= timeout <= 3600:
         raise ValueError("scheduleInterval")

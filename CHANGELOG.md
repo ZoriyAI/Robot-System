@@ -30,6 +30,11 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.25 · 2026-12-14
+
+- Open time, outcomes and recorded OpenCode tokens for a task in Studio or through `team_attempt_metrics_read`. Results show how many attempts have full input and output counts. An older receipt remains readable with unavailable usage. [Guide](docs/TEAM-METRICS.en.md)
+- Three scheduled Qwen3‑4B reviews used 514–521 input tokens and 88–100 output tokens. The median adapter time was 29.932 s, and the median configuration-to-readback time was 44.168 s. Every count matched its OpenCode trace and each receipt matched its private SHA‑256. [Measured repeats](docs/TEAM-METRICS-RESULTS.json)
+
 ## 0.2.0-rc.24 · 2026-12-14
 
 - Read a shared Agent Node receipt from the selected task in Studio or through `team_attempt_read`. A scheduled worker shares a structured summary while it holds the task. Viewers can read it, and ZeroClaw matched the four requested fields by exact ID. The queue returned the same receipt after restart. [Setup](docs/TEAM-ATTEMPTS.en.md) · [Live evidence](docs/TEAM-ATTEMPTS-RESULTS.json)

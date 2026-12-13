@@ -390,7 +390,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .team-mcp-lanes summary { display: list-item; min-height: 2.75rem; padding-block: .6rem; cursor: pointer; font-weight: 700; }
 .team-mcp-lanes p { margin: 0; color: var(--muted); }
 .mcp-node-showcase .bench { padding: 0; border: 0; margin: 0; }
-:is(#studio-team-status,#studio-github-evidence,#studio-agent-capacity,#studio-shared-attempt) .bench > img { max-height: 44rem; width: auto; object-fit: contain; object-position: left top; }
+:is(#studio-team-status,#studio-github-evidence,#studio-agent-capacity,#studio-shared-attempt,#studio-attempt-metrics) .bench > img { max-height: 44rem; width: auto; object-fit: contain; object-position: left top; }
 .mcp-node-showcase figcaption { margin: .5rem 0 0; color: var(--muted); font-size: .85rem; }
 .team-memory-tests { display: grid; gap: .5rem; margin: 1rem 0; }
 .team-memory-tests > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
@@ -550,3 +550,12 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .comparison-legend span {display:flex;align-items:center;gap:.35rem}
 .comparison-legend i {width:.85rem;height:.85rem;border-radius:.2rem}
 .comparison-canvas {position:relative;height:clamp(15rem,37vw,22rem);margin-block:.3rem .65rem}
+
+.attempt-token-bars { margin: .8rem 0 1rem; padding: 0; list-style: none; display: grid; gap: .6rem; }
+.attempt-token-bars li { border: 1px solid var(--line); border-radius: .7rem; padding: .55rem .7rem; }
+.attempt-token-bars div { display: grid; gap: .26rem; margin-top: .26rem; }
+.attempt-token-bars span { display: flex; justify-content: space-between; gap: .6rem; font-size: .86rem; }
+.attempt-token-bars span b { font-variant-numeric: tabular-nums; }
+.attempt-token-bars i { display: block; width: var(--bar-size); height: .26rem; border-radius: .2rem; }
+.attempt-token-bars .input { background: #74debf; }
+.attempt-token-bars .output { background: #c7b1ff; }

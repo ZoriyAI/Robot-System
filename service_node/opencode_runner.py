@@ -17,13 +17,14 @@ from urllib.request import Request
 from uuid import UUID
 
 from .agent_node import check_managed_policy, isolated_environment, load_profile, response_json, team_call, trusted_binary
+from .attempt_usage import observed_usage
 from .team_memory import NOTE_PATH, verify_approved_note
 
 
 REFERENCE = re.compile(r"\b" + NOTE_PATH.pattern + r"\b")
 SKILL = re.compile(r"\bskill:([a-z][a-z0-9-]{0,63})@([1-9][0-9]{0,3})\b")
 READ_TOOLS = ("cluster_instructions", "skills_list", "skills_read", "bm_list", "bm_read", "bm_search",
-              "team_status_read", "github_checks_read")
+              "team_status_read", "github_checks_read", "team_attempt_read", "team_attempt_metrics_read")
 PROVIDER = "robot-main"
 AGENT = "team-review"
 MAX_TRACE = 2 * 1024 * 1024
@@ -174,12 +175,13 @@ def run_session(directory, project, profile, prompt):
     return trace
 
 
-def read_model_answer(trace):
+def read_model_receipt(trace):
     with trace.open("rb") as source:
         raw = source.read(MAX_TRACE + 1)
     if len(raw) > MAX_TRACE:
         raise ValueError("The OpenCode result exceeded the receipt limit.")
     parts = []
+    completed = []
     finish = None
     for line in raw.splitlines():
         if line.startswith(b"{"):
@@ -192,6 +194,7 @@ def read_model_answer(trace):
                 parts.append(event["part"]["text"])
             elif kind == "step_finish":
                 finish = event["part"].get("reason")
+                completed.append(event["part"])
             elif kind == "error":
                 raise ValueError("OpenCode reported an error before returning a final answer.")
     if finish != "stop":
@@ -205,7 +208,7 @@ def read_model_answer(trace):
         raise ValueError("OpenCode did not return a JSON receipt for operator review.") from None
     if not isinstance(result, dict):
         raise ValueError("The model did not return an object for operator review.")
-    return result
+    return result, observed_usage(completed)
 
 
 def task_receipt(task, result, notes, skills=()):
@@ -252,7 +255,11 @@ def main():
         git_env.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TEMPLATE_DIR": ""})
         subprocess.run(["git", "init", "-q"], cwd=project, env=git_env, check=True, timeout=6)
         trace = run_session(directory, project, profile, task_prompt(task, notes, skills, profile))
-        print(json.dumps(task_receipt(task, read_model_answer(trace), notes, skills), ensure_ascii=False))
+        answer, usage = read_model_receipt(trace)
+        receipt = task_receipt(task, answer, notes, skills)
+        if usage is not None:
+            receipt["usage"] = usage
+        print(json.dumps(receipt, ensure_ascii=False))
     except (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError, subprocess.SubprocessError) as error:
         # Avoid exposing keys, note content or full CLI arguments in a worker log.
         print("OpenCode Agent Node did not produce a verified task receipt.", file=sys.stderr)

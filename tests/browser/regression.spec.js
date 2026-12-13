@@ -1790,6 +1790,12 @@ test("Team task shows an exact shared receipt on mobile and can recover after a 
         receipt_sha256: digest, stored_at: time},
     ]}});
   });
+  await page.route("**/api/service-node/team-attempt-metrics", route => {
+    expect(route.request().postDataJSON()).toEqual({task_id: id});
+    return route.fulfill({json: {task_id: id, enabled: true, truncated: false, attempts: 1, adapter_ms_sum: 53841,
+      outcomes: {awaiting_review: 1}, usage: {fully_metered_attempts: 0, coverage_complete: false,
+        known_totals: {input_tokens: null, output_tokens: null}}}});
+  });
   await page.setViewportSize({width: 390, height: 844});
   await page.goto(studio + "/#setup");
   const panel = page.locator("#team-status-panel");
@@ -1807,6 +1813,11 @@ test("Team task shows an exact shared receipt on mobile and can recover after a 
   await readout.getByText("ID и контрольная сумма отчёта").click();
   await expect(readout.getByText(digest, {exact: true})).toBeVisible();
   await expect(readout.getByText(key, {exact: true})).toBeVisible();
+  await readout.getByRole("button", {name: "Показать время и токены"}).click();
+  const metrics = readout.locator("#team-attempt-metrics");
+  await expect(metrics).toBeFocused();
+  await expect(metrics.getByText("Нет данных", {exact: true})).toHaveCount(2);
+  await expect(metrics).toContainText("Полные счётчики входа и выхода · 0 из 1");
   expect(await pageSize(page)).toEqual([390, 390]);
   expect(calls).toBe(2);
 });
@@ -1822,6 +1833,24 @@ test("Shared attempt showcase opens bilingual results and the real Studio captur
     await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
     await expect(panel).toContainText(language === "ru" ? "0,909 с" : "0.909 s");
     await expect(panel.getByRole("link").last()).toHaveAttribute("href", /TEAM-ATTEMPTS-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});
+
+test("Attempt metrics showcase charts three measured reviews at desktop and phone widths", async ({ page }) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto(url + "#studio-attempt-metrics");
+    const panel = page.locator("#studio-attempt-metrics");
+    const bars = panel.locator(".attempt-token-bars li");
+    await expect(bars).toHaveCount(3);
+    await expect(bars.first()).toContainText("519");
+    await expect(bars.last()).toContainText("100");
+    await expect(panel).toContainText(language === "ru" ? "44,168 с" : "44.168 s");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-attempt-metrics[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
     expect(await pageSize(page)).toEqual([width, width]);
   }
 });

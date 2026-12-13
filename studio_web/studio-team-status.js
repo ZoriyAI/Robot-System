@@ -13,7 +13,9 @@
   let task = null;
   let receipts = null;
   let receiptQuery = "";
-  let readingReceipts = false;
+  let selectedReceipt = null;
+  let metrics = null;
+  let reading = "";
   let busy = false;
   let errorText = "";
 
@@ -168,14 +170,81 @@
       result.append(list);
     }
     if (receipts.truncated) result.append(element("p", t("teamAttemptsLimited")));
-    if (receipts.enabled) result.append(findReceipt());
+    if (receipts.enabled) {
+      result.append(findReceipt());
+      if (receipts.attempts?.length) {
+        const measure = element("button", t(metrics ? "teamMetricsRefresh" : "teamMetricsOpen"));
+        measure.type = "button";
+        measure.className = "secondary team-metrics-action";
+        measure.disabled = busy;
+        measure.addEventListener("click", loadMetrics);
+        result.append(measure);
+        if (metrics) result.append(showMetrics());
+      }
+    }
     return result;
+  }
+
+  function showMetrics() {
+    const result = element("section");
+    result.id = "team-attempt-metrics";
+    result.tabIndex = -1;
+    result.append(element("h4", t("teamMetricsHeading")));
+    if (metrics.error) {
+      result.append(element("p", metrics.error));
+      return result;
+    }
+    const {usage, outcomes} = metrics;
+    const format = new Intl.NumberFormat(studioLanguage, {maximumFractionDigits: 3});
+    const text = value => value === null ? t("teamMetricsUnknown") : format.format(value);
+    const facts = [
+      ["teamMetricsAttempts", text(metrics.attempts)],
+      ["teamMetricsReady", text(outcomes.awaiting_review)],
+      ["teamMetricsAdapter", metrics.adapter_ms_sum === null ? t("teamMetricsUnknown")
+        : t("teamMetricsSeconds", {value: text(metrics.adapter_ms_sum / 1000)})],
+      ["teamMetricsInput", text(usage.known_totals.input_tokens)],
+      ["teamMetricsOutput", text(usage.known_totals.output_tokens)],
+    ];
+    const values = element("dl");
+    for (const [label, value] of facts) {
+      const cell = element("div");
+      cell.append(element("dt", t(label)), element("dd", value));
+      values.append(cell);
+    }
+    result.append(values, element("p", t("teamMetricsCoverage", {
+      measured: usage.fully_metered_attempts, total: metrics.attempts,
+    })));
+    if (!usage.coverage_complete) result.append(element("p", t("teamMetricsPartial")));
+    return result;
+  }
+
+  async function loadMetrics() {
+    if (busy || !task) return;
+    const task_id = task.item.id;
+    const query = selectedReceipt ? {task_id, receipt_id: selectedReceipt} : {task_id};
+    busy = true;
+    reading = "teamMetricsLoading";
+    errorText = "";
+    render();
+    try {
+      metrics = await api("/api/service-node/team-attempt-metrics", query);
+      if (metrics.task_id !== task_id) throw new Error(t("teamAttemptUsage"));
+    } catch (error) {
+      metrics = {error: error.message};
+    } finally {
+      busy = false;
+      reading = "";
+      render({item: true});
+      byId("team-attempt-metrics")?.focus();
+    }
   }
 
   async function loadReceipts(task_id, receipt_id = null) {
     if (busy) return;
     busy = true;
-    readingReceipts = true;
+    reading = "teamAttemptsReading";
+    metrics = null;
+    selectedReceipt = receipt_id;
     errorText = "";
     render();
     try {
@@ -186,7 +255,7 @@
       receipts = {error: error.message};
     } finally {
       busy = false;
-      readingReceipts = false;
+      reading = "";
       render({item: true});
       byId("team-attempt-readout")?.focus();
     }
@@ -198,7 +267,7 @@
     for (const button of panel.querySelectorAll("article button, #team-status-detail button")) button.disabled = busy;
     if (cards) showOverview();
     if (item) showTask();
-    message.textContent = errorText || (readingReceipts ? t("teamAttemptsReading") : busy ? t("scheduleBusy") : "");
+    message.textContent = errorText || (busy ? t(reading || "scheduleBusy") : "");
     message.classList.toggle("error", Boolean(errorText));
   }
 
@@ -208,6 +277,8 @@
     if (inspecting) {
       receipts = null;
       receiptQuery = "";
+      metrics = null;
+      selectedReceipt = null;
     }
     busy = true;
     errorText = "";

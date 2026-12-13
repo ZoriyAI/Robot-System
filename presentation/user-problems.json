@@ -231,6 +231,27 @@
     }
   },
   {
+    "id": "agent-work-efficiency",
+    "guide": "#studio-attempt-metrics",
+    "proof": "TEAM-METRICS-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "I need to know how long an agent ran and which token counts are available",
+      "action": "Open a shared result and select Show time and tokens. Read measurement coverage with the totals.",
+      "evidence": "Three scheduled review counts match the OpenCode events. The old receipt shows unavailable tokens.",
+      "guideLabel": "Open time and tokens",
+      "proofLabel": "Repeated results and coverage"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Хочу понять, сколько работал агент и какие токены учтены",
+      "action": "Откройте общий отчёт и нажмите Показать время и токены. Рядом с суммами будет видна полнота замеров.",
+      "evidence": "Счётчики трёх проверок совпали с событиями OpenCode. У старого отчёта токены показаны как недоступные.",
+      "guideLabel": "Посмотреть время и токены",
+      "proofLabel": "Повторные замеры и их полнота"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

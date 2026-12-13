@@ -1,0 +1,72 @@
+{
+  "engine": "OpenCode 2.5.1; Vultr Qwen3-4B Q4_K_M through Main",
+  "environment": "Linux timer in a QEMU Ubuntu guest",
+  "legacy_receipt_unknown": true,
+  "measured_repeats": [
+    {
+      "repeat": 1,
+      "adapter_s": 29.932,
+      "seconds_to_shared_read": 43.391,
+      "input_tokens": 519,
+      "output_tokens": 88,
+      "reasoning_tokens": 0,
+      "cache_read_tokens": 3,
+      "cache_write_tokens": 0,
+      "matched_raw_trace": true,
+      "matched_private_digest": true,
+      "owner_gate_correct": true
+    },
+    {
+      "repeat": 2,
+      "adapter_s": 29.91,
+      "seconds_to_shared_read": 44.168,
+      "input_tokens": 514,
+      "output_tokens": 95,
+      "reasoning_tokens": 0,
+      "cache_read_tokens": 3,
+      "cache_write_tokens": 0,
+      "matched_raw_trace": true,
+      "matched_private_digest": true,
+      "owner_gate_correct": true
+    },
+    {
+      "repeat": 3,
+      "adapter_s": 33.097,
+      "seconds_to_shared_read": 49.089,
+      "input_tokens": 521,
+      "output_tokens": 100,
+      "reasoning_tokens": 0,
+      "cache_read_tokens": 3,
+      "cache_write_tokens": 0,
+      "matched_raw_trace": true,
+      "matched_private_digest": true,
+      "owner_gate_correct": true
+    }
+  ],
+  "input_measurement": "OpenCode step_finish counts",
+  "adapter_time_includes": "startup, model call, response validation",
+  "notes": "Three repeats of the same prepared review. Counts do not estimate all cluster traffic.",
+  "schema": 1,
+  "median_adapter_s": 29.932,
+  "median_time_to_shared_read_s": 44.168,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "measured_tokens_match": true,
+      "old_tokens_unknown": true,
+      "overflow": false,
+      "capture": "assets/studio-attempt-metrics.en.png",
+      "capture_sha256": "dc0c1684c4f2f9c32528fa866d6ea9732d00c827d002b24de22c8fb6673946cb"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "measured_tokens_match": true,
+      "old_tokens_unknown": true,
+      "overflow": false,
+      "capture": "assets/studio-attempt-metrics.ru.png",
+      "capture_sha256": "a2add45467ae43f3a7f1cb530b2b5f1b13081cdefa687fcc6a6ad12bee8424ac"
+    }
+  ]
+}

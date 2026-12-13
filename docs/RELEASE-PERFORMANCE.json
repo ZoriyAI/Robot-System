@@ -432,6 +432,12 @@
       "receipts": [],
       "note": "A scheduled Agent Node shared a receipt from Vultr. A different Worker read it in 0.909 s; ZeroClaw matched four fields in 55.090 s.",
       "note_ru": "Agent Node на Vultr записала общий отчёт. Другой исполнитель прочитал его за 0,909 с. ZeroClaw сверил четыре поля за 55,090 с."
+    },
+    {
+      "tag": "v0.2.0-rc.25",
+      "receipts": [],
+      "note": "Three matched Qwen3-4B reviews used 514–521 input and 88–100 output tokens. Median adapter time 29.932 s; time to shared readback 44.168 s.",
+      "note_ru": "Три сопоставимые проверки Qwen3‑4B использовали 514–521 входной и 88–100 выходных токенов. Медиана адаптера 29,932 с; до чтения общего отчёта 44,168 с."
     }
   ]
 }

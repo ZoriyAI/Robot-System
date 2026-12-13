@@ -187,6 +187,7 @@ def build_language(destination, language):
              "studio-github-evidence-preview": ("src", f"studio-github-evidence.{language}.png"),
              "studio-agent-capacity-preview": ("src", f"studio-agent-capacity.{language}.png"),
              "studio-shared-attempt-preview": ("src", f"studio-shared-attempt.{language}.png"),
+             "studio-attempt-metrics-preview": ("src", f"studio-attempt-metrics.{language}.png"),
              "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
              "cpu-model-sql-replay-source": ("src", cpu_replay + ".mp4"),
              "journal-write-video": ("poster", journal_write + ".png"),
@@ -299,6 +300,7 @@ def build(destination):
     image_files.update(f"studio-github-evidence.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-agent-capacity.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-shared-attempt.{language}.png" for language in ("en", "ru"))
+    image_files.update(f"studio-attempt-metrics.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"
