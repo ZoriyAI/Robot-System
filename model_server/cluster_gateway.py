@@ -11,14 +11,16 @@ from pathlib import Path
 import re
 from secrets import compare_digest
 import signal
+from sqlite3 import Error as DatabaseError
 from tempfile import TemporaryDirectory
 from threading import Condition, Event, Lock, Thread
 from time import monotonic, sleep
 
-from .common import CHUNK, Conflict, model_id
+from .cluster_batch import BatchQueue
 from .cluster_enrollment import NodePanel
 from .cluster_plan import digest
 from .cluster_ssh import ManagedTunnel, SSHWorker, UnixWorkerConnection
+from .common import CHUNK, Conflict, model_id
 
 MAX_INPUT_BYTES = 2 * CHUNK
 SOCKET_TIMEOUT = 45
@@ -180,6 +182,15 @@ class RoutingPool:
             entry["active"] = True
             return entry["replica"]
 
+    def take_background(self, node, model):
+        with self.lock:
+            entry = self.replicas.get(node)
+            if (entry is None or entry["replica"].model != model or not self.routable(entry)
+                    or entry["active"] or model in self.waiting):
+                return None
+            entry["active"] = True
+            return entry["replica"]
+
 
 class Gateway(ThreadingHTTPServer):
     daemon_threads = True
@@ -195,6 +206,7 @@ class Gateway(ThreadingHTTPServer):
         self.default_thinking = default_thinking
         self.connect = connect
         self.panel = None
+        self.batch = None
         self.key = ("Bearer "+client_token).encode("ascii")
         self.status_key = ("Bearer " + status_token).encode("ascii") if status_token else None
         super().__init__(("127.0.0.1",port),Handler)
@@ -255,13 +267,20 @@ class Handler(BaseHTTPRequestHandler):
         supplied = self.headers.get("Authorization", "").encode("latin-1")
         if not compare_digest(supplied, panel.operator):
             return self.reply(401, {"error": {"message": "Main operator credential required."}})
-        if self.command == "GET" and self.path == "/manage/nodes":
-            return self.reply(200, panel.describe())
-        if self.command != "POST" or self.headers.get("Transfer-Encoding"):
-            return self.reply(400, {"error": {"message": "Expected a bounded JSON request."}})
         try:
+            if self.command == "GET" and self.path == "/manage/nodes":
+                return self.reply(200, {**panel.describe(), "background_jobs": self.server.batch is not None})
+            if self.path.startswith("/manage/jobs") and self.server.batch is None:
+                return self.reply(404, {"error": {"message": "Background jobs are not enabled on Main."}})
+            if self.command == "GET" and self.path == "/manage/jobs":
+                return self.reply(200, self.server.batch.list())
+            if self.command == "GET" and self.path.startswith("/manage/jobs/"):
+                return self.job_receipt(self.server.batch.get(self.path.removeprefix("/manage/jobs/")))
+            if self.command != "POST" or self.headers.get("Transfer-Encoding"):
+                return self.reply(400, {"error": {"message": "Expected a bounded JSON request."}})
             length = int(self.headers.get("Content-Length", ""))
-            if not 0 < length <= 8192 or self.headers.get_content_type() != "application/json":
+            limit = 20_000 if self.path == "/manage/jobs" else 8192
+            if not 0 < length <= limit or self.headers.get_content_type() != "application/json":
                 raise ValueError("Expected a bounded JSON request.")
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
@@ -274,18 +293,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, panel.chat(body))
             if self.path == "/manage/nodes/maintenance":
                 return self.reply(200, panel.maintenance(body))
+            if self.path == "/manage/jobs":
+                return self.reply(202, self.server.batch.submit(body))
+            if self.path == "/manage/jobs/cancel":
+                return self.job_receipt(self.server.batch.cancel(body.get("id")))
             return self.reply(404, {"error": {"message": "Unknown Main management route."}})
         except Conflict as error:
             return self.reply(409, {"error": {"message": str(error)}})
         except (TypeError, ValueError, KeyError, RecursionError) as error:
             return self.reply(400, {"error": {"message": str(error)}})
-        except OSError:
-            return self.reply(503, {"error": {"message": "Main could not save or open the Node channel."}})
+        except (OSError, DatabaseError):
+            return self.reply(503, {"error": {"message": "Main could not access its private state or the Node."}})
+
+    def job_receipt(self, job):
+        if job is None:
+            return self.reply(404, {"error": {"message": "Unknown background job."}})
+        return self.reply(200, job)
 
     def do_GET(self):
         if self.path in PANEL_ASSETS:
             return self.panel_asset()
-        if self.path == "/manage/nodes":
+        if self.path in ("/manage/nodes", "/manage/jobs") or self.path.startswith("/manage/jobs/"):
             return self.panel_api()
         if self.path == "/manage/cluster-status":
             supplied = self.headers.get("Authorization", "").encode("latin-1")
@@ -300,7 +328,8 @@ class Handler(BaseHTTPRequestHandler):
             {"id":name,"object":"model","owned_by":"robot-system"} for name in self.server.pool.models()]})
 
     def do_POST(self):
-        if self.path in ("/manage/nodes", "/manage/nodes/scan", "/manage/nodes/chat", "/manage/nodes/maintenance"):
+        if self.path in ("/manage/nodes", "/manage/nodes/scan", "/manage/nodes/chat", "/manage/nodes/maintenance",
+                         "/manage/jobs", "/manage/jobs/cancel"):
             return self.panel_api()
         if not self.authorized():
             return self.reply(401,{"error":{"message":"Gateway credential required."}})
@@ -392,6 +421,9 @@ def serve(config, port):
     client_key = token(settings["client_key_file"])
     status_key = token(settings["status_key_file"]) if "status_key_file" in settings else None
     panel_options = settings.get("node_panel")
+    batch_path = panel_options.get("background_jobs_file") if panel_options is not None else None
+    if batch_path is not None and (not isinstance(batch_path, str) or not batch_path):
+        raise ValueError("Configure a private SQLite file for background jobs.")
     replicas = [Replica(item["node"], item["model"], item["revision"], item["port"], token(item["key_file"]))
                 for item in settings["replicas"]]
     if len(replicas) > 64 or not replicas and panel_options is None:
@@ -521,6 +553,8 @@ def serve(config, port):
 
             gateway.panel = NodePanel(config, settings, panel_options, operator, credentials, status_key, pool.status,
                                       prepare_candidate, commit_worker, send_to_bot, pool.set_maintenance)
+            if batch_path:
+                gateway.batch = cleanup.enter_context(BatchQueue(config.parent / batch_path, pool, connect))
         monitor = Thread(target=refresh, name="cluster-readiness", daemon=True)
         monitor.start()
         print(f"Cluster gateway: http://127.0.0.1:{gateway.server_port}/v1", flush=True)
@@ -547,7 +581,7 @@ def main():
         serve(args.config, args.port)
     except KeyboardInterrupt:
         pass
-    except (OSError, ValueError, TypeError, KeyError) as error:
+    except (OSError, DatabaseError, ValueError, TypeError, KeyError) as error:
         parser.exit(1, f"Cluster gateway configuration error: {error}\n")
 
 

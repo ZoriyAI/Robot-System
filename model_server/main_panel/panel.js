@@ -18,6 +18,14 @@ const strings = {
     pauseNote: "New Main requests will go to an available replica. Active requests can finish here.",
     resumeNote: "Main will send requests to this node once its health check passes.",
     allowOutage: "I can pause access to this model through Main.", lastNode: "No other ready node serves this model.",
+    jobs: "Background jobs", jobsHelp: "Queue an inference request and return later for the result.",
+    jobNode: "Node and model", jobTokens: "Output token limit", jobPrompt: "Prompt", jobSubmit: "Queue request",
+    jobHistory: "Recent jobs", jobReceipt: "Job receipt", jobCancel: "Cancel queued job",
+    queued: "Waiting for the Node", running: "Running", completed: "Completed", failed: "Failed",
+    cancelled: "Cancelled", interrupted: "Outcome unknown. Review before submitting another attempt.",
+    worker_refused: "The Node refused the request. Check the selected model and its limits.",
+    response_too_large: "The Node's response exceeded the saved receipt limit.",
+    invalid_worker_response: "Main could not read the Node's response.", empty_worker_answer: "The model returned an empty answer.",
   },
   ru: {
     title: "Ноды кластера", description: "Подключите Model Server или бота на другой машине.",
@@ -37,6 +45,14 @@ const strings = {
     pauseNote: "Main направит новые запросы на доступную реплику. Текущие запросы завершатся на этой ноде.",
     resumeNote: "Main снова будет направлять запросы на эту ноду, когда она пройдёт проверку.",
     allowOutage: "Я согласен временно приостановить доступ к этой модели через Main.", lastNode: "Других готовых нод с этой моделью нет.",
+    jobs: "Фоновые задачи", jobsHelp: "Поставьте запрос в очередь и вернитесь за результатом позже.",
+    jobNode: "Нода и модель", jobTokens: "Лимит токенов ответа", jobPrompt: "Запрос", jobSubmit: "Поставить в очередь",
+    jobHistory: "Последние задачи", jobReceipt: "Задача", jobCancel: "Отменить задачу в очереди",
+    queued: "Ждёт ноду", running: "Выполняется", completed: "Завершена", failed: "Ошибка",
+    cancelled: "Отменена", interrupted: "Результат неизвестен. Проверьте задачу перед новым запуском.",
+    worker_refused: "Нода отклонила запрос. Проверьте выбранную модель и её ограничения.",
+    response_too_large: "Ответ ноды превысил допустимый размер записи.",
+    invalid_worker_response: "Main не смог прочитать ответ ноды.", empty_worker_answer: "Модель вернула пустой ответ.",
   },
 };
 
@@ -49,6 +65,9 @@ let lastFleet = [];
 let observedKey = "";
 let currentBot = "";
 let maintenanceChoice = null;
+let jobRequest = null;
+let openJobId = "";
+let jobHistorySignature = "";
 
 function translate(next) {
   language = next;
@@ -183,13 +202,14 @@ element("unlock").addEventListener("submit", async event => {
   button.disabled = true;
   operatorKey = element("operator-key").value.trim();
   try {
-    const { nodes, identities } = await manage("/manage/nodes");
+    const { nodes, identities, background_jobs: jobs } = await manage("/manage/nodes");
     const options = identities.map(name => new Option(name, name));
     form.elements.identity.replaceChildren(...options);
     renderNodes(nodes);
     element("unlock").hidden = true;
     element("fleet").hidden = false;
     element("open-add").hidden = false;
+    element("open-jobs").hidden = !jobs;
     element("open-add").focus();
     element("operator-key").value = "";
   } catch (error) {
@@ -260,6 +280,85 @@ form.addEventListener("submit", async event => {
   }
 });
 element("chat-close").addEventListener("click", () => element("chat").close());
+async function refreshJobs() {
+  if (!element("jobs").open) return;
+  try {
+    const { jobs } = await manage("/manage/jobs");
+    const sign = JSON.stringify([language, jobs]);
+    if (sign !== jobHistorySignature) {
+      const rows = jobs.map(job => {
+        const row = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = job.model + " · " + strings[language][job.status];
+        button.addEventListener("click", () => {
+          openJobId = job.id;
+          refreshJobs();
+        });
+        row.appendChild(button);
+        return row;
+      });
+      element("jobs-list").replaceChildren(...rows);
+      jobHistorySignature = sign;
+    }
+    const id = openJobId;
+    if (id) {
+      const result = await manage("/manage/jobs/" + id);
+      if (id !== openJobId) return;
+      element("job-detail").hidden = false;
+      element("job-id").textContent = result.id;
+      const state = strings[language][result.status];
+      if (element("job-state").textContent !== state) element("job-state").textContent = state;
+      const detail = result.result?.answer ?? strings[language][result.result?.reason] ?? "";
+      element("job-result").textContent = detail;
+      element("job-result").hidden = !detail;
+      element("job-cancel").hidden = result.status !== "queued";
+    }
+  } catch (error) {
+    element("jobs-notice").textContent = error.message;
+  }
+}
+
+element("open-jobs").addEventListener("click", () => {
+  const nodes = lastFleet.map(node => new Option(node.id + " · " + node.model, node.id));
+  const previous = element("jobs-node").value;
+  element("jobs-node").replaceChildren(...nodes);
+  if (nodes.some(option => option.value === previous)) element("jobs-node").value = previous;
+  element("jobs").showModal();
+  refreshJobs();
+});
+element("jobs-close").addEventListener("click", () => element("jobs").close());
+element("jobs-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const node = lastFleet.find(candidate => candidate.id === element("jobs-node").value);
+  if (!node) return;
+  const prompt = element("jobs-prompt");
+  const payload = { node: node.id, model: node.model, prompt: prompt.value, max_tokens: Number(element("jobs-tokens").value) };
+  const signature = JSON.stringify(payload);
+  if (jobRequest?.signature !== signature) jobRequest = { signature, id: crypto.randomUUID() };
+  const button = element("jobs-submit");
+  button.disabled = true;
+  element("jobs-notice").textContent = "";
+  try {
+    const result = await manage("/manage/jobs", { request_id: jobRequest.id, ...payload });
+    openJobId = result.id;
+    if (prompt.value === payload.prompt) prompt.value = "";
+    jobRequest = null;
+    await refreshJobs();
+  } catch (error) {
+    element("jobs-notice").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+element("job-cancel").addEventListener("click", async () => {
+  try {
+    await manage("/manage/jobs/cancel", { id: openJobId });
+  } catch (error) {
+    element("jobs-notice").textContent = error.message;
+  }
+  await refreshJobs();
+});
 element("maintenance-close").addEventListener("click", () => element("maintenance").close());
 element("maintenance").addEventListener("cancel", event => {
   if (element("maintenance-submit").disabled) event.preventDefault();
@@ -310,3 +409,4 @@ element("chat-form").addEventListener("submit", async event => {
   }
 });
 setInterval(refresh, 4000);
+setInterval(refreshJobs, 3200);

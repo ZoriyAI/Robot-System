@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "observed_at": "2026-12-13",
+  "issue": "https://github.com/ZoriyAI/Robot-System/issues/129",
+  "environment": {
+    "cloud_node": "Vultr Ubuntu 24.04, 16 GiB, 6 vCPUs, Qwen3-4B Q4_K_M",
+    "home_node": "QEMU/KVM, 32 GiB, Qwen3.8-27B Q4_K_M",
+    "main": "isolated staged Main with private SQLite job store",
+    "browser": "Chromium at 390 CSS px"
+  },
+  "observed": {
+    "submission_http": 202,
+    "duplicate_kept_id": true,
+    "changed_payload_http": 409,
+    "other_credentials_http": [
+      401,
+      401
+    ],
+    "closed_browser": true,
+    "restarted_while_queued": true,
+    "ready_worker_after_restart": true,
+    "real_answer": "15",
+    "submit_to_saved_result_seconds": 6.231,
+    "accepted_interrupted_once": true,
+    "interruption_reason": "worker_outcome_unknown",
+    "recovered_ssh": true,
+    "other_model_stayed_ready": true,
+    "localized_mobile": [
+      "en",
+      "ru"
+    ]
+  },
+  "scope": {
+    "wall_time": "One short correctness task. The elapsed time includes a closed tab, Main restart, and resumed Node; it is not a throughput measurement.",
+    "failure": "One intentional SSH disconnect during a separate running task. A repeat with the same request ID returned the interrupted receipt.",
+    "authority": "Only the separate Main operator key can read prompts and answers, submit or cancel jobs in this profile."
+  }
+}

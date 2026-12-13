@@ -10,6 +10,8 @@ Main can attach a remote worker by IP, verify its host key and restore the outgo
 
 Main can pause a Node for maintenance while it finishes active work. We verified an existing Vultr stream, a new home model response and the saved pause after restarting Main. [Maintenance guide](MODEL-CLUSTER.en.md#pause-a-node-for-maintenance) · [Results](CLUSTER-NODE-MAINTENANCE-RESULTS.json)
 
+Main stores queued inference and job receipts locally. In the live test, a queued request survived a client close and Main restart. [Background jobs](MODEL-CLUSTER.en.md#queue-a-background-inference-job)
+
 | Feature | Verified so far | Next check |
 | --- | --- | --- |
 | UEFI, own kernel, ring 3, UART and VirtIO | Verified in x86‑64 QEMU/KVM | Cold boot and state restore write on a specific board |
