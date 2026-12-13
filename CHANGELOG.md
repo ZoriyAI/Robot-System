@@ -23,6 +23,7 @@
 
 - Main can attach a CPU Node by IP over outbound SSH with a pinned host key and automatic reconnect. The rented Ubuntu 16 GiB compact profile used Qwen3-4B through the same Main API as a home 32 GiB Node. The live test caught a missing port in the worker Host header, corrected it and verified inference again after an intentional disconnect. [Setup](docs/MODEL-CLUSTER.en.md#connect-a-node-by-ip-from-main) · [Measurements](docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json)
 - Added an optional Main MCP tool that searches and reads the exact public upstream README in one call. The cloud bot initially selected a similarly named project and later stopped after finding the correct URL. The combined tool returned the verified source and the bot answered with a supported endpoint type. [Assistant case](https://zoriyai.github.io/Robot-System/#cluster-cloud-assistants)
+- The source matcher compares the full repository-relative file path. Review caught that a README in a nested folder could match by filename suffix. A regression test now checks wrong directories and filename case.
 
 ## 0.2.0-rc.5 · 2026-12-13
 

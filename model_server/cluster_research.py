@@ -10,12 +10,12 @@ EXA = "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa"
 
 def upstream_readme(urls, repo, file_path):
     prefix = f"/{repo}/blob/".lower()
-    suffix = "/" + file_path.lower()
     for candidate in urls:
         url = urlsplit(candidate)
-        if (url.scheme == "https" and url.netloc.lower() == "github.com"
-                and url.path.lower().startswith(prefix) and url.path.lower().endswith(suffix)):
-            return url._replace(query="", fragment="").geturl()
+        if url.scheme == "https" and url.netloc.lower() == "github.com" and url.path.lower().startswith(prefix):
+            ref, separator, path = url.path[len(prefix):].partition("/")
+            if ref and separator and path == file_path:
+                return url._replace(query="", fragment="").geturl()
     return None
 
 
