@@ -93,5 +93,12 @@
     ],
     "raw_adapter_logs_served": false
   },
+  "adapter_shutdown": {
+    "verified_with_live_child_process": true,
+    "child_ignored_graceful_termination": true,
+    "checked_with_parent_running_and_exited": true,
+    "unconfirmed_shutdown_release_rejected": true,
+    "test": "tests/test_service_node_worker.py"
+  },
   "scope": "Two distinct runs. The empty poll case used a deterministic read-only adapter. The OpenCode case used a real model and one registered MCP call. The model run is an elapsed time for this task, not a general comparison."
 }

@@ -2,12 +2,16 @@
 
 from pathlib import Path
 import json
+import signal
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
+from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
 
 from service_node.manager import ServiceNode
-from service_node.worker import TaskWorker, load_result
+from service_node.worker import AdapterCleanupError, TaskWorker, load_result, running_group, signal_group, stop_adapter
 
 
 ITEM = "93a85e9b-1d32-4b99-888f-5966848e92e6"
@@ -84,6 +88,44 @@ class TaskWorkerTests(unittest.TestCase):
             receipt = self.worker.execute(self.node.load(), ITEM, attempt, {"title": "Multilingual proof"})
         self.assertGreater((self.node.root / receipt["receipt_path"]).stat().st_size, 32768)
         self.assertEqual(self.node.recent_attempts()[0]["result"], result)
+
+    def test_child_in_the_adapter_group_stops_even_after_leader_exit(self):
+        code = (
+            "import os, pathlib, signal, sys, time\n"
+            "ready = pathlib.Path(sys.argv[1])\n"
+            "if os.fork() == 0:\n"
+            "    signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            "    ready.touch()\n"
+            "    time.sleep(60)\n"
+            "elif sys.argv[2] != 'exit':\n"
+            "    time.sleep(60)\n"
+        )
+        for fate in ("wait", "exit"):
+            with self.subTest(leader=fate):
+                ready = self.root / fate
+                process = subprocess.Popen([sys.executable, "-c", code, str(ready), fate], start_new_session=True)
+                try:
+                    end = monotonic() + 3
+                    while not ready.exists() and monotonic() < end:
+                        sleep(0.02)
+                    self.assertTrue(ready.exists())
+                    if fate == "exit":
+                        self.assertEqual(process.wait(timeout=3), 0)
+                    self.assertTrue(running_group(process.pid))
+                    stop_adapter(process, grace=0.1)
+                    self.assertFalse(running_group(process.pid))
+                finally:
+                    signal_group(process.pid, signal.SIGKILL)
+                    process.wait(timeout=3)
+
+    def test_worker_keeps_claim_if_it_cannot_confirm_adapter_shutdown(self):
+        with patch.object(self.worker, "advance", return_value={"claimed": True, "itemId": ITEM}):
+            with patch.object(self.node, "task_operation", return_value={"id": ITEM, "title": "Review"}):
+                with patch.object(self.worker, "execute", side_effect=AdapterCleanupError("still running")):
+                    with patch.object(self.worker, "release") as release:
+                        with self.assertRaises(AdapterCleanupError):
+                            self.worker.tick()
+        release.assert_not_called()
 
 
 if __name__ == "__main__":

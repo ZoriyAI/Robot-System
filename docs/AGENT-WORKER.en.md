@@ -42,7 +42,7 @@ To repeat the check on Linux, schedule the same command with systemd as the work
 
 Open **Setup → Service Node → Agent work receipts**. Match the task ID from the form. A valid result appears as **Awaiting review**, with its elapsed time, summary and evidence. If you use a private state directory created in the CLI, open it with `python3 -B studio.py --open --service-state /absolute/path/to/service-workspace`.
 
-The worker renews its claim while the adapter runs and checks ownership again before accepting a result. If the adapter fails, times out, returns another task's ID, or loses the claim, read the attempt status and decide whether to move the item back to the queue. A failed attempt leaves the task in its working state for review. Studio keeps the receipt after reloading. The adapter's raw logs are private files beneath `attempts/`. Task completion and Git publication require a separate decision.
+The worker renews its claim while the adapter runs and checks ownership again before accepting a result. If the adapter fails, times out, returns another task's ID, or loses the claim, read the attempt status and decide whether to move the item back to the queue. A failed attempt leaves the task in its working state for review. After the adapter exits, the worker checks its process group for remaining children. If shutdown cannot be verified, the worker reports the error and retains the claim for operator review. Studio keeps the receipt after reloading. The adapter's raw logs are private files beneath `attempts/`. Task completion and Git publication require a separate decision.
 
 ## What the test verified
 

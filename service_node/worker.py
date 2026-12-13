@@ -10,7 +10,7 @@ from pathlib import Path
 import secrets
 import signal
 import subprocess
-from time import monotonic
+from time import monotonic, sleep
 from uuid import UUID
 
 from model_server.cluster_enrollment import save_config
@@ -19,6 +19,10 @@ from .manager import ServiceNode
 
 WORKERS = ("worker-one", "worker-two")
 MAX_RESULT_BYTES = 65536
+
+
+class AdapterCleanupError(ValueError):
+    """The adapter did not stop. Retain its task state for operator review."""
 
 
 class TaskWorker:
@@ -86,6 +90,8 @@ class TaskWorker:
                     raise ValueError("The task returned after claim does not match the queue item.")
                 self.advance(config, {"op": "transition", "itemId": item_id, "trigger": "start"})
                 result = self.execute(config, item_id, attempt, item)
+            except AdapterCleanupError:
+                raise
             except Exception:
                 self.release(config, item_id)
                 raise
@@ -140,20 +146,49 @@ class TaskWorker:
         return ("awaiting_review", result) if result is not None else ("invalid_result", None)
 
 
-def stop_adapter(process):
-    if process.poll() is None:
+def signal_group(group, signum):
+    try:
+        os.killpg(group, signum)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def running_group(group):
+    expected = str(group).encode("ascii")
+    for path in Path("/proc").glob("[0-9]*"):
         try:
-            os.killpg(process.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            return
-        try:
-            process.wait(3)
-        except subprocess.TimeoutExpired:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            process.wait(3)
+            fields = (path / "stat").read_bytes().rpartition(b") ")[-1].split()
+            if len(fields) > 2 and fields[2] == expected and fields[0] not in (b"Z", b"X"):
+                return True
+        except (FileNotFoundError, PermissionError, ProcessLookupError):
+            continue
+    return False
+
+
+def wait_for_group(process, seconds):
+    deadline = monotonic() + seconds
+    while True:
+        process.poll()
+        if not signal_group(process.pid, 0) or not running_group(process.pid):
+            return True
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            return False
+        sleep(min(remaining, 0.05))
+
+
+def stop_adapter(process, grace=3):
+    try:
+        # The selected adapter starts a new group. Its children can outlive the leader.
+        signal_group(process.pid, signal.SIGTERM)
+        if not wait_for_group(process, grace):
+            signal_group(process.pid, signal.SIGKILL)
+            if not wait_for_group(process, 3):
+                raise AdapterCleanupError("The adapter process group did not stop. Review the task before requeueing it.")
+        process.wait(timeout=3)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise AdapterCleanupError("The adapter shutdown could not be verified. Review the task before requeueing it.") from error
 
 
 def load_result(path, item_id):
