@@ -25,6 +25,7 @@ from ubuntu_image import MAX_METADATA_BYTES, available_image, checked_image, exp
 from vm_smoke import IMAGE, ROOT
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
 from studio_main import StudioMain
+from studio_mcp import StudioMCPNode
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
     image_integrity, input_file, integer, preflight, simulation_accelerator, training_package_options,
@@ -221,6 +222,7 @@ class Workspace:
         self.preferences = RUNS / "studio-view.json"
         self.skills_dir = RUNS / "studio-skills"
         self.cluster = StudioMain(RUNS / "studio-main")
+        self.mcp_node = StudioMCPNode(RUNS / "studio-mcp-node", self.cluster)
 
     def panel(self):
         try:
@@ -412,10 +414,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, report)
         if self.path == "/api/setup":
             return self.json(200, {"token": workspace.token, "diagnostics": diagnostics(), "panel": workspace.panel()})
-        if self.path in ("/api/skills", "/api/tasks"):
+        if self.path in ("/api/skills", "/api/tasks", "/api/mcp-node/status"):
             if not secrets.compare_digest(self.headers.get("X-Studio-Token", ""), workspace.token):
                 return self.json(403, {"error": "Open Studio using the printed local address"})
             try:
+                if self.path == "/api/mcp-node/status":
+                    return self.json(200, workspace.mcp_node.status())
                 if self.path == "/api/skills":
                     return self.json(200, {"skills": workspace.skills()})
                 return self.json(200, workspace.simulator().request("/v1/tasks"))
@@ -476,6 +480,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, preflight(data))
             if self.path == "/api/cluster/open":
                 return self.json(200, workspace.cluster.open())
+            if self.path == "/api/mcp-node/start":
+                return self.json(200, workspace.mcp_node.start())
+            if self.path == "/api/mcp-node/connection":
+                return self.json(200, workspace.mcp_node.connection())
+            if self.path == "/api/mcp-node/stop":
+                return self.json(200, workspace.mcp_node.stop())
             if self.path == "/api/skills/check":
                 return self.json(200, {"skill": validate_skill(data.get("skill"))})
             if self.path == "/api/skills/publish":
@@ -562,6 +572,7 @@ def main():
                 if workspace.job.cancel_worker:
                     workspace.job.cancel_worker.join()
         finally:
+            workspace.mcp_node.stop()
             workspace.cluster.shutdown()
 
 

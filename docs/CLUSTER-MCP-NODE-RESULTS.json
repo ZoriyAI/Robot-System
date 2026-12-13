@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "scope": "Authenticated local MCP Node on Linux x86-64",
+  "observed_at": "2026-12-13T16:31:56.954164+00:00",
+  "gateway": "1.8.1",
+  "real_main": {
+    "transport": "authenticated local HTTP MCP Node to real Main",
+    "real_main_nodes": 2,
+    "real_main_ready": 2,
+    "context_round_trip": "fits",
+    "missing_auth_http": 401,
+    "foreign_project_tools": [],
+    "onboarding_tools": [
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "operator_tools": [
+      "check_context",
+      "cluster_instructions",
+      "cluster_status",
+      "skills_list",
+      "skills_read"
+    ],
+    "scoped_operating_instructions_sha256": "6af08ec4610379724527da5f9fc762e0c6ea972933533cc7828a420ea979da4e",
+    "skill_sha256": "80ce09bb2fa070afd060139d5334abcd8b0edba12f0c42187a2f81a8c2d984ee"
+  },
+  "studio": {
+    "viewport_widths": [
+      390,
+      1280
+    ],
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "start_and_mcp_check": true,
+    "stop_observed": true,
+    "real_local_main_without_model": true,
+    "readback_profile": 1,
+    "readback_skills": 1,
+    "reload_restored_connection": true,
+    "runtime": "Chromium and a separate empty local Main",
+    "browser_regressions_passed": 78
+  },
+  "supported_connection": "Loopback with a project-scoped access key",
+  "pending": [
+    "Public HTTPS or provider enrollment",
+    "Agent completion from a shared Service Node task queue"
+  ],
+  "studio_first_install": {
+    "os": "Ubuntu 24.04 x86-64 QEMU/KVM",
+    "downloaded_and_verified_pins": true,
+    "cold_start_s": 143.682,
+    "skill_count": 1,
+    "ready_nodes": 0,
+    "issued_credential": true,
+    "stop": true
+  }
+}

@@ -39,3 +39,59 @@ For placement, append `--placement-inventory` and an absolute path to the operat
 ## Direction for a larger OpenCode plugin
 
 The first release provides a shared Main connection and a compact skill. Diagnostics, deployment planning and architect reviews can share this connection while keeping their different permissions visible. Start architect delegation with a registered read-only reviewer, an idempotent task ID, a deadline, a bounded result and a concrete evidence check. Main keeps authority over Node mutations. Add job submission and status only after a real architect-to-reviewer round trip, including expiry or interruption, is demonstrated.
+
+## MCP Node
+
+The first launch on Ubuntu 24.04 x86-64 needs Python 3.12, its `python3.12-venv` package, OpenSSL, and access to GitHub and PyPI for verified dependencies. You can start the Node and connect clients before loading a model. Share the key only with the intended client.
+
+The first download and connection check took 143.682 seconds in the isolated Ubuntu guest with 2 vCPUs and 4 GiB of RAM. The installed gateway and virtual environment stay in Studio's private workspace for the next launch.
+
+In Viewfinder Studio, open **Setup → MCP Node → Start MCP Node**. Studio prepares a local Main, verifies the gateway download and starts a private connection on this computer. The connection check reads the published instructions, reads the active skills and asks Main for its nodes. The panel displays the profile revision, number of connected skills and number of ready nodes.
+
+Copy the MCP address from the panel, then use **Copy access key**. The key grants the cluster-reviewer profile and expires after eight hours. Select your project's MCP configuration and pass the key in the Authorization header. Keep the key in the client's local environment.
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "robot-system-node": {
+        "type": "remote",
+        "url": "http://127.0.0.1:18791/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:ROBOT_SYSTEM_MCP_KEY}" }
+      }
+    }
+  }
+}
+```
+
+Use the address printed by Studio in place of the example. This is the OpenCode 2 configuration shape. The MCP Node also accepts a standard Streamable HTTP MCP client. In a fresh session, ask the agent to call `cluster_instructions`, list skills with `skills_list` and read the version it will use through `skills_read`. The tools return the revision and SHA-256 for a matching readback. Use **Check connection** after attaching a new Model Node to Main. [OpenCode 2 remote MCP](https://opencode.ai/docs/mcp-servers/#remote)
+
+### Use the same mode without Studio
+
+Prepare the pinned [agentgateway 1.8.1 Linux x86-64 binary](https://github.com/agentgateway/agentgateway/releases/tag/v1.8.1) and install the pinned MCP wheel lock in a Python 3.12 virtual environment. The mode verifies the executable bytes before startup. Use a Main status credential, a profile directory and this application's own trusted JWT issuer and public JWKS. Paths are relative to the configuration file.
+
+```json
+{
+  "gateway_binary": "agentgateway-linux-amd64",
+  "profile": "approved-profile",
+  "main_port": 18790,
+  "main_status_key": "main-status.key",
+  "port": 18791,
+  "issuer": "https://issuer.example.org/",
+  "audience": "robot-system-mcp",
+  "jwks": "verification-keys.json"
+}
+```
+
+Prepare the approved profile with `AGENTS.md`, `skills/<name>/SKILL.md` and `manifest.json`. The manifest has `schema_version: 1`, `project`, `role`, `revision`, `instructions_sha256` and an array `skills` with `name`, `revision` and `sha256` for each skill. Compute the SHA-256 values from the actual files. One profile contains one active revision of each selected skill. Restart the mode when activating a different manifest.
+
+```sh
+python3.12 -m venv .venv-mcp
+.venv-mcp/bin/pip install --require-hashes --only-binary :all: -r requirements-mcp-linux-x86_64.lock
+.venv-mcp/bin/python -B -m model_server.mcp_node ./node.json --check
+.venv-mcp/bin/python -B -m model_server.mcp_node ./node.json
+```
+
+Tokens carry the matching `project` and `role`. A token with `cluster_read: true` also gets `cluster_status` and `check_context`. The mode binds the MCP port to loopback. Agent enrollment over public HTTPS, dispatch into a shared team queue and cloud wakeups are tracked as subsequent cluster capabilities. [Local verification](CLUSTER-MCP-NODE-RESULTS.json)

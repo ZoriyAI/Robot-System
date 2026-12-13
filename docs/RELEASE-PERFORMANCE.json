@@ -360,6 +360,12 @@
       "receipts": [],
       "note": "Verified the Studio-to-Main launch from a fresh local ZIP and preservation of the controller address after restart. No new comparable CPU LoRA run.",
       "note_ru": "Проверили открытие Main из Studio на свежем ZIP и сохранение адреса кластера после перезапуска. Сопоставимого замера LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-rc.13",
+      "receipts": [],
+      "note": "Verified Studio's local MCP Node in both languages and read two ready Nodes from a separate live Main. No new comparable CPU LoRA run.",
+      "note_ru": "Проверили локальную MCP Node из Studio на обоих языках и получили две готовые ноды от отдельного живого Main. Сопоставимого замера LoRA нет."
     }
   ]
 }

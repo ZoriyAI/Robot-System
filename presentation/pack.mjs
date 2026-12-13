@@ -82,6 +82,7 @@ const contextFitImages = await localizedCapture("model-context-fit");
 const clusterNodeImages = await localizedCapture("cluster-node32");
 const mainBotImages = await localizedCapture("main-bot-node");
 const studioMainImages = await localizedCapture("studio-open-main");
+const studioMCPNodeImages = await localizedCapture("studio-mcp-node");
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -634,6 +635,26 @@ function studioMainCase(russian) {
     `<a href="../docs/STUDIO-OPEN-MAIN-RESULTS.json">${word("Browser test results", "Результаты проверки")}</a></p></div>` +
     `<figure class="bench"><img id="studio-open-main-preview" width="390" height="844" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${studioMainImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></div></section>`;
+}
+
+function studioMCPNodeCase(russian) {
+  const language = russian ? "ru" : "en";
+  const guide = russian ? "CLUSTER-MCP.md" : "CLUSTER-MCP.en.md";
+  const heading = russian ? "Агенты получают общие инструкции и навыки" : "Give your agents the same instructions and skills";
+  const description = russian
+    ? "Откройте MCP Node в разделе «Установка», запустите её и передайте клиенту адрес и ключ. До загрузки первой модели можно проверить, что клиент прочитал инструкции и навыки."
+    : "Open MCP Node in Setup, start it, and give your client the address and access key. Before loading a model, you can verify that the client reads both the instructions and the skill files.";
+  const result = russian
+    ? "В отдельной проверке живой Main показал две готовые ноды. Доступ к сведениям о них проверили для двух профилей с разными правами."
+    : "In a separate live check, Main reported two ready Nodes. We checked fleet visibility for two profiles with different permissions.";
+  const caption = russian ? "Viewfinder Studio сразу после запуска, до подключения моделей" : "Viewfinder Studio before any models are attached";
+  const guideLabel = russian ? "Подключить агента" : "Connect an agent";
+  const testLabel = russian ? "Результаты проверки" : "Verification results";
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-mcp-node" aria-labelledby="studio-mcp-node-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-mcp-node-heading">${heading}</h3><p>${description}</p><p>${result}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}#mcp-node">${guideLabel}</a><a href="../docs/CLUSTER-MCP-NODE-RESULTS.json">${testLabel}</a></div></div>` +
+    `<figure class="bench"><img id="studio-mcp-node-preview" width="370" height="${russian ? 536 : 404}" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${studioMCPNodeImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
 function mainBotNodeCase(russian) {
@@ -1638,6 +1659,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-robot-journal-backends></div>', () => journalBackendResults(russian))
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
+    .replace('<div data-studio-mcp-node></div>', () => studioMCPNodeCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

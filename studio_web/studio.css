@@ -56,6 +56,10 @@ nav small { font-size: .82rem; }
 .main-launch p{margin:0;max-width:57ch;color:var(--muted)}
 .main-launch-controls{display:grid;gap:.4rem}
 .main-launch-controls small:empty{display:none}
+.mcp-launch .actions{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}
+.mcp-details{flex:1 0 100%;min-width:0;border-top:1px solid var(--line);padding-top:.8rem;display:grid;gap:.65rem}
+.mcp-details label{width:min(100%,35rem)}
+.mcp-details p{font-variant-numeric:tabular-nums}
 .card form, form.card { display: grid; gap: .74rem; }
 .card form p, form.card p { margin: 0; }
 .equal { display: grid; gap: .75rem; }

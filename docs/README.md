@@ -22,6 +22,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Run a CPU model for OpenCode on a separate VM | [Model Server guide](MODEL-SERVER.md) · [Measurements](MODEL-SERVER-DESIGN.md) |
 | See what needs internet access when running a model | [Model Server connections by step](MODEL-SERVER.md#when-the-vm-needs-internet) |
 | Plan nodes and move model files | [Cluster and datastore](MODEL-CLUSTER.en.md) |
+| Connect several agents to the same instructions and skills | [MCP Node](CLUSTER-MCP.en.md#mcp-node) · [Team workflow](TEAM-WORKFLOW.en.md) |
 | Compare large GGUFs in a 64 GiB VM | [Tasks, charts, and reproduction](CPU-LARGE-MODELS.en.md) |
 | Understand waiting and retries with multiple clients | [Model Server request queue](MODEL-SERVER.md#when-a-client-waits-for-its-turn) |
 | Add models by catalog, Hugging Face link, or GGUF file | [Import and capacity checks](MODEL-SERVER.md#store-and-activate-a-gguf) · [Real import GIF](assets/model-server-import-preview.gif) |
