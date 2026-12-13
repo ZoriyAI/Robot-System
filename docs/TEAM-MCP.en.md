@@ -43,6 +43,8 @@ Use `team_status_read` to see ready and blocked tasks, inspect a worker lease by
 
 The managed GitHub review skill uses `github_checks_read` for one operator-selected public repository and an exact pull request head. [GitHub setup and read-only tool](GITHUB-EVIDENCE.en.md)
 
+Use `team_attempt_read` for [results from a scheduled Agent Node](TEAM-ATTEMPTS.en.md) when sharing is enabled. Viewer tokens can look up the exact receipt. The scheduled worker records it with its own role.
+
 ## Add the connection in OpenCode 2
 
 To create a scheduled OpenCode worker and pick a model from Main, follow the [Agent Node guide](AGENT-NODE.en.md). The steps below connect an interactive OpenCode project to a role.

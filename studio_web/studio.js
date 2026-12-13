@@ -530,6 +530,7 @@ async function restoreMCPNode() {
 
 let serviceNodeState = null;
 let serviceNodeConfigured = false;
+let serviceAttemptSharing = false;
 let serviceNodeMessage = "";
 let serviceTaskDraft = null;
 let serviceTaskResult = null;
@@ -569,6 +570,7 @@ function renderServiceNode() {
   renderServiceTask();
   byId("service-node-check").hidden = !serviceNodeConfigured;
   byId("service-node-stop").hidden = !serviceNodeConfigured;
+  byId("service-node-share-settings").hidden = !serviceNodeConfigured || serviceAttemptSharing;
   byId("service-node-details").hidden = !serviceNodeState;
   byId("service-team-plan").hidden = !serviceNodeConfigured;
   byId("team-memory").hidden = !serviceNodeConfigured;
@@ -580,14 +582,14 @@ function renderServiceNode() {
   }
 }
 async function serviceNodeAction(action, message, execute) {
-  const buttons = ["start", "check", "stop", "copy", "task"].map(name => byId("service-node-" + name));
+  const buttons = ["start", "check", "stop", "copy", "task", "share"].map(name => byId("service-node-" + name));
   serviceNodeMessage = message;
   renderServiceNode();
   buttons.forEach(button => { button.disabled = true; });
   try {
     await execute(action);
-  } catch {
-    serviceNodeMessage = "serviceNodeUnavailable";
+  } catch (error) {
+    serviceNodeMessage = error.message === t("teamAttemptsStopQueue") ? "teamAttemptsStopQueue" : "serviceNodeUnavailable";
     if (action === "start" || action === "check") serviceNodeState = null;
   } finally {
     buttons.forEach(button => { button.disabled = false; });
@@ -601,12 +603,20 @@ for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "se
   byId("service-node-" + action).addEventListener("click", () => serviceNodeAction(action, message, async operation => {
     const result = await api("/api/service-node/" + operation, {});
     serviceNodeConfigured = true;
+    if (typeof result.attempt_sharing === "boolean") serviceAttemptSharing = result.attempt_sharing;
     serviceNodeState = result.stopped ? null : result;
     serviceNodeMessage = result.stopped ? "serviceNodeStopped" : "serviceNodeReady";
     byId("service-node-token").value = "";
     byId("service-node-token-fallback").hidden = true;
   }));
 }
+byId("service-node-share").addEventListener("click", () =>
+  serviceNodeAction("enable-attempt-sharing", "serviceNodeChecking", async operation => {
+    const result = await api("/api/service-node/" + operation, {});
+    serviceAttemptSharing = result.attempt_sharing === true;
+    serviceNodeMessage = "teamAttemptsEnabled";
+    byId("service-node-start").focus();
+  }));
 byId("service-node-copy").addEventListener("click", () => serviceNodeAction("connection", "", async operation => {
   const role = byId("service-node-role").value;
   const result = await api("/api/service-node/" + operation, { role });
@@ -651,6 +661,11 @@ function renderWorkerReceipts(list, attempts) {
     label.title = attempt.task_id;
     message.textContent = t(serviceWorkerLabels[attempt.status]);
     row.append(label, message);
+    if (attempt.publication) {
+      const publication = document.createElement("p");
+      publication.textContent = t(attempt.publication.state === "stored" ? "agentReceiptShared" : "agentReceiptShareUnconfirmed");
+      row.append(publication);
+    }
     if (attempt.result?.summary) {
       const summary = document.createElement("small");
       summary.textContent = attempt.result.summary;
@@ -666,6 +681,11 @@ function renderWorkerReceipts(list, attempts) {
     id.textContent = attempt.task_id;
     duration.textContent = t("serviceWorkerTime", { duration: seconds.format(attempt.elapsed_s) });
     details.append(toggle, id, duration);
+    if (attempt.publication?.receipt_id) {
+      const reference = document.createElement("code");
+      reference.textContent = attempt.publication.receipt_id;
+      details.append(document.createElement("br"), reference);
+    }
     if (attempt.result?.evidence?.length) {
       const entries = document.createElement("ul");
       for (const evidence of attempt.result.evidence) {
@@ -782,6 +802,7 @@ async function restoreServiceNode() {
   try {
     const result = await api("/api/service-node/status");
     serviceNodeConfigured = result.configured;
+    serviceAttemptSharing = result.attempt_sharing === true;
     serviceNodeState = result.node;
     serviceNodeMessage = result.node ? "serviceNodeReady" : "";
     renderServiceNode();

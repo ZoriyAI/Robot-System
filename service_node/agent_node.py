@@ -19,6 +19,7 @@ from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Requ
 
 from model_server.cluster_enrollment import save_config
 from .manager import ServiceNode
+from .shared_attempts import OUTCOMES, receipt_key, timestamp
 from .worker import TaskWorker, WORKERS, worker_lock
 
 
@@ -141,19 +142,19 @@ def ready_models(main_url, key):
                    and MODEL_ID.fullmatch(row["id"])})
 
 
-def team_request(endpoint, token, method, params):
+def team_request(endpoint, token, method, params, *, timeout=20):
     request = Request(endpoint, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),
                       headers={"Authorization": "Bearer " + token, "Content-Type": "application/json",
                                "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25"})
-    envelope = response_json(request, failure="agentNodeTeam", timeout=20)
+    envelope = response_json(request, failure="agentNodeTeam", timeout=timeout)
     value = envelope.get("result")
     if envelope.get("id") != 1 or not isinstance(value, dict) or value.get("isError") is True:
         raise ValueError("agentNodeTeam")
     return value
 
 
-def team_call(endpoint, token, tool, arguments):
-    result = team_request(endpoint, token, "tools/call", {"name": tool, "arguments": arguments})
+def team_call(endpoint, token, tool, arguments, **options):
+    result = team_request(endpoint, token, "tools/call", {"name": tool, "arguments": arguments}, **options)
     data = result.get("structuredContent")
     if data is None:
         try:
@@ -198,19 +199,21 @@ def normalize_settings(settings, role, *, for_probe=False, verify_executable=Tru
         raise ValueError("agentNodeDispatchMode")
     return {"schema": 1, "project": project, "role": role, "binary": binary, "main_url": main_url,
             "main_key": main_key, "team_url": team_url, "worker_token": worker_token, "viewer_token": viewer_token,
-            "model": model or "", "context": context, "dispatch": dispatch}
+            "model": model or "", "context": context, "dispatch": dispatch, "share_attempts": settings.get("share_attempts") is True}
 
 
 def probe(settings):
     check_managed_policy()
     version = opencode_version(settings["binary"])
     models = ready_models(settings["main_url"], settings["main_key"])
-    if not {"items_read", "advance"} <= tool_names(settings["team_url"] + "/mcp/" + settings["role"], settings["worker_token"]):
+    worker = tool_names(settings["team_url"] + "/mcp/" + settings["role"], settings["worker_token"])
+    if not {"items_read", "advance"} <= worker:
         raise ValueError("agentNodeTeam")
     viewer = tool_names(settings["team_url"] + "/mcp/viewer", settings["viewer_token"])
-    if "skills_read" not in viewer or "advance" in viewer:
+    if "skills_read" not in viewer or {"advance", "team_attempt_submit"} & viewer:
         raise ValueError("agentNodeTeam")
-    return {"version": version, "models": models, "project": settings["project"], "memory": "bm_read" in viewer}
+    return {"version": version, "models": models, "project": settings["project"], "memory": "bm_read" in viewer,
+            "share_attempts": "team_attempt_submit" in worker and "team_attempt_read" in viewer}
 
 
 def load_profile(path, role):
@@ -338,15 +341,38 @@ class AgentNode:
     def recent_attempts(self):
         return self.state.recent_attempts(role=self.role)
 
+    def share_attempt(self, config, claim, receipt, path):
+        if not config["share_attempts"]:
+            return None
+        attempt_id = receipt["attempt_id"]
+        if receipt["status"] not in OUTCOMES or claim.get("claimRef") != attempt_id:
+            return {"state": "unconfirmed"}
+        task_id = receipt["task_id"]
+        claimed_at = timestamp(claim.get("originalClaimedAt"))
+        digest = sha256(path.read_bytes()).hexdigest()
+        identity = receipt_key(task_id, self.role, claimed_at)
+        data = {"task_id": task_id, "attempt_id": attempt_id, "claimed_at": claimed_at, "model": config["model"],
+                "outcome": receipt["status"], "elapsed_ms": round(receipt["elapsed_s"] * 1000),
+                "receipt_sha256": digest}
+        endpoint = config["team_url"] + "/mcp/" + self.role
+        for _ in range(2):
+            try:
+                confirmed = team_call(endpoint, config["worker_token"], "team_attempt_submit", data, timeout=8)
+                if all(confirmed.get(key) == data[key] for key in ("task_id", "attempt_id", "receipt_sha256")) and confirmed.get("receipt_id") == identity:
+                    return {"state": "stored", "receipt_id": identity}
+            except ValueError:
+                continue
+        return {"state": "unconfirmed", "receipt_id": identity}
+
     def view(self):
         if not self.config.is_file():
             return None
         config = self.load()
-        return {key: config[key] for key in ("binary", "model", "main_url", "team_url", "project", "context", "dispatch")}
+        return {key: config[key] for key in ("binary", "model", "main_url", "team_url", "project", "context", "dispatch", "share_attempts")}
 
     def worker(self, timeout=600, *, runner=None):
         return TaskWorker(self, self.role, self.runner if runner is None else runner,
-                          run_timeout=timeout, check_capacity=self.check_capacity)
+                          run_timeout=timeout, check_capacity=self.check_capacity, share_attempt=self.share_attempt)
 
 
 def agent_action(root, data):
@@ -372,6 +398,7 @@ def agent_action(root, data):
         return checked
     if settings["model"] not in checked["models"]:
         raise ValueError("agentNodeModel")
+    settings["share_attempts"] = checked.get("share_attempts") is True
     interval, timeout = data.get("interval", 300), data.get("timeout", 600)
     if type(interval) is not int or not 15 <= interval <= 86400 or type(timeout) is not int or not 1 <= timeout <= 3600:
         raise ValueError("scheduleInterval")

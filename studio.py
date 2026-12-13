@@ -30,6 +30,7 @@ from service_node.agent_node import agent_action
 from service_node.manager import ServiceNode
 from service_node.github_evidence import github_action
 from service_node.overview import team_status
+from service_node.shared_attempts import read_attempts
 from service_node.schedule import WorkerSchedule
 from service_node.team_memory import TeamMemory
 from service_node.worker import WORKERS
@@ -248,12 +249,15 @@ class Workspace:
             return node.connection(data.get("role"))
         if action == "task":
             return node.create_task(data.get("title"), data.get("description"), data.get("request_id"))
+        if action == "enable-attempt-sharing":
+            return node.enable_attempt_sharing()
         self.service_receipt = None
         if action == "stop":
             return node.stop()
         if action == "start":
-            port = node.load()["task_port"] if node.config.exists() else free_loopback_port()
-            node.initialize(port)
+            existing = node.config.exists()
+            port = node.load()["task_port"] if existing else free_loopback_port()
+            node.initialize(port, share_attempts=not existing)
         self.service_receipt = node.start() if action == "start" else node.check()
         return self.service_receipt
 
@@ -501,8 +505,10 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path == "/api/service-node/results":
                     return self.json(200, {"attempts": workspace.service_node.recent_attempts()})
                 if self.path == "/api/service-node/status":
-                    return self.json(200, {"configured": workspace.service_node.config.is_file(),
-                                           "node": workspace.service_receipt})
+                    node = workspace.service_node
+                    configured = node.config.is_file()
+                    return self.json(200, {"configured": configured, "node": workspace.service_receipt,
+                                           "attempt_sharing": configured and node.attempt_sharing(node.load())})
                 if self.path == "/api/mcp-node/status":
                     return self.json(200, workspace.mcp_node.status())
                 if self.path == "/api/skills":
@@ -572,7 +578,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/mcp-node/stop":
                 return self.json(200, workspace.mcp_node.stop())
             if self.path in ("/api/service-node/start", "/api/service-node/check", "/api/service-node/stop",
-                             "/api/service-node/connection", "/api/service-node/task"):
+                             "/api/service-node/connection", "/api/service-node/task", "/api/service-node/enable-attempt-sharing"):
                 return self.json(200, workspace.service_action(self.path.rsplit("/", 1)[1], data))
             if self.path == "/api/service-node/schedules":
                 return self.json(200, workspace.schedule_action(data))
@@ -582,6 +588,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, github_action(workspace.service_node, data))
             if self.path == "/api/service-node/team-status":
                 return self.json(200, team_status(workspace.service_node, data.get("task_id")))
+            if self.path == "/api/service-node/team-attempts":
+                return self.json(200, read_attempts(workspace.service_node, data.get("task_id"), data.get("receipt_id")))
             if self.path == "/api/service-node/team-plan":
                 return self.json(200, workspace.team_plan_action(data))
             if self.path == "/api/service-node/team-memory":

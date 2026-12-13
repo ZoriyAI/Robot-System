@@ -1762,3 +1762,66 @@ test("Model availability showcase shows the localized busy-worker handoff", asyn
     expect(await pageSize(page)).toEqual([width, width]);
   }
 });
+
+test("Team task shows an exact shared receipt on mobile and can recover after a read error", async ({ page }) => {
+  const id = "9a9a9a9a-2e2e-4333-8111-124312431241";
+  const time = "2026-12-14T01:41:17+00:00";
+  const key = "agent-attempt-" + "a".repeat(32);
+  const digest = "f".repeat(64);
+  let calls = 0;
+  await page.route("**/api/service-node/status", route => route.fulfill({
+    json: {configured: true, node: null, attempt_sharing: true},
+  }));
+  await page.route("**/api/service-node/team-status", route => {
+    const task = {id, title: "Signed review", role: "work"};
+    if (route.request().postDataJSON().task_id) return route.fulfill({json: {
+      item: task, observed_at: time, lease: {state: "unclaimed"},
+      gate: {can_advance: false, reason: "note", missing_note_count: 1, dependency_ids: []},
+    }});
+    return route.fulfill({json: {observed_at: time, ready: {items: [], total: 0}, active: {items: [task], total: 1},
+      blocked: {items: [], total: 0}, claim_counts: {held: 0, expired: 0}}});
+  });
+  await page.route("**/api/service-node/team-attempts", route => {
+    expect(route.request().postDataJSON()).toEqual({task_id: id});
+    calls += 1;
+    if (calls === 1) return route.fulfill({status: 400, json: {error: "teamAttemptRead"}});
+    return route.fulfill({json: {task_id: id, enabled: true, truncated: false, attempts: [
+      {receipt_id: key, worker: "worker-two", model: "qwen3-4b-q4-k-m", outcome: "awaiting_review", elapsed_ms: 53841,
+        receipt_sha256: digest, stored_at: time},
+    ]}});
+  });
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto(studio + "/#setup");
+  const panel = page.locator("#team-status-panel");
+  await panel.locator(":scope > summary").press("Enter");
+  await panel.getByRole("button", {name: "Signed review"}).click();
+  await panel.getByRole("button", {name: "Read shared results"}).click();
+  const readout = panel.locator("#team-attempt-readout");
+  await expect(readout).toBeFocused();
+  await expect(readout).toContainText("did not return a valid shared receipt");
+  await panel.getByRole("button", {name: "Refresh shared results"}).click();
+  await expect(readout).toContainText("Result ready for review");
+  await page.locator('[data-language="ru"]').click();
+  await expect(readout).toContainText("Результат готов к проверке");
+  await expect(readout).toContainText("53,841 с");
+  await readout.getByText("ID и контрольная сумма отчёта").click();
+  await expect(readout.getByText(digest, {exact: true})).toBeVisible();
+  await expect(readout.getByText(key, {exact: true})).toBeVisible();
+  expect(await pageSize(page)).toEqual([390, 390]);
+  expect(calls).toBe(2);
+});
+
+test("Shared attempt showcase opens bilingual results and the real Studio capture", async ({ page }) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto(url + "#studio-shared-attempt");
+    const panel = page.locator("#studio-shared-attempt");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-shared-attempt[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText(language === "ru" ? "0,909 с" : "0.909 s");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href", /TEAM-ATTEMPTS-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});

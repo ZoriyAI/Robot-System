@@ -29,6 +29,8 @@ ROLES = {
     "worker-two": ("agent", ["read", "advance"]),
     "viewer": ("agent", ["read"]),
 }
+GATEWAY_WORKERS = {role: "gateway-" + role for role in ("worker-one", "worker-two")}
+SHARING_ROLES = {role: ("agent", ["read", "advance", "write-notes"]) for role in GATEWAY_WORKERS.values()}
 
 
 class ServiceNode:
@@ -70,7 +72,32 @@ class ServiceNode:
             raise ValueError(f"The {role} key is invalid.")
         return value
 
-    def initialize(self, port):
+    def authorization(self, config, roles, *, create=False):
+        entries = []
+        for role, (kind, capabilities) in roles.items():
+            path = self.root / (role + ".key")
+            if create and not path.exists() and not path.is_symlink():
+                private_file(path, secrets.token_urlsafe(32) + "\n")
+            digest = sha256(self.read_key(role).encode("ascii")).hexdigest()
+            record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
+            if kind == "agent":
+                record["scope"] = {"tags_include": [config["project"]]}
+            entries.append(record)
+        return {"version": 1, "tokens": entries}
+
+    def read_authorization(self):
+        path = self.root / "api-tokens.json"
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 16384:
+            raise ValueError("The task authorization file is invalid.")
+        return json.loads(path.read_text())
+
+    def attempt_sharing(self, config):
+        try:
+            return self.read_authorization() == self.authorization(config, ROLES | SHARING_ROLES)
+        except (OSError, ValueError):
+            return False
+
+    def initialize(self, port, *, share_attempts=False):
         if not valid_port(port):
             raise ValueError("The local task port must be between 1024 and 65535.")
         with self.locked(create=True):
@@ -81,26 +108,32 @@ class ServiceNode:
             else:
                 config = {"schema": 1, "project": "robot-service-" + secrets.token_hex(6), "task_port": port}
                 save_config(self.config, config)
-            entries = []
-            for role, (kind, capabilities) in ROLES.items():
-                path = self.root / (role + ".key")
-                if not path.exists() and not path.is_symlink():
-                    private_file(path, secrets.token_urlsafe(32) + "\n")
-                digest = sha256(self.read_key(role).encode("ascii")).hexdigest()
-                record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
-                if kind == "agent":
-                    record["scope"] = {"tags_include": [config["project"]]}
-                entries.append(record)
             tokens = self.root / "api-tokens.json"
-            expected = {"version": 1, "tokens": entries}
+            baseline = self.authorization(config, ROLES, create=True)
             if tokens.exists() or tokens.is_symlink():
-                if tokens.is_symlink() or not tokens.is_file() or json.loads(tokens.read_text()) != expected:
+                if self.read_authorization() != baseline and not self.attempt_sharing(config):
                     raise ValueError("The task authorization file differs from this workspace's credentials.")
+                if share_attempts and not self.attempt_sharing(config):
+                    raise ValueError("Enable attempt sharing for the existing Service Node while its queue is stopped.")
             else:
-                save_config(tokens, expected)
+                manifest = self.authorization(config, ROLES | SHARING_ROLES, create=True) if share_attempts else baseline
+                save_config(tokens, manifest)
             # The non-root container reads the hashes through a read-only bind mount.
             tokens.chmod(0o644)
             return {**config, "roles": list(ROLES)}
+
+    def enable_attempt_sharing(self):
+        with self.locked():
+            config = self.load()
+            manifest = self.root / "api-tokens.json"
+            if not self.attempt_sharing(config):
+                if self.read_authorization() != self.authorization(config, ROLES):
+                    raise ValueError("The task authorization file differs from this workspace's credentials.")
+                if self.compose(config, ["ps", "--status", "running", "--quiet", "tasks"], limit=12).strip():
+                    raise ValueError("teamAttemptsStopQueue")
+                save_config(manifest, self.authorization(config, ROLES | SHARING_ROLES, create=True))
+            manifest.chmod(0o644)
+            return {"project": config["project"], "attempt_sharing": self.attempt_sharing(config)}
 
     def compose(self, config, args, *, limit, stdin=None):
         env = {name: value for name, value in os.environ.items() if not name.startswith("COMPOSE_")}
@@ -139,7 +172,8 @@ class ServiceNode:
         memory = json.loads(response)
         if memory.get("project") != "main" or memory.get("read") is not True:
             raise ValueError("Basic Memory did not read the shared project.")
-        return {**config, "tasks": True, "memory": True, "task_mcp": f"http://127.0.0.1:{config['task_port']}/mcp",
+        return {**config, "tasks": True, "memory": True, "attempt_sharing": self.attempt_sharing(config),
+                "task_mcp": f"http://127.0.0.1:{config['task_port']}/mcp",
                 "memory_project": memory["project"]}
 
     def task_operation(self, config, role, tool, arguments):
@@ -148,10 +182,13 @@ class ServiceNode:
         request = Request(endpoint, data=json.dumps(arguments).encode(), headers=headers)
         try:
             with build_opener(ProxyHandler({})).open(request, timeout=5) as response:
-                result = json.load(response)
+                raw = response.read(2 * 1024 * 1024 + 1)
+                if len(raw) > 2 * 1024 * 1024:
+                    raise ValueError("The task service returned too much data.")
+                result = json.loads(raw)
         except (URLError, TimeoutError) as error:
             raise ValueError("The task service rejected the operation.") from error
-        if result.get("ok") is not True or not isinstance(result.get("data"), dict):
+        if not isinstance(result, dict) or result.get("ok") is not True or not isinstance(result.get("data"), dict):
             raise ValueError("The task service did not verify the operation.")
         return result["data"]
 
@@ -218,7 +255,11 @@ class ServiceNode:
                         or (role is not None and value["role"] != role)
                         or value["status"] not in ("awaiting_review", "lease_lost", "runner_failed", "runner_timeout", "invalid_result")):
                     continue
-                results.append({key: value[key] for key in ("task_id", "attempt_id", "role", "status", "elapsed_s", "recorded_at", "result")})
+                entry = {key: value[key] for key in ("task_id", "attempt_id", "role", "status", "elapsed_s", "recorded_at", "result")}
+                publication = attempt_publication(path.parent / "publication.json")
+                if publication:
+                    entry["publication"] = publication
+                results.append(entry)
             except (OSError, ValueError, TypeError, KeyError):
                 continue
         return results
@@ -232,3 +273,24 @@ class ServiceNode:
 
 def valid_port(value):
     return type(value) is int and 1024 <= value <= 65535
+
+
+def attempt_publication(path):
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as file:
+            info = os.fstat(file.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_uid != os.getuid():
+                return None
+            raw = file.read(1025)
+        if len(raw) > 1024:
+            return None
+        result = json.loads(raw)
+        if not isinstance(result, dict) or result.get("state") not in ("stored", "unconfirmed"):
+            return None
+        receipt_id = result.get("receipt_id")
+        if isinstance(receipt_id, str) and re.fullmatch(r"agent-attempt-[a-f0-9]{32}", receipt_id):
+            return {"state": result["state"], "receipt_id": receipt_id}
+        return {"state": "unconfirmed"}
+    except (OSError, ValueError):
+        return None

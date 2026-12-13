@@ -102,6 +102,8 @@ const githubEvidenceImages = await localizedCapture("studio-github-evidence");
 const githubEvidence = JSON.parse(await read("../docs/GITHUB-EVIDENCE-RESULTS.json"));
 const agentCapacityImages = await localizedCapture("studio-agent-capacity");
 const agentCapacity = JSON.parse(await read("../docs/MODEL-ADMISSION-RESULTS.json"));
+const sharedAttemptImages = await localizedCapture("studio-shared-attempt");
+const sharedAttempt = JSON.parse(await read("../docs/TEAM-ATTEMPTS-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -968,6 +970,33 @@ function studioAgentCapacityCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up a worker", "Настроить исполнителя")}</a>` +
     `<a href="../docs/MODEL-ADMISSION-RESULTS.json">${copy("Read the live test", "Открыть отчёт теста")}</a></div></div>` +
     `<figure class="bench"><img id="studio-agent-capacity-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioSharedAttemptCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = sharedAttemptImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const seconds = new Intl.NumberFormat(lang, {minimumFractionDigits:3,maximumFractionDigits:3});
+  const title = copy("Open the result from another worker", "Откройте результат с другой ноды");
+  const caption = copy("Studio shows the worker, model, outcome and exact receipt reference.", "В Studio видны исполнитель, модель, результат и точный ID отчёта.");
+  const guide = copy("TEAM-ATTEMPTS.en.md", "TEAM-ATTEMPTS.md");
+  const time = copy("s", "с");
+  const data = sharedAttempt;
+  const metrics = [
+    [copy("Scheduled worker adapter time", "Работа адаптера по расписанию"), data.cloud_agent.adapter_s],
+    [copy("Exact read through the other worker route", "Чтение через доступ другого исполнителя"), data.cloud_agent.independent_worker_read_s],
+    [copy("ZeroClaw checked four receipt fields", "ZeroClaw сверил четыре поля"), data.bot.elapsed_s],
+  ];
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-shared-attempt" aria-labelledby="studio-shared-attempt-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-shared-attempt-heading">${title}</h3>` +
+    `<p>${copy("Open the task in Studio or ask a viewer agent to read its receipt. A live Vultr worker shared its result. After the Ubuntu queue restarted, the same receipt and digest returned.",
+      "Откройте задачу в Studio или попросите агента с правами наблюдателя прочитать отчёт. В живом тесте исполнитель на Vultr записал результат. После перезапуска очереди Ubuntu вернулись тот же отчёт и SHA‑256.")}</p>` +
+    `<dl class="team-memory-tests">${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${seconds.format(value)} ${time}</dd></div>`).join("")}</dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Read or share a result", "Открыть или передать результат")}</a>` +
+    `<a href="../docs/TEAM-ATTEMPTS-RESULTS.json">${copy("Read the live test", "Открыть отчёт теста")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-shared-attempt-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
@@ -1985,6 +2014,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-team-status></div>', () => studioTeamStatusCase(russian))
     .replace('<div data-studio-github-evidence></div>', () => studioGithubEvidenceCase(russian))
     .replace('<div data-studio-agent-capacity></div>', () => studioAgentCapacityCase(russian))
+    .replace('<div data-studio-shared-attempt></div>', () => studioSharedAttemptCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

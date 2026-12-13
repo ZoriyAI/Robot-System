@@ -37,6 +37,8 @@ Other clients can ask the Main MCP tool `model_availability` for a model's statu
 
 In an Ubuntu guest test, a controlled busy home slot was reported after **9.473 s** and started **zero** model attempts. A second worker used Qwen3‑4B on Vultr and returned the same queued task for review in **105.706 s** of adapter time. [Capture](assets/studio-agent-capacity.en.png) · [Live test and timing definitions](MODEL-ADMISSION-RESULTS.json)
 
+With [shared results enabled on the Service Node](TEAM-ATTEMPTS.en.md), Agent Node copies a receipt summary to the task. **Receipt shared with the team** identifies an acknowledged write. **The private receipt is saved** appears when the queue could not confirm publication.
+
 ## Run from a terminal
 
 Use the same private state path as Studio. The one-time check picks at most one task.

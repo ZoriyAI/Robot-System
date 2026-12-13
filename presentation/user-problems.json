@@ -210,6 +210,27 @@
     }
   },
   {
+    "id": "agent-result-on-another-machine",
+    "guide": "#studio-shared-attempt",
+    "proof": "TEAM-ATTEMPTS-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "Another agent did the work and its report is on a remote machine",
+      "action": "Open the task in Studio and read its shared results. A bot with viewer access can read the same receipt by ID.",
+      "evidence": "A scheduled Qwen3‑4B worker shared a receipt. ZeroClaw in Vultr matched four values, and the same receipt survived a queue restart.",
+      "guideLabel": "See the shared result",
+      "proofLabel": "Live handoff and restart"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Другой агент выполнил задачу, а отчёт остался у него",
+      "action": "Откройте задачу в Studio и посмотрите общие результаты. Бот с правами наблюдателя может прочитать тот же отчёт по ID.",
+      "evidence": "Исполнитель с Qwen3‑4B записал отчёт. ZeroClaw на Vultr сверил четыре значения. После перезапуска очередь вернула тот же отчёт.",
+      "guideLabel": "Посмотреть общий результат",
+      "proofLabel": "Передача и восстановление"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

@@ -14,6 +14,8 @@ The queue overview and selected task show their own last confirmed read times. I
 
 In the Ubuntu guest test, one worker held the lease and the other received a refusal. The status tool reported expiry and the dependency on an operator's review. After stopping and restarting the test queue, the same task ID and dependency returned. The stop, outage check and restart took 19.476 seconds. [Live screen](assets/studio-team-status.en.png) · [Test results](TEAM-STATUS-RESULTS.json)
 
+Open **Read shared results** on a selected task to see [the worker and its receipt](TEAM-ATTEMPTS.en.md). The task status above shows the current queue phase.
+
 ## Read the same state through MCP
 
 The existing [Team MCP gateway](TEAM-MCP.en.md#start-the-gateway) gives each enabled role the read tool `team_status_read`. Call it with `{}` for a queue snapshot. Use `{"task_id":"<full or short task ID>"}` for the selected task. Compare its `project`, `observed_at`, and full returned ID before using the result. The tool uses the native queue's permissions and gate evaluation.

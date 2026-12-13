@@ -3,6 +3,8 @@
 from datetime import datetime, timezone
 import re
 
+from .manager import GATEWAY_WORKERS
+
 
 MAX_ROWS = 8
 WORK_ITEM_ID = re.compile(r"(?:[a-f0-9]{8}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})")
@@ -55,6 +57,7 @@ def lease_state(detail):
         raise ValueError("teamStatusUnavailable")
     found = detail.get("claimedBy")
     actor = found.removeprefix("api:") if isinstance(found, str) else None
+    actor = next((role for role, name in GATEWAY_WORKERS.items() if actor == name), actor)
     until = detail.get("claimExpiresAt")
     if isinstance(until, str):
         until = datetime.fromisoformat(until).isoformat()

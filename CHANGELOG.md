@@ -30,6 +30,11 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.24 · 2026-12-14
+
+- Read a shared Agent Node receipt from the selected task in Studio or through `team_attempt_read`. A scheduled worker shares a structured summary while it holds the task. Viewers can read it, and ZeroClaw matched the four requested fields by exact ID. The queue returned the same receipt after restart. [Setup](docs/TEAM-ATTEMPTS.en.md) · [Live evidence](docs/TEAM-ATTEMPTS-RESULTS.json)
+- The first trial lost its lease when the test queue timed out in a crowded 4 GiB Ubuntu guest. The private failure receipt was preserved. After stopping three retired fixture stacks, a fresh task completed and shared its result. Open **Receipt reference and hash** in Studio to check the recorded source. [Trial conditions](docs/TEAM-ATTEMPTS-RESULTS.json)
+
 ## 0.2.0-rc.23 · 2026-12-14
 
 - Check Main's model availability before taking a queued task. A home Agent Node had been claiming tasks while its model slot was occupied, leading to HTTP 429 and repeated OpenCode attempts. An Ubuntu guest test confirmed that the task stayed available, the busy worker started zero attempts, and a second worker on Vultr submitted the same task for review. [Evidence and timings](docs/MODEL-ADMISSION-RESULTS.json)

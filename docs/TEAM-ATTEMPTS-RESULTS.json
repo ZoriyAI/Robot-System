@@ -1,0 +1,71 @@
+{
+  "viewer_submit_denied": true,
+  "foreign_scope_denied": true,
+  "unleased_worker_denied": true,
+  "generic_write_denied": true,
+  "cloud_agent": {
+    "adapter_s": 29.417,
+    "seconds_to_shared_readback": 46.158,
+    "independent_worker_read_s": 0.909,
+    "owner_rule_applied": true,
+    "private_digest_match": true,
+    "private_receipt_bytes": 522,
+    "exact_mcp_response_bytes": 534
+  },
+  "task_role_after_mcp_receipt": "work",
+  "other_worker_cannot_publish": true,
+  "stale_time_cannot_publish": true,
+  "identical_retry": true,
+  "conflicting_retry_denied": true,
+  "write_after_release_denied": true,
+  "restart": {
+    "exact_recovered": true,
+    "elapsed_s": 12.994
+  },
+  "migration_retained_task": true,
+  "proof_scope": "One scheduled cloud model receipt plus a separate native lease and restart trial in a dedicated QEMU queue.",
+  "schema": 1,
+  "first_trial": {
+    "stage": "runner",
+    "outcome": "lease_lost",
+    "adapter_seconds": 47.382,
+    "queue_transport": "upstream timeouts",
+    "guest_available_ram_mib": 317,
+    "retry_guest_available_ram_mib": 1472,
+    "old_fixture_services_stopped": 6,
+    "fixture_volumes_retained": true
+  },
+  "bot": {
+    "bot": "ZeroClaw 0.9.0",
+    "model": "qwen3-4b-q4-k-m",
+    "role": "viewer",
+    "elapsed_s": 55.09,
+    "status": 0,
+    "matched": {
+      "receipt_id": true,
+      "worker": true,
+      "outcome": true,
+      "receipt_sha256": true
+    },
+    "adapter_sha256": "9c69cdb637b6e3f50d2a32f5a870885b5954b0c3e823589dadccd5cc5a2cd729",
+    "native_attempt_read_calls": 1
+  },
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "exact_after_restart": true,
+      "overflow": false,
+      "file": "assets/studio-shared-attempt.en.png",
+      "sha256": "4e3aec6a20046207471e02701da8107870065ba6a262a687ff45ae640dd7924a"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "exact_after_restart": true,
+      "overflow": false,
+      "file": "assets/studio-shared-attempt.ru.png",
+      "sha256": "ab2b912aa818a2cbaa962d8d6777fb6d3b1b426a19e4c282bb0c1bf03915aba9"
+    }
+  ]
+}
