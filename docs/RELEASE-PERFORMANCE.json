@@ -312,6 +312,12 @@
       "receipts": [],
       "note": "Measured verified adapter transfer from Training VM to Model Server. The routing score rose from 3/12 to 10/12.",
       "note_ru": "Проверили перенос адаптера из Training VM в Model Server. Результат маршрутизации вырос с 3/12 до 10/12."
+    },
+    {
+      "tag": "v0.2.0-rc.5",
+      "receipts": [],
+      "note": "Verified Model Server connections through offline CPU inference, authenticated SSH and a separate public GGUF import.",
+      "note_ru": "Проверили сетевые подключения Model Server при CPU-инференсе без интернета, подключении по SSH с ключом и отдельном публичном импорте GGUF."
     }
   ]
 }

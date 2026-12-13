@@ -21,6 +21,27 @@
     }
   },
   {
+    "id": "model-network",
+    "guide": "#model-server",
+    "proof": "MODEL-SERVER-NETWORK-RESULTS.json",
+    "en": {
+      "workflow": "Model Server",
+      "problem": "I need to know when the VM and my coding tools use the internet",
+      "action": "Open the network guide in the Model Server connection panel. Keep SSH available for OpenCode and review the client tools separately.",
+      "evidence": "An installed CPU model handled 12 requests with loopback only in a QEMU/KVM guest. A separately requested import contacted Hugging Face and its delivery host and verified three GGUF parts.",
+      "guideLabel": "Open the Model Server workflow",
+      "proofLabel": "Offline, SSH and import evidence"
+    },
+    "ru": {
+      "workflow": "Model Server",
+      "problem": "Хочу понимать, когда виртуалка и помощник выходят в интернет",
+      "action": "Откройте памятку о сети в панели подключения. Оставьте SSH для OpenCode и отдельно проверьте настройки его инструментов.",
+      "evidence": "Установленная CPU-модель обработала 12 запросов в госте QEMU/KVM с сетью только через loopback. При явном импорте панель обратилась к Hugging Face и его серверу загрузки и проверила три части GGUF.",
+      "guideLabel": "Перейти к Model Server",
+      "proofLabel": "Работа без интернета, SSH и импорт"
+    }
+  },
+  {
     "id": "model-fit",
     "guide": "#model-server",
     "proof": "MODEL-HUB-CAPACITY-RESULTS.json",

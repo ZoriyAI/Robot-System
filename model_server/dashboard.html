@@ -226,6 +226,13 @@
       <section class="panel" aria-labelledby="connect-heading">
         <h2 id="connect-heading" tabindex="-1" data-ru="Подключение OpenCode">OpenCode connection</h2>
         <p class="muted" data-ru="Оставьте SSH‑туннель открытым. Настройки действуют для выбранной модели.">Keep the SSH tunnel open. The configuration targets the active model.</p>
+        <details class="measurement-history">
+          <summary><span data-ru="Когда виртуалке нужен интернет">When the VM needs internet</span></summary>
+          <p class="muted" data-ru="Установленная модель отвечает без доступа VM в интернет. Для этого подключения OpenCode отправляет запросы в VM через ваш SSH-туннель.">An installed model can answer without internet access from the VM. For this connection, OpenCode sends requests to the VM through your SSH tunnel.</p>
+          <p class="muted" data-ru="При импорте по публичной ссылке VM обращается к Hugging Face и его серверам загрузки. Инструменты OpenCode запускаются на вашем компьютере, и их доступ к сети зависит от настроек клиента.">A public model import contacts Hugging Face and its file delivery service. OpenCode tools run on your computer and their network access depends on your client configuration.</p>
+          <p><a id="network-guide" data-ru="Сетевые подключения по шагам" target="_blank" rel="noreferrer"
+            href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/MODEL-SERVER.md#when-the-vm-needs-internet">Network connections by step</a></p>
+        </details>
         <div class="actions">
           <label><span data-ru="Версия OpenCode">OpenCode version</span>
             <select id="version"><option value="1">1.x</option><option value="2">2.x</option></select>

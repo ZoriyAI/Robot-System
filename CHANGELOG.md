@@ -19,6 +19,10 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.5 · 2026-12-13
+
+- **Model Server connections.** The dashboard explains when setup, model import and OpenCode need network access. An installed QEMU/KVM guest served 12 CPU requests with loopback only. A separate authenticated SSH check and a three-part public GGUF import verified both routes. [Guide](docs/MODEL-SERVER.md#when-the-vm-needs-internet) · [Results](docs/MODEL-SERVER-NETWORK-RESULTS.json)
+
 ## 0.2.0-rc.4 · 2026-12-13
 
 - **Training VM to Model Server.** Verify the pinned Qwen2.5 base and Training VM adapter, then export one importable F16 GGUF. On 12 held-out routing prompts, the same Model Server guest scored 3 with the base and 10 with the exported model. A base checksum mismatch was refused before changing the active model. [Guide](docs/ADAPTER-EXPORT.en.md) · [Test receipt](docs/ADAPTER-EXPORT-RESULTS.json)

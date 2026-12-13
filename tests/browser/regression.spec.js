@@ -730,6 +730,11 @@ test("Model Server guides setup and explains a context refusal on a phone", asyn
   await expect(action).toHaveText("Set up OpenCode");
   await action.click();
   await expect(page.locator("#connect-heading")).toBeFocused();
+  const network = page.locator("details").filter({ has: page.locator("#network-guide") });
+  await expect(network).not.toHaveAttribute("open", "");
+  await network.locator("summary").press("Enter");
+  await expect(network).toContainText("through your SSH tunnel");
+  await expect(network.getByRole("link")).toHaveAttribute("href", /MODEL-SERVER\.md#when-the-vm-needs-internet$/);
   await page.getByRole("button", { name: "Prepare connection" }).click();
   const config = page.locator("#config");
   await expect(config).toContainText("{env:ROBOT_MODEL_API_KEY}");
@@ -741,6 +746,8 @@ test("Model Server guides setup and explains a context refusal on a phone", asyn
   await expect(requests).toContainText("Context too small");
   await expect(requests).toContainText("10,012 / 8,192 tokens");
   await page.getByRole("button", { name: "Русский" }).click();
+  await expect(network.locator("summary")).toHaveText("Когда виртуалке нужен интернет");
+  await expect(network.getByRole("link")).toHaveAttribute("href", /MODEL-SERVER\.ru\.md#когда-виртуалке-нужен-интернет$/);
   await expect(action).toHaveText("Посмотреть запросы клиентов");
   await expect(requests).toContainText("Запрос не помещается в контекст");
   expect(await pageSize(page)).toEqual([390, 390]);
