@@ -30,6 +30,16 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.19 · 2026-12-14
+
+- Publish approved project notes from Studio into a separate Basic Memory volume. The team can reopen the same note by reference and verify its SHA-256 across a service restart. [Guide](docs/TEAM-MEMORY.en.md) · [Test record](docs/TEAM-MEMORY-RESULTS.json)
+- Give Team MCP roles three read tools. The underlying loopback service requires its own generated key. The gateway forwards it while clients keep their separate role tokens. Three clients verified a shared note. The isolated private test note stayed outside their searches. [Access and persistence checks](docs/TEAM-MEMORY-RESULTS.json)
+- A fresh vault originally failed because Basic Memory required an explicit project registration. Docker also omitted the port on the internal-only network. The setup now registers the team project and publishes its authenticated reader on the dedicated bridge through loopback.
+- Managed MCP profile revision 3 includes the Team Memory skill. Studio keeps older profile files and preserves a locally customized revision two. ZeroClaw verifies an approved note through its read-only adapter. [Skill and bot](docs/TEAM-MEMORY-RESULTS.json)
+- A generic instruction to consult memory yielded an incorrect merge recommendation without a verified note. Naming the read tool and checking the returned reference and SHA‑256 yielded the expected hold for a missing task owner. Documented both outcomes and the verification steps. [Decision test](docs/TEAM-MEMORY-RESULTS.json)
+- Team Memory added timing rows and exposed a showcase test that counted every timing in the release section. The test now checks the two original Robot X measurements and the Team Memory case separately. [Browser scenarios](tests/browser/regression.spec.js)
+- RC18 uploaded its Pages artifact, but GitHub Pages failed after queuing the deployment. The release workflow now expects the exact deployment run and successful deploy step. It retries that run once on a deploy failure. [Release workflow tests](tests/test_release_pages.py)
+
 ## 0.2.0-rc.18 · 2026-12-14
 
 - Plan tasks for several agents in Studio. Preview overlapping paths, export the checked plan, reopen the saved plan by ID and record the operator's approval. In a live Ubuntu guest two independent tasks started at once. The overlapping task became eligible after review. [Guide](docs/TEAM-PLAN.en.md) · [Results](docs/TEAM-PLAN-RESULTS.json)

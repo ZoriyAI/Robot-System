@@ -83,13 +83,81 @@ services:
       retries: 15
     restart: unless-stopped
 
+  team-memory-init:
+    image: *memory-image
+    profiles: [team-memory]
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        install -d -o 1000 -g 1000 -m 0700 /state/home /state/home/.basic-memory /state/projects /state/projects/bootstrap /state/projects/team
+        install -o 1000 -g 1000 -m 0600 /run/secrets/team-memory.key /state/home/.basic-memory/team-mcp.key
+    user: "0:0"
+    network_mode: none
+    volumes:
+      - team-memory:/state
+      - type: bind
+        source: ./team-memory.key
+        target: /run/secrets/team-memory.key
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: "no"
+
+  team-memory:
+    image: *memory-image
+    profiles: [team-memory]
+    command: ["python", "/bootstrap/team_memory_bootstrap.py"]
+    environment:
+      HOME: /state/home
+      BASIC_MEMORY_HOME: /state/projects/bootstrap
+      BASIC_MEMORY_PROJECT_ROOT: /state/projects
+      BASIC_MEMORY_DEFAULT_PROJECT: team
+      BASIC_MEMORY_DEFAULT_SEARCH_TYPE: text
+      BASIC_MEMORY_SEMANTIC_EMBEDDING_CACHE_DIR: /cache/hub
+      BASIC_MEMORY_READ_ONLY: "true"
+      BASIC_MEMORY_FORCE_LOCAL: "true"
+      BASIC_MEMORY_NO_PROMOS: "true"
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      NO_PROXY: 127.0.0.1,localhost
+      no_proxy: 127.0.0.1,localhost
+    ports:
+      - target: 8000
+        published: "${ROBOT_SERVICE_TEAM_MEMORY_PORT:-0}"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    networks: [team-readers]
+    depends_on:
+      team-memory-init:
+        condition: service_completed_successfully
+      memory-assets:
+        condition: service_completed_successfully
+    volumes:
+      - team-memory:/state
+      - embeddings:/cache:ro
+      - type: bind
+        source: "${ROBOT_SERVICE_TEAM_MEMORY_BOOTSTRAP:-./team_memory_bootstrap.py}"
+        target: /bootstrap/team_memory_bootstrap.py
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=2).close()"]
+      interval: 3s
+      timeout: 4s
+      start_period: 120s
+      retries: 15
+    restart: unless-stopped
+
 networks:
   queue: {}
   downloads: {}
   memory:
     internal: true
+  team-readers: {}
 
 volumes:
   tasks: {}
   memory: {}
   embeddings: {}
+  team-memory: {}

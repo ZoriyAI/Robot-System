@@ -18,6 +18,8 @@ In a fresh workspace with the OCI images cached, the first full Studio check too
 
 If the work needs multiple agents, use a [Team Plan with file assignments and operator review](TEAM-PLAN.en.md).
 
+Use [Team Memory](TEAM-MEMORY.en.md) to publish approved handoffs and project decisions to authenticated roles. It stores its notes in a separate Basic Memory volume.
+
 ## Connect a local OpenCode client
 
 Use the address shown in Studio in the OpenCode 2 project configuration. This example uses port 31301.

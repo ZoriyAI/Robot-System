@@ -21,6 +21,7 @@
 | Продолжить прерванное дообучение | [Восстановление через Studio и CLI](CPU-TRAINING.md#как-продолжить-прерванное-дообучение-на-cpu) · [Результаты проверки](LORA-RECOVERY-RESULTS.json) |
 | Запустить модель на CPU и подключить OpenCode | [Model Server](MODEL-SERVER.ru.md) · [Замеры скорости](MODEL-SERVER-DESIGN.ru.md) |
 | Запустить общую очередь и сохранить заметки после перезапуска | [Service Node](SERVICE-NODE.md) |
+| Поделиться утверждёнными заметками с агентами | [Team Memory](TEAM-MEMORY.md) · [Проверка на локальной и облачной нодах](TEAM-MEMORY-RESULTS.json) |
 | Запускать независимые задачи параллельно и проверять правки общих файлов | [План команды и проверка Git](TEAM-PLAN.md) · [Результаты](TEAM-PLAN-RESULTS.json) |
 | Включить, приостановить или возобновить опрос очереди из Studio | [Настройка расписания](AGENT-WORKER.md#настройте-расписание-в-studio) · [Проверка расписания](AGENT-SCHEDULE-RESULTS.json) |
 | Проверить результат агента и повторить прогон OpenCode | [Запуск агента](AGENT-WORKER.md) · [Прогон OpenCode](AGENT-WORKER-RESULTS.json) |

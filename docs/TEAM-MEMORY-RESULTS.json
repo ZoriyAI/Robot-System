@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "scenario": "Approve a note in Studio, verify persistence and role access, then test whether a real bot applies the recorded rule.",
+  "environment": {
+    "service_node": "Ubuntu QEMU guest",
+    "guest_vcpus": 2,
+    "guest_memory_gib": 4,
+    "basic_memory": "1.1.0",
+    "agentgateway": "1.8.1",
+    "task_orchestrator": "4.0.2"
+  },
+  "studio": {
+    "en": {
+      "width_px": 1280,
+      "unauthenticated_write_status": 403,
+      "publication_s": 15.337,
+      "retry_same_reference": true,
+      "persisted_after_reload": true,
+      "stored_sha256_matched": true,
+      "verified_read_s": 7.657,
+      "stopped_and_restarted_s": null
+    },
+    "ru": {
+      "width_px": 390,
+      "unauthenticated_write_status": 403,
+      "publication_s": 15.064,
+      "retry_same_reference": true,
+      "persisted_after_reload": true,
+      "stored_sha256_matched": true,
+      "verified_read_s": 7.645,
+      "stopped_and_restarted_s": 34.096
+    }
+  },
+  "team_roles": {
+    "roles": [
+      {
+        "role": "viewer",
+        "wall_s": 9.305,
+        "exact_checksum": true,
+        "scoped_search": true,
+        "private_note_hidden": true,
+        "no_write_tools": true,
+        "no_proxy_resources": true
+      },
+      {
+        "role": "worker-one",
+        "wall_s": 8.901,
+        "exact_checksum": true,
+        "scoped_search": true,
+        "private_note_hidden": true,
+        "no_write_tools": true,
+        "no_proxy_resources": true
+      },
+      {
+        "role": "worker-two",
+        "wall_s": 9.249,
+        "exact_checksum": true,
+        "scoped_search": true,
+        "private_note_hidden": true,
+        "no_write_tools": true,
+        "no_proxy_resources": true
+      }
+    ],
+    "concurrent_wall_s": 9.342
+  },
+  "security": {
+    "default_private_and_team_volumes_distinct": true,
+    "unauthenticated_native_reader_status": 401,
+    "invalid_native_service_key_status": 401,
+    "unauthenticated_team_mcp_status": 401,
+    "private_note_written_and_missing_from_role_search": true,
+    "backend_service_key_applied_to_forwarded_mcp": true
+  },
+  "remote_viewer": {
+    "location": "Existing Ubuntu Vultr CPU Node",
+    "transport": "Private SSH reverse forward",
+    "role": "viewer",
+    "read_only": true,
+    "authorization_confirmed": true,
+    "stored_sha256_matched": true,
+    "wall_s": 5.35
+  },
+  "bot": {
+    "bot": "ZeroClaw 0.9.0",
+    "model": "qwen3-4b-q4-k-m",
+    "role": "viewer",
+    "elapsed_s": 46.704,
+    "return_code": 0,
+    "source_sha256": "e1c47051b42907a1034227275c4ab74d378111f0616daa04e4e939e5d6456622",
+    "final_reference_match": true,
+    "final_note_checksum_match": true,
+    "upstream_service_bearer": true,
+    "memory_policy_applied": true,
+    "decision": "HOLD",
+    "method": "Task named team__read_approved_note and required the original note receipt."
+  },
+  "skill": {
+    "profile_revision": 3,
+    "skill_revision": 1,
+    "skill_name": "team-memory",
+    "skill_sha256": "9d61895cc0b471d2c2412da78c680ab1dd27bb064295a255c888fefa213a93f8",
+    "roles_matched": 3
+  },
+  "publication": {
+    "release_pages_waits_for_exact_deploy_step": true,
+    "retry_of_failed_deployment_run_limit": 1
+  },
+  "scope": [
+    "The team library exposes approved project notes. Studio writes through the same local vault.",
+    "Remote verification used protected SSH forwarding on the existing Ubuntu Vultr CPU Node.",
+    "These timings represent one note and separate checks, with the listed environment.",
+    "The two decision runs used the same recorded project rule and model. They demonstrate one review task and do not estimate the chance of correct recall or decision-making in other tasks."
+  ],
+  "bot_other_attempts": [
+    {
+      "case": "General request to consult a registered approved note",
+      "elapsed_s": 15.167,
+      "decision": "READY",
+      "final_reference_match": false,
+      "final_note_checksum_match": false,
+      "memory_policy_applied": false,
+      "upstream_service_bearer": true
+    },
+    {
+      "case": "First retry after enabling authentication on the underlying service",
+      "ssh_deadline_s": 210,
+      "verified_receipt": false
+    },
+    {
+      "case": "Earlier reference-only task with authenticated Team MCP role before the underlying service required its own key",
+      "elapsed_s": 56.195,
+      "final_reference_match": true,
+      "final_note_checksum_match": true,
+      "upstream_service_bearer": false
+    }
+  ]
+}

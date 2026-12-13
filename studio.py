@@ -28,6 +28,7 @@ from studio_main import StudioMain
 from studio_mcp import StudioMCPNode, free_loopback_port
 from service_node.manager import ServiceNode
 from service_node.schedule import WorkerSchedule
+from service_node.team_memory import TeamMemory
 from service_node.worker import WORKERS
 from service_node.workflow import approve_plan_task, prepare_plan, read_plan, submit_plan
 from studio_preflight import (
@@ -43,6 +44,7 @@ FILES = {
     "/studio-i18n.js": (ASSETS / "studio-i18n.js", "text/javascript; charset=utf-8"),
     "/studio-skills.js": (ASSETS / "studio-skills.js", "text/javascript; charset=utf-8"),
     "/studio-plan.js": (ASSETS / "studio-plan.js", "text/javascript; charset=utf-8"),
+    "/studio-team-memory.js": (ASSETS / "studio-team-memory.js", "text/javascript; charset=utf-8"),
     "/favicon.ico": (ROOT / "presentation" / "favicon.ico", "image/x-icon"),
     "/benchmarks.json": (ROOT / "docs" / "CPU-TRAINING-RESULTS.json", "application/json"),
     "/benchmarks.csv": (ROOT / "docs" / "CPU-LORA.csv", "text/csv; charset=utf-8"),
@@ -230,6 +232,7 @@ class Workspace:
         self.mcp_node = StudioMCPNode(RUNS / "studio-mcp-node", self.cluster)
         self.service_node = ServiceNode(service_state or RUNS / "studio-service-node")
         self.worker_schedule = WorkerSchedule(self.service_node)
+        self.team_memory = TeamMemory(self.service_node)
         self.service_receipt = None
 
     def service_action(self, action, data):
@@ -246,6 +249,21 @@ class Workspace:
             node.initialize(port)
         self.service_receipt = node.start() if action == "start" else node.check()
         return self.service_receipt
+
+    def team_memory_action(self, data):
+        action = data.get("action")
+        memory = self.team_memory
+        if action == "status":
+            return memory.status()
+        if action == "start":
+            return memory.start(free_loopback_port())
+        if action == "stop":
+            return memory.stop()
+        if action == "publish":
+            return memory.publish(data.get("title"), data.get("body"))
+        if action == "read":
+            return memory.read(data.get("reference"))
+        raise ValueError("Choose a Team Memory action.")
 
     def schedule_action(self, data):
         action, role = data.get("action"), data.get("role")
@@ -553,6 +571,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, workspace.schedule_action(data))
             if self.path == "/api/service-node/team-plan":
                 return self.json(200, workspace.team_plan_action(data))
+            if self.path == "/api/service-node/team-memory":
+                return self.json(200, workspace.team_memory_action(data))
             if self.path == "/api/skills/check":
                 return self.json(200, {"skill": validate_skill(data.get("skill"))})
             if self.path == "/api/skills/publish":

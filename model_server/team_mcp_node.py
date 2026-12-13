@@ -16,6 +16,7 @@ ROLES = ("viewer", "worker-one", "worker-two")
 CONFIG_FIELDS = {"gateway_binary", "service_state", "profile", "issuer", "audience", "jwks", "listen_port", "roles"}
 QUEUE_READ = ("items_read", "notes_read")
 QUEUE_WRITE = ("advance",)
+TEAM_MEMORY_READ = ("bm_list", "bm_read", "bm_search")
 PRIVATE_JWK_FIELDS = {"d", "k", "p", "q", "dp", "dq", "qi", "oth"}
 
 
@@ -23,31 +24,39 @@ def role_path(role):
     return "/mcp/" + role
 
 
-def role_route(role, service, config, profile, auth):
+def role_route(role, service, config, profile, auth, memory_port=None):
     audience, issuer, jwks = auth
     project = json.dumps(config["project"])
     label = json.dumps(role)
     membership = f"jwt.project == {project} && jwt.role == {label} && jwt.sub == {label}"
     queue_tools = QUEUE_READ if role == "viewer" else (*QUEUE_READ, *QUEUE_WRITE)
+    tools = [
+        f'mcp.tool.target == "profile" && mcp.tool.name in {json.dumps(PROFILE_TOOLS)}',
+        f'mcp.tool.target == "tasks" && mcp.tool.name in {json.dumps(queue_tools)}',
+    ]
+    targets = [
+        {"name": "profile", "stdio": {
+            "cmd": sys.executable, "args": ["-B", "-m", "model_server.team_mcp_node", "--profile-stdio", str(profile)],
+        }},
+        {"name": "tasks", "mcp": {"host": f"http://127.0.0.1:{config['task_port']}/mcp"},
+         "policies": {"backendAuth": {"key": {"value": {"file": str(service.root / (role + ".key"))}}}}},
+    ]
+    if memory_port is not None:
+        tools.append(f'mcp.tool.target == "memory" && mcp.tool.name in {json.dumps(TEAM_MEMORY_READ)}')
+        targets.append({
+            "name": "memory", "mcp": {"host": f"http://127.0.0.1:{memory_port}/mcp"},
+            "policies": {"backendAuth": {"key": {"value": {"file": str(service.root / "team-memory.key")}}}},
+        })
     return {
         "name": role, "gateways": ["team-mcp"], "matches": [{"path": {"exact": role_path(role)}}],
         "policies": {
             "jwtAuth": {"mode": "strict", "issuer": issuer, "audiences": [audience], "jwks": {"file": str(jwks)}},
             "authorization": {"rules": [membership]},
-            "mcpAuthorization": {"rules": [
-                f'mcp.tool.target == "profile" && mcp.tool.name in {json.dumps(PROFILE_TOOLS)}',
-                f'mcp.tool.target == "tasks" && mcp.tool.name in {json.dumps(queue_tools)}',
-            ]},
+            "mcpAuthorization": {"rules": tools},
         },
         "backends": [{"mcp": {
             "dnsRebindingProtection": True, "statefulMode": "stateless", "prefixMode": "never",
-            "targets": [
-                {"name": "profile", "stdio": {
-                    "cmd": sys.executable, "args": ["-B", "-m", "model_server.team_mcp_node", "--profile-stdio", str(profile)],
-                }},
-                {"name": "tasks", "mcp": {"host": f"http://127.0.0.1:{config['task_port']}/mcp"},
-                 "policies": {"backendAuth": {"key": {"value": {"file": str(service.root / (role + ".key"))}}}}},
-            ],
+            "targets": targets,
         }}],
     }
 
@@ -55,7 +64,7 @@ def role_route(role, service, config, profile, auth):
 def load_settings(path):
     path = path.expanduser().absolute()
     info = json.loads(read_bytes(path.parent, (path.name,)))
-    if not isinstance(info, dict) or set(info) != CONFIG_FIELDS:
+    if not isinstance(info, dict) or set(info) - {"team_memory_port"} != CONFIG_FIELDS:
         raise ValueError("Provide a Team MCP configuration, private queue credentials and public issuer keys.")
     for field in ("gateway_binary", "service_state", "profile", "issuer", "audience", "jwks"):
         if not isinstance(info[field], str) or not 1 <= len(info[field]) <= 4096:
@@ -78,6 +87,12 @@ def load_settings(path):
     listen_port = port_number(info["listen_port"])
     if listen_port == config["task_port"]:
         raise ValueError("Choose a separate Team MCP port.")
+    memory_port = None
+    if "team_memory_port" in info:
+        memory_port = port_number(info["team_memory_port"])
+        if memory_port in (listen_port, config["task_port"]):
+            raise ValueError("Choose a separate Team Memory port.")
+        service.read_key("team-memory")
     profile_dir = resolve(info["profile"]).resolve(strict=True)
     approved = MCPProfile.load(profile_dir)
     jwks = resolve(info["jwks"]).resolve(strict=True)
@@ -89,10 +104,12 @@ def load_settings(path):
     cfg = {
         "config": {key: "127.0.0.1:0" for key in ("adminAddr", "readinessAddr", "statsAddr")},
         "gateways": {"team-mcp": {"bindAddress": "127.0.0.1", "port": listen_port}},
-        "routes": [role_route(role, service, config, profile_dir, (audience, issuer, jwks)) for role in roles],
+        "routes": [role_route(role, service, config, profile_dir, (audience, issuer, jwks), memory_port) for role in roles],
     }
     report = {"gateway_version": GATEWAY_VERSION, "project": config["project"], "profile": approved.identity(),
               "endpoints": {role: f"http://127.0.0.1:{listen_port}{role_path(role)}" for role in roles}}
+    if memory_port is not None:
+        report["team_memory"] = {"tools": list(TEAM_MEMORY_READ), "port": memory_port}
     return checked_gateway(resolve(info["gateway_binary"]).resolve(strict=True)), cfg, report
 
 

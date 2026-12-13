@@ -10,6 +10,7 @@
   <script src="/studio.js" defer></script>
   <script src="/studio-skills.js" defer></script>
   <script src="/studio-plan.js" defer></script>
+  <script src="/studio-team-memory.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main"><span data-copy="skip">Skip to content</span></a>
@@ -168,6 +169,39 @@
           </form>
           <p id="team-plan-saved-status" role="status" tabindex="-1"></p>
           <div id="team-plan-saved" hidden></div>
+        </details>
+        <details id="team-memory" class="mcp-details" hidden>
+          <summary data-copy="teamMemoryTitle">Share approved team notes</summary>
+          <p data-copy="teamMemoryIntro">Publish decisions that every connected agent can read. The team library keeps its own storage.</p>
+          <div class="actions">
+            <button type="button" id="team-memory-start" data-copy="teamMemoryStart" disabled>Start Team Memory</button>
+            <button type="button" id="team-memory-stop" data-copy="teamMemoryStop" class="secondary" hidden>Stop Team Memory</button>
+            <button type="button" id="team-memory-check" data-copy="teamMemoryCheck" class="secondary">Check status</button>
+          </div>
+          <p id="team-memory-status" role="status" aria-live="polite"></p>
+          <div id="team-memory-workspace" hidden>
+            <p><span data-copy="teamMemoryPort">Local port for Team MCP</span> <code id="team-memory-port"></code></p>
+            <form id="team-memory-publish">
+              <label><span data-copy="teamMemoryNoteTitle">Note title</span><input name="title" maxlength="140" required></label>
+              <label><span data-copy="teamMemoryNote">Approved Markdown</span><textarea name="body" rows="5" maxlength="12000" required></textarea></label>
+              <button type="submit" data-copy="teamMemoryPublish">Share with the team</button>
+            </form>
+            <form id="team-memory-read">
+              <label><span data-copy="teamMemoryReference">Shared note reference</span><input name="reference" maxlength="80" placeholder="approved/….md" required spellcheck="false"></label>
+              <button type="submit" class="secondary" data-copy="teamMemoryRead">Read shared note</button>
+            </form>
+            <section id="team-memory-result" aria-labelledby="team-memory-result-title" tabindex="-1" hidden>
+              <h4 id="team-memory-result-title"></h4>
+              <dl>
+                <dt data-copy="teamMemoryReference">Shared note reference</dt>
+                <dd><code id="team-memory-result-reference"></code></dd>
+                <dt data-copy="teamMemoryChecksum">Stored note SHA-256</dt>
+                <dd><code id="team-memory-checksum"></code></dd>
+              </dl>
+              <pre id="team-memory-content" tabindex="0"></pre>
+            </section>
+          </div>
+          <p><a id="team-memory-guide" href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/TEAM-MEMORY.en.md" target="_blank" rel="noopener" data-copy="teamMemoryGuide">Connect agents to Team Memory ↗</a></p>
         </details>
         <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/SERVICE-NODE.en.md" id="service-node-guide" target="_blank" rel="noopener" data-copy="serviceNodeGuide">Set up Docker and connect agents ↗</a></p>
       </section>

@@ -91,6 +91,8 @@ const agentSchedule = JSON.parse(await read("../docs/AGENT-SCHEDULE-RESULTS.json
 const teamMCP = JSON.parse(await read("../docs/TEAM-MCP-RESULTS.json"));
 const teamPlanImages = await localizedCapture("studio-team-plan");
 const teamPlan = JSON.parse(await read("../docs/TEAM-PLAN-RESULTS.json"));
+const teamMemoryImages = await localizedCapture("studio-team-memory");
+const teamMemory = JSON.parse(await read("../docs/TEAM-MEMORY-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -254,7 +256,7 @@ function robotResponseMeasurements(russian) {
     : "Five boots, median · QEMU/KVM · 1 vCPU · 256 MiB";
   const rows = [[russian ? "До консоли Robot X" : "Robot X console ready", ready.median],
                 [russian ? "Ответ журнала" : "Journal status reply", journal.median]];
-  return '<dl class="studio-measurements">' +
+  return '<dl class="studio-measurements robot-x-response-measurements">' +
     rows.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + format(value) + '</dd></div>').join("") +
     '</dl><p>' + environment + ' · <a href="../docs/ROBOT-X-RESPONSE.json">' +
     (russian ? "Все замеры" : "All samples") + '</a></p>';
@@ -798,6 +800,37 @@ function studioTeamPlanCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/TEAM-PLAN-RESULTS.json">${evidenceLabel}</a></div></div>` +
     `<figure class="bench"><img id="studio-team-plan-preview" width="${width}" height="${height}" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${capture}" alt="${alt}"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioTeamMemoryCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const language = copy("en", "ru");
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 3 });
+  const title = copy("Keep the same project decisions across agents", "Храните принятые решения для всей команды");
+  const description = copy(
+    "Publish an approved update in Studio. The team gets one permanent note reference that can be cited in future tasks and read again after a restart.",
+    "Опубликуйте утверждённую заметку в Studio. Команда получит постоянный путь, который можно указать в задаче и открыть после перезапуска.");
+  const proof = copy(
+    "Three Team MCP roles verified the same note. On Vultr, ZeroClaw used the saved rule to hold a merge until the task had an owner. The task named the read tool and the result included the exact reference and SHA-256.",
+    "Три роли Team MCP сверили одну заметку. На Vultr ZeroClaw применил сохранённое правило и предложил отложить слияние до назначения ответственного. В задании указали инструмент чтения, а бот вернул точный путь и SHA-256.");
+  const timings = [
+    [copy("Read and verify from Vultr", "Сверить заметку с Vultr"), teamMemory.remote_viewer.wall_s],
+    [copy("Apply a release rule with ZeroClaw and Qwen3-4B", "Применить правило с ZeroClaw и Qwen3‑4B"), teamMemory.bot.elapsed_s],
+  ];
+  const caption = copy("Studio reopens the saved bytes and shows the note’s SHA-256.",
+    "Studio читает сохранённую запись и показывает её SHA-256.");
+  const guide = copy("TEAM-MEMORY.en.md", "TEAM-MEMORY.md");
+  const guideLabel = copy("Share a first note", "Поделиться первой заметкой");
+  const evidenceLabel = copy("Test results and environment", "Условия и результаты проверки");
+  const capture = teamMemoryImages[language];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-team-memory" aria-labelledby="studio-team-memory-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-team-memory-heading">${title}</h3><p>${description}</p><p>${proof}</p>` +
+    `<dl class="team-memory-tests">${timings.map(([label, time]) =>
+      `<div><dt>${label}</dt><dd>${number.format(time)} ${copy("s", "с")}</dd></div>`).join("")}</dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/TEAM-MEMORY-RESULTS.json">${evidenceLabel}</a></div></div>` +
+    `<figure class="bench"><img id="studio-team-memory-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
 function mainBotNodeCase(russian) {
@@ -1808,6 +1841,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-agent-activity></div>', () => studioAgentActivityCase(russian))
     .replace('<div data-team-mcp></div>', () => teamMCPCase(russian))
     .replace('<div data-studio-team-plan></div>', () => studioTeamPlanCase(russian))
+    .replace('<div data-studio-team-memory></div>', () => studioTeamMemoryCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

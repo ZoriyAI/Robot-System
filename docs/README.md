@@ -22,6 +22,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Run a CPU model for OpenCode on a separate VM | [Model Server guide](MODEL-SERVER.md) · [Measurements](MODEL-SERVER-DESIGN.md) |
 | See what needs internet access when running a model | [Model Server connections by step](MODEL-SERVER.md#when-the-vm-needs-internet) |
 | Share a task queue and keep project notes after a restart | [Service Node](SERVICE-NODE.en.md) |
+| Publish approved project notes and give agents read access | [Team Memory](TEAM-MEMORY.en.md) · [Native and Vultr verification](TEAM-MEMORY-RESULTS.json) |
 | Queue independent work and review changes before agents edit shared files | [Team Plan and Git verification](TEAM-PLAN.en.md) · [Test record](TEAM-PLAN-RESULTS.json) |
 | Start, pause, or resume a worker schedule in Studio | [Schedule guide](AGENT-WORKER.en.md#set-the-schedule-in-studio) · [Schedule verification](AGENT-SCHEDULE-RESULTS.json) |
 | Review the result and reproduce the OpenCode run | [Agent worker setup](AGENT-WORKER.en.md) · [OpenCode record](AGENT-WORKER-RESULTS.json) |

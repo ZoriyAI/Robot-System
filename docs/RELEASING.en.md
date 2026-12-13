@@ -28,7 +28,7 @@ SemVer orders `0.2.0-beta.6 < 0.2.0-preview.2 < 0.2.0-preview.10 < 0.2.0-rc.1 < 
 2. Launch a KVM check and scenarios affected by the change. Use a new test disk and record the hypervisor, build, and result.
 3. Update README, CHANGELOG, roadmap, and the public demo if the user scenario changed.
 4. After the four source jobs pass on main, push the annotated tag for that exact commit. The release workflow builds from the tag and opens a draft after verifying the archive and ISO under QEMU/TCG.
-5. The workflow compares the draft asset digests with the build, publishes it as a prerelease and requests the Pages deployment for the same commit. It checks an anonymous pull of the matching GHCR image in a separate job.
+5. The workflow compares the draft asset digests with the build, publishes the selected release channel and waits for the Pages deployment of the same commit. It can retry that deployment once. The Pages step is skipped when main has already advanced. It checks an anonymous pull of the matching GHCR image in a separate job.
 6. Download the public files without signing in. Verify `SHA256SUMS`, open the receipt and compare its `source_commit` with the full commit on the tag. Open the English and Russian showcase pages.
 7. Record version limits and known issues. VMware, Windows/macOS, and real controllers require separate verification on the respective platform.
 

@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from model_server.team_mcp_bot import token_from, viewer_endpoint
+from model_server.team_mcp_bot import note_reference, token_from, viewer_endpoint
 from model_server.team_mcp_node import ROLES, load_settings
 from service_node.manager import ServiceNode
 
@@ -88,6 +88,33 @@ class TeamMCPSettingsTests(unittest.TestCase):
         token.chmod(0o644)
         with self.assertRaisesRegex(ValueError, "owner-only"):
             token_from(token)
+
+    def test_optional_team_memory_only_routes_three_read_operations(self):
+        self.settings["team_memory_port"] = 35443
+        with self.assertRaisesRegex(ValueError, "owner-only regular file"):
+            self.load()
+        key = self.service.root / "team-memory.key"
+        key.touch(mode=0o600)
+        key.write_text("a" * 43 + "\n")
+        _, config, report = self.load()
+        self.assertEqual(report["team_memory"]["tools"], ["bm_list", "bm_read", "bm_search"])
+        for route in config["routes"]:
+            target = route["backends"][0]["mcp"]["targets"][2]
+            self.assertEqual(target["mcp"], {"host": "http://127.0.0.1:35443/mcp"})
+            self.assertEqual(target["policies"]["backendAuth"]["key"]["value"]["file"], str(key))
+            rules = route["policies"]["mcpAuthorization"]["rules"]
+            self.assertIn('mcp.tool.target == "memory" && mcp.tool.name in ["bm_list", "bm_read", "bm_search"]', rules)
+            self.assertTrue(all("bm_write" not in rule for rule in rules))
+        self.settings["team_memory_port"] = 35442
+        with self.assertRaisesRegex(ValueError, "separate Team Memory port"):
+            self.load()
+
+    def test_bot_note_reference_is_limited_to_approved_content(self):
+        reference = "approved/" + ("4" * 64) + ".md"
+        self.assertEqual(note_reference(reference), reference)
+        for invalid in ("private/main.md", "approved/../main.md", "memory://team/" + reference):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "approved Team Memory"):
+                note_reference(invalid)
 
 
 if __name__ == "__main__":

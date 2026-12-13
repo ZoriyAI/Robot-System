@@ -5,9 +5,10 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from model_server.mcp_profile import MCPProfile
-from studio_mcp import INSTRUCTIONS, PROJECT, ROLE, ROOT, StudioMCPNode
+from studio_mcp import INSTRUCTIONS, PROJECT, QUEUE_INSTRUCTIONS, ROLE, ROOT, StudioMCPNode
 
 
 class StudioProfileUpgradeTests(unittest.TestCase):
@@ -31,19 +32,27 @@ class StudioProfileUpgradeTests(unittest.TestCase):
         (profile / "manifest.json").write_text(json.dumps(manifest))
         return profile
 
-    def test_old_default_is_preserved_and_replaced_by_valid_v2(self):
+    def test_old_default_is_preserved_and_upgrades_to_the_team_memory_catalog(self):
         old = self.install_legacy(INSTRUCTIONS)
         manifest = (old / "manifest.json").read_bytes()
         new = MCPProfile.load(self.studio.profile())
-        self.assertEqual(new.revision, 2)
-        self.assertEqual({skill.name for skill in new.skills}, {"robot-system-agent", "robot-system-main"})
+        self.assertEqual(new.revision, 3)
+        self.assertEqual({skill.name for skill in new.skills}, {"robot-system-agent", "robot-system-main", "team-memory"})
         self.assertEqual((old / "manifest.json").read_bytes(), manifest)
-        self.assertEqual(self.studio.profile(), self.root / "profile-r2")
+        self.assertEqual(self.studio.profile(), self.root / "profile-r3")
 
     def test_local_custom_profile_remains_active(self):
         old = self.install_legacy("Keep the locally approved project scope.\n")
         self.assertEqual(self.studio.profile(), old)
-        self.assertFalse((self.root / "profile-r2").exists())
+        self.assertFalse((self.root / "profile-r3").exists())
+
+    def test_approved_local_revision_two_is_preserved(self):
+        instructions = QUEUE_INSTRUCTIONS + "Use a project-specific workflow.\n"
+        with patch("studio_mcp.PROFILE_REVISION", 2), patch("studio_mcp.PROFILE_SKILLS",
+                ("robot-system-main", "robot-system-agent")), patch("studio_mcp.TEAM_INSTRUCTIONS", instructions):
+            previous = self.studio.profile()
+        self.assertEqual(self.studio.profile(), previous)
+        self.assertFalse((self.root / "profile-r3").exists())
 
     def test_damaged_legacy_manifest_does_not_silently_upgrade(self):
         old = self.install_legacy(INSTRUCTIONS)
