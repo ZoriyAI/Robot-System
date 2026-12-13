@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "examples/beaconline/public/**"
+      - "examples/dock17/public/**"
       - "presentation/**"
       - "docs/assets/*.gif"
       - "docs/RELEASE-PERFORMANCE.json"

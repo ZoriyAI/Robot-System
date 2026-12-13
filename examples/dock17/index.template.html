@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080f17">
+<title>{{title}}</title>
+<!--LICENSE_NOTICES-->
+<script>performance.mark("dock17:boot");</script>
+<style><!--INLINE_CSS--></style>
+</head>
+<body>
+<main id="racer">
+    <canvas id="course" tabindex="-1" aria-label="{{course}}"></canvas>
+    <div id="veils" aria-hidden="true"></div>
+    <div id="boost-veil" aria-hidden="true"></div>
+    <section class="menu sheet" id="menu" aria-labelledby="race-title">
+        <p class="kicker">{{league}}</p>
+        <h1 id="race-title">Dock<span>‑</span>17</h1>
+        <p class="description">{{opening}}</p>
+        <p class="status" id="ready" role="status">{{loading}}</p>
+        <div class="actions">
+            <button type="button" class="primary" id="start" disabled>{{start}}</button>
+            <button type="button" id="trial" disabled>{{trial}}</button>
+        </div>
+        <div class="menu-links">
+            <button type="button" class="text-button" id="open-settings">{{settings}}</button>
+            <a href="{{languageHref}}" lang="{{targetLang}}" hreflang="{{targetLang}}">{{languageLabel}}</a>
+        </div>
+        <p class="portrait-hint">{{landscape}}</p>
+    </section>
+    <section class="hud" id="hud" aria-label="{{hud}}" hidden>
+        <div class="race-data">
+            <div class="metric"><span>{{position}}</span><strong id="position">1 / 4</strong></div>
+            <div class="metric"><span>{{lap}}</span><strong id="lap">1 / 2</strong></div>
+            <div class="metric elapsed"><span>{{time}}</span><strong id="elapsed">0:00.000</strong></div>
+        </div>
+        <div class="map-zone">
+            <canvas id="minimap" width="172" height="110" aria-label="{{minimap}}"></canvas>
+            <button type="button" id="pause" aria-label="{{pause}}">Ⅱ</button>
+        </div>
+        <div class="telemetry">
+            <div class="meters">
+                <label for="boost-meter">{{boost}}</label><meter id="boost-meter" min="0" max="1" value="1"></meter>
+                <label for="heat-meter">{{heat}}</label><meter id="heat-meter" min="0" max="1" value="0"></meter>
+            </div>
+            <div class="speed"><strong id="speed">0</strong><span>{{speedUnit}}</span></div>
+        </div>
+        <p id="race-callout" class="callout" aria-live="off"></p>
+    </section>
+    <div id="touch" role="group" aria-label="{{touch}}" hidden>
+        <div class="drive-stick" data-control="stick" data-virtual-stick role="group"
+             aria-label="{{stickLabel}}">
+            <span class="stick-mark stick-up" aria-hidden="true">▲</span>
+            <span class="stick-mark stick-left" aria-hidden="true">‹</span>
+            <span class="stick-mark stick-right" aria-hidden="true">›</span>
+            <span class="stick-mark stick-down" aria-hidden="true">▼</span>
+            <span class="stick-handle" aria-hidden="true"></span>
+        </div>
+        <div class="touch-group">
+            <button type="button" data-control="brake"><span aria-hidden="true">▰</span>{{brake}}</button>
+            <button type="button" data-control="boost"><span aria-hidden="true">ϟ</span>{{boost}}</button>
+        </div>
+    </div>
+    <div id="count" aria-live="assertive" hidden></div>
+    <section id="settings" class="dialog" aria-labelledby="controls-title" hidden>
+        <div class="sheet">
+            <h2 id="controls-title">{{settings}}</h2>
+            <p class="description">{{keyboard}}</p>
+            <p class="description">{{stickHelp}}</p>
+            <p class="description">{{tiltHelp}}</p>
+            <p class="description">{{padsHelp}}</p>
+            <p class="description">{{draftHelp}}</p>
+            <div class="actions">
+                <button type="button" id="enable-tilt" disabled>{{tilt}}</button>
+            </div>
+            <p id="input-message" class="status" role="status">{{manual}}</p>
+            <label class="setting"><input type="checkbox" id="sound" checked> {{sound}}</label>
+            <label class="setting"><input type="checkbox" id="less-motion"> {{motion}}</label>
+            <label class="setting" for="quality">{{graphics}}
+                <select id="quality"><option value="high">{{high}}</option><option value="low">{{low}}</option></select>
+            </label>
+            <button type="button" class="primary" id="close-settings">{{done}}</button>
+        </div>
+    </section>
+    <section id="paused" class="dialog" aria-labelledby="pause-title" hidden>
+        <div class="sheet">
+            <h2 id="pause-title">{{pause}}</h2>
+            <div class="actions">
+                <button type="button" class="primary" id="resume">{{resume}}</button>
+                <button type="button" id="pause-settings">{{controls}}</button>
+                <button type="button" class="text-button" id="exit-race">{{menu}}</button>
+            </div>
+        </div>
+    </section>
+    <section id="result" class="dialog" aria-labelledby="result-title" hidden>
+        <div class="sheet">
+            <p class="kicker">DOCK‑17</p>
+            <h2 id="result-title">{{finish}}</h2>
+            <p id="result-time" class="result-time"></p>
+            <p id="best" class="description"></p>
+            <div class="actions">
+                <button type="button" class="primary" id="retry">{{retry}}</button>
+                <button type="button" id="result-menu">{{mainMenu}}</button>
+            </div>
+        </div>
+    </section>
+</main>
+<script type="module"><!--INLINE_JS--></script>
+</body>
+</html>

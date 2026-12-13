@@ -1,0 +1,74 @@
+{
+  "build": "r6",
+  "public_standalone_builds": {
+    "en": {
+      "bytes": 1191218,
+      "sha256": "45f3b0bd4698199ec0dffe306a3c679ed5b66ac753329ee41ac2e631e9a8b8e9"
+    },
+    "ru": {
+      "bytes": 1192039,
+      "sha256": "77dea7f6ce67a3fac1833bd9fba745e0154720466e2c0b1a3eb2a8b4883c2d1c"
+    }
+  },
+  "standalone_budget_bytes": 4400000,
+  "track_length_m": 1151.3274122871835,
+  "node_input_assertions": 69,
+  "race_replay": {
+    "laps": 2,
+    "simulated_seconds": 53.550282562084604,
+    "fixed_steps": 6427,
+    "tick_hz": 120
+  },
+  "chromium_r6_touch_emulation": {
+    "viewport_css_px": [
+      844,
+      390
+    ],
+    "standalone_offline_started": true,
+    "throttle_produced_mps": 12.298758436779707,
+    "stick_css_px": {
+      "width": 128.6875,
+      "height": 128.6875
+    },
+    "brake_css_px": {
+      "width": 88.609375,
+      "height": 78
+    },
+    "boost_css_px": {
+      "width": 88.609375,
+      "height": 78
+    },
+    "injected_tilt_produced_mps": 6.572316341902167,
+    "physical_phone_measurements": null
+  },
+  "cluster_workload": [
+    {
+      "route": "Main → local Qwen 27B",
+      "production": "Platform crossing and slipstream",
+      "platform_first_proposal": [
+        6,
+        10
+      ],
+      "platform_after_feedback": [
+        10,
+        10
+      ]
+    },
+    {
+      "route": "Main → cloud Bot Node",
+      "production": "Braking cue",
+      "first_proposal": [
+        6,
+        8
+      ],
+      "after_feedback": [
+        8,
+        8
+      ]
+    },
+    {
+      "route": "Local Huihui",
+      "verified_action": "Called a bounded test tool and checked its exact output digest"
+    }
+  ]
+}
