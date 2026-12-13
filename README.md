@@ -60,7 +60,7 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 **Service a Node while a reply is running.** Main lets an active request finish and routes new requests to ready replicas. The home model kept responding while the cloud Node was paused. [How to pause a Node](docs/MODEL-CLUSTER.en.md#pause-a-node-for-maintenance) · [Live test](docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json)
 
-**Queue work and come back for the result.** A background request to the Vultr Node survived closing the browser and restarting Main. Its saved receipt showed the correct answer after the Node resumed. [Background jobs](docs/MODEL-CLUSTER.en.md#queue-a-background-inference-job) · [Live test](docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json)
+**Queue work and come back for the result.** A background request to the Vultr Node survived closing the browser and restarting Main. Its saved receipt showed the correct answer after the Node resumed. The history keeps earlier receipts available. [Background jobs](docs/MODEL-CLUSTER.en.md#queue-a-background-inference-job) · [Live test](docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json)
 
 Reinstalling the published Bot Node on Vultr kept all three instruction files byte for byte. The operator used the same Main pairing and the bot reported both model IDs through MCP. [Published cloud verification](docs/MAIN-PANEL-BOT-NODE-RESULTS.json)
 

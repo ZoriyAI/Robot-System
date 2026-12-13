@@ -11,10 +11,11 @@ import sqlite3
 from threading import Event, Thread
 from uuid import UUID
 
-from .common import Conflict, model_id
+from .common import INFERENCE_TIMEOUT, Conflict, model_id
 
 MAX_ACTIVE_JOBS = 256
 MAX_OUTPUT = 2 * 1024**2
+PAGE_SIZE = 25
 logger = logging.getLogger(__name__)
 
 
@@ -48,7 +49,8 @@ class BatchQueue:
 
     def __enter__(self):
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        descriptor = os.open(self.path.with_suffix(".lock"), os.O_CREAT | os.O_WRONLY, 0o600)
+        lock_file = self.path.with_name(self.path.name + ".lock")
+        descriptor = os.open(lock_file, os.O_CREAT | os.O_WRONLY, 0o600)
         self.owner = os.fdopen(descriptor, "w")
         try:
             fcntl.flock(self.owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -103,11 +105,18 @@ class BatchQueue:
         self.wake.set()
         return self.get(ident)
 
-    def list(self):
+    def list(self, before=None):
+        columns = "SELECT id, node, model, max_tokens, status, created, updated FROM batch_jobs"
         with closing(self.database()) as db:
-            rows = db.execute("""SELECT id, node, model, max_tokens, status, created, updated
-                                 FROM batch_jobs ORDER BY created DESC LIMIT 25""")
-            return {"jobs": [dict(row) for row in rows]}
+            where, args = "", ()
+            if before is not None:
+                marker = db.execute("SELECT created,id FROM batch_jobs WHERE id=?", (request_id(before),)).fetchone()
+                if marker is None:
+                    raise ValueError("Choose a receipt from this job history.")
+                where, args = " WHERE (created,id)<(?,?)", tuple(marker)
+            query = columns + where + " ORDER BY created DESC,id DESC LIMIT ?"
+            jobs = [dict(row) for row in db.execute(query, (*args, PAGE_SIZE + 1))]
+        return {"jobs": jobs[:PAGE_SIZE], "next_before": jobs[PAGE_SIZE - 1]["id"] if len(jobs) > PAGE_SIZE else None}
 
     def get(self, ident):
         with closing(self.database()) as db:
@@ -155,7 +164,7 @@ class BatchQueue:
         if self.default_thinking is not None:
             payload["chat_template_kwargs"] = {"enable_thinking": self.default_thinking}
         try:
-            with closing(self.connect(replica, 240)) as peer:
+            with closing(self.connect(replica, INFERENCE_TIMEOUT)) as peer:
                 peer.request("POST", "/v1/chat/completions", body=json.dumps(payload),
                              headers={"Authorization": "Bearer " + replica.token,
                                       "Content-Type": "application/json"})

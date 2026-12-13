@@ -6,12 +6,12 @@ from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from time import monotonic, sleep
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from model_server.cluster_batch import BatchQueue
 from model_server.cluster_gateway import Replica, RoutingPool, local_worker
-from model_server.common import Conflict
+from model_server.common import INFERENCE_TIMEOUT, Conflict
 
 
 class Reply(BaseHTTPRequestHandler):
@@ -69,12 +69,14 @@ class BatchQueueTest(unittest.TestCase):
             self.assertNotIn("prompt", first.list()["jobs"][0])
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
 
-        with BatchQueue(self.path, self.pool, local_worker, default_thinking=False) as restarted:
+        connect = Mock(wraps=local_worker)
+        with BatchQueue(self.path, self.pool, connect, default_thinking=False) as restarted:
             self.assertEqual(restarted.get(initial["id"])["status"], "queued")
             self.pool.set_maintenance("demo", False, False, lambda: None)
             self.assertEqual(self.wait_for(restarted, "completed")["result"]["answer"], "15")
         self.assertEqual(len(self.server.seen), 1)
         self.assertEqual(self.server.seen[0]["chat_template_kwargs"], {"enable_thinking": False})
+        connect.assert_called_once_with(self.replica, INFERENCE_TIMEOUT)
 
     def test_transport_loss_does_not_repeat_the_request(self):
         self.server.drop = True
@@ -109,3 +111,15 @@ class BatchQueueTest(unittest.TestCase):
             queue.cancel(previous["id"])
             self.assertEqual(queue.submit(following)["status"], "queued")
             self.assertEqual(queue.get(previous["id"])["status"], "cancelled")
+
+    def test_older_waiting_jobs_remain_accessible_through_job_history(self):
+        with BatchQueue(self.path, self.pool, local_worker) as queue:
+            records = [queue.submit({**self.job, "request_id": str(uuid4())}) for _index in range(26)]
+            page = queue.list()
+            self.assertEqual(len(page["jobs"]), 25)
+            self.assertNotIn(records[0]["id"], [job["id"] for job in page["jobs"]])
+            older = queue.list(page["next_before"])
+            receipt, = older["jobs"]
+            self.assertEqual(receipt["id"], records[0]["id"])
+            self.assertIsNone(older["next_before"])
+            self.assertEqual(queue.cancel(receipt["id"])["status"], "cancelled")

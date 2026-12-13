@@ -15,16 +15,16 @@ from sqlite3 import Error as DatabaseError
 from tempfile import TemporaryDirectory
 from threading import Condition, Event, Lock, Thread
 from time import monotonic, sleep
+from urllib.parse import parse_qs
 
 from .cluster_batch import BatchQueue
 from .cluster_enrollment import NodePanel
 from .cluster_plan import digest
 from .cluster_ssh import ManagedTunnel, SSHWorker, UnixWorkerConnection
-from .common import CHUNK, Conflict, model_id
+from .common import CHUNK, INFERENCE_TIMEOUT, Conflict, model_id
 
 MAX_INPUT_BYTES = 2 * CHUNK
 SOCKET_TIMEOUT = 45
-UPSTREAM_TIMEOUT = 420
 REPORT_TTL = 30.0
 QUEUE_TIMEOUT = 90
 PANEL_ASSETS = {"/cluster/": ("index.html", "text/html"), "/cluster/panel.js": ("panel.js", "text/javascript"),
@@ -272,8 +272,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, {**panel.describe(), "background_jobs": self.server.batch is not None})
             if self.path.startswith("/manage/jobs") and self.server.batch is None:
                 return self.reply(404, {"error": {"message": "Background jobs are not enabled on Main."}})
-            if self.command == "GET" and self.path == "/manage/jobs":
-                return self.reply(200, self.server.batch.list())
+            route, _, parameters = self.path.partition("?")
+            if self.command == "GET" and route == "/manage/jobs":
+                query = parse_qs(parameters, keep_blank_values=True, strict_parsing=True, max_num_fields=1)
+                if query.keys() - {"before"}:
+                    raise ValueError("Only the job history cursor is supported.")
+                return self.reply(200, self.server.batch.list(query.get("before", [None])[0]))
             if self.command == "GET" and self.path.startswith("/manage/jobs/"):
                 return self.job_receipt(self.server.batch.get(self.path.removeprefix("/manage/jobs/")))
             if self.command != "POST" or self.headers.get("Transfer-Encoding"):
@@ -313,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in PANEL_ASSETS:
             return self.panel_asset()
-        if self.path in ("/manage/nodes", "/manage/jobs") or self.path.startswith("/manage/jobs/"):
+        if self.path in ("/manage/nodes", "/manage/jobs") or self.path.startswith(("/manage/jobs/", "/manage/jobs?")):
             return self.panel_api()
         if self.path == "/manage/cluster-status":
             supplied = self.headers.get("Authorization", "").encode("latin-1")
@@ -358,7 +362,7 @@ class Handler(BaseHTTPRequestHandler):
         worker,reason=self.server.pool.take(name,wait=self.server.queue_timeout)
         if worker is None:
             return self.reply(429 if reason=="replicas_busy" else 503,{"error":{"code":reason}},retry=2)
-        upstream=self.server.connect(worker, UPSTREAM_TIMEOUT)
+        upstream=self.server.connect(worker, INFERENCE_TIMEOUT)
         try:
             try:
                 upstream.request("POST",self.path,body=body,headers={

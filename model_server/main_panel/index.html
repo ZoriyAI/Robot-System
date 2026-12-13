@@ -92,7 +92,13 @@
       <div class="dialog-foot"><p id="jobs-notice" class="message" role="status"></p><button id="jobs-submit" class="primary" data-text="jobSubmit">Queue request</button></div>
     </form>
     <div class="jobs-results">
-      <div><h3 data-text="jobHistory">Recent jobs</h3><ul id="jobs-list"></ul></div>
+      <div>
+        <h3 data-text="jobHistory">Job history</h3><ul id="jobs-list"></ul>
+        <div class="line">
+          <button type="button" id="jobs-newer" data-text="jobsNewer" hidden>Newer jobs</button>
+          <button type="button" id="jobs-older" data-text="jobsOlder" hidden>Older jobs</button>
+        </div>
+      </div>
       <section id="job-detail" aria-labelledby="job-detail-title" hidden>
         <h3 id="job-detail-title" data-text="jobReceipt">Job receipt</h3>
         <p><code id="job-id"></code></p><p id="job-state" role="status"></p>

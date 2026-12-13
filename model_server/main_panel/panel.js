@@ -20,7 +20,8 @@ const strings = {
     allowOutage: "I can pause access to this model through Main.", lastNode: "No other ready node serves this model.",
     jobs: "Background jobs", jobsHelp: "Queue an inference request and return later for the result.",
     jobNode: "Node and model", jobTokens: "Output token limit", jobPrompt: "Prompt", jobSubmit: "Queue request",
-    jobHistory: "Recent jobs", jobReceipt: "Job receipt", jobCancel: "Cancel queued job",
+    jobHistory: "Job history", jobReceipt: "Job receipt", jobCancel: "Cancel queued job",
+    jobsNewer: "Newer jobs", jobsOlder: "Older jobs",
     queued: "Waiting for the Node", running: "Running", completed: "Completed", failed: "Failed",
     cancelled: "Cancelled", interrupted: "Outcome unknown. Review before submitting another attempt.",
     worker_refused: "The Node refused the request. Check the selected model and its limits.",
@@ -47,7 +48,8 @@ const strings = {
     allowOutage: "Я согласен временно приостановить доступ к этой модели через Main.", lastNode: "Других готовых нод с этой моделью нет.",
     jobs: "Фоновые задачи", jobsHelp: "Поставьте запрос в очередь и вернитесь за результатом позже.",
     jobNode: "Нода и модель", jobTokens: "Лимит токенов ответа", jobPrompt: "Запрос", jobSubmit: "Поставить в очередь",
-    jobHistory: "Последние задачи", jobReceipt: "Задача", jobCancel: "Отменить задачу в очереди",
+    jobHistory: "История задач", jobReceipt: "Задача", jobCancel: "Отменить задачу в очереди",
+    jobsNewer: "Новые задачи", jobsOlder: "Более ранние задачи",
     queued: "Ждёт ноду", running: "Выполняется", completed: "Завершена", failed: "Ошибка",
     cancelled: "Отменена", interrupted: "Результат неизвестен. Проверьте задачу перед новым запуском.",
     worker_refused: "Нода отклонила запрос. Проверьте выбранную модель и её ограничения.",
@@ -68,6 +70,8 @@ let maintenanceChoice = null;
 let jobRequest = null;
 let openJobId = "";
 let jobHistorySignature = "";
+let jobCursors = [null];
+let nextJobCursor = null;
 
 function translate(next) {
   language = next;
@@ -283,14 +287,20 @@ element("chat-close").addEventListener("click", () => element("chat").close());
 async function refreshJobs() {
   if (!element("jobs").open) return;
   try {
-    const { jobs } = await manage("/manage/jobs");
+    const cursor = jobCursors.at(-1);
+    const route = cursor ? "/manage/jobs?before=" + encodeURIComponent(cursor) : "/manage/jobs";
+    const { jobs, next_before } = await manage(route);
+    if (cursor !== jobCursors.at(-1)) return;
+    nextJobCursor = next_before;
+    element("jobs-newer").hidden = jobCursors.length === 1;
+    element("jobs-older").hidden = next_before === null;
     const sign = JSON.stringify([language, jobs]);
     if (sign !== jobHistorySignature) {
       const rows = jobs.map(job => {
         const row = document.createElement("li");
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = job.model + " · " + strings[language][job.status];
+        button.textContent = [job.model, strings[language][job.status], job.id.slice(0, 8)].join(" · ");
         button.addEventListener("click", () => {
           openJobId = job.id;
           refreshJobs();
@@ -328,6 +338,16 @@ element("open-jobs").addEventListener("click", () => {
   refreshJobs();
 });
 element("jobs-close").addEventListener("click", () => element("jobs").close());
+element("jobs-older").addEventListener("click", () => {
+  if (nextJobCursor === null || jobCursors.at(-1) === nextJobCursor) return;
+  jobCursors.push(nextJobCursor);
+  refreshJobs();
+});
+element("jobs-newer").addEventListener("click", () => {
+  if (jobCursors.length === 1) return;
+  jobCursors.pop();
+  refreshJobs();
+});
 element("jobs-form").addEventListener("submit", async event => {
   event.preventDefault();
   const node = lastFleet.find(candidate => candidate.id === element("jobs-node").value);
@@ -342,6 +362,7 @@ element("jobs-form").addEventListener("submit", async event => {
   try {
     const result = await manage("/manage/jobs", { request_id: jobRequest.id, ...payload });
     openJobId = result.id;
+    jobCursors = [null];
     if (prompt.value === payload.prompt) prompt.value = "";
     jobRequest = null;
     await refreshJobs();

@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 if __package__:
     from . import bench, hub_import as hub
-    from .common import CHUNK, DATA, DIGEST, ENGINE_BUILD, HERE, Conflict, model_id
+    from .common import CHUNK, DATA, DIGEST, ENGINE_BUILD, HERE, INFERENCE_TIMEOUT, Conflict, model_id
     from .engine import Engine, memory, memory_estimate, model_context, run_engine
     from .history import CAPACITY, History
     from .library import ModelLibrary
@@ -24,7 +24,7 @@ if __package__:
 else:
     import bench
     import hub_import as hub
-    from common import CHUNK, DATA, DIGEST, ENGINE_BUILD, HERE, Conflict, model_id
+    from common import CHUNK, DATA, DIGEST, ENGINE_BUILD, HERE, INFERENCE_TIMEOUT, Conflict, model_id
     from engine import Engine, memory, memory_estimate, model_context, run_engine
     from history import CAPACITY, History
     from library import ModelLibrary
@@ -317,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
             sample = ResponseMetrics(stream)
             outcome, status = "engine_error", 502
             try:
-                source = self.control.engine.engine_json("/v1/chat/completions", body, timeout=420)
+                source = self.control.engine.engine_json("/v1/chat/completions", body, timeout=INFERENCE_TIMEOUT)
             except HTTPError as error:
                 status = error.code
                 if context_error := bench.read_context_error(error):

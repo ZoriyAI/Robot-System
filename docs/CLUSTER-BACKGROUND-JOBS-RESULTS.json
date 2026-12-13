@@ -34,5 +34,20 @@
     "wall_time": "One short correctness task. The elapsed time includes a closed tab, Main restart, and resumed Node; it is not a throughput measurement.",
     "failure": "One intentional SSH disconnect during a separate running task. A repeat with the same request ID returned the interrupted receipt.",
     "authority": "Only the separate Main operator key can read prompts and answers, submit or cancel jobs in this profile."
+  },
+  "history_pagination_browser": {
+    "browser_width": 390,
+    "locale": "ru",
+    "new_jobs_enqueued": 26,
+    "old_job_found_after_page_change": true,
+    "older_job_cancelled": true,
+    "newer_page_restored": true
+  },
+  "regressions": {
+    "scope": "Deterministic queue tests with loopback worker fixtures.",
+    "terminal_receipts_free_capacity": true,
+    "worker_timeout_seconds": 420,
+    "background_inherits_main_thinking": true,
+    "source": "tests/test_cluster_batch.py"
   }
 }
