@@ -75,6 +75,7 @@ nav small { font-size: .82rem; }
 #team-memory-result h4,#team-memory-result dl,#team-memory-result dd{margin:0}
 #team-memory-result dt{font-size:.84rem;margin-block:.6rem .1rem;color:var(--muted)}
 #team-memory-content{white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-node-capacity{max-width:56rem;margin:.55rem 0 .8rem;padding:.65rem .8rem;border:1px solid var(--line);border-radius:.5rem;overflow-wrap:anywhere}
 .agent-node-form{max-width:56rem;margin-block:.6rem}
 .agent-node-form .hint{color:var(--muted);line-height:1.5}
 .agent-node-form [role="status"]{overflow-wrap:anywhere}

@@ -29,6 +29,14 @@ An empty queue can be checked without opening a model session. If the connection
 
 Use a dedicated Agent Node when the machine has a system-managed OpenCode policy under `/etc/opencode`. System policy takes precedence over the model tool permissions selected by Studio. [OpenCode configuration precedence](https://opencode.ai/docs/config/#locations)
 
+## Let the queue wait for an available model
+
+In **Setup → Agent Node with OpenCode**, select the worker and click **Refresh activity**. Below the connection status, Studio shows the last availability check and its time. If all slots are busy or Main cannot confirm availability, the worker leaves the task in the queue. A worker with another ready model can take it.
+
+Other clients can ask the Main MCP tool `model_availability` for a model's status. An application that already uses the Main client API can read `GET /v1/model-capacity?model=MODEL_ID` with the same key. A ready observation describes the available slots at that time. The request to Main still admits work separately, so two workers can race for a slot. Older Main versions return HTTP 404 to this check and the worker uses the previous queue behavior.
+
+In an Ubuntu guest test, a controlled busy home slot was reported after **9.473 s** and started **zero** model attempts. A second worker used Qwen3‑4B on Vultr and returned the same queued task for review in **105.706 s** of adapter time. [Capture](assets/studio-agent-capacity.en.png) · [Live test and timing definitions](MODEL-ADMISSION-RESULTS.json)
+
 ## Run from a terminal
 
 Use the same private state path as Studio. The one-time check picks at most one task.

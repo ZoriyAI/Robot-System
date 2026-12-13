@@ -189,6 +189,27 @@
     }
   },
   {
+    "id": "agent-model-busy",
+    "guide": "#studio-agent-capacity",
+    "proof": "MODEL-ADMISSION-RESULTS.json",
+    "en": {
+      "workflow": "Agent Node",
+      "problem": "A busy model keeps a task that another worker could do",
+      "action": "Refresh the worker in Studio to see whether its model can accept work. Scheduled workers leave the task queued when their model is busy.",
+      "evidence": "A worker with an occupied home slot started zero attempts. A second worker on Vultr picked up the same ID and sent the result for review.",
+      "guideLabel": "See the availability check",
+      "proofLabel": "Same task on two workers"
+    },
+    "ru": {
+      "workflow": "Agent Node",
+      "problem": "Модель занята, а задачу мог бы выполнить другой агент",
+      "action": "Обновите активность исполнителя в Studio, чтобы увидеть состояние модели. При занятом слоте задача остаётся в очереди.",
+      "evidence": "Исполнитель с занятым домашним слотом запустил ноль попыток. Второй исполнитель на Vultr взял тот же ID и вернул результат на проверку.",
+      "guideLabel": "Посмотреть состояние модели",
+      "proofLabel": "Одна задача и два исполнителя"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

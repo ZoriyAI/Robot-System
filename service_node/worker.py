@@ -41,7 +41,7 @@ def worker_lock(root, role):
 
 
 class TaskWorker:
-    def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120):
+    def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120, check_capacity=None):
         if role not in WORKERS:
             raise ValueError("Choose a worker role from the Service Node.")
         self.node = node
@@ -55,6 +55,7 @@ class TaskWorker:
             raise ValueError("Use a lease between 15 and 900 seconds.")
         self.run_timeout = run_timeout
         self.lease_seconds = lease_seconds
+        self.check_capacity = check_capacity
 
     def locked(self):
         return worker_lock(self.node.root, self.role)
@@ -82,6 +83,10 @@ class TaskWorker:
             if not locked:
                 return {"status": "busy", "runner_started": False}
             config = self.node.load()
+            if self.check_capacity is not None:
+                state = self.check_capacity(config)
+                if state not in ("ready", "legacy"):
+                    return {"status": "waiting_for_model", "reason": state, "runner_started": False}
             attempt = secrets.token_hex(12)
             receipt = self.advance(config, {"op": "claim", "ttlSeconds": self.lease_seconds, "claimRef": attempt,
                 "select": {"role": "queue", "type": "task", "tags": [config["project"]], "orderBy": "oldest"}})
@@ -227,10 +232,10 @@ def main():
     try:
         if args.agent_node:
             from .agent_node import AgentNode
-            node = AgentNode(args.state, args.role)
+            worker = AgentNode(args.state, args.role).worker(args.timeout, runner=args.runner)
         else:
-            node = ServiceNode(args.state)
-        result = TaskWorker(node, args.role, args.runner, run_timeout=args.timeout).tick()
+            worker = TaskWorker(ServiceNode(args.state), args.role, args.runner, run_timeout=args.timeout)
+        result = worker.tick()
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Service worker: {error}\n")
     print(json.dumps(result, ensure_ascii=False))

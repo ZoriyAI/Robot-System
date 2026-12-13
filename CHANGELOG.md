@@ -30,6 +30,11 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.23 · 2026-12-14
+
+- Check Main's model availability before taking a queued task. A home Agent Node had been claiming tasks while its model slot was occupied, leading to HTTP 429 and repeated OpenCode attempts. An Ubuntu guest test confirmed that the task stayed available, the busy worker started zero attempts, and a second worker on Vultr submitted the same task for review. [Evidence and timings](docs/MODEL-ADMISSION-RESULTS.json)
+- The Agent Node panel shows the last model availability check and its time. Main also exposes the read-only `model_availability` MCP tool and a client API for the selected model. [Guide](docs/AGENT-NODE.en.md#let-the-queue-wait-for-an-available-model)
+
 ## 0.2.0-rc.22 · 2026-12-14
 
 - Check one public GitHub workflow from Studio and `github_checks_read`. The lookup rechecks the current PR head and hides earlier checks when the commit changes. It reports the exact run attempt, association and job conclusions. [Guide](docs/GITHUB-EVIDENCE.en.md) · [Tests](tests/test_github_evidence.py)

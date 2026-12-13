@@ -101,6 +101,8 @@ For a bot on the Node, set `ssh.status_port` to a separate loopback port on the 
 
 When a bot also needs public documentation, install `requirements-mcp.txt` into its environment and run the Main MCP stdio server with `--public-research`. The option adds public Exa search, page reading and a tool that selects and reads the requested README from its exact GitHub repository. Put source selection and readback in the bot's skill. Use public queries and keep internal cluster details in the Main status tools.
 
+Use `model_availability` to check the selected model before dispatching work. A service that uses the Main client API can read `GET /v1/model-capacity?model=MODEL_ID` with its existing key. The observation is advisory. Main admits each inference request separately. [Agent Node queue behavior](AGENT-NODE.en.md#let-the-queue-wait-for-an-available-model)
+
 ### Reproduce the home and cloud case
 
 1. Keep the home model active. On the rented 16 GiB Ubuntu guest, use the compact install, upload Qwen3-4B Q4_K_M and verify its SHA-256. Activate it with 8,192 context tokens, Q8_0 cache and six CPU threads.

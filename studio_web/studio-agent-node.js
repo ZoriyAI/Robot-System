@@ -14,6 +14,7 @@
   let checked = null;
   let schedule = null;
   let activity = [];
+  let capacity = null;
   let message = "";
   let failure = "";
 
@@ -28,6 +29,16 @@
     const memory = checked && !checked.memory && message === "agentNodeChecked" ? " " + t("agentNodeMemoryOff") : "";
     contents.textContent = failure || t(status, { version: checked?.version, model: fields.model.value }) + memory;
     contents.classList.toggle("error", Boolean(failure));
+    const admission = byId("agent-node-capacity");
+    const labels = {ready: "agentCapacityReady", busy: "agentCapacityBusy", unavailable: "agentCapacityUnavailable",
+      legacy: "agentCapacityLegacy", access_denied: "agentCapacityAccess", unknown: "agentCapacityUnknown"};
+    const label = labels[capacity?.state];
+    admission.hidden = !label;
+    if (label) {
+      const time = new Intl.DateTimeFormat(studioLanguage, {dateStyle: "short", timeStyle: "medium"})
+        .format(new Date(capacity.observed_at));
+      admission.textContent = t(label, {model: capacity.model}) + " " + t("teamStatusObserved", {time}) + ".";
+    }
     for (const input of fields) input.disabled = busy || !profileLoaded;
     save.disabled = busy || !profileLoaded || !checked?.models.includes(fields.model.value);
     control.hidden = !schedule?.settings;
@@ -65,6 +76,7 @@
       const result = await api("/api/agent-node", data);
       if (result.schedule) schedule = result.schedule;
       if (Array.isArray(result.attempts)) activity = result.attempts;
+      if (action === "status") capacity = result.capacity || null;
       if (action === "status" && fill) {
         const profile = result.profile;
         for (const name of connections) fields[name].value = profile?.[name] ?? "";
@@ -80,6 +92,7 @@
         message = result.models.length ? "agentNodeChecked" : "agentNodeNoModels";
       }
       if (action === "configure") {
+        capacity = null;
         checked = result;
         for (const key of keys) fields[key].value = "";
         message = "agentNodeSaved";
@@ -99,6 +112,7 @@
     profileLoaded = false;
     schedule = null;
     activity = [];
+    capacity = null;
     checked = null;
     for (const name of connections) fields[name].value = "";
     setModels([]);

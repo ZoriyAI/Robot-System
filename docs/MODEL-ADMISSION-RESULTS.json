@@ -1,0 +1,64 @@
+{
+  "environment": "real QEMU Ubuntu Agent Node scheduling, isolated Main with controlled full home slot and real Vultr model",
+  "home": {
+    "state": "busy",
+    "seconds_to_observe": 9.473,
+    "runner_attempts": 0,
+    "still_in_queue": true,
+    "still_eligible": true
+  },
+  "vultr": {
+    "model": "qwen3-4b-q4-k-m",
+    "state": "ready",
+    "result": "awaiting_review",
+    "elapsed_s": 105.706,
+    "same_id": true,
+    "reason_hold_owner": true,
+    "note_receipt_verified": true,
+    "complete_with_schedule_s": 119.638,
+    "tokens": {
+      "input": 1141,
+      "output": 282,
+      "reasoning": 0,
+      "cache": {
+        "read": 3,
+        "write": 0
+      }
+    },
+    "native_task_role": "work"
+  },
+  "source_sha256": {
+    "model_server/cluster_capacity.py": "0b39a0ac060d12e7c9b16cb006a1fa58fc91ea5a1c2ed3d1f4dc5aa8cc4c6bc6",
+    "service_node/agent_node.py": "b786cfb78fa6e30732723bfb62223a314bd3af47ef631fbd5ccbaf0f6f7cf77f",
+    "service_node/worker.py": "635ce83c86b75a48a72699d697108bc3444a3d8d821c42f4005732b113faa38b",
+    "service_node/schedule.py": "55f67ecaa708bbb93b5b0aea219b291d668fd4b9800f08af889dc4325dafb7f6",
+    "service_node/opencode_runner.py": "ddaef92a1d86ab24e3ef341178f864aeb02d13cd9cc1186654be38904dae3610",
+    "service_node/team_memory.py": "e027e462824247c307267ac6542a60cbcab08a57d97bee1d9b275e28ad95121f",
+    "service_node/manager.py": "0a36f61fc730d2a3ecedd719a307e9384846cb7f9bf7bb56059b3ddce9940d4f"
+  },
+  "source": "Actual guest worker receipt with native ID and Qwen3-4B decision readback",
+  "schema": 1,
+  "test_scope": "One controlled busy admission and one real scheduled cloud review. Model throughput was not measured.",
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "busy_rendered": true,
+      "ready_rendered": true,
+      "exact_cloud_receipt": true,
+      "overflow": false,
+      "capture": "assets/studio-agent-capacity.en.png",
+      "capture_sha256": "7089efdbb4bdc979f3ac83467b50b74939938a4958290868ae34fd1ec1a0fdbe"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "busy_rendered": true,
+      "ready_rendered": true,
+      "exact_cloud_receipt": true,
+      "overflow": false,
+      "capture": "assets/studio-agent-capacity.ru.png",
+      "capture_sha256": "865dd2fe62adbb5f2b9c9ab25d2062588e8ea203d06acc4e2a77bed0ed4a2385"
+    }
+  ]
+}
