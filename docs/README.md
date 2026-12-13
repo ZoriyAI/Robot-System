@@ -21,6 +21,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Continue an interrupted CPU training run | [Studio and CLI recovery](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) · [Verification](LORA-RECOVERY-RESULTS.json) |
 | Run a CPU model for OpenCode on a separate VM | [Model Server guide](MODEL-SERVER.md) · [Measurements](MODEL-SERVER-DESIGN.md) |
 | See what needs internet access when running a model | [Model Server connections by step](MODEL-SERVER.md#when-the-vm-needs-internet) |
+| Share a task queue and keep project notes after a restart | [Service Node](SERVICE-NODE.en.md) |
 | Plan nodes and move model files | [Cluster and datastore](MODEL-CLUSTER.en.md) |
 | Connect several agents to the same instructions and skills | [MCP Node](CLUSTER-MCP.en.md#mcp-node) · [Team workflow](TEAM-WORKFLOW.en.md) |
 | Compare large GGUFs in a 64 GiB VM | [Tasks, charts, and reproduction](CPU-LARGE-MODELS.en.md) |

@@ -528,6 +528,106 @@ async function restoreMCPNode() {
   }
 }
 
+let serviceNodeState = null;
+let serviceNodeConfigured = false;
+let serviceNodeMessage = "";
+let serviceTaskDraft = null;
+let serviceTaskResult = null;
+function renderServiceTask() {
+  text("service-node-task-result", serviceTaskResult ? t(serviceTaskResult.message, { id: serviceTaskResult.id }) : "");
+}
+const serviceTaskForm = byId("service-node-task-form");
+serviceTaskForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = byId("service-node-task");
+  const title = serviceTaskForm.elements.title.value.trim();
+  const description = serviceTaskForm.elements.description.value.trim();
+  if (!title || !description) return;
+  const fingerprint = JSON.stringify([title, description]);
+  if (serviceTaskDraft?.fingerprint !== fingerprint) {
+    serviceTaskDraft = { fingerprint, request_id: crypto.randomUUID() };
+  }
+  button.disabled = true;
+  serviceTaskResult = null;
+  renderServiceTask();
+  try {
+    const task = await api("/api/service-node/task", { title, description, request_id: serviceTaskDraft.request_id });
+    serviceTaskResult = { message: "serviceTaskCreated", id: task.id };
+    serviceTaskDraft = null;
+    serviceTaskForm.reset();
+  } catch {
+    serviceTaskResult = { message: "serviceTaskFailed" };
+  } finally {
+    button.disabled = false;
+    renderServiceTask();
+  }
+});
+function renderServiceNode() {
+  text("service-node-status", t(serviceNodeMessage));
+  renderServiceTask();
+  byId("service-node-check").hidden = !serviceNodeConfigured;
+  byId("service-node-stop").hidden = !serviceNodeConfigured;
+  byId("service-node-details").hidden = !serviceNodeState;
+  byId("service-node-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
+    (studioLanguage === "ru" ? "SERVICE-NODE.md" : "SERVICE-NODE.en.md");
+  if (serviceNodeState) {
+    byId("service-node-address").value = serviceNodeState.task_mcp;
+    text("service-node-scope", t("serviceNodeScope", { project: serviceNodeState.project }));
+  }
+}
+async function serviceNodeAction(action, message, execute) {
+  const buttons = ["start", "check", "stop", "copy", "task"].map(name => byId("service-node-" + name));
+  serviceNodeMessage = message;
+  renderServiceNode();
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    await execute(action);
+  } catch {
+    serviceNodeMessage = "serviceNodeUnavailable";
+    if (action === "start" || action === "check") serviceNodeState = null;
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+    renderServiceNode();
+  }
+}
+for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "serviceNodeChecking"], ["stop", "serviceNodeStopping"]]) {
+  byId("service-node-" + action).addEventListener("click", () => serviceNodeAction(action, message, async operation => {
+    const result = await api("/api/service-node/" + operation, {});
+    serviceNodeConfigured = true;
+    serviceNodeState = result.stopped ? null : result;
+    serviceNodeMessage = result.stopped ? "serviceNodeStopped" : "serviceNodeReady";
+    byId("service-node-token").value = "";
+    byId("service-node-token-fallback").hidden = true;
+  }));
+}
+byId("service-node-copy").addEventListener("click", () => serviceNodeAction("connection", "", async operation => {
+  const role = byId("service-node-role").value;
+  const result = await api("/api/service-node/" + operation, { role });
+  try {
+    await navigator.clipboard.writeText(result.token);
+    serviceNodeMessage = "serviceNodeKeyCopied";
+  } catch {
+    const key = byId("service-node-token");
+    byId("service-node-token-fallback").hidden = false;
+    key.value = result.token;
+    key.focus();
+    key.select();
+    serviceNodeMessage = "serviceNodeKeySelect";
+  }
+}));
+document.addEventListener("studio-language", renderServiceNode);
+async function restoreServiceNode() {
+  try {
+    const result = await api("/api/service-node/status");
+    serviceNodeConfigured = result.configured;
+    serviceNodeState = result.node;
+    serviceNodeMessage = result.node ? "serviceNodeReady" : "";
+    renderServiceNode();
+  } catch {
+    // Resolution is available after the next manual start.
+  }
+}
+
 const training = byId("training-form").elements;
 const packageForm = byId("training-package-form");
 const fileCopies = new Map();
@@ -774,6 +874,7 @@ async function diagnose() {
     const result = await api("/api/setup");
     token = result.token;
     restoreMCPNode();
+    restoreServiceNode();
     if (!location.hash && panels.includes(result.panel) && result.panel !== "setup") {
       location.replace(`#${result.panel}`);
     }

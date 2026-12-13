@@ -177,6 +177,7 @@ def build_language(destination, language):
              "cluster-flow-preview": ("src", cluster_flow + ".png"),
              "studio-open-main-preview": ("src", f"studio-open-main.{language}.png"),
              "studio-mcp-node-preview": ("src", f"studio-mcp-node.{language}.png"),
+             "studio-service-node-preview": ("src", f"studio-service-node.{language}.png"),
              "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
              "cpu-model-sql-replay-source": ("src", cpu_replay + ".mp4"),
              "journal-write-video": ("poster", journal_write + ".png"),
@@ -279,6 +280,7 @@ def build(destination):
     image_files.update(f"cluster-local-placement.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-open-main.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-mcp-node.{language}.png" for language in ("en", "ru"))
+    image_files.update(f"studio-service-node.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"

@@ -1,0 +1,95 @@
+services:
+  tasks:
+    image: ghcr.io/jpicklyk/task-orchestrator@sha256:f1a4ee541cc785d181bc29e7807f074179f8de438fbff807b2fef2c1cbee1542
+    environment:
+      MCP_TRANSPORT: http
+      API_ENABLED: "true"
+      API_AUTH_MODE: bearer
+    ports:
+      - target: 3001
+        published: "${ROBOT_SERVICE_TASK_PORT:?Set the node task port}"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    networks: [queue]
+    volumes:
+      - tasks:/app/data
+      - type: bind
+        source: ./api-tokens.json
+        target: /run/secrets/api-tokens.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://127.0.0.1:3001/api/v1/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  memory-init:
+    image: &memory-image ghcr.io/basicmachines-co/basic-memory@sha256:dcf268380587390d67cab6b10ae0169bfe2bb48074a65b07d6b3b95d134c0ea9
+    entrypoint: ["install", "-d", "-o", "1000", "-g", "1000", "-m", "0700"]
+    command: ["/state/home", "/state/home/.basic-memory", "/state/projects", "/state/projects/main", "/cache/hub"]
+    user: "0:0"
+    network_mode: none
+    volumes:
+      - memory:/state
+      - embeddings:/cache
+    restart: "no"
+
+  memory-assets:
+    image: *memory-image
+    command: ["python", "/bootstrap/embedding_seed.py"]
+    environment:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    networks: [downloads]
+    depends_on:
+      memory-init:
+        condition: service_completed_successfully
+    volumes:
+      - embeddings:/cache
+      - type: bind
+        source: "${ROBOT_SERVICE_EMBEDDING_SEED:?Set the embedding seed path}"
+        target: /bootstrap/embedding_seed.py
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: "no"
+
+  memory:
+    image: *memory-image
+    command: ["basic-memory", "mcp", "--transport", "streamable-http", "--host", "127.0.0.1", "--port", "8000", "--path", "/mcp", "--project", "main"]
+    environment:
+      HOME: /state/home
+      BASIC_MEMORY_HOME: /state/projects/main
+      BASIC_MEMORY_PROJECT_ROOT: /state/projects
+      BASIC_MEMORY_DEFAULT_PROJECT: main
+      BASIC_MEMORY_DEFAULT_SEARCH_TYPE: text
+      BASIC_MEMORY_SEMANTIC_EMBEDDING_CACHE_DIR: /cache/hub
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    networks: [memory]
+    depends_on:
+      memory-assets:
+        condition: service_completed_successfully
+    volumes:
+      - memory:/state
+      - embeddings:/cache:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=2).close()"]
+      interval: 3s
+      timeout: 4s
+      start_period: 120s
+      retries: 15
+    restart: unless-stopped
+
+networks:
+  queue: {}
+  downloads: {}
+  memory:
+    internal: true
+
+volumes:
+  tasks: {}
+  memory: {}
+  embeddings: {}

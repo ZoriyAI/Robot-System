@@ -83,6 +83,7 @@ const clusterNodeImages = await localizedCapture("cluster-node32");
 const mainBotImages = await localizedCapture("main-bot-node");
 const studioMainImages = await localizedCapture("studio-open-main");
 const studioMCPNodeImages = await localizedCapture("studio-mcp-node");
+const studioServiceNodeImages = await localizedCapture("studio-service-node");
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -655,6 +656,26 @@ function studioMCPNodeCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}#mcp-node">${guideLabel}</a><a href="../docs/CLUSTER-MCP-NODE-RESULTS.json">${testLabel}</a></div></div>` +
     `<figure class="bench"><img id="studio-mcp-node-preview" width="370" height="${russian ? 536 : 404}" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${studioMCPNodeImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioServiceNodeCase(russian) {
+  const language = russian ? "ru" : "en";
+  const heading = russian ? "Одна очередь для команды агентов" : "Give the team one task queue";
+  const description = russian
+    ? "Запустите Service Node в Studio. Опишите результат задачи и выдайте каждому агенту свой ключ. Это позволяет команде брать работу из одной очереди."
+    : "Start Service Node in Studio. Describe the outcome and give each worker its own key. The team can then pick up work from one queue.";
+  const result = russian
+    ? "В живом тесте два клиента запросили одну задачу, и она досталась одному. После перезагрузки Ubuntu сохранились запись задачи и заметка Basic Memory."
+    : "In a live check, two clients competed for the same task and one received it. The task log and the Basic Memory note were recovered after rebooting Ubuntu.";
+  const caption = russian ? "Экран Service Node после проверки сервисов" : "Service Node after the connection check";
+  const guideLabel = russian ? "Настроить Service Node" : "Set up Service Node";
+  const evidence = russian ? "Шаги и результаты теста" : "Test steps and results";
+  const guide = russian ? "SERVICE-NODE.md" : "SERVICE-NODE.en.md";
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-service-node" aria-labelledby="studio-service-node-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-service-node-heading">${heading}</h3><p>${description}</p><p>${result}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/SERVICE-NODE-RESULTS.json">${evidence}</a></div></div>` +
+    `<figure class="bench"><img id="studio-service-node-preview" width="370" height="${russian ? 1141 : 1057}" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${studioServiceNodeImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
 function mainBotNodeCase(russian) {
@@ -1660,6 +1681,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-ubuntu-startup></div>', () => ubuntuStartupResults(russian))
     .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
     .replace('<div data-studio-mcp-node></div>', () => studioMCPNodeCase(russian))
+    .replace('<div data-studio-service-node></div>', () => studioServiceNodeCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

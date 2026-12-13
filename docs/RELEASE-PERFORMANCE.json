@@ -366,6 +366,12 @@
       "receipts": [],
       "note": "Verified Studio's local MCP Node in both languages and read two ready Nodes from a separate live Main. No new comparable CPU LoRA run.",
       "note_ru": "Проверили локальную MCP Node из Studio на обоих языках и получили две готовые ноды от отдельного живого Main. Сопоставимого замера LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-rc.14",
+      "receipts": [],
+      "note": "Verified a local Service Node with a task queue and persistent memory. No new comparable CPU LoRA run.",
+      "note_ru": "Проверили локальную Service Node с очередью задач и сохранением памяти. Сопоставимого замера LoRA нет."
     }
   ]
 }

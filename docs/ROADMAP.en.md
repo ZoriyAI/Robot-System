@@ -6,6 +6,8 @@
 
 MCP Node in Studio passed local verification. Team-mode acceptance next requires a single winner when two agents claim the same task, task results and notes after restart, and reviewed changes in isolated branches. [MCP verification](CLUSTER-MCP-NODE-RESULTS.json) · [Team workflow](TEAM-WORKFLOW.en.md)
 
+Service Node gives local agents a task queue and project memory with private volumes. Next is supervised work from approved role profiles, including empty queue checks that leave the model idle. [Issue #145](https://github.com/ZoriyAI/Robot-System/issues/145) · [Service Node](SERVICE-NODE.en.md)
+
 ## Main panel and Bot Node
 
 Main can attach a remote worker by IP, verify its host key and restore the outgoing connection. The first Bot Node preset installs ZeroClaw with a selected role and read-only MCP. The live rented Ubuntu test covers the panel, bot chat and reconnection. [Main panel](MODEL-CLUSTER.en.md#add-a-node-from-the-main-panel) · [Implementation issue](https://github.com/ZoriyAI/Robot-System/issues/123) · [Bot Node](https://github.com/ZoriyAI/Robot-System/issues/124)
