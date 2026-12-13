@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "observed_at": "2026-12-13",
+  "issue": "https://github.com/ZoriyAI/Robot-System/issues/134",
+  "environment": {
+    "browser": "Chromium at 390 CSS px",
+    "home_worker": "QEMU/KVM, CPU Qwen3.8-27B Q4_K_M, 32 GiB",
+    "cloud_worker": "Vultr Ubuntu 24.04, Qwen3-4B Q4_K_M, 16 GiB"
+  },
+  "observed": {
+    "separate_credentials_enforced": true,
+    "operator_assigned_locations_saved": true,
+    "cloud_rejected_for_local_only": 409,
+    "no_rejected_receipt": true,
+    "local_only_job_pinned_and_held_after_reclassification": true,
+    "explicit_cloud_answer": "15",
+    "local_answer_after_reauthorization": "42",
+    "locale": [
+      "en",
+      "ru"
+    ],
+    "current_cloud_location": "cloud"
+  },
+  "scope": "Operator location labels are explicit. The live run used both named targets and verified an HTTP 409 with no stored receipt when the local-only request named cloud. The local task was kept after its worker became unspecified and completed when the operator restored the local label."
+}

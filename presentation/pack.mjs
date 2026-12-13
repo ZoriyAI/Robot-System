@@ -47,6 +47,7 @@ const mainBotLive = JSON.parse(await read("../docs/MAIN-PANEL-BOT-NODE-RESULTS.j
 const maintenance = JSON.parse(await read("../docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json"));
 const backgroundProof = JSON.parse(await read("../docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json"));
 const diagnosticsProof = JSON.parse(await read("../docs/CLUSTER-DIAGNOSTICS-RESULTS.json"));
+const localPlacementProof = JSON.parse(await read("../docs/CLUSTER-LOCAL-PLACEMENT-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -81,6 +82,7 @@ const mainBotImages = await localizedCapture("main-bot-node");
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
+const localPlacementImages = await localizedCapture("cluster-local-placement");
 const clusterFlowImages = await localizedCapture("cluster-flow");
 const clusterAnimations = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const file = await readFile(new URL(`../docs/assets/cluster-flow.${language}.gif`, import.meta.url));
@@ -607,7 +609,7 @@ function modelClusterPreview(russian) {
     `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
     `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${nodeBackgroundCase(russian)}${nodeDiagnosticsCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${nodeMaintenanceCase(russian)}${nodeBackgroundCase(russian)}${nodeLocalPlacementCase(russian)}${nodeDiagnosticsCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
 }
@@ -680,6 +682,23 @@ function nodeBackgroundCase(russian) {
     `<p>${word("Review aligned the background timeout and thinking preference with interactive requests. Finished receipts stay in the history and free up queue space.", "После ревью у фоновых запросов и интерактивных запросов одинаковые настройки рассуждений и лимит ожидания. Завершённые записи остаются в истории и освобождают место в очереди.")}</p></div>` +
     `<figure class="bench"><img width="390" height="844" loading="lazy" decoding="async" src="data:image/png;base64,${screenshot}" alt="${word("Main background jobs on a phone-sized screen", "Фоновые задачи Main на экране телефона")}"><figcaption>${word("Live Main panel", "Рабочая панель Main")}</figcaption></figure></div>` +
     `<p><a href="../docs/${guide}">${word("Run a background job", "Запустить фоновую задачу")}</a> · <a href="../docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json">${word("Live test", "Живой тест")}</a></p></section>`;
+}
+
+function nodeLocalPlacementCase(russian) {
+  const word = (en, ru) => russian ? ru : en;
+  const result = localPlacementProof.observed;
+  const language = russian ? "ru" : "en";
+  const screenshot = localPlacementImages[language];
+  const guide = word("MODEL-CLUSTER.en.md#keep-a-task-on-your-own-machines", "MODEL-CLUSTER.md#оставить-задачу-на-своих-компьютерах");
+  const rejected = escapeMarkup(String(result.cloud_rejected_for_local_only));
+  const home = escapeMarkup(result.local_answer_after_reauthorization);
+  const cloud = escapeMarkup(result.explicit_cloud_answer);
+  return `<section class="feature-measurements" id="cluster-local-placement" aria-labelledby="local-placement-heading">` +
+    `<h4 id="local-placement-heading">${word("Keep a private task at home", "Оставьте приватную задачу дома")}</h4>` +
+    `<div class="fixes-update"><div><p>${word("Mark the location of your Nodes. Choose local-only placement for a private task and Main checks the location when it queues the job and again before it runs.", "Отметьте расположение нод. Для приватной задачи выберите только локальные ноды. Main проверит расположение при постановке в очередь и перед исполнением.")}</p>` +
+    `<p>${word(`In the live test, Main returned HTTP ${rejected} for a cloud destination on a local-only job. The permitted cloud request returned ${cloud}. After its local label was restored, the home Node returned ${home} for the private task.`,`В живом тесте Main вернул HTTP ${rejected} при попытке отправить локальную задачу в облако. Разрешённый облачный запрос вернул ${cloud}. Когда домашней ноде вернули локальную отметку, она ответила на приватную задачу: ${home}.`)}</p></div>` +
+    `<figure class="bench"><img width="390" height="844" loading="lazy" decoding="async" src="data:image/png;base64,${screenshot}" alt="${word("Local-only background work in Main on a phone screen", "Локальные фоновые задачи Main на экране телефона")}"><figcaption>${word("Live Main panel", "Рабочая панель Main")}</figcaption></figure></div>` +
+    `<p><a href="../docs/${guide}">${word("Set Node locations", "Настроить расположение нод")}</a> · <a href="../docs/CLUSTER-LOCAL-PLACEMENT-RESULTS.json">${word("Live test", "Живой тест")}</a></p></section>`;
 }
 
 function nodeDiagnosticsCase(russian) {
