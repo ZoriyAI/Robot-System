@@ -104,6 +104,8 @@ const agentCapacityImages = await localizedCapture("studio-agent-capacity");
 const agentCapacity = JSON.parse(await read("../docs/MODEL-ADMISSION-RESULTS.json"));
 const sharedAttemptImages = await localizedCapture("studio-shared-attempt");
 const sharedAttempt = JSON.parse(await read("../docs/TEAM-ATTEMPTS-RESULTS.json"));
+const attemptMetricsImages = await localizedCapture("studio-attempt-metrics");
+const attemptMetrics = JSON.parse(await read("../docs/TEAM-METRICS-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -997,6 +999,37 @@ function studioSharedAttemptCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Read or share a result", "Открыть или передать результат")}</a>` +
     `<a href="../docs/TEAM-ATTEMPTS-RESULTS.json">${copy("Read the live test", "Открыть отчёт теста")}</a></div></div>` +
     `<figure class="bench"><img id="studio-shared-attempt-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioAttemptMetricsCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = attemptMetricsImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const seconds = new Intl.NumberFormat(lang, {minimumFractionDigits:3,maximumFractionDigits:3});
+  const title = copy("See time and token usage per task", "Посмотрите время и токены по задаче");
+  const caption = copy("Studio displays the measurements and their coverage for the selected task.",
+    "Studio показывает замеры и их полноту для выбранной задачи.");
+  const guide = copy("TEAM-METRICS.en.md", "TEAM-METRICS.md");
+  const time = copy("s", "с");
+  const data = attemptMetrics;
+  const input = copy("Input tokens", "Входные токены");
+  const output = copy("Output tokens", "Выходные токены");
+  const largest = Math.max(...data.measured_repeats.flatMap(row => [row.input_tokens, row.output_tokens]));
+  const bar = (label, value, style) => `<span>${label} <b>${value}</b></span><i class="${style}" aria-hidden="true" style="--bar-size:${(100 * value / largest).toFixed(2)}%"></i>`;
+  const repeats = data.measured_repeats.map(row => `<li><b>${copy("Review", "Проверка")} ${row.repeat}</b><div>` +
+    bar(input, row.input_tokens, "input") + bar(output, row.output_tokens, "output") + "</div></li>").join("");
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-attempt-metrics" aria-labelledby="studio-attempt-metrics-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-attempt-metrics-heading">${title}</h3>` +
+    `<p>${copy("We repeated the same prepared review three times with Qwen3‑4B on Vultr. The shared totals match the model steps reported by OpenCode. Older receipts show unavailable counts.",
+      "Трижды выполнили одну проверку с подготовленным контекстом на Qwen3‑4B в Vultr. Суммы совпали со счётчиками шагов OpenCode. В старых отчётах отсутствующие счётчики отмечены как недоступные.")}</p>` +
+    `<ul class="attempt-token-bars" aria-label="${copy("Recorded tokens in three repeated reviews", "Токены в трёх повторах проверки")}">${repeats}</ul>` +
+    `<dl class="team-memory-tests"><div><dt>${copy("Median adapter time", "Медиана работы адаптера")}</dt><dd>${seconds.format(data.median_adapter_s)} ${time}</dd></div>` +
+    `<div><dt>${copy("Median time from setup to readback", "Медиана от настройки до чтения отчёта")}</dt><dd>${seconds.format(data.median_time_to_shared_read_s)} ${time}</dd></div></dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("How to read the measurements", "Как читать замеры")}</a>` +
+    `<a href="../docs/TEAM-METRICS-RESULTS.json">${copy("Read the three test results", "Открыть результаты трёх прогонов")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-attempt-metrics-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
@@ -2015,6 +2048,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-github-evidence></div>', () => studioGithubEvidenceCase(russian))
     .replace('<div data-studio-agent-capacity></div>', () => studioAgentCapacityCase(russian))
     .replace('<div data-studio-shared-attempt></div>', () => studioSharedAttemptCase(russian))
+    .replace('<div data-studio-attempt-metrics></div>', () => studioAttemptMetricsCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

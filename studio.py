@@ -30,7 +30,7 @@ from service_node.agent_node import agent_action
 from service_node.manager import ServiceNode
 from service_node.github_evidence import github_action
 from service_node.overview import team_status
-from service_node.shared_attempts import read_attempts
+from service_node.shared_attempts import read_attempts, task_attempt_metrics
 from service_node.schedule import WorkerSchedule
 from service_node.team_memory import TeamMemory
 from service_node.worker import WORKERS
@@ -590,6 +590,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, team_status(workspace.service_node, data.get("task_id")))
             if self.path == "/api/service-node/team-attempts":
                 return self.json(200, read_attempts(workspace.service_node, data.get("task_id"), data.get("receipt_id")))
+            if self.path == "/api/service-node/team-attempt-metrics":
+                return self.json(200, task_attempt_metrics(workspace.service_node, data.get("task_id"), data.get("receipt_id")))
             if self.path == "/api/service-node/team-plan":
                 return self.json(200, workspace.team_plan_action(data))
             if self.path == "/api/service-node/team-memory":

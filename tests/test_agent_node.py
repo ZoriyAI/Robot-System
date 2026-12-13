@@ -9,7 +9,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from service_node.agent_node import AgentNode, agent_action, check_managed_policy, normalize_settings, opencode_version
-from service_node.opencode_runner import read_approved_context, read_assigned_skills, read_model_answer, session_config, task_receipt
+from service_node.opencode_runner import read_approved_context, read_assigned_skills, read_model_receipt, session_config, task_receipt
 from service_node.schedule import render_units
 from service_node.team_memory import note_content
 from service_node.worker import main as scheduled_worker
@@ -248,7 +248,7 @@ class AgentNodeTests(TestCase):
         ]
         trace.write_text("".join(json.dumps(event) + "\n" for event in events))
         with self.assertRaisesRegex(ValueError, "did not finish"):
-            read_model_answer(trace)
+            read_model_receipt(trace)
         with trace.open("a") as out:
             out.write(json.dumps({"type": "step_finish", "part": {"reason": "stop"}}) + "\n")
-        self.assertEqual(read_model_answer(trace), response)
+        self.assertEqual(read_model_receipt(trace), (response, None))

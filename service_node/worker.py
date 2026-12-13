@@ -14,6 +14,7 @@ from time import monotonic, sleep
 from uuid import UUID
 
 from model_server.cluster_enrollment import save_config
+from .attempt_usage import validated_usage
 from .manager import ServiceNode
 
 
@@ -41,7 +42,8 @@ def worker_lock(root, role):
 
 
 class TaskWorker:
-    def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120, check_capacity=None, share_attempt=None):
+    def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120, check_capacity=None,
+                 share_attempt=None, read_usage=False):
         if role not in WORKERS:
             raise ValueError("Choose a worker role from the Service Node.")
         self.node = node
@@ -57,6 +59,7 @@ class TaskWorker:
         self.lease_seconds = lease_seconds
         self.check_capacity = check_capacity
         self.share_attempt = share_attempt
+        self.read_usage = read_usage
 
     def locked(self):
         return worker_lock(self.node.root, self.role)
@@ -168,7 +171,7 @@ class TaskWorker:
             self.renew(config, item_id)
         except ValueError:
             return "lease_lost", None
-        result = load_result(directory / "stdout.log", item_id)
+        result = load_result(directory / "stdout.log", item_id, read_usage=self.read_usage)
         return ("awaiting_review", result) if result is not None else ("invalid_result", None)
 
 
@@ -217,7 +220,7 @@ def stop_adapter(process, grace=3):
         raise AdapterCleanupError("The adapter shutdown could not be verified. Review the task before requeueing it.") from error
 
 
-def load_result(path, item_id):
+def load_result(path, item_id, *, read_usage=False):
     with path.open("rb") as output:
         raw = output.read(MAX_RESULT_BYTES + 1)
     if len(raw) > MAX_RESULT_BYTES:
@@ -235,7 +238,13 @@ def load_result(path, item_id):
         return None
     if not all(isinstance(item, str) and 1 <= len(item.strip()) <= 600 for item in evidence):
         return None
-    return {"summary": summary.strip(), "evidence": evidence}
+    result = {"summary": summary.strip(), "evidence": evidence}
+    if read_usage and value.get("usage") is not None:
+        try:
+            result["usage"] = validated_usage(value["usage"])
+        except ValueError:
+            pass
+    return result
 
 
 def main():

@@ -6,6 +6,7 @@ import json
 import re
 from typing import Literal
 
+from .attempt_usage import TOKEN_FIELDS, validated_usage
 from .manager import GATEWAY_WORKERS
 from .overview import FULL_TASK_ID
 
@@ -55,8 +56,14 @@ def receipt_body(task_id, worker, attempt_id, claimed_at, model, outcome, elapse
             "receipt_sha256": receipt_sha256}
 
 
-def submit_attempt(node, role, task_id, attempt_id, claimed_at, model, outcome, elapsed_ms, receipt_sha256):
+def usage_key(receipt_id):
+    return "agent-usage-" + receipt_id.removeprefix("agent-attempt-")
+
+
+def submit_attempt(node, role, task_id, attempt_id, claimed_at, model, outcome, elapsed_ms, receipt_sha256, usage=None):
     entry = receipt_body(task_id, role, attempt_id, claimed_at, model, outcome, elapsed_ms, receipt_sha256)
+    if usage is not None:
+        usage = validated_usage(usage)
     config = node.load()
     if not node.attempt_sharing(config):
         raise ValueError("teamAttemptsDisabled")
@@ -72,13 +79,19 @@ def submit_attempt(node, role, task_id, attempt_id, claimed_at, model, outcome, 
     body = json.dumps(entry, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
     change = {"op": "upsert", "itemId": task_id, "key": identity, "role": "work", "body": body,
               "expectedVersion": 0, "idempotencyKey": identity}
-    recorded = node.task_operation(config, principal, "notes_write", {"atomic": True, "ops": [change]})
+    operations = [change]
+    if usage is not None:
+        key = usage_key(identity)
+        measured = {"schema": 1, "task_id": task_id, "receipt_id": identity, "receipt_sha256": receipt_sha256, "usage": usage}
+        operations.append({**change, "key": key, "idempotencyKey": key,
+                           "body": json.dumps(measured, ensure_ascii=True, sort_keys=True, separators=(",", ":"))})
+    recorded = node.task_operation(config, principal, "notes_write", {"atomic": True, "ops": operations})
     results = recorded.get("results")
-    note = results[0] if isinstance(results, list) and len(results) == 1 else None
-    if not isinstance(note, dict) or note.get("ok") is not True or note.get("version") != 1:
+    if (not isinstance(results, list) or len(results) != len(operations)
+            or any(not isinstance(note, dict) or note.get("ok") is not True or note.get("version") != 1 for note in results)):
         raise ValueError("teamAttemptWrite")
     return {"receipt_id": identity, "task_id": task_id, "attempt_id": attempt_id, "receipt_sha256": receipt_sha256,
-            "replayed": note.get("replayed") is True}
+            "replayed": all(note.get("replayed") is True for note in results), "usage_recorded": usage is not None}
 
 
 def decode_receipt(row, task_id, identity):
@@ -130,6 +143,51 @@ def read_attempts(node, task_id, receipt_id=None, *, role="viewer"):
     return {"task_id": task_id, "enabled": True, "attempts": attempts, "truncated": truncated}
 
 
+def read_usage_note(node, config, role, attempt, key):
+    result = node.task_operation(config, role, "notes_read", {"select": "get", "itemId": attempt["task_id"], "key": key})
+    body = result.get("body")
+    if (result.get("key") != key or result.get("version") != 1 or result.get("role") != "work"
+            or not isinstance(body, str) or len(body) > MAX_BODY):
+        raise ValueError("teamAttemptUsage")
+    stored = json.loads(body)
+    if (not isinstance(stored, dict) or set(stored) != {"schema", "task_id", "receipt_id", "receipt_sha256", "usage"}
+            or type(stored.get("schema")) is not int or stored["schema"] != 1
+            or any(stored.get(field) != attempt[field] for field in ("task_id", "receipt_id", "receipt_sha256"))):
+        raise ValueError("teamAttemptUsage")
+    return validated_usage(stored["usage"])
+
+
+def task_attempt_metrics(node, task_id, receipt_id=None, *, role="viewer"):
+    view = read_attempts(node, task_id, receipt_id, role=role)
+    attempts = view["attempts"]
+    usage = []
+    if attempts:
+        config = node.load()
+        native_role = GATEWAY_WORKERS.get(role, role)
+        bindings = {usage_key(attempt["receipt_id"]): attempt for attempt in attempts}
+        page = node.task_operation(config, native_role, "notes_read",
+                                   {"select": "list", "itemId": task_id, "role": "work", "keys": list(bindings), "limit": MAX_READ})
+        notes, pagination = page.get("items"), page.get("page")
+        if (not isinstance(notes, list) or len(notes) > MAX_READ
+                or not isinstance(pagination, dict) or pagination.get("truncated") is not False):
+            raise ValueError("teamAttemptUsage")
+        confirmed_keys = {item.get("key") for item in notes if isinstance(item, dict) and isinstance(item.get("key"), str)}
+        usage = [read_usage_note(node, config, native_role, attempt, key)
+                 for key, attempt in bindings.items() if key in confirmed_keys]
+    complete = sum(item["metered_steps"] == item["observed_steps"] for item in usage)
+    totals = {}
+    for name in TOKEN_FIELDS:
+        measured = [item[name] for item in usage if item[name] is not None]
+        totals[name] = sum(measured) if measured else None
+    return {"task_id": task_id, "enabled": view["enabled"], "truncated": view["truncated"], "attempts": len(attempts),
+            "outcomes": {name: sum(attempt["outcome"] == name for attempt in attempts) for name in OUTCOMES},
+            "adapter_ms_sum": sum(attempt["elapsed_ms"] for attempt in attempts) if attempts else None,
+            "usage": {"attempts_with_counters": len(usage), "fully_metered_attempts": complete,
+                      "coverage_complete": bool(attempts) and complete == len(attempts) and not view["truncated"],
+                      "metered_steps": sum(item["metered_steps"] for item in usage),
+                      "observed_steps": sum(item["observed_steps"] for item in usage), "known_totals": totals}}
+
+
 def register_attempts(server, node, role):
     from mcp.types import ToolAnnotations
 
@@ -138,11 +196,16 @@ def register_attempts(server, node, role):
         """Read bounded Agent Node receipt summaries for a task, or one exact receipt reference."""
         return read_attempts(node, task_id, receipt_id, role=role)
 
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
+    def team_attempt_metrics_read(task_id: str, receipt_id: str | None = None) -> dict:
+        """Read measured adapter durations, outcomes and token coverage for a task or exact receipt."""
+        return task_attempt_metrics(node, task_id, receipt_id, role=role)
+
     if role in GATEWAY_WORKERS:
         @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
                                                  idempotentHint=True, openWorldHint=False))
         def team_attempt_submit(task_id: str, attempt_id: str, claimed_at: str, model: str,
                                 outcome: Literal["awaiting_review", "runner_failed", "runner_timeout", "invalid_result"],
-                                elapsed_ms: int, receipt_sha256: str) -> dict:
+                                elapsed_ms: int, receipt_sha256: str, usage: dict | None = None) -> dict:
             """Attach a single bounded receipt summary while the calling worker holds this exact task lease."""
-            return submit_attempt(node, role, task_id, attempt_id, claimed_at, model, outcome, elapsed_ms, receipt_sha256)
+            return submit_attempt(node, role, task_id, attempt_id, claimed_at, model, outcome, elapsed_ms, receipt_sha256, usage)

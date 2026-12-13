@@ -38,7 +38,7 @@ def role_route(role, service, config, profile, auth, memory_port=None, share_att
     profile_tools = TEAM_PROFILE_READ
     native_role = role
     if share_attempts:
-        profile_tools = (*profile_tools, "team_attempt_read")
+        profile_tools = (*profile_tools, "team_attempt_read", "team_attempt_metrics_read")
         if role in GATEWAY_WORKERS:
             profile_tools = (*profile_tools, "team_attempt_submit")
             native_role = GATEWAY_WORKERS[role]
@@ -132,7 +132,8 @@ def load_settings(path):
     if metrics_port:
         report["metrics"] = {"url": f"http://127.0.0.1:{metrics_port}/metrics", "source": "agentgateway"}
     if share_attempts:
-        report["attempt_sharing"] = {"reader": "team_attempt_read", "writer": "team_attempt_submit"}
+        report["attempt_sharing"] = {"reader": "team_attempt_read", "writer": "team_attempt_submit",
+                                     "metrics": "team_attempt_metrics_read"}
     return checked_gateway(resolve(info["gateway_binary"]).resolve(strict=True)), cfg, report
 
 

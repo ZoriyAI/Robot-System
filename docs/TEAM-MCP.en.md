@@ -45,6 +45,8 @@ The managed GitHub review skill uses `github_checks_read` for one operator-selec
 
 Use `team_attempt_read` for [results from a scheduled Agent Node](TEAM-ATTEMPTS.en.md) when sharing is enabled. Viewer tokens can look up the exact receipt. The scheduled worker records it with its own role.
 
+Use `team_attempt_metrics_read` to [read measured adapter times and token coverage](TEAM-METRICS.en.md). You can query an exact receipt with the same viewer token.
+
 ## Add the connection in OpenCode 2
 
 To create a scheduled OpenCode worker and pick a model from Main, follow the [Agent Node guide](AGENT-NODE.en.md). The steps below connect an interactive OpenCode project to a role.

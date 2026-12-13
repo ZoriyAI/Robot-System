@@ -104,6 +104,11 @@ nav small { font-size: .82rem; }
 .team-attempts li{padding:.65rem .8rem;border:1px solid var(--line);border-radius:.5rem}
 .team-attempts details summary{min-height:44px;padding:.55rem 0;cursor:pointer}
 .team-attempts [tabindex]:focus{outline:2px solid var(--accent);outline-offset:3px}
+.team-metrics-action{margin-block:.6rem 0}
+#team-attempt-metrics{margin-block:.6rem;padding:.65rem .8rem;border:1px solid var(--line);border-radius:.5rem}
+#team-attempt-metrics dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:.6rem}
+#team-attempt-metrics dt{font-size:.84rem;color:var(--muted)}
+#team-attempt-metrics dd{font-weight:750;margin:0;font-variant-numeric:tabular-nums}
 #team-status-detail .team-status-observed{margin-top:.6rem}
 #service-schedule form{display:grid;gap:.65rem;min-width:0}
 #service-schedule form p{margin:.1rem 0 .3rem}

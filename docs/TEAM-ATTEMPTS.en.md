@@ -24,6 +24,8 @@ python3 -B -m service_node --state ./my-service-state init --share-attempts
 
 For an existing stopped queue, use `enable-attempt-sharing` with the same state directory instead of `init --share-attempts`.
 
+In Studio, [measure time and token usage](TEAM-METRICS.en.md) from the same task and receipt. The receipt remains available when the runtime could not report token counts.
+
 ## Retrieve the exact receipt through MCP
 
 Call `team_attempt_read` with a full `task_id`. Supply `receipt_id` to read one exact result. The viewer and worker routes can read results for the assigned project. The worker route submits a bounded receipt while it holds the matching lease. The model still has only the viewer connection. Receipt summaries carry status and timing fields. Source text, commands, paths, prompts and logs remain on the Agent Node.
