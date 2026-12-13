@@ -29,6 +29,7 @@ from studio_mcp import StudioMCPNode, free_loopback_port
 from service_node.manager import ServiceNode
 from service_node.schedule import WorkerSchedule
 from service_node.worker import WORKERS
+from service_node.workflow import approve_plan_task, prepare_plan, read_plan, submit_plan
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
     image_integrity, input_file, integer, preflight, simulation_accelerator, training_package_options,
@@ -41,6 +42,7 @@ FILES = {
     "/studio.js": (ASSETS / "studio.js", "text/javascript; charset=utf-8"),
     "/studio-i18n.js": (ASSETS / "studio-i18n.js", "text/javascript; charset=utf-8"),
     "/studio-skills.js": (ASSETS / "studio-skills.js", "text/javascript; charset=utf-8"),
+    "/studio-plan.js": (ASSETS / "studio-plan.js", "text/javascript; charset=utf-8"),
     "/favicon.ico": (ROOT / "presentation" / "favicon.ico", "image/x-icon"),
     "/benchmarks.json": (ROOT / "docs" / "CPU-TRAINING-RESULTS.json", "application/json"),
     "/benchmarks.csv": (ROOT / "docs" / "CPU-LORA.csv", "text/csv; charset=utf-8"),
@@ -254,6 +256,25 @@ class Workspace:
         if action == "resume":
             return self.worker_schedule.activate(role)
         raise ValueError("scheduleAction")
+
+    def team_plan_action(self, data):
+        action = data.get("action")
+        node = self.service_node
+        if action == "preview":
+            return prepare_plan(data.get("plan"))
+        if action == "submit":
+            plan = prepare_plan(data.get("plan"))
+            if data.get("sha256") != plan["sha256"]:
+                raise ValueError("teamPlanChanged")
+            receipt = submit_plan(node, plan)
+            return read_plan(node, receipt["id"])
+        if action == "read":
+            return read_plan(node, data.get("id"))
+        if action == "approve":
+            result = approve_plan_task(node, data.get("id"), data.get("task_id"), data.get("approval_id"),
+                                       data.get("evidence"))
+            return read_plan(node, result["id"])
+        raise ValueError("teamPlanAction")
 
     def panel(self):
         try:
@@ -530,6 +551,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, workspace.service_action(self.path.rsplit("/", 1)[1], data))
             if self.path == "/api/service-node/schedules":
                 return self.json(200, workspace.schedule_action(data))
+            if self.path == "/api/service-node/team-plan":
+                return self.json(200, workspace.team_plan_action(data))
             if self.path == "/api/skills/check":
                 return self.json(200, {"skill": validate_skill(data.get("skill"))})
             if self.path == "/api/skills/publish":

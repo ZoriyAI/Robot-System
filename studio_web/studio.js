@@ -568,6 +568,7 @@ function renderServiceNode() {
   byId("service-node-check").hidden = !serviceNodeConfigured;
   byId("service-node-stop").hidden = !serviceNodeConfigured;
   byId("service-node-details").hidden = !serviceNodeState;
+  byId("service-team-plan").hidden = !serviceNodeConfigured;
   byId("service-node-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
     (studioLanguage === "ru" ? "SERVICE-NODE.md" : "SERVICE-NODE.en.md");
   if (serviceNodeState) {
