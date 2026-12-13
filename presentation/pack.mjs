@@ -96,6 +96,8 @@ const teamMemory = JSON.parse(await read("../docs/TEAM-MEMORY-RESULTS.json"));
 const agentNodeImages = await localizedCapture("studio-agent-node");
 const agentNode = JSON.parse(await read("../docs/AGENT-NODE-RESULTS.json"));
 const teamProductivity = JSON.parse(await read("../docs/TEAM-PRODUCTIVITY-RESULTS.json"));
+const teamStatusImages = await localizedCapture("studio-team-status");
+const teamStatus = JSON.parse(await read("../docs/TEAM-STATUS-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -880,6 +882,31 @@ function teamProductivityCase(russian) {
     `<a href="../docs/TEAM-PRODUCTIVITY-RESULTS.json">${copy("Raw observations", "Данные замера")}</a></div></div>` +
     `<figure class="team-productivity-chart"><figcaption>${copy(`Seconds to complete both tasks · median of ${pairs} pairs`,
       `Время на обе задачи · медиана ${pairs} пар`)}</figcaption><dl>${bars}</dl></figure></section>`;
+}
+
+function studioTeamStatusCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const language = copy("en", "ru");
+  const capture = teamStatusImages[language];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const seconds = value => new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(value) + copy(" s", " с");
+  const title = copy("Find what is holding up a task", "Узнайте, почему задача ждёт");
+  const caption = copy("Studio shows the blocked task and its dependency in the real Ubuntu queue.",
+    "Studio показывает задачу и её зависимость в очереди гостевой Ubuntu.");
+  const guide = copy("TEAM-STATUS.en.md", "TEAM-STATUS.md");
+  const timings = [
+    [copy("Read the gateway catalog and current queue", "Прочитать каталог MCP и состояние очереди"), seconds(teamStatus.team_mcp.team_status_wall_s)],
+    [copy("Stop the test queue, confirm the outage, and recover the same task", "Остановить тестовую очередь, проверить отказ и вернуть ту же задачу"), seconds(teamStatus.stop_probe_recovery_s)],
+  ];
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-team-status" aria-labelledby="studio-team-status-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-team-status-heading">${title}</h3>` +
+    `<p>${copy("Paste the task ID to see the worker, how long it holds the task, or which dependency, note or resource is blocking the next step.", "Вставьте ID задачи. Станет видно, кто и до какого времени её держит либо какая зависимость, заметка или ресурс мешает следующему шагу.")}</p>` +
+    `<p>${copy("Two workers competed for one task. One acquired it. Studio then recovered the same blocked task and reason after the test service restarted. The gateway distinguished a failed tool call from a successful one.", "Два агента запросили одну задачу. Она досталась одному. После перезапуска Studio нашла ту же задачу и причину блокировки. Шлюз отдельно посчитал успешный вызов инструмента и ошибку.")}</p>` +
+    `<dl class="team-memory-tests">${timings.map(([label, time]) => `<div><dt>${label}</dt><dd>${time}</dd></div>`).join("")}</dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Inspect your queue", "Проверить свою очередь")}</a>` +
+    `<a href="../docs/TEAM-STATUS-RESULTS.json">${copy("Live test results", "Результаты живых проверок")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-team-status-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
 function mainBotNodeCase(russian) {
@@ -1893,6 +1920,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-team-memory></div>', () => studioTeamMemoryCase(russian))
     .replace('<div data-studio-agent-node></div>', () => studioAgentNodeCase(russian))
     .replace('<div data-team-productivity></div>', () => teamProductivityCase(russian))
+    .replace('<div data-studio-team-status></div>', () => studioTeamStatusCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

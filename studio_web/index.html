@@ -12,6 +12,7 @@
   <script src="/studio-plan.js" defer></script>
   <script src="/studio-team-memory.js" defer></script>
   <script src="/studio-agent-node.js" defer></script>
+  <script src="/studio-team-status.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main"><span data-copy="skip">Skip to content</span></a>
@@ -109,6 +110,18 @@
           <p id="service-worker-empty" data-copy="serviceWorkerEmpty">Recorded results will appear here after a worker attempts a task.</p>
           <ul id="service-worker-results" class="service-worker-results"></ul>
         </div>
+        <details id="team-status-panel" class="mcp-details" hidden>
+          <summary data-copy="teamStatusTitle">Team work now</summary>
+          <p data-copy="teamStatusLead">See what can start, what has an owner and why work is waiting.</p>
+          <button id="team-status-refresh" class="secondary" type="button" data-copy="teamStatusRefresh">Refresh queue state</button>
+          <div id="team-status-overview" class="team-status-cards" hidden></div>
+          <form id="team-status-task-form">
+            <label><span data-copy="teamStatusTaskLabel">Task ID</span><input name="task_id" maxlength="36" required autocomplete="off" spellcheck="false"></label>
+            <button class="secondary" type="submit" data-copy="teamStatusInspect">Inspect task</button>
+          </form>
+          <div id="team-status-detail" tabindex="-1" hidden></div>
+          <p id="team-status-message" role="status" tabindex="-1"></p>
+        </details>
         <details id="service-schedule" class="mcp-details" hidden>
           <summary data-copy="scheduleTitle">Run agents on a schedule</summary>
           <p data-copy="scheduleLead">Studio checks for work at the selected interval. The adapter starts only after a task is claimed.</p>

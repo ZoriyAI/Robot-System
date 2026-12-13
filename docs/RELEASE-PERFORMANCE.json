@@ -408,6 +408,12 @@
       "receipts": [],
       "note": "OpenCode Agent Node applied an approved note in 98.499 s through Main and Vultr. Three home and cloud review pairs finished in a median of 30.524 s in parallel versus 52.823 s sequentially.",
       "note_ru": "Agent Node с OpenCode применил заметку через Main и Vultr за 98,499 с. В трёх парных прогонах медиана двух проверок составила 30,524 с параллельно и 52,823 с последовательно."
+    },
+    {
+      "tag": "v0.2.0-rc.21",
+      "receipts": [],
+      "note": "Team MCP catalog and queue read took 1.854 s. The Ubuntu test stopped the queue, checked the outage and recovered the same blocked task in 19.476 s. See TEAM-STATUS-RESULTS.json.",
+      "note_ru": "Каталог Team MCP и состояние очереди прочитаны за 1,854 с. Остановка очереди, проверка недоступности и восстановление той же задачи на Ubuntu заняли 19,476 с. Подробности в TEAM-STATUS-RESULTS.json."
     }
   ]
 }

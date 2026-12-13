@@ -31,6 +31,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Give a remote agent a role address for the team queue and skills | [Team MCP](TEAM-MCP.en.md) · [Live connections and claims](TEAM-MCP-RESULTS.json) |
 | Configure a scheduled OpenCode worker with a Main model | [Agent Node](AGENT-NODE.en.md) · [Live setup and task results](AGENT-NODE-RESULTS.json) |
 | Compare sequential and parallel team task completion | [Team scheduling measurements](TEAM-PRODUCTIVITY.en.md) · [Raw observations](TEAM-PRODUCTIVITY-RESULTS.json) |
+| Inspect who owns a task and why it is waiting | [Team status](TEAM-STATUS.en.md) · [Native status and recovery evidence](TEAM-STATUS-RESULTS.json) |
 | Compare large GGUFs in a 64 GiB VM | [Tasks, charts, and reproduction](CPU-LARGE-MODELS.en.md) |
 | Understand waiting and retries with multiple clients | [Model Server request queue](MODEL-SERVER.md#when-a-client-waits-for-its-turn) |
 | Add models by catalog, Hugging Face link, or GGUF file | [Import and capacity checks](MODEL-SERVER.md#store-and-activate-a-gguf) · [Real import GIF](assets/model-server-import-preview.gif) |

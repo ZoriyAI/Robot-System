@@ -147,6 +147,27 @@
     }
   },
   {
+    "id": "team-task-waiting",
+    "guide": "#studio-team-status",
+    "proof": "TEAM-STATUS-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "I need to see who has a task and why it is waiting",
+      "action": "In Studio, open Team work now and select the task ID. Check the lease, prerequisite and gate. An MCP client can read the same state.",
+      "evidence": "One worker acquired the tested task. The other was refused. The expired lease and dependency stayed visible, and restarting the queue recovered the same blocked ID.",
+      "guideLabel": "See the status panel",
+      "proofLabel": "Lease, outage and recovery"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Хочу понять, кто взял задачу и почему она ждёт",
+      "action": "Откройте Текущие задачи команды в Studio и выберите ID. Проверьте захват, зависимость и условие перехода. Агент увидит те же данные через MCP.",
+      "evidence": "Один агент получил задачу, второй получил отказ. Очередь показала истёкший захват и зависимость, а после перезапуска вернула тот же заблокированный ID.",
+      "guideLabel": "Посмотреть панель",
+      "proofLabel": "Захват, сбой и восстановление"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

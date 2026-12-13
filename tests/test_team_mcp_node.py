@@ -55,6 +55,8 @@ class TeamMCPSettingsTests(unittest.TestCase):
             self.assertNotIn(self.service.read_key(role), rendered)
             tools = route["policies"]["mcpAuthorization"]["rules"][1]
             self.assertEqual("advance" in tools, role != "viewer")
+            self.assertIn("team_status_read", route["policies"]["mcpAuthorization"]["rules"][0])
+            self.assertEqual(backend["targets"][0]["stdio"]["args"][-2:], ["--status-role", role])
         self.assertNotIn("operator.key", rendered)
 
     def test_cannot_enable_admin_or_share_two_role_credentials(self):
@@ -115,6 +117,15 @@ class TeamMCPSettingsTests(unittest.TestCase):
         for invalid in ("private/main.md", "approved/../main.md", "memory://team/" + reference):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "approved Team Memory"):
                 note_reference(invalid)
+
+    def test_metrics_use_a_separate_loopback_port(self):
+        self.settings["metrics_port"] = 35444
+        _, config, report = self.load()
+        self.assertEqual(config["config"]["statsAddr"], "127.0.0.1:35444")
+        self.assertEqual(report["metrics"]["url"], "http://127.0.0.1:35444/metrics")
+        self.settings["metrics_port"] = 35442
+        with self.assertRaisesRegex(ValueError, "separate local metrics port"):
+            self.load()
 
 
 if __name__ == "__main__":

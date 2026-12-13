@@ -8,15 +8,18 @@ import subprocess
 import sys
 
 from service_node.manager import ServiceNode
+from service_node.overview import register_status
 from .mcp_node import GATEWAY_VERSION, PROFILE_TOOLS, ROOT, checked_gateway, port_number, trusted_issuer
 from .mcp_profile import MCPProfile, read_bytes
 
 
 ROLES = ("viewer", "worker-one", "worker-two")
 CONFIG_FIELDS = {"gateway_binary", "service_state", "profile", "issuer", "audience", "jwks", "listen_port", "roles"}
+OPTIONAL_FIELDS = {"team_memory_port", "metrics_port"}
 QUEUE_READ = ("items_read", "notes_read")
 QUEUE_WRITE = ("advance",)
 TEAM_MEMORY_READ = ("bm_list", "bm_read", "bm_search")
+TEAM_PROFILE_READ = (*PROFILE_TOOLS, "team_status_read")
 PRIVATE_JWK_FIELDS = {"d", "k", "p", "q", "dp", "dq", "qi", "oth"}
 
 
@@ -31,12 +34,13 @@ def role_route(role, service, config, profile, auth, memory_port=None):
     membership = f"jwt.project == {project} && jwt.role == {label} && jwt.sub == {label}"
     queue_tools = QUEUE_READ if role == "viewer" else (*QUEUE_READ, *QUEUE_WRITE)
     tools = [
-        f'mcp.tool.target == "profile" && mcp.tool.name in {json.dumps(PROFILE_TOOLS)}',
+        f'mcp.tool.target == "profile" && mcp.tool.name in {json.dumps(TEAM_PROFILE_READ)}',
         f'mcp.tool.target == "tasks" && mcp.tool.name in {json.dumps(queue_tools)}',
     ]
     targets = [
         {"name": "profile", "stdio": {
-            "cmd": sys.executable, "args": ["-B", "-m", "model_server.team_mcp_node", "--profile-stdio", str(profile)],
+            "cmd": sys.executable, "args": ["-B", "-m", "model_server.team_mcp_node", "--profile-stdio", str(profile),
+                                           "--status-state", str(service.root), "--status-role", role],
         }},
         {"name": "tasks", "mcp": {"host": f"http://127.0.0.1:{config['task_port']}/mcp"},
          "policies": {"backendAuth": {"key": {"value": {"file": str(service.root / (role + ".key"))}}}}},
@@ -64,7 +68,7 @@ def role_route(role, service, config, profile, auth, memory_port=None):
 def load_settings(path):
     path = path.expanduser().absolute()
     info = json.loads(read_bytes(path.parent, (path.name,)))
-    if not isinstance(info, dict) or set(info) - {"team_memory_port"} != CONFIG_FIELDS:
+    if not isinstance(info, dict) or set(info) - OPTIONAL_FIELDS != CONFIG_FIELDS:
         raise ValueError("Provide a Team MCP configuration, private queue credentials and public issuer keys.")
     for field in ("gateway_binary", "service_state", "profile", "issuer", "audience", "jwks"):
         if not isinstance(info[field], str) or not 1 <= len(info[field]) <= 4096:
@@ -93,6 +97,9 @@ def load_settings(path):
         if memory_port in (listen_port, config["task_port"]):
             raise ValueError("Choose a separate Team Memory port.")
         service.read_key("team-memory")
+    metrics_port = port_number(info["metrics_port"]) if "metrics_port" in info else 0
+    if metrics_port in (listen_port, config["task_port"], memory_port):
+        raise ValueError("Choose a separate local metrics port.")
     profile_dir = resolve(info["profile"]).resolve(strict=True)
     approved = MCPProfile.load(profile_dir)
     jwks = resolve(info["jwks"]).resolve(strict=True)
@@ -102,22 +109,27 @@ def load_settings(path):
             or any(not isinstance(key, dict) or PRIVATE_JWK_FIELDS.intersection(key) for key in keys)):
         raise ValueError("Supply a JWKS file with public verification keys.")
     cfg = {
-        "config": {key: "127.0.0.1:0" for key in ("adminAddr", "readinessAddr", "statsAddr")},
+        "config": {"adminAddr": "127.0.0.1:0", "readinessAddr": "127.0.0.1:0", "statsAddr": f"127.0.0.1:{metrics_port}"},
         "gateways": {"team-mcp": {"bindAddress": "127.0.0.1", "port": listen_port}},
         "routes": [role_route(role, service, config, profile_dir, (audience, issuer, jwks), memory_port) for role in roles],
     }
     report = {"gateway_version": GATEWAY_VERSION, "project": config["project"], "profile": approved.identity(),
+              "status_tool": "team_status_read",
               "endpoints": {role: f"http://127.0.0.1:{listen_port}{role_path(role)}" for role in roles}}
     if memory_port is not None:
         report["team_memory"] = {"tools": list(TEAM_MEMORY_READ), "port": memory_port}
+    if metrics_port:
+        report["metrics"] = {"url": f"http://127.0.0.1:{metrics_port}/metrics", "source": "agentgateway"}
     return checked_gateway(resolve(info["gateway_binary"]).resolve(strict=True)), cfg, report
 
 
-def serve_profile(path):
+def serve_profile(path, state=None, role=None):
     from mcp.server import MCPServer
 
     server = MCPServer("Robot-System team instructions and skills")
     MCPProfile.load(path).register(server)
+    if state is not None and role is not None:
+        register_status(server, ServiceNode(state), role)
     server.run(transport="stdio")
 
 
@@ -126,10 +138,14 @@ def main():
     parser.add_argument("settings", type=Path, nargs="?")
     parser.add_argument("--check", action="store_true", help="Validate configuration and list role URLs")
     parser.add_argument("--profile-stdio", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--status-state", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--status-role", choices=ROLES, help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
         if args.profile_stdio is not None and args.settings is None:
-            return serve_profile(args.profile_stdio)
+            if (args.status_state is None) != (args.status_role is None):
+                raise ValueError("Team status requires a queue state and role.")
+            return serve_profile(args.profile_stdio, args.status_state, args.status_role)
         if args.settings is None or args.profile_stdio is not None:
             raise ValueError("Provide the Team MCP configuration path.")
         binary, config, report = load_settings(args.settings)
