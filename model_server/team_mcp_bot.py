@@ -101,12 +101,43 @@ async def read_github_review(endpoint, token, review):
             "job_total": run["job_total"], "job_list_complete": not run["jobs_truncated"], "association": run["scope"]}
 
 
-def serve(endpoint, token, task_id, revision, note=None, github=None):
+def shared_attempt_query(task_id, receipt_id):
+    if not isinstance(receipt_id, str) or not re.fullmatch(r"agent-attempt-[a-f0-9]{32}", receipt_id):
+        raise ValueError("Provide the exact Agent Node receipt ID.")
+    return {"task_id": str(UUID(task_id)), "receipt_id": receipt_id}
+
+
+async def read_agent_attempt(endpoint, token, query):
+    from httpx2 import AsyncClient
+    from mcp import Client
+    from mcp.client.streamable_http import streamable_http_client
+
+    async with AsyncClient(headers={"Authorization": "Bearer " + token}, trust_env=False, timeout=10) as http:
+        async with Client(streamable_http_client(endpoint, http_client=http)) as client:
+            result = unpack(await client.call_tool("team_attempt_read", query))
+    entries = result.get("attempts")
+    if result.get("enabled") is not True or result.get("task_id") != query["task_id"] or not isinstance(entries, list) or len(entries) != 1:
+        raise ValueError("The team queue did not return the exact requested receipt.")
+    item = entries[0]
+    if (not isinstance(item, dict) or any(item.get(key) != value for key, value in query.items())
+            or item.get("worker") not in ("worker-one", "worker-two")
+            or item.get("outcome") not in ("awaiting_review", "runner_failed", "runner_timeout", "invalid_result")
+            or not isinstance(item.get("receipt_sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", item["receipt_sha256"])):
+        raise ValueError("The team queue returned an invalid attempt summary.")
+    return {key: item[key] for key in ("task_id", "receipt_id", "worker", "outcome", "receipt_sha256")}
+
+
+def serve(endpoint, token, task_id, revision, note=None, github=None, attempt=None):
     from mcp.server import MCPServer
 
     server = MCPServer("Robot-System Team MCP review")
 
-    if github is not None:
+    if attempt is not None:
+        @server.tool()
+        async def read_agent_attempt_receipt() -> dict:
+            """Read the exact assigned Agent Node receipt using Team MCP viewer access."""
+            return await read_agent_attempt(endpoint, token, attempt)
+    elif github is not None:
         @server.tool()
         async def read_github_review_checks() -> dict:
             """Read the current GitHub workflow result for this assigned PR and verify its exact commit."""
@@ -133,16 +164,21 @@ def main():
     source.add_argument("--task-id")
     source.add_argument("--note-reference")
     source.add_argument("--github-pr", type=int)
+    source.add_argument("--attempt-task")
     parser.add_argument("--expected-head")
+    parser.add_argument("--attempt-receipt")
     parser.add_argument("--revision", type=int, default=1)
     args = parser.parse_args()
     try:
         if args.expected_head and args.github_pr is None:
             raise ValueError("The expected GitHub commit requires a pull request number.")
+        if args.attempt_receipt and args.attempt_task is None:
+            raise ValueError("The receipt lookup requires a task ID.")
         review = github_review_input(args.github_pr, args.expected_head) if args.github_pr is not None else None
+        attempt = shared_attempt_query(args.attempt_task, args.attempt_receipt) if args.attempt_task is not None else None
         serve(viewer_endpoint(args.endpoint), token_from(args.token_file),
               str(UUID(args.task_id)) if args.task_id is not None else None, positive_revision(args.revision),
-              note_reference(args.note_reference) if args.note_reference is not None else None, review)
+              note_reference(args.note_reference) if args.note_reference is not None else None, review, attempt)
     except (ImportError, OSError, ValueError) as error:
         parser.exit(1, f"Team MCP bot adapter: {error}\n")
 

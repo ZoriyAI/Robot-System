@@ -8,8 +8,9 @@ import subprocess
 import sys
 
 from service_node.github_evidence import register_github_evidence
-from service_node.manager import ServiceNode
+from service_node.manager import GATEWAY_WORKERS, ServiceNode
 from service_node.overview import register_status
+from service_node.shared_attempts import register_attempts
 from .mcp_node import GATEWAY_VERSION, PROFILE_TOOLS, ROOT, checked_gateway, port_number, trusted_issuer
 from .mcp_profile import MCPProfile, read_bytes
 
@@ -28,14 +29,21 @@ def role_path(role):
     return "/mcp/" + role
 
 
-def role_route(role, service, config, profile, auth, memory_port=None):
+def role_route(role, service, config, profile, auth, memory_port=None, share_attempts=False):
     audience, issuer, jwks = auth
     project = json.dumps(config["project"])
     label = json.dumps(role)
     membership = f"jwt.project == {project} && jwt.role == {label} && jwt.sub == {label}"
     queue_tools = QUEUE_READ if role == "viewer" else (*QUEUE_READ, *QUEUE_WRITE)
+    profile_tools = TEAM_PROFILE_READ
+    native_role = role
+    if share_attempts:
+        profile_tools = (*profile_tools, "team_attempt_read")
+        if role in GATEWAY_WORKERS:
+            profile_tools = (*profile_tools, "team_attempt_submit")
+            native_role = GATEWAY_WORKERS[role]
     tools = [
-        f'mcp.tool.target == "profile" && mcp.tool.name in {json.dumps(TEAM_PROFILE_READ)}',
+        f'mcp.tool.target == "profile" && mcp.tool.name in {json.dumps(profile_tools)}',
         f'mcp.tool.target == "tasks" && mcp.tool.name in {json.dumps(queue_tools)}',
     ]
     targets = [
@@ -44,7 +52,7 @@ def role_route(role, service, config, profile, auth, memory_port=None):
                                            "--status-state", str(service.root), "--status-role", role],
         }},
         {"name": "tasks", "mcp": {"host": f"http://127.0.0.1:{config['task_port']}/mcp"},
-         "policies": {"backendAuth": {"key": {"value": {"file": str(service.root / (role + ".key"))}}}}},
+         "policies": {"backendAuth": {"key": {"value": {"file": str(service.root / (native_role + ".key"))}}}}},
     ]
     if memory_port is not None:
         tools.append(f'mcp.tool.target == "memory" && mcp.tool.name in {json.dumps(TEAM_MEMORY_READ)}')
@@ -89,6 +97,7 @@ def load_settings(path):
     config = service.load()
     if len({service.read_key(role) for role in roles}) != len(roles):
         raise ValueError("Give each route its own queue credential.")
+    share_attempts = service.attempt_sharing(config)
     listen_port = port_number(info["listen_port"])
     if listen_port == config["task_port"]:
         raise ValueError("Choose a separate Team MCP port.")
@@ -112,7 +121,8 @@ def load_settings(path):
     cfg = {
         "config": {"adminAddr": "127.0.0.1:0", "readinessAddr": "127.0.0.1:0", "statsAddr": f"127.0.0.1:{metrics_port}"},
         "gateways": {"team-mcp": {"bindAddress": "127.0.0.1", "port": listen_port}},
-        "routes": [role_route(role, service, config, profile_dir, (audience, issuer, jwks), memory_port) for role in roles],
+        "routes": [role_route(role, service, config, profile_dir, (audience, issuer, jwks), memory_port, share_attempts)
+                   for role in roles],
     }
     report = {"gateway_version": GATEWAY_VERSION, "project": config["project"], "profile": approved.identity(),
               "status_tool": "team_status_read",
@@ -121,6 +131,8 @@ def load_settings(path):
         report["team_memory"] = {"tools": list(TEAM_MEMORY_READ), "port": memory_port}
     if metrics_port:
         report["metrics"] = {"url": f"http://127.0.0.1:{metrics_port}/metrics", "source": "agentgateway"}
+    if share_attempts:
+        report["attempt_sharing"] = {"reader": "team_attempt_read", "writer": "team_attempt_submit"}
     return checked_gateway(resolve(info["gateway_binary"]).resolve(strict=True)), cfg, report
 
 
@@ -131,8 +143,12 @@ def serve_profile(path, state=None, role=None):
     MCPProfile.load(path).register(server)
     if state is not None and role is not None:
         service = ServiceNode(state)
-        register_status(server, service, role)
+        share_attempts = service.attempt_sharing(service.load())
+        native_role = GATEWAY_WORKERS.get(role, role) if share_attempts else role
+        register_status(server, service, native_role)
         register_github_evidence(server, service)
+        if share_attempts:
+            register_attempts(server, service, role)
     server.run(transport="stdio")
 
 

@@ -20,6 +20,8 @@ If the work needs multiple agents, use a [Team Plan with file assignments and op
 
 Use [Team Memory](TEAM-MEMORY.en.md) to publish approved handoffs and project decisions to authenticated roles. It stores its notes in a separate Basic Memory volume.
 
+Open [shared Agent Node results](TEAM-ATTEMPTS.en.md) to see an attempt from another machine. The Service Node uses the same task queue to store the summary.
+
 ## Connect a local OpenCode client
 
 Use the address shown in Studio in the OpenCode 2 project configuration. This example uses port 31301.

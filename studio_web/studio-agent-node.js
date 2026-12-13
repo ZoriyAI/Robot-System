@@ -15,6 +15,7 @@
   let schedule = null;
   let activity = [];
   let capacity = null;
+  let shareAttempts = false;
   let message = "";
   let failure = "";
 
@@ -27,7 +28,8 @@
     const status = busy || !profileLoaded ? "scheduleBusy" : message || (schedule?.pending ? "schedulePending"
       : schedule?.active ? "scheduleActive" : schedule?.settings ? "scheduleInactive" : "scheduleUnconfigured");
     const memory = checked && !checked.memory && message === "agentNodeChecked" ? " " + t("agentNodeMemoryOff") : "";
-    contents.textContent = failure || t(status, { version: checked?.version, model: fields.model.value }) + memory;
+    const sharing = (checked?.share_attempts || shareAttempts) ? " " + t("agentReceiptShareActive") : "";
+    contents.textContent = failure || t(status, { version: checked?.version, model: fields.model.value }) + memory + sharing;
     contents.classList.toggle("error", Boolean(failure));
     const admission = byId("agent-node-capacity");
     const labels = {ready: "agentCapacityReady", busy: "agentCapacityBusy", unavailable: "agentCapacityUnavailable",
@@ -76,6 +78,7 @@
       const result = await api("/api/agent-node", data);
       if (result.schedule) schedule = result.schedule;
       if (Array.isArray(result.attempts)) activity = result.attempts;
+      if (action === "status" || action === "configure") shareAttempts = result.profile?.share_attempts === true;
       if (action === "status") capacity = result.capacity || null;
       if (action === "status" && fill) {
         const profile = result.profile;
@@ -113,6 +116,7 @@
     schedule = null;
     activity = [];
     capacity = null;
+    shareAttempts = false;
     checked = null;
     for (const name of connections) fields[name].value = "";
     setModels([]);

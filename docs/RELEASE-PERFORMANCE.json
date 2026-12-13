@@ -426,6 +426,12 @@
       "receipts": [],
       "note": "The busy home slot was reported in 9.473 s with zero adapter attempts. A second worker on Vultr submitted the same task for review after 105.706 s of adapter work.",
       "note_ru": "Занятый домашний слот определён за 9,473 с, адаптер не запускался. Второй исполнитель на Vultr вернул ту же задачу на проверку после 105,706 с работы адаптера."
+    },
+    {
+      "tag": "v0.2.0-rc.24",
+      "receipts": [],
+      "note": "A scheduled Agent Node shared a receipt from Vultr. A different Worker read it in 0.909 s; ZeroClaw matched four fields in 55.090 s.",
+      "note_ru": "Agent Node на Vultr записала общий отчёт. Другой исполнитель прочитал его за 0,909 с. ZeroClaw сверил четыре поля за 55,090 с."
     }
   ]
 }

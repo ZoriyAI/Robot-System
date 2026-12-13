@@ -41,7 +41,7 @@ def worker_lock(root, role):
 
 
 class TaskWorker:
-    def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120, check_capacity=None):
+    def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120, check_capacity=None, share_attempt=None):
         if role not in WORKERS:
             raise ValueError("Choose a worker role from the Service Node.")
         self.node = node
@@ -56,6 +56,7 @@ class TaskWorker:
         self.run_timeout = run_timeout
         self.lease_seconds = lease_seconds
         self.check_capacity = check_capacity
+        self.share_attempt = share_attempt
 
     def locked(self):
         return worker_lock(self.node.root, self.role)
@@ -99,6 +100,8 @@ class TaskWorker:
                     raise ValueError("The task returned after claim does not match the queue item.")
                 self.advance(config, {"op": "transition", "itemId": item_id, "trigger": "start"})
                 result = self.execute(config, item_id, attempt, item)
+                if self.share_attempt is not None:
+                    self.record_publication(config, receipt, result)
             except AdapterCleanupError:
                 raise
             except Exception:
@@ -106,6 +109,20 @@ class TaskWorker:
                 raise
             result["claim_released"] = self.release(config, item_id)
             return result
+
+    def record_publication(self, config, claim, result):
+        private = self.node.root / result["receipt_path"]
+        try:
+            publication = self.share_attempt(config, claim, result, private)
+        except (OSError, ValueError):
+            publication = {"state": "unconfirmed"}
+        if publication is None:
+            return
+        result["publication"] = publication
+        try:
+            save_config(private.with_name("publication.json"), publication)
+        except OSError:
+            result["publication_recorded_locally"] = False
 
     def execute(self, config, item_id, attempt, item):
         directory = self.node.root / "attempts" / item_id / attempt

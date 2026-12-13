@@ -11,6 +11,9 @@
     blocked: "teamStatusRoleBlocked", terminal: "teamStatusRoleTerminal" };
   let snapshot = null;
   let task = null;
+  let receipts = null;
+  let receiptQuery = "";
+  let readingReceipts = false;
   let busy = false;
   let errorText = "";
 
@@ -77,7 +80,7 @@
     if (!task) return;
     const { item, lease, gate } = task;
     detail.append(element("h4", item.title), element("code", item.id));
-    if (roleLabels[item.role]) detail.append(element("p", t(roleLabels[item.role])));
+    if (roleLabels[item.role]) detail.append(element("p", t("teamStatusCurrentPhase", {phase: t(roleLabels[item.role])})));
     if (lease.state === "held") {
       const worker = lease.worker === "worker-one" ? t("serviceNodeWorkerOne") :
         lease.worker === "worker-two" ? t("serviceNodeWorkerTwo") : t("teamStatusWorkerUnknown");
@@ -99,6 +102,94 @@
       detail.append(links);
     }
     detail.append(observation(task.observed_at));
+    const controls = element("div");
+    controls.className = "team-attempts";
+    const read = element("button", t(receipts ? "teamAttemptsRefresh" : "teamAttemptsOpen"));
+    read.type = "button";
+    read.className = "secondary";
+    read.disabled = busy;
+    read.addEventListener("click", () => loadReceipts(item.id));
+    controls.append(read);
+    if (receipts) controls.append(showReceipts());
+    detail.append(controls);
+  }
+
+  function findReceipt() {
+    const finder = element("details");
+    finder.append(element("summary", t("teamAttemptFind")));
+    const lookup = element("form");
+    const label = element("label");
+    const field = element("input");
+    field.value = receiptQuery;
+    field.pattern = "agent-attempt-[a-f0-9]{32}";
+    field.maxLength = 46;
+    field.required = true;
+    field.spellcheck = false;
+    field.autocomplete = "off";
+    label.append(element("span", t("teamAttemptReference")), field);
+    const submit = element("button", t("teamAttemptFind"));
+    submit.type = "submit";
+    submit.className = "secondary";
+    lookup.append(label, submit);
+    lookup.addEventListener("submit", event => {
+      event.preventDefault();
+      receiptQuery = field.value.trim();
+      loadReceipts(task.item.id, receiptQuery);
+    });
+    finder.append(lookup);
+    return finder;
+  }
+
+  function showReceipts() {
+    const result = element("div");
+    result.id = "team-attempt-readout";
+    result.tabIndex = -1;
+    result.append(element("h4", t("teamAttemptsHeading")));
+    if (receipts.error) result.append(element("p", receipts.error));
+    else if (!receipts.enabled) result.append(element("p", t("teamAttemptsUnavailable")));
+    else if (!receipts.attempts.length) result.append(element("p", t("teamAttemptsEmpty")));
+    if (receipts.attempts?.length) {
+      const list = element("ul");
+      for (const attempt of receipts.attempts) {
+        const row = element("li");
+        const worker = t(attempt.worker === "worker-one" ? "serviceNodeWorkerOne" : "serviceNodeWorkerTwo");
+        row.append(element("strong", worker + " · " + attempt.model));
+        const outcomes = {awaiting_review: "teamAttemptReview", runner_failed: "teamAttemptFailed",
+          runner_timeout: "teamAttemptTimeout", invalid_result: "teamAttemptInvalid"};
+        const seconds = new Intl.NumberFormat(studioLanguage, { maximumFractionDigits: 3 }).format(attempt.elapsed_ms / 1000);
+        row.append(element("p", t(outcomes[attempt.outcome]) + " · " + t("serviceWorkerTime", {duration: seconds})));
+        const notes = element("details");
+        notes.append(element("summary", t("teamAttemptDetails")), element("p", localTime(attempt.stored_at)),
+          element("p", t("teamAttemptReference")), element("code", attempt.receipt_id),
+          element("p", t("teamAttemptDigest")), element("code", attempt.receipt_sha256));
+        row.append(notes);
+        list.append(row);
+      }
+      result.append(list);
+    }
+    if (receipts.truncated) result.append(element("p", t("teamAttemptsLimited")));
+    if (receipts.enabled) result.append(findReceipt());
+    return result;
+  }
+
+  async function loadReceipts(task_id, receipt_id = null) {
+    if (busy) return;
+    busy = true;
+    readingReceipts = true;
+    errorText = "";
+    render();
+    try {
+      const query = receipt_id ? {task_id, receipt_id} : {task_id};
+      receipts = await api("/api/service-node/team-attempts", query);
+      if (receipts.task_id !== task_id) throw new Error(t("teamAttemptRead"));
+    } catch (error) {
+      receipts = {error: error.message};
+    } finally {
+      busy = false;
+      readingReceipts = false;
+      render({item: true});
+      byId("team-attempt-readout")?.focus();
+    }
   }
 
   function render({ cards = false, item = false } = {}) {
@@ -107,13 +198,17 @@
     for (const button of panel.querySelectorAll("article button, #team-status-detail button")) button.disabled = busy;
     if (cards) showOverview();
     if (item) showTask();
-    message.textContent = errorText || (busy ? t("scheduleBusy") : "");
+    message.textContent = errorText || (readingReceipts ? t("teamAttemptsReading") : busy ? t("scheduleBusy") : "");
     message.classList.toggle("error", Boolean(errorText));
   }
 
   async function load(taskId = null, announce = false) {
     if (busy) return;
     const inspecting = taskId !== null;
+    if (inspecting) {
+      receipts = null;
+      receiptQuery = "";
+    }
     busy = true;
     errorText = "";
     render();

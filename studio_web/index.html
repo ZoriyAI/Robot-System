@@ -81,6 +81,11 @@
           </div>
           <small id="service-node-status" role="status"></small>
         </div>
+        <details id="service-node-share-settings" class="mcp-details" hidden>
+          <summary data-copy="teamAttemptsSetup">Share agent results with the team</summary>
+          <p data-copy="teamAttemptsSetupHelp">Pause your workers and stop the Service Node. Enable sharing, start the Service Node again, then restart Team MCP and refresh the Agent Node connections.</p>
+          <button type="button" id="service-node-share" class="secondary" data-copy="teamAttemptsEnable">Enable sharing</button>
+        </details>
         <div id="service-node-details" class="mcp-details" hidden>
           <label><span data-copy="serviceNodeAddress">Task queue MCP address</span><input id="service-node-address" readonly spellcheck="false"></label>
           <p id="service-node-scope"></p>

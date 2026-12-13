@@ -99,6 +99,11 @@ nav small { font-size: .82rem; }
 #team-status-task-form{margin-block:.6rem}
 #team-status-detail p{margin-block:.45rem}
 .team-status-observed{display:block;grid-column:1/-1;color:var(--muted);font-size:.85rem}
+.team-attempts{margin-block:.8rem 0;overflow-wrap:anywhere}
+.team-attempts ul{list-style:none;display:grid;gap:.55rem;padding:0;margin:.65rem 0}
+.team-attempts li{padding:.65rem .8rem;border:1px solid var(--line);border-radius:.5rem}
+.team-attempts details summary{min-height:44px;padding:.55rem 0;cursor:pointer}
+.team-attempts [tabindex]:focus{outline:2px solid var(--accent);outline-offset:3px}
 #team-status-detail .team-status-observed{margin-top:.6rem}
 #service-schedule form{display:grid;gap:.65rem;min-width:0}
 #service-schedule form p{margin:.1rem 0 .3rem}
