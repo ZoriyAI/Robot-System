@@ -6,6 +6,7 @@ from pathlib import Path
 from subprocess import SubprocessError
 
 from .manager import DEFAULT_TASK_PORT, ServiceNode
+from .team_memory import MAX_NOTE_BYTES, TeamMemory
 
 
 def main():
@@ -17,11 +18,36 @@ def main():
     commands.add_parser("start", help="Start the pinned task and memory services")
     commands.add_parser("check", help="Read the task queue and the Basic Memory project")
     commands.add_parser("stop", help="Stop services and retain task and memory volumes")
+    team = commands.add_parser("team-memory", help="Operate the separate shared vault")
+    actions = team.add_subparsers(dest="memory_action", required=True)
+    start = actions.add_parser("start", help="Start the read-only Basic Memory service")
+    start.add_argument("--port", type=int, default=31302, help="Local port for the Team MCP upstream")
+    actions.add_parser("status", help="Show the address and running state")
+    actions.add_parser("stop", help="Stop the team library while keeping its notes")
+    publish = actions.add_parser("publish", help="Publish an approved Markdown file")
+    publish.add_argument("--title", required=True)
+    publish.add_argument("file", type=Path)
+    read = actions.add_parser("read", help="Read and verify a previously shared note")
+    read.add_argument("reference")
     args = parser.parse_args()
     node = ServiceNode(args.state)
     try:
         if args.command == "init":
             result = node.initialize(args.task_port)
+        elif args.command == "team-memory":
+            memory = TeamMemory(node)
+            if args.memory_action == "publish":
+                with args.file.open("rb") as stream:
+                    content = stream.read(MAX_NOTE_BYTES + 1)
+                if len(content) > MAX_NOTE_BYTES:
+                    raise ValueError("The approved note exceeds 12,000 bytes.")
+                result = memory.publish(args.title, content.decode("utf-8"))
+            elif args.memory_action == "start":
+                result = memory.start(args.port)
+            elif args.memory_action == "read":
+                result = memory.read(args.reference)
+            else:
+                result = getattr(memory, args.memory_action)()
         else:
             result = getattr(node, args.command)()
     except (OSError, ValueError, SubprocessError) as error:

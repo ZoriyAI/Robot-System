@@ -569,6 +569,7 @@ function renderServiceNode() {
   byId("service-node-stop").hidden = !serviceNodeConfigured;
   byId("service-node-details").hidden = !serviceNodeState;
   byId("service-team-plan").hidden = !serviceNodeConfigured;
+  byId("team-memory").hidden = !serviceNodeConfigured;
   byId("service-node-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
     (studioLanguage === "ru" ? "SERVICE-NODE.md" : "SERVICE-NODE.en.md");
   if (serviceNodeState) {
@@ -591,6 +592,7 @@ async function serviceNodeAction(action, message, execute) {
     renderServiceNode();
     loadServiceWorkerResults();
     loadWorkerSchedules();
+    document.dispatchEvent(new Event("studio-service-node-updated"));
   }
 }
 for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "serviceNodeChecking"], ["stop", "serviceNodeStopping"]]) {

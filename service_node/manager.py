@@ -20,6 +20,7 @@ from model_server.cluster_enrollment import private_file, save_config
 COMPOSE = Path(__file__).with_name("compose.yaml")
 MEMORY_PROBE = Path(__file__).with_name("memory_probe.py")
 EMBEDDING_SEED = Path(__file__).with_name("embedding_seed.py")
+TEAM_MEMORY_BOOTSTRAP = Path(__file__).with_name("team_memory_bootstrap.py")
 DEFAULT_TASK_PORT = 31301
 # A saved JSON receipt escapes Unicode and may be larger than the adapter's stdout.
 MAX_ATTEMPT_RECEIPT_BYTES = 160 * 1024
@@ -106,6 +107,8 @@ class ServiceNode:
         env = {name: value for name, value in os.environ.items() if not name.startswith("COMPOSE_")}
         env["ROBOT_SERVICE_TASK_PORT"] = str(config["task_port"])
         env["ROBOT_SERVICE_EMBEDDING_SEED"] = str(EMBEDDING_SEED)
+        env["ROBOT_SERVICE_TEAM_MEMORY_BOOTSTRAP"] = str(TEAM_MEMORY_BOOTSTRAP)
+        env["ROBOT_SERVICE_TEAM_MEMORY_PORT"] = str(config.get("team_memory_port", 0))
         command = ["docker", "--host", "unix:///var/run/docker.sock", "compose", "--ansi", "never",
                    "--project-directory", str(self.root), "--project-name", config["project"], "-f", str(COMPOSE),
                    *args]
@@ -221,7 +224,7 @@ class ServiceNode:
     def stop(self):
         with self.locked():
             config = self.load()
-            self.compose(config, ["stop", "--timeout", "15"], limit=55)
+            self.compose(config, ["--profile", "team-memory", "stop", "--timeout", "15"], limit=55)
             return {"project": config["project"], "stopped": True}
 
 

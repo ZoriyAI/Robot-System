@@ -68,6 +68,11 @@ nav small { font-size: .82rem; }
 .mcp-details{flex:1 0 100%;min-width:0;border-top:1px solid var(--line);padding-top:.8rem;display:grid;gap:.65rem}
 .mcp-details label{width:min(100%,35rem)}
 .mcp-details p{font-variant-numeric:tabular-nums}
+#team-memory-workspace,#team-memory-publish,#team-memory-read{display:grid;gap:.65rem;min-width:0}
+#team-memory-workspace button{justify-self:start}
+#team-memory-read{margin-block:.45rem;padding-top:.65rem;border-top:1px solid var(--line)}
+#team-memory-result{min-width:0;overflow-wrap:anywhere}
+#team-memory-content{white-space:pre-wrap;overflow-wrap:anywhere}
 #service-schedule summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
 #service-schedule form{display:grid;gap:.65rem;min-width:0}
 #service-schedule form p{margin:.1rem 0 .3rem}
