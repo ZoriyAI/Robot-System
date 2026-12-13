@@ -8,13 +8,15 @@ from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 from secrets import compare_digest
 import signal
 from tempfile import TemporaryDirectory
-from threading import Condition, Event, Thread
-from time import monotonic
+from threading import Condition, Event, Lock, Thread
+from time import monotonic, sleep
 
-from .common import CHUNK, model_id
+from .common import CHUNK, Conflict, model_id
+from .cluster_enrollment import NodePanel
 from .cluster_plan import digest
 from .cluster_ssh import ManagedTunnel, SSHWorker, UnixWorkerConnection
 
@@ -23,6 +25,8 @@ SOCKET_TIMEOUT = 45
 UPSTREAM_TIMEOUT = 420
 REPORT_TTL = 30.0
 QUEUE_TIMEOUT = 90
+PANEL_ASSETS = {"/cluster/": ("index.html", "text/html"), "/cluster/panel.js": ("panel.js", "text/javascript"),
+                "/cluster/panel.css": ("panel.css", "text/css")}
 
 
 def local_worker(replica, timeout):
@@ -158,6 +162,7 @@ class Gateway(ThreadingHTTPServer):
         self.queue_timeout = queue_timeout
         self.default_thinking = default_thinking
         self.connect = connect
+        self.panel = None
         self.key = ("Bearer "+client_token).encode("ascii")
         self.status_key = ("Bearer " + status_token).encode("ascii") if status_token else None
         super().__init__(("127.0.0.1",port),Handler)
@@ -186,7 +191,68 @@ class Handler(BaseHTTPRequestHandler):
         text=self.headers.get("Authorization","").encode("latin-1")
         return compare_digest(text,self.server.key)
 
+    def panel_request(self):
+        panel = self.server.panel
+        allowed_hosts = {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
+        host = self.headers.get("Host")
+        origin = self.headers.get("Origin")
+        if panel is None or host not in allowed_hosts or (origin is not None and origin != f"http://{host}"):
+            self.reply(404, {"error": {"message": "Open the Main panel on its loopback address."}})
+            return None
+        return panel
+
+    def panel_asset(self):
+        if self.panel_request() is None:
+            return
+        name, media = PANEL_ASSETS[self.path]
+        body = (Path(__file__).parent / "main_panel" / name).read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", media + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; "
+                         "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def panel_api(self):
+        panel = self.panel_request()
+        if panel is None:
+            return
+        supplied = self.headers.get("Authorization", "").encode("latin-1")
+        if not compare_digest(supplied, panel.operator):
+            return self.reply(401, {"error": {"message": "Main operator credential required."}})
+        if self.command == "GET" and self.path == "/manage/nodes":
+            return self.reply(200, panel.describe())
+        if self.command != "POST" or self.headers.get("Transfer-Encoding"):
+            return self.reply(400, {"error": {"message": "Expected a bounded JSON request."}})
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+            if not 0 < length <= 8192 or self.headers.get_content_type() != "application/json":
+                raise ValueError("Expected a bounded JSON request.")
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict):
+                raise ValueError("Expected a JSON object.")
+            if self.path == "/manage/nodes/scan":
+                return self.reply(200, panel.scan(body))
+            if self.path == "/manage/nodes":
+                return self.reply(201, panel.add(body))
+            if self.path == "/manage/nodes/chat":
+                return self.reply(200, panel.chat(body))
+            return self.reply(404, {"error": {"message": "Unknown Main management route."}})
+        except Conflict as error:
+            return self.reply(409, {"error": {"message": str(error)}})
+        except (TypeError, ValueError, KeyError, RecursionError) as error:
+            return self.reply(400, {"error": {"message": str(error)}})
+        except OSError:
+            return self.reply(503, {"error": {"message": "Main could not save or open the Node channel."}})
+
     def do_GET(self):
+        if self.path in PANEL_ASSETS:
+            return self.panel_asset()
+        if self.path == "/manage/nodes":
+            return self.panel_api()
         if self.path == "/manage/cluster-status":
             supplied = self.headers.get("Authorization", "").encode("latin-1")
             if self.server.status_key is None or not compare_digest(supplied, self.server.status_key):
@@ -200,6 +266,8 @@ class Handler(BaseHTTPRequestHandler):
             {"id":name,"object":"model","owned_by":"robot-system"} for name in self.server.pool.models()]})
 
     def do_POST(self):
+        if self.path in ("/manage/nodes", "/manage/nodes/scan", "/manage/nodes/chat"):
+            return self.panel_api()
         if not self.authorized():
             return self.reply(401,{"error":{"message":"Gateway credential required."}})
         if self.path!="/v1/chat/completions":
@@ -281,16 +349,19 @@ def worker_ready(replica, connect=local_worker):
 
 
 def serve(config, port):
+    config = config.resolve(strict=True)
+
     def token(relative_path):
         return (config.parent / relative_path).read_text(encoding="ascii").strip()
 
     settings = json.loads(config.read_text(encoding="utf-8"))
     client_key = token(settings["client_key_file"])
     status_key = token(settings["status_key_file"]) if "status_key_file" in settings else None
+    panel_options = settings.get("node_panel")
     replicas = [Replica(item["node"], item["model"], item["revision"], item["port"], token(item["key_file"]))
                 for item in settings["replicas"]]
-    if not 1 <= len(replicas) <= 64:
-        raise ValueError("Configure between 1 and 64 explicitly attached workers.")
+    if len(replicas) > 64 or not replicas and panel_options is None:
+        raise ValueError("Configure up to 64 workers. An empty Main needs the Node panel enabled.")
     ssh_workers = {item["node"]: SSHWorker.parse(item["ssh"], config.parent)
                    for item in settings["replicas"] if "ssh" in item}
     local_ports = [replica.port for replica in replicas if replica.node not in ssh_workers]
@@ -302,11 +373,17 @@ def serve(config, port):
         raise ValueError("Use a separate read-only cluster status credential.")
     if status_key is None and any(worker.status_port for worker in ssh_workers.values()):
         raise ValueError("A Node status forward requires a separate read-only status credential.")
+    operator = token(panel_options["operator_key_file"]) if panel_options is not None else None
+    if status_key is not None:
+        credentials.add(status_key)
+    if operator is not None and (not re.fullmatch(r"[A-Za-z0-9_-]{24,96}", operator) or operator in credentials):
+        raise ValueError("Use a distinct Main panel operator credential.")
     pool = RoutingPool()
     for item in replicas:
         pool.report(item, ready=False)
     stop = Event()
     tunnels = {}
+    workers_lock = Lock()
 
     def connect(replica, timeout):
         tunnel = tunnels.get(replica.node)
@@ -322,15 +399,17 @@ def serve(config, port):
         pool.report(replica, ready=ready, context_window=context)
 
     def refresh():
-        with ThreadPoolExecutor(max_workers=min(16, len(replicas))) as probes:
+        with ThreadPoolExecutor(max_workers=16) as probes:
             while not stop.is_set():
-                tuple(probes.map(observe, replicas))
+                with workers_lock:
+                    snapshot = tuple(replicas)
+                tuple(probes.map(observe, snapshot))
                 stop.wait(3)
 
     with ExitStack() as cleanup:
         gateway = cleanup.enter_context(Gateway(pool, client_key, port, default_thinking=settings.get("default_thinking"),
                                                 status_token=status_key, connect=connect))
-        if ssh_workers:
+        if ssh_workers or panel_options is not None:
             socket_dir = Path(cleanup.enter_context(TemporaryDirectory(prefix="robot-main-ssh-", dir="/tmp")))
             for index, replica in enumerate(replicas):
                 worker = ssh_workers.get(replica.node)
@@ -340,6 +419,67 @@ def serve(config, port):
                     tunnel = ManagedTunnel(worker, replica.port, socket_dir / str(index), gateway.server_port)
                     tunnels[replica.node] = tunnel
                     cleanup.callback(tunnel.close)
+        if panel_options is not None:
+            credentials.add(operator)
+
+            def prepare_candidate(request, worker):
+                replica = Replica(request.node, request.model, request.revision, request.worker_port, request.worker_key)
+                with TemporaryDirectory(prefix="scan-", dir=socket_dir) as directory:
+                    tunnel = ManagedTunnel(worker, request.worker_port, Path(directory) / "worker", gateway.server_port)
+                    try:
+                        tunnel.refresh()
+                        deadline = monotonic() + 16
+                        while not stop.is_set() and monotonic() < deadline:
+                            if tunnel.path is None or tunnel.process.poll() is not None:
+                                break
+                            if tunnel.path.exists():
+                                ok, context = worker_ready(replica, lambda _, timeout:
+                                                           UnixWorkerConnection(tunnel.path, replica.port, timeout))
+                                if ok:
+                                    return context
+                            sleep(0.25)
+                    finally:
+                        tunnel.close()
+                raise ValueError("The Node did not offer the selected model over SSH. Check the identity, model and key.")
+
+            def commit_worker(request, worker, context):
+                replica = Replica(request.node, request.model, request.revision, request.worker_port, request.worker_key)
+                with workers_lock:
+                    tunnel = ManagedTunnel(worker, replica.port, socket_dir / str(len(replicas)), gateway.server_port)
+                    tunnels[replica.node] = tunnel
+                    cleanup.callback(tunnel.close)
+                    replicas.append(replica)
+                    pool.report(replica, ready=False, context_window=context)
+
+            def send_to_bot(record, key, message):
+                with workers_lock:
+                    tunnel = tunnels.get(record["node"])
+                    path = tunnel.path if tunnel else None
+                if path is None:
+                    raise Conflict("The Bot Node is reconnecting. Retry when the Node is ready.")
+                port = record["ssh"]["assistant_port"]
+                peer = UnixWorkerConnection(path.with_suffix(".bot"), port, timeout=300)
+                try:
+                    peer.request("POST", "/webhook?agent=robot", json.dumps({"message": message}),
+                                 headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+                    with peer.getresponse() as response:
+                        raw = response.read(MAX_INPUT_BYTES + 1)
+                        if response.status == 429:
+                            raise Conflict("The Bot Node is busy. Retry after its current turn finishes.")
+                        if response.status != 200 or len(raw) > MAX_INPUT_BYTES:
+                            raise ValueError("ZeroClaw could not complete the request. Check the Bot Node gateway.")
+                        result = json.loads(raw)
+                except (OSError, HTTPException, json.JSONDecodeError) as error:
+                    raise Conflict("Main could not finish the Bot Node request. Check its link and model.") from error
+                finally:
+                    peer.close()
+                answer = result.get("response")
+                if not isinstance(answer, str) or not answer.strip():
+                    raise ValueError("ZeroClaw returned an empty response.")
+                return {"node": record["node"], "answer": answer, "model": record["model"]}
+
+            gateway.panel = NodePanel(config, settings, panel_options, operator, credentials, status_key, pool.status,
+                                      prepare_candidate, commit_worker, send_to_bot)
         monitor = Thread(target=refresh, name="cluster-readiness", daemon=True)
         monitor.start()
         print(f"Cluster gateway: http://127.0.0.1:{gateway.server_port}/v1", flush=True)

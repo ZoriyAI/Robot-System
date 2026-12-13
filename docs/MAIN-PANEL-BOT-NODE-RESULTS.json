@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "cloud": {
+    "provider": "Vultr",
+    "image": "Stock Ubuntu 24.04 LTS x86-64",
+    "iso_used": false,
+    "vcpus": 6,
+    "ram_gib": 16,
+    "model": "qwen3-4b-q4-k-m",
+    "backend_observed": "cpu",
+    "home_node_ram_gib": 32
+  },
+  "panel": {
+    "authorized": true,
+    "wrong_fingerprint_refused": true,
+    "saved": true,
+    "cloud_ready": true,
+    "retained_local_node": true,
+    "mobile_locales": [
+      "en",
+      "ru"
+    ],
+    "cross_origin_refused": true,
+    "seconds_to_ready": 13.631
+  },
+  "bot_setup": {
+    "cloud_bot": "zeroclaw",
+    "panel": true,
+    "ready": true,
+    "seconds": 27.956,
+    "compute": {
+      "requested": "auto",
+      "selected": "cpu",
+      "hardware": []
+    },
+    "access_separated": true,
+    "live_mcp_job": "verified"
+  },
+  "bot_chat": {
+    "surface": "Main panel chat",
+    "node": "cloud-bot-panel",
+    "role_confirmed": true,
+    "home_model": "qwen38-27b-q4-k-m",
+    "cloud_model": "qwen3-4b-q4-k-m",
+    "elapsed_seconds": 34.469,
+    "restart_registry_proof": true,
+    "native_cluster_status_tool_verified": true
+  },
+  "reconnect": {
+    "ssh_child_replaced": true,
+    "home_ready_throughout": true,
+    "cloud_model_ready_again": true,
+    "paired_chat_reachable_again": true,
+    "reconnect_seconds": 6.315
+  },
+  "browser": [
+    {
+      "lang": "en",
+      "width": 390,
+      "rendered": true,
+      "chat_ready": true,
+      "role_visible": true
+    },
+    {
+      "lang": "ru",
+      "width": 390,
+      "rendered": true,
+      "chat_ready": true,
+      "role_visible": true
+    },
+    {
+      "lang": "en",
+      "width": 1440,
+      "rendered": true,
+      "chat_ready": true,
+      "role_visible": true
+    },
+    {
+      "lang": "ru",
+      "width": 1440,
+      "rendered": true,
+      "chat_ready": true,
+      "role_visible": true
+    }
+  ],
+  "cloud_init": {
+    "provider_guest_schema_validated": true,
+    "existing_guest_cloud_init_status": "done",
+    "generated_template_applied_on_cold_boot": false
+  },
+  "conditions": {
+    "setup": "One existing Model Server guest with the 4B model active before ZeroClaw was installed. Timing runs from submitting the Main form to the ready state. The cloud Node opened no public model or bot service.",
+    "gateway": "The first synchronous request hit the default 30-second gateway timeout. A 240-second CPU profile served the subsequent live request.",
+    "gpu": "GPU selection checked by deterministic device and memory tests. The rented VM has CPU only."
+  }
+}

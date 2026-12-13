@@ -4,7 +4,7 @@
 
 **Model Server** подключает OpenCode к модели на Ubuntu VM. **Training VM** помогает дообучить совместимую модель на CPU и проверить результат. В симуляторе можно испытать команды камеры и привода, а в **Robot X** — загрузить систему и восстановить чек-лист с заметками. В **Viewfinder Studio** выбирается нужный сценарий. Панель открывается в браузере на Linux x86‑64, каждый режим работает в своей VM.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.6/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.7/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
@@ -23,7 +23,7 @@
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.6/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.7/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -31,7 +31,7 @@
 
 Откройте **Рабочее место**, запустите Robot X, добавьте задачу и после завершения откройте ту же сессию. В разделе **Установка** можно импортировать ISO или подготовить учебную VM.
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.6/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.7/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Что можно запустить
 
@@ -53,6 +53,8 @@
 **Задача с инструментами OpenCode.** Qwen3.8‑27B Q4_K_M прочитала файлы, сделала правку и прошла тест в 3 из 3 сессий OpenCode через Main и одну ноду KVM с 32 ГиБ. Итоговый ответ пришёл в 2 из 3 сессий. Сессии с итоговым ответом заняли 260,8–291,9 с. [Задача, замеры и правка](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
 **Домашняя и облачная ноды через один Main.** Домашняя нода с 32 ГиБ и арендованная CPU-нода с 16 ГиБ отдают две модели через один API. Main сам открывает и восстанавливает исходящее SSH-соединение. [Пример работы ботов](https://zoriyai.github.io/Robot-System/ru/#cluster-cloud-assistants) · [Подключение ноды по IP](docs/MODEL-CLUSTER.md#подключение-ноды-по-ip-из-main) · [Замеры](docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json)
+
+**Добавьте ноду или бота из панели Main.** Сверьте SSH‑ключ, выберите Model Server или ZeroClaw и откройте чат в панели. На арендованной Ubuntu с 16 ГиБ Model Server подключился за 13,63 с. При запущенной модели установка Bot Node заняла 27,96 с, восстановление канала — 6,32 с. [Как подключить ноду](docs/MODEL-CLUSTER.md#добавление-ноды-из-панели-main) · [Ubuntu без ISO](docs/MODEL-SERVER.ru.md#установка-на-образ-провайдера-без-iso) · [Замеры в облаке](docs/MAIN-PANEL-BOT-NODE-RESULTS.json)
 
 ## Что нового в Release Candidate 2
 

@@ -264,6 +264,7 @@ def build(destination):
                        for language in ("en", "ru") for extension in ("mp4", "png"))
     image_files.update(f"cluster-node32.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
+    image_files.update(f"main-bot-node.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"

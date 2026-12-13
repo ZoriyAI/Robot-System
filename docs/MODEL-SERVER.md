@@ -43,6 +43,18 @@ sudo python3 -B install.py model-server --guest-install
 
 For a dedicated 16 GiB guest running a small CPU model, add `--compact-guest` to the install command. Run the model memory check with your intended context before activation. Follow the [outbound connection guide](MODEL-CLUSTER.en.md#connect-a-node-by-ip-from-main) to attach it to Main.
 
+### Use a provider image without an ISO
+
+Create an Ubuntu 24.04 x86-64 VM from your provider's image. Use its console to verify the host key. If the provider has a **user data** field, generate a cloud-init recipe with the exact release tag and Linux Studio ZIP SHA-256. Obtain the hash from that release's `SHA256SUMS`.
+
+```bash
+python3 -B -m model_server.cloud_seed YOUR_RELEASE_TAG YOUR_ZIP_SHA256 --compact-guest > robot-system-user-data.yaml
+```
+
+Paste the recipe before the first boot. Put your public SSH key in the provider's SSH-key setting. The recipe downloads the release, verifies the archive and runs the guest installer. After boot, check `cloud-init status --wait` and `systemctl is-active robot-model-dashboard.service`. If user data is unavailable, use the SSH installation earlier in this section. Continue in the [Main panel](MODEL-CLUSTER.en.md#add-a-node-from-the-main-panel).
+
+On an installed guest, `--compute auto` can use the pinned CUDA runtime when an NVIDIA device is available and the runtime detects it. Model activation checks free VRAM for the weights, context cache and working memory. Auto can use CPU when available VRAM is too small. Use `--compute gpu` to require CUDA or `--compute cpu` to select CPU. [Pinned llama.cpp builds](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
+
 3. In the provider console, run `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` to get the authoritative host fingerprint. Match it when adding the VM's host key to your SSH known hosts. Use the provider console or a verified SSH session to read the dashboard key with `sudo cat /var/lib/robot-model-server/admin.key`.
 4. On your computer, open the SSH tunnel to the guest, then visit `http://127.0.0.1:18788` and enter the dashboard key. Keep the SSH process running. The dashboard and inference service listen on guest loopback. [OpenSSH forwarding options](https://man.openbsd.org/ssh#L)
 

@@ -10,10 +10,12 @@ import time
 from urllib.request import Request, urlopen
 
 if __package__:
+    from .acceleration import nvidia_devices, select_backend
     from .bench import select_repack
     from .capacity import MAX_CONTEXT, MIN_CONTEXT, memory_estimate, memory_profile
     from .common import DATA, GIB, HERE, Conflict, atomic_json, model_id, read_json
 else:
+    from acceleration import nvidia_devices, select_backend
     from bench import select_repack
     from capacity import MAX_CONTEXT, MIN_CONTEXT, memory_estimate, memory_profile
     from common import DATA, GIB, HERE, Conflict, atomic_json, model_id, read_json
@@ -158,6 +160,12 @@ class Engine:
 
     def launch(self, model, context, performance):
         active = {"id": model["id"], "name": model["name"], "context": context, **performance}
+        compute_config = HERE / "compute.json"
+        compute = read_json(compute_config) if compute_config.is_file() else {"requested": "auto", "runtime": "cpu"}
+        required = memory_estimate(model["bytes"], context, model.get("kv_layout"), performance.get("kv_cache", "f16"))
+        devices = nvidia_devices() if compute["runtime"] == "cuda" else []
+        backend = select_backend(compute["requested"], compute["runtime"], devices, required)
+        active["compute"] = {"requested": compute["requested"], **backend}
         if model.get("kv_layout"):
             active["memory_plan"] = memory_profile(model["bytes"], context, model["kv_layout"],
                                                    performance.get("kv_cache", "f16"))
@@ -246,8 +254,9 @@ class Engine:
 
 
 def engine_arguments(binary, cfg):
+    layers = "999" if cfg.get("compute", {}).get("selected") == "cuda" else "0"
     args = [str(binary), "-m", cfg["file"], "-c", str(cfg["context"]), "-t", str(cfg["threads"]),
-            "-tb", str(cfg.get("prompt_threads", cfg["threads"])), "-np", "1", "-ngl", "0",
+            "-tb", str(cfg.get("prompt_threads", cfg["threads"])), "-np", "1", "-ngl", layers,
             "--host", "127.0.0.1", "--port", "18081",
             "--alias", model_id(cfg["id"]), "--no-webui", "--api-key-file", str(DATA / "engine.key"),
             "--load-mode", "mmap", "--lazy-mode", "off"]
@@ -264,4 +273,7 @@ def engine_arguments(binary, cfg):
 def run_engine():
     cfg = read_json(DATA / "launch.json")
     binary = HERE / "engine" / "llama-server"
-    os.execve(binary, engine_arguments(binary, cfg), {**os.environ, "LD_LIBRARY_PATH": str(binary.parent)})
+    environment = {**os.environ, "LD_LIBRARY_PATH": str(binary.parent)}
+    if cfg.get("compute", {}).get("device"):
+        environment["CUDA_VISIBLE_DEVICES"] = cfg["compute"]["device"]
+    os.execve(binary, engine_arguments(binary, cfg), environment)
