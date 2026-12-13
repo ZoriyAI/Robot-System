@@ -17,16 +17,18 @@ for file in "${files[@]}" SHA256SUMS; do
   patterns+=(--pattern "$file")
 done
 gh release download "$ROBOT_PREVIEW_TAG" --repo "$GITHUB_REPOSITORY" --dir "$archive" "${patterns[@]}"
-python3 -B - "$bundle/release.json" "$archive" "${files[@]}" <<'PY'
+PYTHONPATH="$(dirname -- "${BASH_SOURCE[0]}")" python3 -B - "$bundle/release.json" "$archive" "${files[@]}" <<'PY'
 from hashlib import file_digest
 import json
 import os
 from pathlib import Path
 import sys
 
+from release_channel import verify_published_metadata
+
 metadata, folder, *names = sys.argv[1:]
 release = json.loads(Path(metadata).read_text())
-assert release["tagName"] == os.environ["ROBOT_PREVIEW_TAG"] and release["isPrerelease"] and not release["isDraft"]
+verify_published_metadata(os.environ["ROBOT_PREVIEW_TAG"], release)
 assets = {asset["name"]: asset["digest"] for asset in release["assets"] if asset["state"] == "uploaded"}
 root = Path(folder)
 sums = root / "SHA256SUMS"

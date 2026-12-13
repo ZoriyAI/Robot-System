@@ -31,6 +31,13 @@ def channel(tag):
     raise ValueError("Use v0.2.0 or a numbered v0.2.0-preview or v0.2.0-rc tag.")
 
 
+def verify_published_metadata(tag, release):
+    prerelease = channel(tag) == "prerelease"
+    if (release.get("tagName") != tag or release.get("isDraft") is not False
+            or release.get("isPrerelease") is not prerelease):
+        raise ValueError(f"Published release metadata does not match the expected channel for {tag}.")
+
+
 def object_bytes(source, commit, path):
     result = subprocess.run(["git", "-C", str(source), "show", f"{commit}:{path}"],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15, check=False)

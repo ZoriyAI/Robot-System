@@ -69,6 +69,15 @@ class RegularReleaseTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "evidence differs"):
             RELEASE.check_release(self.root, "v0.2.0", self.commit())
 
+    def test_anonymous_distribution_requires_the_matching_public_channel(self):
+        for tag, is_prerelease in (("v0.2.0", False), ("v0.2.0-rc.11", True), ("v0.2.0-preview.30", True)):
+            with self.subTest(tag=tag):
+                metadata = {"tagName": tag, "isDraft": False, "isPrerelease": is_prerelease}
+                RELEASE.verify_published_metadata(tag, metadata)
+                for change in ({"isDraft": True}, {"isPrerelease": not is_prerelease}, {"tagName": "v0.2.0-rc.10"}):
+                    with self.assertRaisesRegex(ValueError, "metadata does not match"):
+                        RELEASE.verify_published_metadata(tag, {**metadata, **change})
+
     def test_unfinished_gui_first_run_blocks_a_regular_release(self):
         with self.assertRaisesRegex(ValueError, "clean_linux_install"):
             RELEASE.check_release(self.root, "v0.2.0", self.acceptance(failed=True))
