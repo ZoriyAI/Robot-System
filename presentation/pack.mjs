@@ -42,6 +42,7 @@ const largeCpuModels = JSON.parse(await read("../docs/LARGE-CPU-MODEL-RESULTS.js
 const largeCpuTuning = JSON.parse(await read("../docs/LARGE-CPU-MODEL-FOLLOWUP-RESULTS.json"));
 const clusterPreview = JSON.parse(await read("../docs/CLUSTER-PREVIEW-RESULTS.json"));
 const clusterNodeLive = JSON.parse(await read("../docs/CLUSTER-NODE32-RESULTS.json"));
+const cloudClusterLive = JSON.parse(await read("../docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -598,9 +599,55 @@ function modelClusterPreview(russian) {
     `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
     `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3>${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
+}
+
+function cloudAssistantCase(russian) {
+  const word = (en, ru) => russian ? ru : en;
+  const format = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const seconds = value => format.format(value) + word(" s", " с");
+  const { cloud, main, assistants } = cloudClusterLive;
+  const title = word("Keep your main model at home and add a rented worker", "Оставьте большую модель дома и добавьте облачную ноду");
+  const introduction = word(
+    "The same Main address served the home 27B model and the cloud 4B model. The rented Node adds CPU capacity for shorter tasks while the home machine keeps the larger model. Main initiates SSH, so the home network needs no inbound forwarding.",
+    "По одному адресу Main доступны домашняя модель 27B и облачная 4B. Арендованная нода берёт короткие задачи, пока домашняя машина держит большую модель. SSH открывает Main, поэтому входящий проброс в домашнюю сеть не нужен.");
+  const transit = word(
+    `On a Vultr Ubuntu VM with ${cloud.ram_gib} GiB and ${cloud.vcpus} vCPUs, Qwen3‑4B answered through Main in ${seconds(main.inference_seconds)}. When the SSH process was stopped during a test, Main restored the link in ${seconds(main.reconnect_seconds)} and served the next request. The home replica stayed ready.`,
+    `На Ubuntu в Vultr с ${cloud.ram_gib} ГиБ и ${cloud.vcpus} vCPU ответ Qwen3‑4B через Main занял ${seconds(main.inference_seconds)}. После контрольного обрыва Main восстановил канал за ${seconds(main.reconnect_seconds)} и обслужил следующий запрос. Домашняя нода оставалась готова.`);
+  const plot = featurePlot(word("Connection and response", "Соединение и ответ"),
+    word("Vultr CPU Node · separate short tests", "CPU-нода Vultr · отдельные короткие проверки"), [
+      [word("Restore SSH", "Восстановить SSH"), main.reconnect_seconds, seconds(main.reconnect_seconds)],
+      [word("Answer through Main", "Ответить через Main"), main.inference_seconds, seconds(main.inference_seconds)],
+    ], Math.max(main.reconnect_seconds, main.inference_seconds));
+  const details = assistants.map(entry => {
+    const role = entry.location === "home" ? word("Home VM", "Домашняя VM") : word("Rented VM", "Арендованная VM");
+    const specialty = entry.location === "home"
+      ? word("release verification", "проверка релизов") : word("cluster operations", "диагностика кластера");
+    const context = entry.context_decision
+      ? word(`Checked ${format.format(entry.context_decision.request_tokens)} requested tokens against a ${format.format(entry.context_decision.limit)}-token Node limit.`,
+             `Сверил запрос на ${format.format(entry.context_decision.request_tokens)} токенов с пределом ноды в ${format.format(entry.context_decision.limit)}.`)
+      : "";
+    const elapsed = entry.web_seconds === null ? "" : word(
+      ` Public research, including the search and reading of the original source, took ${seconds(entry.web_seconds)}.`,
+      ` Поиск и чтение первоисточника заняли ${seconds(entry.web_seconds)}.`);
+    const mainTime = entry.main_seconds === null ? "" : word(
+      ` The context task took ${seconds(entry.main_seconds)}.`, ` Проверка через Main заняла ${seconds(entry.main_seconds)}.`);
+    return `<li><strong>${entry.name} · ${role}</strong> · ${entry.model} · ${specialty}<br>${context}${mainTime}${elapsed}</li>`;
+  }).join("");
+  const guide = word("MODEL-CLUSTER.en.md#connect-a-node-by-ip-from-main", "MODEL-CLUSTER.md#подключение-ноды-по-ip-из-main");
+  const roadmap = word("ROADMAP.en.md#first-priority-for-the-next-release", "ROADMAP.md#первый-приоритет-следующего-релиза");
+  const sourceCheck = word(
+    "The first cloud run chose documentation for a similarly named product. A scoped retry found the correct URL and skipped the reading step. The final MCP tool combines search and read, and checks the repository and file before returning the source.",
+    "Сначала облачный бот выбрал документацию другого продукта с похожим именем. При повторе нашёл правильную ссылку и пропустил чтение. Итоговый MCP-инструмент сам сверяет репозиторий и файл, открывает найденный первоисточник и возвращает его боту.");
+  return `<section id="cluster-cloud-assistants" class="feature-measurements" aria-labelledby="cluster-cloud-title">` +
+    `<h4 id="cluster-cloud-title">${title}</h4><div class="fixes-update"><div><p>${introduction}</p><p>${transit}</p></div>${plot}</div><ul>${details}</ul>` +
+    `<p>${word("Each time covers one observed run under its own model and hardware settings.", "Каждое время относится к конкретному прогону с указанной моделью и машиной.")}</p>` +
+    `<details><summary>${word("How the bot verifies its source", "Как бот проверяет источник")}</summary><p>${sourceCheck}</p></details>` +
+    `<p><a href="../docs/${guide}">${word("Connect a rented Node", "Подключить облачную ноду")}</a> · ` +
+    `<a href="../docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json">${word("Results", "Данные замеров")}</a> · ` +
+    `<a href="../docs/${roadmap}">${word("Next release: Add Node from the panel", "Следующий релиз: добавить ноду из панели")}</a></p></section>`;
 }
 
 function ubuntuStartupResults(russian) {

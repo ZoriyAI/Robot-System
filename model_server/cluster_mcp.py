@@ -36,7 +36,7 @@ class MainStatus:
                 "eligible_nodes": [node["id"] for node in eligible]}
 
 
-def serve(main, placement_inventory):
+def serve(main, placement_inventory, public_research=False):
     from mcp.server import MCPServer
 
     server = MCPServer("Robot-System Main")
@@ -59,6 +59,9 @@ def serve(main, placement_inventory):
         document = read_json(placement_inventory)
         return evaluate(document["deployment"], document["nodes"], datetime.now(timezone.utc))
 
+    if public_research:
+        from .cluster_research import register
+        register(server)
     server.run(transport="stdio")
 
 
@@ -67,9 +70,11 @@ def main():
     parser.add_argument("--port", type=int, default=18790)
     parser.add_argument("--status-key-file", type=Path, required=True)
     parser.add_argument("--placement-inventory", type=Path, help="Operator-selected deployment and inventory JSON")
+    parser.add_argument("--public-research", action="store_true", help="Allow public queries to the Exa MCP service")
     args = parser.parse_args()
     try:
-        serve(MainStatus(args.port, args.status_key_file.read_text().strip()), args.placement_inventory)
+        serve(MainStatus(args.port, args.status_key_file.read_text().strip()), args.placement_inventory,
+              args.public_research)
     except (OSError, ValueError, ImportError) as error:
         parser.exit(1, f"Main MCP failed: {error}\n")
 

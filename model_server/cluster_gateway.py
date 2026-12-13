@@ -2,23 +2,31 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 from secrets import compare_digest
+import signal
+from tempfile import TemporaryDirectory
 from threading import Condition, Event, Thread
 from time import monotonic
 
 from .common import CHUNK, model_id
 from .cluster_plan import digest
+from .cluster_ssh import ManagedTunnel, SSHWorker, UnixWorkerConnection
 
 MAX_INPUT_BYTES = 2 * CHUNK
 SOCKET_TIMEOUT = 45
 UPSTREAM_TIMEOUT = 420
 REPORT_TTL = 30.0
 QUEUE_TIMEOUT = 90
+
+
+def local_worker(replica, timeout):
+    return HTTPConnection("127.0.0.1", replica.port, timeout=timeout)
 
 
 def rejected_request(response):
@@ -140,7 +148,8 @@ class RoutingPool:
 class Gateway(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self,pool,client_token,port=0,*,queue_timeout=QUEUE_TIMEOUT,default_thinking=None,status_token=None):
+    def __init__(self,pool,client_token,port=0,*,queue_timeout=QUEUE_TIMEOUT,default_thinking=None,status_token=None,
+                 connect=local_worker):
         if not isinstance(client_token,str) or not client_token or not client_token.isascii():
             raise ValueError("A distinct client credential is required.")
         if default_thinking is not None and type(default_thinking) is not bool:
@@ -148,6 +157,7 @@ class Gateway(ThreadingHTTPServer):
         self.pool = pool
         self.queue_timeout = queue_timeout
         self.default_thinking = default_thinking
+        self.connect = connect
         self.key = ("Bearer "+client_token).encode("ascii")
         self.status_key = ("Bearer " + status_token).encode("ascii") if status_token else None
         super().__init__(("127.0.0.1",port),Handler)
@@ -217,7 +227,7 @@ class Handler(BaseHTTPRequestHandler):
         worker,reason=self.server.pool.take(name,wait=self.server.queue_timeout)
         if worker is None:
             return self.reply(429 if reason=="replicas_busy" else 503,{"error":{"code":reason}},retry=2)
-        upstream=HTTPConnection("127.0.0.1",worker.port,timeout=UPSTREAM_TIMEOUT)
+        upstream=self.server.connect(worker, UPSTREAM_TIMEOUT)
         try:
             try:
                 upstream.request("POST",self.path,body=body,headers={
@@ -248,8 +258,8 @@ class Handler(BaseHTTPRequestHandler):
             self.server.pool.finish(worker)
 
 
-def worker_ready(replica):
-    peer = HTTPConnection("127.0.0.1", replica.port, timeout=2)
+def worker_ready(replica, connect=local_worker):
+    peer = connect(replica, 2)
     try:
         peer.request("GET", "/v1/models", headers={"Authorization": "Bearer " + replica.token})
         with peer.getresponse() as reply:
@@ -281,26 +291,55 @@ def serve(config, port):
                 for item in settings["replicas"]]
     if not 1 <= len(replicas) <= 64:
         raise ValueError("Configure between 1 and 64 explicitly attached workers.")
+    ssh_workers = {item["node"]: SSHWorker.parse(item["ssh"], config.parent)
+                   for item in settings["replicas"] if "ssh" in item}
+    local_ports = [replica.port for replica in replicas if replica.node not in ssh_workers]
     credentials = {client_key, *(replica.token for replica in replicas)}
     if (len(credentials) != len(replicas) + 1 or len({item.node for item in replicas}) != len(replicas)
-            or len({item.port for item in replicas}) != len(replicas)):
-        raise ValueError("Client and worker credentials, node names and worker ports must be distinct.")
+            or len(set(local_ports)) != len(local_ports)):
+        raise ValueError("Client and worker credentials, node names and local worker ports must be distinct.")
     if status_key is not None and (not status_key or not status_key.isascii() or status_key in credentials):
         raise ValueError("Use a separate read-only cluster status credential.")
+    if status_key is None and any(worker.status_port for worker in ssh_workers.values()):
+        raise ValueError("A Node status forward requires a separate read-only status credential.")
     pool = RoutingPool()
     for item in replicas:
         pool.report(item, ready=False)
     stop = Event()
+    tunnels = {}
+
+    def connect(replica, timeout):
+        tunnel = tunnels.get(replica.node)
+        return UnixWorkerConnection(tunnel.path, replica.port, timeout) if tunnel else local_worker(replica, timeout)
+
+    def observe(replica):
+        tunnel = tunnels.get(replica.node)
+        if tunnel:
+            tunnel.refresh()
+        ready, context = worker_ready(replica, connect)
+        if tunnel and ready:
+            tunnel.verified()
+        pool.report(replica, ready=ready, context_window=context)
 
     def refresh():
         with ThreadPoolExecutor(max_workers=min(16, len(replicas))) as probes:
             while not stop.is_set():
-                for item, (ready, context) in zip(replicas, probes.map(worker_ready, replicas), strict=True):
-                    pool.report(item, ready=ready, context_window=context)
+                tuple(probes.map(observe, replicas))
                 stop.wait(3)
 
-    with Gateway(pool, client_key, port, default_thinking=settings.get("default_thinking"),
-                 status_token=status_key) as gateway:
+    with ExitStack() as cleanup:
+        gateway = cleanup.enter_context(Gateway(pool, client_key, port, default_thinking=settings.get("default_thinking"),
+                                                status_token=status_key, connect=connect))
+        if ssh_workers:
+            socket_dir = Path(cleanup.enter_context(TemporaryDirectory(prefix="robot-main-ssh-", dir="/tmp")))
+            for index, replica in enumerate(replicas):
+                worker = ssh_workers.get(replica.node)
+                if worker:
+                    if worker.status_port == replica.port:
+                        raise ValueError("The Node status forward and inference must use separate ports.")
+                    tunnel = ManagedTunnel(worker, replica.port, socket_dir / str(index), gateway.server_port)
+                    tunnels[replica.node] = tunnel
+                    cleanup.callback(tunnel.close)
         monitor = Thread(target=refresh, name="cluster-readiness", daemon=True)
         monitor.start()
         print(f"Cluster gateway: http://127.0.0.1:{gateway.server_port}/v1", flush=True)
@@ -308,16 +347,21 @@ def serve(config, port):
             gateway.serve_forever()
         finally:
             stop.set()
-            monitor.join(timeout=10)
+            monitor.join()
+
+
+def stop_gateway(_signal, _frame):
+    raise KeyboardInterrupt
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("config", type=Path, help="JSON describing preconfigured local workers or SSH forwards")
+    parser.add_argument("config", type=Path, help="JSON describing local workers or managed SSH workers")
     parser.add_argument("--port", type=int, default=18790)
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("Choose a gateway port from 1 through 65535.")
+    signal.signal(signal.SIGTERM, stop_gateway)
     try:
         serve(args.config, args.port)
     except KeyboardInterrupt:

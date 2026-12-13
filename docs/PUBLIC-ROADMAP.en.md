@@ -6,8 +6,11 @@ Robot-System is an engineering preview for Linux x86‑64 and QEMU. The current 
 
 ## What you can reproduce now
 
+[First priority for the next release: add a Node by IP from the Main panel](ROADMAP.en.md#first-priority-for-the-next-release)
+
 | Problem | Workflow and result | How to reproduce |
 | --- | --- | --- |
+| A home setup needs extra CPU capacity | One Main address serves both home and rented CPU Nodes. Main restored its outbound SSH channel after a deliberate disconnect. | [Connection guide](MODEL-CLUSTER.en.md#connect-a-node-by-ip-from-main) · [Evidence](CLUSTER-CLOUD-ASSISTANTS-RESULTS.json) |
 | A machine cannot start a live guest | Studio distinguishes missing KVM, access denied, and a driver that fails the API query. Preparing Robot X disks and ISO works without KVM. | [Host diagnostics](STUDIO.en.md#when-kvm-is-unavailable) |
 | Power off or slow storage interrupts saved work | Robot X restores committed records on cold boot. The fault matrix covers 36 QEMU boots on VirtIO and AHCI in KVM and TCG. | [Storage regression](ROBOT-X-JOURNAL-BACKENDS-RESULTS.json) · [Console replay](https://zoriyai.github.io/Robot-System/#journal-write-replay) |
 | A slow connection or lost session interrupts fine-tuning | The JSONL workflow resumes on the same Ubuntu guest disk. A test stopped at step 8 and recovered identical adapter and optimizer/RNG output. | [Recovered training run](SFT-RESULTS.json) · [Guide](CPU-TRAINING.en.md#resume-interrupted-cpu-lora-training) |

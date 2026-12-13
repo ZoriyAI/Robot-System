@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "cloud": {
+    "provider": "Vultr Cloud Compute",
+    "region": "Warsaw",
+    "os": "Ubuntu 24.04 LTS x86-64",
+    "ram_gib": 16,
+    "vcpus": 6,
+    "engine": "llama.cpp b13171-9dfd06783e12",
+    "model": "Qwen3-4B Q4_K_M",
+    "weights_bytes": 2497280480,
+    "weights_sha256": "85e4a5b7b8ef0e48af0e8658f5aaab9c2324c76c1641493f4d1e25fce54b18b9",
+    "model_transferred_from_home_seconds": 315,
+    "memory_check": "fit before activation",
+    "context_tokens": 8192,
+    "base_monthly_usd_at_test": 80,
+    "optional_services": false,
+    "transfer_method": "rsync over verified SSH from the Main host, followed by a Model Server import with a verified digest"
+  },
+  "main": {
+    "local_ram_gib": 32,
+    "model_ids": [
+      "qwen3-4b-q4-k-m",
+      "qwen38-27b-q4-k-m"
+    ],
+    "pin_verified": true,
+    "separate_authorization": true,
+    "home_inbound_port_required": false,
+    "reconnect_seconds": 4.712,
+    "home_ready_during_reconnect": true,
+    "inference_seconds": 2.564,
+    "short_request_generation_tokens_per_second": 12.02,
+    "short_request_generated_tokens": 23,
+    "short_request_cached_prompt_tokens": 30,
+    "numeric_answer_correct": true,
+    "one_line_format_followed": false
+  },
+  "assistants": [
+    {
+      "name": "OpenBot",
+      "location": "home",
+      "model": "Qwen4-35B-A3B UD-IQ3_S",
+      "ram_gib": 40,
+      "vcpus": 6,
+      "main_seconds": null,
+      "context_decision": {
+        "request_tokens": 10524,
+        "limit": 8192,
+        "result": "too_large"
+      },
+      "web_seconds": 1042.93,
+      "search_and_read": true,
+      "official_source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "verified_history_readback": true,
+      "expert_role": "Robot-System Release Verification Engineer",
+      "role_and_skills_readback": true
+    },
+    {
+      "name": "ZeroClaw 0.9.0",
+      "location": "cloud",
+      "model": "Qwen3-4B Q4_K_M",
+      "ram_gib": 16,
+      "vcpus": 6,
+      "main_seconds": 127.51,
+      "model_turns": [
+        {
+          "input": 1976,
+          "output": 71
+        },
+        {
+          "input": 2411,
+          "output": 124
+        }
+      ],
+      "context_decision": {
+        "request_tokens": 10524,
+        "limit": 8192,
+        "result": "too_large"
+      },
+      "web_seconds": 144.92,
+      "search_and_read": true,
+      "official_source": "https://github.com/ggml-org/llama.cpp/blob/97ae5961a4d9ff9c60f51bac304b97de18e75eaf/tools/server/README.md",
+      "source_link_in_final_answer": false,
+      "expert_role": "Robot-System Cluster Engineer",
+      "web_attempts": [
+        {
+          "seconds": 205.7,
+          "outcome": "read a similarly named product"
+        },
+        {
+          "seconds": 136.62,
+          "outcome": "found upstream, skipped read"
+        },
+        {
+          "seconds": 118.31,
+          "outcome": "official source read, final generation interrupted during a guest engine restart"
+        },
+        {
+          "seconds": 144.92,
+          "outcome": "canonical source read and endpoint fact in final"
+        }
+      ]
+    }
+  ],
+  "conditions": {
+    "assistant_times": "Each wall time is from one run; the model, VM and runtime differ. Local OpenBot cluster-task elapsed time is unavailable.",
+    "inference": "6 CPU threads, batch threads 6, Q8_0 KV, 8192 context, warm prefix, temperature 0, max 48 output tokens. Token speed is from the engine for one short answer.",
+    "safety": "Main status and client keys are separate. Model Server and Node status ports listen on loopback.",
+    "source_proof": "The compound cloud MCP tool returned the exact official URL. The final answer gave the supported endpoint types."
+  }
+}

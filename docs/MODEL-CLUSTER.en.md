@@ -72,6 +72,42 @@ Use the same model ID, weights and runtime settings on the replicas. Forward eac
 
 In the local test, two CPU llama.cpp processes finished three streamed requests. The first handled one, and the second handled two, including the request after the first process stopped. OpenCode also reached two separate controlled HTTP workers through one gateway. [Recorded results](CLUSTER-GATEWAY-RESULTS.json)
 
+## Connect a Node by IP from Main
+
+Install Model Server on the Node and activate its model. Verify the Node's SSH host key through its console and store it in a dedicated known-hosts file on Main. Use a separate SSH identity whose authorized key permits forwarding to `127.0.0.1:8788` on the Node. Store the Node's inference key in its own file on Main.
+
+Add an `ssh` object to the gateway replica. Its `port` sibling is the Model Server port on the Node. Relative paths resolve from the gateway configuration file.
+
+```json
+{
+  "node": "rented-node",
+  "model": "qwen3-4b-q4-k-m",
+  "revision": "<deployment SHA-256>",
+  "port": 8788,
+  "key_file": "secrets/node-inference.key",
+  "ssh": {
+    "host": "203.0.113.10",
+    "user": "ubuntu",
+    "port": 22,
+    "identity_file": "secrets/node-ssh",
+    "known_hosts_file": "secrets/node-known-hosts"
+  }
+}
+```
+
+Start Main with `python3 -B -m model_server.cluster_gateway gateway.json`. Main initiates SSH, checks that the worker advertises the configured model and retries a dropped connection. Model Server stays on Node loopback. Clients continue using the same OpenAI API address on Main.
+
+For a bot on the Node, set `ssh.status_port` to a separate loopback port on the Node and configure `status_key_file` on Main. Restrict the authorized SSH key's listener to that port and keep `GatewayPorts no`. Give the bot only the read-only status key. [Panel follow-up](ROADMAP.en.md#first-priority-for-the-next-release)
+
+When a bot also needs public documentation, install `requirements-mcp.txt` into its environment and run the Main MCP stdio server with `--public-research`. The option adds public Exa search, page reading and a tool that selects and reads the requested README from its exact GitHub repository. Put source selection and readback in the bot's skill. Use public queries and keep internal cluster details in the Main status tools.
+
+### Reproduce the home and cloud case
+
+1. Keep the home model active. On the rented 16 GiB Ubuntu guest, use the compact install, upload Qwen3-4B Q4_K_M and verify its SHA-256. Activate it with 8,192 context tokens, Q8_0 cache and six CPU threads.
+2. List the models through Main and send a short request to the cloud model. Confirm the status credential works for `/manage/cluster-status` and receives 401 on the inference routes. On a separate test Main, interrupt its SSH process once. Verify both model IDs return and repeat the request. Observe the home Node throughout.
+3. Give the bot the Main skill and the `cluster_status` and `check_context` tools. Ask whether 10,268 input tokens and 256 output tokens fit the home model. The observed limit is 8,192. Check the recorded tool calls alongside the final reply.
+4. Ask the bot to search for and read the official llama.cpp server README. Check the URL passed to the reading tool and the cited fact in its answer. [Measured case](CLUSTER-CLOUD-ASSISTANTS-RESULTS.json)
+
 ## Repeat this preview
 
 The planner fixture uses exact model identities and simulated node resource reports. The storage test uses deterministic synthetic files. Results did not exercise a deployed central Server, network routing, or a mounted Workstation disk.

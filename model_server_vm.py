@@ -39,6 +39,7 @@ def add_arguments(parser, positive):
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--resume", type=Path, help="Resume an existing Model Server VM")
     modes.add_argument("--guest-install", action="store_true", help="Provision an already rented Ubuntu VM from inside it")
+    parser.add_argument("--compact-guest", action="store_true", help="Allow an existing 16 GiB guest for small models")
     parser.add_argument("--run", action="store_true", help="Start the prepared QEMU VM")
     parser.add_argument("--open", action="store_true", help="Open the dashboard after a successful local boot")
 
@@ -291,6 +292,8 @@ def launch(run, show):
 
 
 def execute(args):
+    if args.compact_guest and not args.guest_install:
+        raise ValueError("--compact-guest requires --guest-install inside an existing Ubuntu VM.")
     network_options = (args.vmware_network, args.guest_ip, args.guest_gateway, args.guest_dns)
     if args.hypervisor != "vmware" and any(network_options):
         raise ValueError("Workstation network settings require --hypervisor vmware.")
@@ -303,6 +306,8 @@ def execute(args):
         command = [sys.executable, "-B", str(SOURCE / "install_guest.py")]
         if args.engine_archive:
             command += ["--engine-archive", str(args.engine_archive)]
+        if args.compact_guest:
+            command.append("--compact-guest")
         call(*command)
         return
     run = profile_dir(args.resume) if args.resume else prepare(args)

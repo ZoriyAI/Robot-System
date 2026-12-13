@@ -41,6 +41,8 @@ cd Robot-System
 sudo python3 -B install.py model-server --guest-install
 ```
 
+For a dedicated 16 GiB guest running a small CPU model, add `--compact-guest` to the install command. Run the model memory check with your intended context before activation. Follow the [outbound connection guide](MODEL-CLUSTER.en.md#connect-a-node-by-ip-from-main) to attach it to Main.
+
 3. In the provider console, run `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` to get the authoritative host fingerprint. Match it when adding the VM's host key to your SSH known hosts. Use the provider console or a verified SSH session to read the dashboard key with `sudo cat /var/lib/robot-model-server/admin.key`.
 4. On your computer, open the SSH tunnel to the guest, then visit `http://127.0.0.1:18788` and enter the dashboard key. Keep the SSH process running. The dashboard and inference service listen on guest loopback. [OpenSSH forwarding options](https://man.openbsd.org/ssh#L)
 
@@ -60,7 +62,7 @@ Hugging Face links support public repositories and their `tree`, `blob`, and `re
 
 [Live import recording](assets/model-server-import-preview.gif) · [Mobile view](assets/model-server-import-mobile.png) · [32 GiB QEMU/KVM test receipt](MODEL-IMPORT-RESULTS.json)
 
-To update an existing Model Server VM, transfer the chosen release source into that guest. From the new release directory **inside the VM**, stop the two guest services with `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`, then rerun `sudo python3 -B install.py model-server --guest-install`. Reopen the panel through the same SSH tunnel. The model library and access keys stay under `/var/lib/robot-model-server`.
+To update an existing Model Server VM, transfer the chosen release source into that guest. From the new release directory **inside the VM**, stop the two guest services with `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`, then rerun `sudo python3 -B install.py model-server --guest-install`. Keep `--compact-guest` for a 16 GiB guest. Reopen the panel through the same SSH tunnel. The model library and access keys stay under `/var/lib/robot-model-server`.
 
 ### Compare memory before downloading
 

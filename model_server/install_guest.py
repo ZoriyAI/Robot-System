@@ -78,7 +78,7 @@ def run(*words, timeout=120):
     subprocess.run(words, check=True, timeout=timeout)
 
 
-def guard():
+def guard(compact_guest=False):
     os_release = Path("/etc/os-release").read_text()
     if os.geteuid() != 0 or platform.machine() != "x86_64":
         raise ValueError("Run inside the target Ubuntu x86-64 VM as root.")
@@ -88,8 +88,9 @@ def guard():
     if subprocess.run(["systemd-detect-virt", "--vm", "--quiet"], timeout=5).returncode:
         raise ValueError("Model Server installs only inside an identified VM.")
     mem = re.search(r"^MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text(), re.M)
-    if mem is None or int(mem[1]) < 31 * 1024**2:
-        raise ValueError("Select a VM with at least 32 GiB of provisioned RAM.")
+    minimum_gib = 16 if compact_guest else 32
+    if mem is None or int(mem[1]) < (minimum_gib - 1) * 1024**2:
+        raise ValueError(f"Select a VM with at least {minimum_gib} GiB of provisioned RAM.")
     if "memory" not in Path("/sys/fs/cgroup/cgroup.controllers").read_text().split():
         raise ValueError("The target guest must expose cgroup v2 memory controls.")
     for unit in (DASHBOARD, ENGINE):
@@ -148,8 +149,8 @@ def key(path, supplied=None):
         output.write(value + "\n")
 
 
-def install(archive, key_file):
-    guard()
+def install(archive, key_file, *, compact_guest=False):
+    guard(compact_guest)
     supplied = key_file.read_text().strip() if key_file else None
     with tempfile.TemporaryDirectory(prefix="robot-model-engine-") as location:
         work = Path(location)
@@ -202,9 +203,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine-archive", type=Path)
     parser.add_argument("--admin-key-file", type=Path)
+    parser.add_argument("--compact-guest", action="store_true", help="Allow a 16 GiB VM sized for a small model")
     args = parser.parse_args()
     try:
-        install(args.engine_archive, args.admin_key_file)
+        install(args.engine_archive, args.admin_key_file, compact_guest=args.compact_guest)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 

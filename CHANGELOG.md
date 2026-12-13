@@ -19,6 +19,12 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.6 · 2026-12-13
+
+- Main can attach a CPU Node by IP over outbound SSH with a pinned host key and automatic reconnect. The rented Ubuntu 16 GiB compact profile used Qwen3-4B through the same Main API as a home 32 GiB Node. The live test caught a missing port in the worker Host header, corrected it and verified inference again after an intentional disconnect. [Setup](docs/MODEL-CLUSTER.en.md#connect-a-node-by-ip-from-main) · [Measurements](docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json)
+- Added an optional Main MCP tool that searches and reads the exact public upstream README in one call. The cloud bot initially selected a similarly named project and later stopped after finding the correct URL. The combined tool returned the verified source and the bot answered with a supported endpoint type. [Assistant case](https://zoriyai.github.io/Robot-System/#cluster-cloud-assistants)
+- The source matcher compares the full repository-relative file path. Review caught that a README in a nested folder could match by filename suffix. A regression test now checks wrong directories and filename case.
+
 ## 0.2.0-rc.5 · 2026-12-13
 
 - **Model Server connections.** The dashboard explains when setup, model import and OpenCode need network access. An installed QEMU/KVM guest served 12 CPU requests with loopback only. A separate authenticated SSH check and a three-part public GGUF import verified both routes. [Guide](docs/MODEL-SERVER.md#when-the-vm-needs-internet) · [Results](docs/MODEL-SERVER-NETWORK-RESULTS.json)

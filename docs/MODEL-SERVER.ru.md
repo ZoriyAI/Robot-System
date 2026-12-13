@@ -41,6 +41,8 @@ cd Robot-System
 sudo python3 -B install.py model-server --guest-install
 ```
 
+Для выделенной VM с 16 ГиБ под небольшую CPU-модель добавьте к команде установки `--compact-guest`. Перед активацией проверьте доступную память с нужным размером контекста. Для подключения к Main воспользуйтесь [инструкцией по исходящему соединению](MODEL-CLUSTER.md#подключение-ноды-по-ip-из-main).
+
 3. В консоли провайдера получите отпечаток SSH-ключа сервера командой `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` и сверяйте его при добавлении сервера в список известных ключей. Там же или через проверенный SSH-сеанс прочитайте ключ панели командой `sudo cat /var/lib/robot-model-server/admin.key`.
 4. На компьютере откройте SSH-туннель, перейдите на `http://127.0.0.1:18788` и введите ключ панели. Оставьте туннель открытым. Панель и API доступны внутри виртуальной машины по `127.0.0.1`. [Проброс портов OpenSSH](https://man.openbsd.org/ssh#L)
 
@@ -60,7 +62,7 @@ ssh -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -NT \
 
 [Запись импорта](assets/model-server-import-preview.gif) · [Презентация на телефоне](https://zoriyai.github.io/Robot-System/ru/#model-server) · [Отчёт о проверке на 32 ГиБ в QEMU/KVM](MODEL-IMPORT-RESULTS.json)
 
-Чтобы обновить существующую виртуальную машину, скопируйте в неё исходники выбранного выпуска. **Внутри виртуальной машины** остановите панель и движок командой `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`. Из папки нового выпуска выполните `sudo python3 -B install.py model-server --guest-install` и откройте панель через тот же SSH-туннель. Библиотека и ключи хранятся в `/var/lib/robot-model-server`.
+Чтобы обновить существующую виртуальную машину, скопируйте в неё исходники выбранного выпуска. **Внутри виртуальной машины** остановите панель и движок командой `sudo systemctl stop robot-model-dashboard.service robot-model-engine.service`. Из папки нового выпуска выполните `sudo python3 -B install.py model-server --guest-install` и откройте панель через тот же SSH-туннель. Для VM с 16 ГиБ сохраните флаг `--compact-guest`. Библиотека и ключи хранятся в `/var/lib/robot-model-server`.
 
 ### Как оценить память до загрузки
 
