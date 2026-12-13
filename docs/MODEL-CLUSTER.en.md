@@ -97,7 +97,7 @@ Add an `ssh` object to the gateway replica. Its `port` sibling is the Model Serv
 
 Start Main with `python3 -B -m model_server.cluster_gateway gateway.json`. Main initiates SSH, checks that the worker advertises the configured model and retries a dropped connection. Model Server stays on Node loopback. Clients continue using the same OpenAI API address on Main.
 
-For a bot on the Node, set `ssh.status_port` to a separate loopback port on the Node and configure `status_key_file` on Main. Restrict the authorized SSH key's listener to that port and keep `GatewayPorts no`. Give the bot only the read-only status key. [Panel follow-up](ROADMAP.en.md#first-priority-for-the-next-release)
+For a bot on the Node, set `ssh.status_port` to a separate loopback port on the Node and configure `status_key_file` on Main. Restrict the authorized SSH key's listener to that port and keep `GatewayPorts no`. Give the bot only the read-only status key. [Main panel and Bot Node](ROADMAP.en.md#main-panel-and-bot-node)
 
 When a bot also needs public documentation, install `requirements-mcp.txt` into its environment and run the Main MCP stdio server with `--public-research`. The option adds public Exa search, page reading and a tool that selects and reads the requested README from its exact GitHub repository. Put source selection and readback in the bot's skill. Use public queries and keep internal cluster details in the Main status tools.
 
@@ -107,6 +107,30 @@ When a bot also needs public documentation, install `requirements-mcp.txt` into 
 2. List the models through Main and send a short request to the cloud model. Confirm the status credential works for `/manage/cluster-status` and receives 401 on the inference routes. On a separate test Main, interrupt its SSH process once. Verify both model IDs return and repeat the request. Observe the home Node throughout.
 3. Give the bot the Main skill and the `cluster_status` and `check_context` tools. Ask whether 10,268 input tokens and 256 output tokens fit the home model. The observed limit is 8,192. Check the recorded tool calls alongside the final reply.
 4. Ask the bot to search for and read the official llama.cpp server README. Check the URL passed to the reading tool and the cited fact in its answer. [Measured case](CLUSTER-CLOUD-ASSISTANTS-RESULTS.json)
+
+## Add a Node from the Main panel
+
+Configure a separate operator key file and one or more SSH identities on Main. Add this object to the gateway JSON. A clean Main can start with an empty `replicas` array when the panel is enabled.
+
+```json
+{
+  "node_panel": {
+    "operator_key_file": "secrets/operator.key",
+    "identities": {"lab-node": "secrets/lab-transport"},
+    "provisioning_identities": {"lab-node": "secrets/lab-provisioning"}
+  }
+}
+```
+
+Run the gateway and open `http://127.0.0.1:18790/cluster/`. Open **Add Node**, enter the Node IP, model ID, deployment digest and inference key. Select **Read Node key** and compare the displayed SHA-256 with the Ed25519 fingerprint from the Node console. Paste that trusted fingerprint and select **Verify and add Node**. Main probes the model with the Node credential before saving the connection. The saved Node reconnects when Main restarts.
+
+### Turn a Model Server into a Bot Node
+
+Use a [guest installation on stock Ubuntu](MODEL-SERVER.md#use-a-provider-image-without-an-iso) and import the model you want. Select **Bot Node** and choose the **Cluster engineer** or **Release verifier** preset. The provisioning identity must be authorized in the guest to run the installed Bot Node setup. The separate transport identity forwards the Node model at `127.0.0.1:8788`, the bot gateway at `127.0.0.1:42618` and the Node's loopback status listener at `127.0.0.1:18792`. Keep OpenSSH `GatewayPorts no`. Set Main's separate `status_key_file` for the bot to read cluster health.
+
+Main checks the active model, installs the pinned ZeroClaw build and creates a workspace with the selected role, skills and authorized MCP tools. Once the Node is ready, select **Talk to bot** in Main. Ask the bot to list the ready models to verify both the chat and the return path to Main. Node inference, status and the bot gateway use local interfaces on the Node. [Release scope and cloud acceptance](https://github.com/ZoriyAI/Robot-System/issues/124)
+
+A managed reinstall carries the active role and skill files byte for byte and verifies that the existing Main pairing can still authenticate. It retains the previous Bot Node profile for recovery. After the upgrade, open the same Node in Main and ask for the ready model IDs again.
 
 ## Repeat this preview
 

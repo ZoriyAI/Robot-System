@@ -19,6 +19,13 @@
 - The bilingual cluster diagram has manual stage controls, with Motion mini transitions respecting reduced motion. The English hero now shows a real English-language Studio cold-recovery capture.
 - OpenCode read, edited and passed a five-case test in three separate CPU Node sessions. It returned a final reply twice and reached the client deadline once after passing the test. [Run record](docs/OPENCODE-CPU-TOOL-TASK-RESULTS.json)
 
+## 0.2.0-rc.7 · 2026-12-13
+
+- Add a remote Model Server from Main by verifying its SSH fingerprint. Main rejects a mismatch before saving and checks model readiness through the verified connection. The live Vultr panel test took 13.63 seconds to reach readiness. [Panel guide](docs/MODEL-CLUSTER.en.md#add-a-node-from-the-main-panel)
+- Set up ZeroClaw as a Bot Node with a role, a skill, approved MCP tools and chat in Main. On the existing 16 GiB cloud guest, provisioning took 27.96 seconds. The bot answered with both actual model IDs after reading Main. A deliberate SSH interruption recovered in 6.32 seconds while the home Node stayed ready. [Live cloud receipt](docs/MAIN-PANEL-BOT-NODE-RESULTS.json)
+- Resolved a CPU bot chat failure caused by the gateway's 30-second request timeout. The 240-second profile served the measured chat in 34.47 seconds. Bot Node reinstall verifies the existing instruction files and preserves Main's pairing. Installation can retry after an interrupted Python environment setup.
+- Added a release-pinned cloud-init generator for stock Ubuntu and accelerator selection from the guest's NVIDIA devices, the verified llama.cpp backend and available VRAM. The rented CPU guest passed the template schema check. [Cloud setup](docs/MODEL-SERVER.md#use-a-provider-image-without-an-iso)
+
 ## 0.2.0-rc.6 · 2026-12-13
 
 - Main can attach a CPU Node by IP over outbound SSH with a pinned host key and automatic reconnect. The rented Ubuntu 16 GiB compact profile used Qwen3-4B through the same Main API as a home 32 GiB Node. The live test caught a missing port in the worker Host header, corrected it and verified inference again after an intentional disconnect. [Setup](docs/MODEL-CLUSTER.en.md#connect-a-node-by-ip-from-main) · [Measurements](docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json)

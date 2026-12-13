@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Robot-System Main</title>
+  <link rel="stylesheet" href="/cluster/panel.css">
+  <script defer src="/cluster/panel.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/cluster/"><i aria-hidden="true"></i> Robot-System <b>Main</b></a>
+    <nav aria-label="Language"><button type="button" id="english" aria-pressed="true">EN</button><button type="button" id="russian" aria-pressed="false">RU</button></nav>
+  </header>
+  <main>
+    <section class="overview" aria-labelledby="title">
+      <div><h1 id="title" data-text="title">Cluster nodes</h1><p data-text="description">Connect a Model Server or a bot on a remote machine.</p></div>
+      <button type="button" class="primary" id="open-add" data-text="add" hidden>Add Node</button>
+    </section>
+    <form id="unlock" class="unlock">
+      <label for="operator-key" data-text="unlock">Main operator key</label>
+      <div class="line"><input id="operator-key" type="password" required autocomplete="current-password"><button class="primary" data-text="connect">Open panel</button></div>
+      <p role="status" id="unlock-status" class="message"></p>
+    </form>
+    <section id="fleet" class="fleet" aria-label="Nodes" hidden>
+      <ul id="node-list"></ul>
+      <p id="empty" class="empty" data-text="empty" hidden>Add a Node to start serving a model through Main.</p>
+      <p id="fleet-status" role="status" class="message"></p>
+    </section>
+  </main>
+  <dialog id="enrollment" aria-labelledby="enrollment-title">
+    <form id="node-form">
+      <div class="dialog-head"><h2 id="enrollment-title" data-text="add">Add Node</h2><button type="button" id="close" data-text="close">Close</button></div>
+      <ol class="operations"><li data-text="details">Node details</li><li data-text="verify">Verify SSH key</li><li data-text="ready">Check model</li></ol>
+      <fieldset>
+        <legend data-text="mode">Node mode</legend>
+        <div class="options">
+          <label class="option"><input type="radio" name="mode" value="model" checked><span><strong>Model Server</strong><small data-text="modelMode">Serve a model through Main.</small></span></label>
+          <label class="option"><input type="radio" name="mode" value="bot"><span><strong>Bot Node</strong><small data-text="botMode">Set up a ZeroClaw assistant with a model.</small></span></label>
+        </div>
+      </fieldset>
+      <div class="fields">
+        <label><span data-text="nodeId">Node name</span><input name="node" required placeholder="rented-node" maxlength="56"></label>
+        <label><span data-text="address">Node IP address</span><input name="host" required placeholder="203.0.113.10" spellcheck="false"></label>
+        <label><span data-text="port">SSH port</span><input name="ssh_port" type="number" min="1" max="65535" value="22" required></label>
+        <label><span data-text="user">SSH user</span><input name="ssh_user" required value="ubuntu" autocomplete="off"></label>
+        <label><span data-text="identity">SSH identity on Main</span><select name="identity" required></select></label>
+        <label><span data-text="model">Model ID</span><input name="model" required placeholder="qwen3-4b-q4-k-m" maxlength="56"></label>
+        <label id="bot-role" hidden><span data-text="role">Bot role</span><select name="bot_role"><option value="cluster-engineer" data-text="engineer">Cluster engineer</option><option value="release-verifier" data-text="reviewer">Release verifier</option></select></label>
+        <label><span data-text="workerKey">Node inference key</span><input name="worker_key" type="password" required autocomplete="off"></label>
+        <label><span data-text="revision">Deployment SHA-256</span><input name="revision" required minlength="64" maxlength="64" spellcheck="false"></label>
+      </div>
+      <section class="fingerprint" aria-labelledby="fingerprint-title">
+        <div class="line"><h3 id="fingerprint-title" data-text="verify">Verify SSH key</h3><button type="button" id="scan" data-text="scan">Read Node key</button></div>
+        <p id="seen" class="key" hidden></p>
+        <label><span data-text="trusted">Trusted fingerprint from the Node console</span><input name="fingerprint" required placeholder="SHA256:…" spellcheck="false" aria-describedby="pin-help"></label>
+        <p id="pin-help" data-text="pinHelp">Run <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> in the provider console.</p>
+      </section>
+      <div class="dialog-foot"><p id="submit-status" role="status" class="message"></p><button class="primary" id="submit" data-text="attach">Verify and add Node</button></div>
+    </form>
+  </dialog>
+  <dialog id="chat" aria-labelledby="chat-title">
+    <form id="chat-form">
+      <div class="dialog-head"><h2 id="chat-title"></h2><button type="button" id="chat-close" data-text="close">Close</button></div>
+      <label><span data-text="prompt">Message</span><textarea id="chat-message" required maxlength="2000" rows="4"></textarea></label>
+      <p id="chat-answer" class="answer" role="status"></p>
+      <div class="dialog-foot"><p id="chat-status" role="status" class="message"></p><button type="submit" class="primary" id="chat-submit" data-text="send">Send to bot</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

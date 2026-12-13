@@ -6,7 +6,7 @@ Robot-System is an engineering preview for Linux x86‑64 and QEMU. The current 
 
 ## What you can reproduce now
 
-[First priority for the next release: add a Node by IP from the Main panel](ROADMAP.en.md#first-priority-for-the-next-release)
+[Main panel and Bot Node on stock Ubuntu](ROADMAP.en.md#main-panel-and-bot-node)
 
 | Problem | Workflow and result | How to reproduce |
 | --- | --- | --- |

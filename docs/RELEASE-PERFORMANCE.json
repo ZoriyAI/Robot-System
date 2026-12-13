@@ -324,6 +324,12 @@
       "receipts": [],
       "note": "Connected a 16 GiB rented CPU Node to Main with automatic SSH recovery and measured home and cloud assistant workflows.",
       "note_ru": "Подключили арендованную CPU-ноду с 16 ГиБ к Main с восстановлением SSH и измерили работу домашнего и облачного помощников."
+    },
+    {
+      "tag": "v0.2.0-rc.7",
+      "receipts": [],
+      "note": "Main panel enrollment, ZeroClaw Bot Node setup and operator chat passed a real test on rented stock Ubuntu.",
+      "note_ru": "Добавление ноды через панель Main, установка ZeroClaw и чат прошли живой тест на арендованной штатной Ubuntu."
     }
   ]
 }

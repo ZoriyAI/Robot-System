@@ -23,6 +23,7 @@ class SSHWorker:
     identity: Path
     known_hosts: Path
     status_port: int | None = None
+    assistant_port: int | None = None
 
     @classmethod
     def parse(cls, settings, directory):
@@ -38,14 +39,17 @@ class SSHWorker:
         status_port = settings.get("status_port")
         if status_port is not None and (type(status_port) is not int or not 1024 <= status_port <= 65535):
             raise ValueError("Choose a Node status forward port between 1024 and 65535.")
+        assistant_port = settings.get("assistant_port")
+        if assistant_port is not None and (type(assistant_port) is not int or not 1024 <= assistant_port <= 65535):
+            raise ValueError("Choose an assistant forward port between 1024 and 65535.")
         identity, known_hosts = ((directory / settings[name]).resolve(strict=True)
                                  for name in ("identity_file", "known_hosts_file"))
         if (not identity.is_file() or not known_hosts.is_file() or known_hosts.stat().st_size == 0
                 or any(char in str(known_hosts) for char in "\r\n")):
             raise ValueError("Use an SSH identity file and a populated known-hosts file.")
-        return cls(str(host), user, port, identity, known_hosts, status_port)
+        return cls(str(host), user, port, identity, known_hosts, status_port, assistant_port)
 
-    def command(self, socket_path, worker_port, gateway_port):
+    def identity_args(self, flags):
         options = (
             "BatchMode=yes", "IdentitiesOnly=yes", "IdentityAgent=none",
             "StrictHostKeyChecking=yes", known_hosts_option(self.known_hosts),
@@ -53,13 +57,22 @@ class SSHWorker:
             "ConnectTimeout=6", "ServerAliveInterval=5", "ServerAliveCountMax=2",
             "ControlMaster=no", "PermitLocalCommand=no", "LogLevel=ERROR",
         )
-        command = ["ssh", "-F", "/dev/null", "-nNT"]
+        command = ["ssh", "-F", "/dev/null", flags]
         for option in options:
             command.extend(("-o", option))
-        command += ["-i", str(self.identity).replace("%", "%%"), "-p", str(self.port), "-l", self.user,
-                    "-L", f"{socket_path}:127.0.0.1:{worker_port}"]
+        command += ["-i", str(self.identity).replace("%", "%%"), "-p", str(self.port), "-l", self.user]
+        return command
+
+    def provision_command(self):
+        return self.identity_args("-T") + [self.host, "sudo", "-n", "/usr/bin/python3", "-B",
+                                            "/opt/robot-model-server/bot_node.py", "install", "--paired"]
+
+    def command(self, socket_path, worker_port, gateway_port):
+        command = self.identity_args("-nNT") + ["-L", f"{socket_path}:127.0.0.1:{worker_port}"]
         if self.status_port:
             command += ["-R", f"127.0.0.1:{self.status_port}:127.0.0.1:{gateway_port}"]
+        if self.assistant_port:
+            command += ["-L", f"{socket_path.with_suffix('.bot')}:127.0.0.1:{self.assistant_port}"]
         command.append(self.host)
         return command
 
@@ -136,3 +149,5 @@ class ManagedTunnel:
                 process.wait()
         if path is not None:
             path.unlink(missing_ok=True)
+            if self.worker.assistant_port:
+                path.with_suffix(".bot").unlink(missing_ok=True)

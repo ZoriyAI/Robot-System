@@ -5,6 +5,7 @@ from urllib.request import urlopen
 import argparse
 import grp
 import hashlib
+import json
 import os
 import platform
 import pwd
@@ -15,6 +16,11 @@ import subprocess
 import tarfile
 import tempfile
 
+if __package__:
+    from .acceleration import nvidia_devices
+else:
+    from acceleration import nvidia_devices
+
 SOURCE = Path(__file__).resolve().parent
 APP = Path("/opt/robot-model-server")
 DATA = Path("/var/lib/robot-model-server")
@@ -22,8 +28,12 @@ USER = "robot-model"
 VERSION = "b13171"
 ARCHIVE_SHA256 = "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b"
 DOWNLOAD = f"https://github.com/ggml-org/llama.cpp/releases/download/{VERSION}/llama-{VERSION}-bin-ubuntu-x64.tar.gz"
+CUDA_DOWNLOAD = DOWNLOAD.replace("-bin-ubuntu-x64", "-bin-ubuntu-cuda-12.8-x64")
+CUDA_LIBRARIES = CUDA_DOWNLOAD.replace(f"/llama-{VERSION}", f"/cudart-llama-{VERSION}")
+CUDA_SHA256 = "cf3216ad10c759152cefae78fd99ed06c3463a0fbe0ca90d03acf237cf666742"
+CUDA_LIBRARIES_SHA256 = "ae71fc04fd352174d58f64280ffec8fef0b082e78abab54cf32b711581878699"
 FILES = ("runtime.py", "bench.py", "common.py", "engine.py", "library.py", "hub_import.py", "capacity.py", "traffic.py",
-         "catalog.json", "dashboard.html", "dashboard.css", "dashboard.js", "history.py")
+         "catalog.json", "dashboard.html", "dashboard.css", "dashboard.js", "history.py", "acceleration.py")
 SYSTEMD = Path("/etc/systemd/system")
 DASHBOARD = "robot-model-dashboard.service"
 ENGINE = "robot-model-engine.service"
@@ -98,34 +108,45 @@ def guard(compact_guest=False):
             raise ValueError("Stop the existing Model Server services in the guest before reinstalling.")
 
 
-def obtain(override, work):
+def obtain(override, work, download=DOWNLOAD, checksum=ARCHIVE_SHA256, maximum=64 * 1024**2):
     if override:
         path = override.resolve()
     else:
-        path = work / "llama-cpu.tar.gz"
-        print(f"Downloading llama.cpp CPU {VERSION}", flush=True)
-        with urlopen(DOWNLOAD, timeout=50) as source, path.open("xb") as output:
+        path = work / download.rsplit("/", 1)[1]
+        print(f"Downloading {path.name}", flush=True)
+        with urlopen(download, timeout=50) as source, path.open("xb") as output:
             size = 0
             while chunk := source.read(1024 * 1024):
                 size += len(chunk)
-                if size > 64 * 1024**2:
+                if size > maximum:
                     raise ValueError("Unexpected llama.cpp archive size.")
                 output.write(chunk)
     with path.open("rb") as source:
         actual = hashlib.file_digest(source, "sha256").hexdigest()
-    if actual != ARCHIVE_SHA256:
+    if actual != checksum:
         raise ValueError("The llama.cpp archive does not match the pinned SHA-256.")
     return path
 
 
-def engine(archive, work):
-    unpacked = work / "unpacked"
+def engine(archive, work, cuda_libraries=None):
+    unpacked = work / ("unpacked-cuda" if cuda_libraries else "unpacked-cpu")
     unpacked.mkdir()
     with tarfile.open(archive) as source:
         source.extractall(unpacked, filter="data")
     binary = next(unpacked.rglob("llama-server"), None)
     if not binary or not (binary.parent / "llama-bench").is_file():
         raise ValueError("Expected llama-server and llama-bench in the CPU archive.")
+    if cuda_libraries:
+        libraries = work / "cuda-libraries"
+        libraries.mkdir()
+        with tarfile.open(cuda_libraries) as source:
+            source.extractall(libraries, filter="data")
+        installed = list(libraries.rglob("*.so*"))
+        if not any(entry.name.startswith("libcudart.so") for entry in installed):
+            raise ValueError("The verified runtime archive does not contain CUDA libraries.")
+        for entry in installed:
+            if entry.is_file():
+                shutil.copyfile(entry, binary.parent / entry.name)
     dependency = subprocess.run(["ldd", str(binary)], text=True, capture_output=True,
                                 env={**os.environ, "LD_LIBRARY_PATH": str(binary.parent)}, timeout=15, check=True)
     if "not found" in dependency.stdout:
@@ -135,7 +156,28 @@ def engine(archive, work):
                            env={**os.environ, "LD_LIBRARY_PATH": str(binary.parent)}, timeout=20)
     if VERSION[1:] not in tests.stderr + tests.stdout:
         raise ValueError("The installed llama.cpp binary reports an unexpected version.")
+    if cuda_libraries:
+        shown = subprocess.run([str(binary), "--list-devices"], text=True, capture_output=True, check=True,
+                               env={**os.environ, "LD_LIBRARY_PATH": str(binary.parent)}, timeout=30)
+        if not re.search(r"(?m)^\s*CUDA\d+:", shown.stdout + shown.stderr):
+            raise ValueError("The verified CUDA build did not report an available NVIDIA device.")
     return binary.parent
+
+
+def choose_engine(archive, work, compute):
+    devices = nvidia_devices() if compute != "cpu" and archive is None else []
+    if devices:
+        try:
+            binary = obtain(None, work, CUDA_DOWNLOAD, CUDA_SHA256, 231041958)
+            libraries = obtain(None, work, CUDA_LIBRARIES, CUDA_LIBRARIES_SHA256, 594373580)
+            return engine(binary, work, libraries), {"requested": compute, "runtime": "cuda"}, CUDA_SHA256
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            if compute == "gpu":
+                raise
+            print(f"CUDA verification did not complete. Installing the CPU runtime. {error}", flush=True)
+    elif compute == "gpu":
+        raise ValueError("An NVIDIA device must be visible inside the guest for GPU installation.")
+    return engine(obtain(archive, work), work), {"requested": compute, "runtime": "cpu"}, ARCHIVE_SHA256
 
 
 def key(path, supplied=None):
@@ -149,14 +191,14 @@ def key(path, supplied=None):
         output.write(value + "\n")
 
 
-def install(archive, key_file, *, compact_guest=False):
+def install(archive, key_file, *, compact_guest=False, compute="auto"):
     guard(compact_guest)
     supplied = key_file.read_text().strip() if key_file else None
     with tempfile.TemporaryDirectory(prefix="robot-model-engine-") as location:
         work = Path(location)
-        binaries = engine(obtain(archive, work), work)
+        binaries, capabilities, engine_hash = choose_engine(archive, work, compute)
         APP.mkdir(exist_ok=True)
-        engine_version = APP / f"engine-{VERSION}-{ARCHIVE_SHA256[:12]}"
+        engine_version = APP / f"engine-{VERSION}-{engine_hash[:12]}"
         if not engine_version.exists():
             staged = APP / f".engine-{secrets.token_hex(8)}"
             shutil.copytree(binaries, staged, symlinks=True)
@@ -167,8 +209,12 @@ def install(archive, key_file, *, compact_guest=False):
         replacement = APP / f".engine-link-{secrets.token_hex(8)}"
         replacement.symlink_to(engine_version.name, target_is_directory=True)
         replacement.replace(pointer)
+        (APP / "compute.json").write_text(json.dumps(capabilities) + "\n")
     for name in FILES:
         shutil.copyfile(SOURCE / name, APP / name)
+    shutil.copyfile(SOURCE / "bot_node.py", APP / "bot_node.py")
+    shutil.copytree(SOURCE, APP / "bot-package" / "model_server", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__"))
     try:
         user = pwd.getpwnam(USER)
     except KeyError:
@@ -195,7 +241,7 @@ def install(archive, key_file, *, compact_guest=False):
     (SYSTEMD / ENGINE).write_text(ENGINE_UNIT)
     run("systemctl", "daemon-reload")
     run("systemctl", "enable", "--now", DASHBOARD)
-    print(f"Model Server installed with llama.cpp CPU {VERSION}", flush=True)
+    print(f"Model Server installed with llama.cpp {VERSION} ({capabilities['runtime']})", flush=True)
     print("Dashboard on guest loopback port 8788", flush=True)
 
 
@@ -204,9 +250,11 @@ def main():
     parser.add_argument("--engine-archive", type=Path)
     parser.add_argument("--admin-key-file", type=Path)
     parser.add_argument("--compact-guest", action="store_true", help="Allow a 16 GiB VM sized for a small model")
+    parser.add_argument("--compute", choices=("auto", "cpu", "gpu"), default="auto",
+                        help="Detect the guest accelerator or require a specific backend")
     args = parser.parse_args()
     try:
-        install(args.engine_archive, args.admin_key_file, compact_guest=args.compact_guest)
+        install(args.engine_archive, args.admin_key_file, compact_guest=args.compact_guest, compute=args.compute)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 

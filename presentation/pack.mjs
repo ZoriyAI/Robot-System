@@ -43,6 +43,7 @@ const largeCpuTuning = JSON.parse(await read("../docs/LARGE-CPU-MODEL-FOLLOWUP-R
 const clusterPreview = JSON.parse(await read("../docs/CLUSTER-PREVIEW-RESULTS.json"));
 const clusterNodeLive = JSON.parse(await read("../docs/CLUSTER-NODE32-RESULTS.json"));
 const cloudClusterLive = JSON.parse(await read("../docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json"));
+const mainBotLive = JSON.parse(await read("../docs/MAIN-PANEL-BOT-NODE-RESULTS.json"));
 const modelLab = JSON.parse(await read("../docs/MODEL-SERVER-RESULTS.json"));
 const robotResponse = JSON.parse(await read("../docs/ROBOT-X-RESPONSE.json"));
 const robotPaired = JSON.parse(await read("../docs/ROBOT-X-PAIRED-RESPONSE.json"));
@@ -73,6 +74,7 @@ const [modelMemoryImages, modelComparisonImages, studioTrainingImages, warmPrefi
   ["model-memory", "model-compare", "studio-training-package", "model-warm-followup", "model-ram-planner"].map(localizedCapture));
 const contextFitImages = await localizedCapture("model-context-fit");
 const clusterNodeImages = await localizedCapture("cluster-node32");
+const mainBotImages = await localizedCapture("main-bot-node");
 const clusterFlowImages = await localizedCapture("cluster-flow");
 const clusterAnimations = Object.fromEntries(await Promise.all(["en", "ru"].map(async language => {
   const file = await readFile(new URL(`../docs/assets/cluster-flow.${language}.gif`, import.meta.url));
@@ -599,9 +601,44 @@ function modelClusterPreview(russian) {
     `<a href="../docs/${quickstart}">${word("Setup guide", "Инструкция по настройке")}</a> · ` +
     `<a href="../docs/CLUSTER-NODE32-RESULTS.json">${word("Timings and task results", "Замеры и результаты задач")}</a></figcaption></figure></div>`;
   return `<section class="feature-measurements" id="model-cluster" aria-labelledby="model-cluster-title">` +
-    `<h3 id="model-cluster-title">${title}</h3>${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
+    `<h3 id="model-cluster-title">${title}</h3>${mainBotNodeCase(russian)}${cloudAssistantCase(russian)}${flowEvidence}${diagramStages}${liveEvidence}${lessons}<p>${caption}</p>${profiles}${syncFigure}<p>${proof}${guest}${registry}</p>` +
     `<p class="caption"><a href="../docs/${target}">${move}</a> · ` +
     `<a href="../docs/CLUSTER-PREVIEW-RESULTS.json">${word("Recorded checks", "Данные проверок")}</a></p></section>`;
+}
+
+function mainBotNodeCase(russian) {
+  const word = (en, ru) => russian ? ru : en;
+  const number = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  const result = mainBotLive;
+  const metrics = [
+    [word("Connect Model Server", "Подключить Model Server"), result.panel.seconds_to_ready],
+    [word("Install ZeroClaw", "Установить ZeroClaw"), result.bot_setup.seconds],
+    [word("Ask the bot through Main", "Задать вопрос из Main"), result.bot_chat.elapsed_seconds],
+    [word("Recover the SSH channel", "Восстановить SSH"), result.reconnect.reconnect_seconds],
+  ];
+  const plot = featurePlot(word("Four live checks", "Четыре живые проверки"),
+    word("Vultr · Ubuntu 24.04 · 16 GiB · 6 vCPUs · active Qwen3-4B model",
+         "Vultr · Ubuntu 24.04 · 16 ГиБ · 6 vCPU · модель Qwen3‑4B уже активна"),
+    metrics.map(([label, value]) => [label, value, number.format(value) + word(" s", " с")]),
+    Math.max(...metrics.map(([, value]) => value)));
+  const intro = word(
+    "Add a cloud machine to Main, verify its SSH fingerprint and choose Model Server or a ZeroClaw Bot Node. The bot gets a role, a skill and MCP tools. Its chat opens in the same panel.",
+    "Добавьте облачную машину в Main, сверьте отпечаток SSH и выберите Model Server или Bot Node с ZeroClaw. Бот получит роль, навык и инструменты MCP. Чат откроется в той же панели.");
+  const scenario = word(
+    "We used the provider's Ubuntu image. After a restart Main reopened the saved Node. A deliberate SSH interruption left the home worker ready, and the cloud bot became reachable again.",
+    "Использовали стандартный образ Ubuntu у провайдера. После перезапуска Main снова подключил сохранённую ноду. При контрольном обрыве домашняя нода оставалась готова, а доступ к облачному боту восстановился.");
+  const guide = word("MODEL-CLUSTER.en.md#add-a-node-from-the-main-panel", "MODEL-CLUSTER.md#добавление-ноды-из-панели-main");
+  const noIso = word("MODEL-SERVER.md#use-a-provider-image-without-an-iso", "MODEL-SERVER.ru.md#установка-на-образ-провайдера-без-iso");
+  const language = russian ? "ru" : "en";
+  return `<section class="feature-measurements" id="main-bot-node-setup" aria-labelledby="main-bot-node-title">` +
+    `<h4 id="main-bot-node-title">${word("Add a remote bot from Main", "Подключите облачного бота из Main")}</h4>` +
+    `<div class="fixes-update"><div><p>${intro}</p><p>${scenario}</p>${plot}</div>` +
+    `<figure class="bench"><img id="main-bot-panel-preview" width="390" height="844" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${mainBotImages[language]}" alt="${word("Main panel with a home model and a ready Bot Node", "Панель Main с домашней моделью и готовой Bot Node")}">` +
+    `<figcaption>${word("Live Main panel on a phone-sized screen", "Рабочая панель Main на экране телефона")}</figcaption></figure></div>` +
+    `<p><a href="../docs/${guide}">${word("Open the panel guide", "Инструкция по панели")}</a> · ` +
+    `<a href="../docs/${noIso}">${word("Install without ISO", "Установка без ISO")}</a> · ` +
+    `<a href="../docs/MAIN-PANEL-BOT-NODE-RESULTS.json">${word("Cloud verification result", "Результат облачной проверки")}</a></p></section>`;
 }
 
 function cloudAssistantCase(russian) {
@@ -637,7 +674,7 @@ function cloudAssistantCase(russian) {
     return `<li><strong>${entry.name} · ${role}</strong> · ${entry.model} · ${specialty}<br>${context}${mainTime}${elapsed}</li>`;
   }).join("");
   const guide = word("MODEL-CLUSTER.en.md#connect-a-node-by-ip-from-main", "MODEL-CLUSTER.md#подключение-ноды-по-ip-из-main");
-  const roadmap = word("ROADMAP.en.md#first-priority-for-the-next-release", "ROADMAP.md#первый-приоритет-следующего-релиза");
+  const roadmap = word("ROADMAP.en.md#main-panel-and-bot-node", "ROADMAP.md#панель-main-и-bot-node");
   const sourceCheck = word(
     "The first cloud run chose documentation for a similarly named product. A scoped retry found the correct URL and skipped the reading step. The final MCP tool combines search and read, and checks the repository and file before returning the source.",
     "Сначала облачный бот выбрал документацию другого продукта с похожим именем. При повторе нашёл правильную ссылку и пропустил чтение. Итоговый MCP-инструмент сам сверяет репозиторий и файл, открывает найденный первоисточник и возвращает его боту.");
@@ -647,7 +684,7 @@ function cloudAssistantCase(russian) {
     `<details><summary>${word("How the bot verifies its source", "Как бот проверяет источник")}</summary><p>${sourceCheck}</p></details>` +
     `<p><a href="../docs/${guide}">${word("Connect a rented Node", "Подключить облачную ноду")}</a> · ` +
     `<a href="../docs/CLUSTER-CLOUD-ASSISTANTS-RESULTS.json">${word("Results", "Данные замеров")}</a> · ` +
-    `<a href="../docs/${roadmap}">${word("Next release: Add Node from the panel", "Следующий релиз: добавить ноду из панели")}</a></p></section>`;
+    `<a href="../docs/${roadmap}">${word("Main panel and Bot Node roadmap", "План панели Main и Bot Node")}</a></p></section>`;
 }
 
 function ubuntuStartupResults(russian) {
