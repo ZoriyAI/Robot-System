@@ -24,8 +24,10 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
     await page.keyboard.down("ArrowUp");
     await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(24);
     await page.keyboard.up("ArrowUp");
-    await page.getByRole("button", { name: "Pause" }).click();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#racer")).toHaveAttribute("data-stage", "race");
     expect(await page.evaluate(() => window.dock17QA)).toBeUndefined();
     expect(errors).toEqual([]);
 });

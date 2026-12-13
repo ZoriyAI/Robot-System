@@ -236,11 +236,10 @@ id("resume").addEventListener("click", () => {
 id("enable-tilt").addEventListener("click", () => { void controls.enableTilt(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopDriving(); });
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-        if (stage === "paused") id("resume").click();
-        else if (stage === "settings") id("close-settings").click();
-        else stopDriving();
-    }
+    if (event.key !== "Escape" || event.repeat) return;
+    if (stage === "paused") id("resume").click();
+    else if (stage === "settings") id("close-settings").click();
+    else stopDriving();
 });
 canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();

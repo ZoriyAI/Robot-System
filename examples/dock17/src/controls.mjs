@@ -69,7 +69,6 @@ export function createControls({
   win.addEventListener('keydown', (e) => {
     if (editing(e.target)) return;
     if (codes[e.code]) { e.preventDefault(); keys.add(e.code); }
-    if (e.code === 'Escape' && !e.repeat) interrupt(copy.pause + '.');
   });
   win.addEventListener('keyup', (e) => { if (codes[e.code]) { keys.delete(e.code); e.preventDefault(); } });
   root.addEventListener('pointerdown', (e) => {
