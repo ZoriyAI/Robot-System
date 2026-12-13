@@ -1676,3 +1676,61 @@ test("Team status showcase includes localized live evidence and fits both viewpo
     expect(await pageSize(page)).toEqual([width, width]);
   }
 });
+
+test("GitHub evidence shows the actual running job and clears it for a changed commit", async ({ page }) => {
+  const head = "d".repeat(40);
+  const older = "c".repeat(40);
+  const repo = "example/robot-system";
+  let settings = null;
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
+  await page.route("**/api/service-node/github-evidence", route => {
+    const request = route.request().postDataJSON();
+    if (request.action === "save") {
+      settings = { repository: request.repository, workflow: request.workflow, enabled: request.enabled };
+    }
+    if (request.action !== "read") return route.fulfill({ json: { settings } });
+    expect(settings).toEqual({ repository: repo, workflow: "ci.yml", enabled: true });
+    expect(request.pull_request).toBe(12);
+    const changed = request.expected_head !== head;
+    return route.fulfill({ json: { repository: repo, head_sha: head, expected_head: request.expected_head,
+      observed_at: "2026-12-14T06:10:00Z", pull_request: 12, pull_url: "https://github.com/example/robot-system/pull/12",
+      state: changed ? "head_changed" : "reported", run: changed ? null : { id: 40, attempt: 2, scope: "commit",
+        url: "https://github.com/example/robot-system/actions/runs/40", status: "in_progress", conclusion: null,
+        jobs: [{ id: 45, name: "Verify", status: "in_progress", conclusion: null }] } } });
+  });
+  await page.goto(studio + "/#setup");
+  const panel = page.locator("#github-evidence-panel");
+  await panel.locator(":scope > summary").click();
+  await panel.getByLabel("Public repository").fill(repo);
+  await panel.getByRole("button", { name: "Save GitHub source" }).click();
+  await panel.getByLabel("Pull request number").fill("12");
+  await panel.getByLabel("Expected commit (optional)").fill(head);
+  await panel.getByRole("button", { name: "Read GitHub checks" }).click();
+  const result = panel.locator("#github-evidence-result");
+  await expect(result).toBeFocused();
+  await expect(result.getByText("Verify · Running")).toBeVisible();
+  await page.getByRole("button", { name: "RU", exact: true }).click();
+  await expect(result.getByText("Verify · Выполняется")).toBeVisible();
+  await panel.getByLabel("Ожидаемый коммит (необязательно)").fill(older);
+  await panel.getByRole("button", { name: "Прочитать результаты GitHub" }).click();
+  await expect(result.getByText("Коммит в pull request сменился.", { exact: false })).toBeVisible();
+  await expect(result.getByText("Verify", { exact: false })).toHaveCount(0);
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
+
+test("GitHub evidence showcase shows the localized live payload comparison", async ({ page }) => {
+  for (const [language, url, width] of [["en",defaultSite,1280],["ru",site,390]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(url + "#studio-github-evidence");
+    const panel = page.locator("#studio-github-evidence");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-github-evidence[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText(language === "ru" ? "3,718 с" : "3.718 s");
+    await expect(panel.getByRole("link").first()).toHaveAttribute("href",
+      language === "ru" ? /GITHUB-EVIDENCE\.md$/ : /GITHUB-EVIDENCE\.en\.md$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});

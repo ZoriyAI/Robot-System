@@ -30,6 +30,11 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.22 · 2026-12-14
+
+- Check one public GitHub workflow from Studio and `github_checks_read`. The lookup rechecks the current PR head and hides earlier checks when the commit changes. It reports the exact run attempt, association and job conclusions. [Guide](docs/GITHUB-EVIDENCE.en.md) · [Tests](tests/test_github_evidence.py)
+- The managed profile adds the GitHub review skill and keeps existing customized profiles. ZeroClaw on Vultr called the scoped tool, then returned the exact commit, run ID and four successful jobs in 59.613 s. [Live results](docs/GITHUB-EVIDENCE-RESULTS.json)
+
 ## 0.2.0-rc.21 · 2026-12-14
 
 - See ready, active and blocked team tasks from Studio or `team_status_read`. Select an ID to inspect its worker lease and dependency or gate. The Ubuntu test confirmed one worker acquired the task, the other was denied and an expired lease stayed visible. [Guide](docs/TEAM-STATUS.en.md) · [Results](docs/TEAM-STATUS-RESULTS.json)

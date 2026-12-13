@@ -4,7 +4,7 @@
 
 Домашние и облачные машины подключаются через центр управления **Main**. **Model Server** запускает модель и подключает её к OpenCode. **Training VM** дообучает совместимые модели на CPU. В симуляторе можно проверить команды на виртуальных устройствах. **Robot X** — отдельный загрузочный режим, который сохраняет чек-лист и заметки. **Viewfinder Studio** — браузерная панель Robot-System для Linux x86‑64.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.21/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.22/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
@@ -43,9 +43,11 @@
 
 **Узнайте, почему работа ждёт.** Studio и Team MCP показывают готовые и заблокированные задачи, роль исполнителя с действующим захватом и причину ожидания. После перезапуска очередь вернула ту же задачу. [Очередь на витрине](https://zoriyai.github.io/Robot-System/ru/#studio-team-status) · [Состояние команды и метрики](docs/TEAM-STATUS.md)
 
+**Сверьте проверки GitHub с точным коммитом.** Studio и Team MCP читают один публичный репозиторий. Для прежнего SHA панель показала смену коммита. ZeroClaw на Vultr вернул текущий SHA и результаты четырёх пройденных заданий. [Панель на витрине](https://zoriyai.github.io/Robot-System/ru/#studio-github-evidence) · [Инструкция](docs/GITHUB-EVIDENCE.md) · [Замеры](docs/GITHUB-EVIDENCE-RESULTS.json)
+
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.21/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.22/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -55,7 +57,7 @@
 
 Откройте **Рабочее место**, запустите Robot X, добавьте задачу и после завершения откройте ту же сессию. В разделе **Установка** можно импортировать ISO или подготовить учебную VM.
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.21/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.22/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Что можно запустить
 
@@ -92,7 +94,7 @@
 
 После переустановки Bot Node из публичного выпуска на Vultr все три файла инструкций совпали побайтово. С прежней привязкой к Main бот прочитал через MCP идентификаторы обеих моделей. [Облачная проверка выпуска](docs/MAIN-PANEL-BOT-NODE-RESULTS.json)
 
-## Что нового в Release Candidate 2
+## Улучшения Studio и Model Server из RC2
 
 - На витрине в первом экране телефона видны реальный Studio и кнопка скачивания. Быстрый старт поднят в оба README.
 - В Model Server появился следующий шаг по текущему состоянию. Панель различает добавление модели, запуск, экспорт OpenCode и проверку первого запроса. [Руководство](docs/MODEL-SERVER.ru.md)

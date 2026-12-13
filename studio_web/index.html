@@ -13,6 +13,7 @@
   <script src="/studio-team-memory.js" defer></script>
   <script src="/studio-agent-node.js" defer></script>
   <script src="/studio-team-status.js" defer></script>
+  <script src="/studio-github-evidence.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main"><span data-copy="skip">Skip to content</span></a>
@@ -121,6 +122,27 @@
           </form>
           <div id="team-status-detail" tabindex="-1" hidden></div>
           <p id="team-status-message" role="status" tabindex="-1"></p>
+        </details>
+        <details id="github-evidence-panel" class="mcp-details" hidden>
+          <summary data-copy="githubEvidenceTitle">GitHub checks for a pull request</summary>
+          <p data-copy="githubEvidenceLead">Connect a public repository. The team can check the commit, workflow run and reported results before reviewing work.</p>
+          <form id="github-evidence-settings">
+            <div class="equal">
+              <label><span data-copy="githubEvidenceRepoLabel">Public repository</span><input name="repository" placeholder="owner/repository" maxlength="140" autocomplete="off" spellcheck="false" required></label>
+              <label><span data-copy="githubEvidenceWorkflowLabel">Workflow file in .github/workflows</span><input name="workflow" placeholder="ci.yml" maxlength="100" autocomplete="off" spellcheck="false" required></label>
+            </div>
+            <label class="check"><input type="checkbox" name="enabled" checked> <span data-copy="githubEvidenceEnable">Allow this team to read the checks</span></label>
+            <button type="submit" class="secondary" data-copy="githubEvidenceSave">Save GitHub source</button>
+          </form>
+          <form id="github-evidence-read" hidden>
+            <div class="equal">
+              <label><span data-copy="githubEvidenceNumberLabel">Pull request number</span><input name="pull_request" type="number" min="1" max="2147483647" required></label>
+              <label><span data-copy="githubEvidenceCommitLabel">Expected commit (optional)</span><input name="expected_head" maxlength="40" spellcheck="false" autocomplete="off"></label>
+            </div>
+            <button type="submit" data-copy="githubEvidenceRead">Read GitHub checks</button>
+          </form>
+          <p id="github-evidence-message" role="status" tabindex="-1"></p>
+          <section id="github-evidence-result" aria-label="GitHub" tabindex="-1" hidden></section>
         </details>
         <details id="service-schedule" class="mcp-details" hidden>
           <summary data-copy="scheduleTitle">Run agents on a schedule</summary>

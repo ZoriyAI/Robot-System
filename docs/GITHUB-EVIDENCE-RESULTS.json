@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "scenario": "one public Robot-System PR through private Team MCP and real GitHub Actions",
+  "target_head": "8b959c2a092cbeeda0466de38377bdb314e835b8",
+  "target_pr": 156,
+  "run": {
+    "id": 49169724914,
+    "attempt": 1,
+    "url": "https://github.com/ZoriyAI/Robot-System/actions/runs/49169724914",
+    "scope": "commit",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 151257463267,
+        "name": "Boot Robot X and recover the state disk",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151257463477,
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151257463497,
+        "name": "Run browser regressions",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151257463599,
+        "name": "Verify device API in an Ubuntu guest",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "job_total": 4,
+    "jobs_truncated": false
+  },
+  "seconds": 3.718,
+  "previous_head_refused": true,
+  "wrong_role_http": 403,
+  "readonly_catalog": true,
+  "compact_result_bytes": 1025,
+  "upstream_documents": 4,
+  "combined_upstream_document_bytes": 60643,
+  "browser": [
+    {
+      "locale": "en",
+      "width": 1280,
+      "seconds": 3.583,
+      "head_sha": "8b959c2a092cbeeda0466de38377bdb314e835b8",
+      "run": 49169724914,
+      "same_head": true,
+      "outcomes": [
+        "success",
+        "success",
+        "success",
+        "success"
+      ]
+    },
+    {
+      "locale": "ru",
+      "width": 390,
+      "seconds": 2.836,
+      "head_sha": "8b959c2a092cbeeda0466de38377bdb314e835b8",
+      "run": 49169724914,
+      "same_head": true,
+      "outcomes": [
+        "success",
+        "success",
+        "success",
+        "success"
+      ]
+    }
+  ],
+  "product_scope": "Studio and agentgateway on the Linux test host used the private Ubuntu project's role credentials and the public GitHub API. Sizes use compact UTF-8 JSON for the same read before HTTP encoding. The bot ran on the existing Vultr node through loopback SSH.",
+  "bot": {
+    "bot": "ZeroClaw 0.9.0",
+    "model": "qwen3-4b-q4-k-m",
+    "role": "viewer",
+    "elapsed_s": 59.613,
+    "status": 0,
+    "actual_sha": "8b959c2a092cbeeda0466de38377bdb314e835b8",
+    "head_matches": true,
+    "pull_matches": true,
+    "run_matches": true,
+    "conclusion_matches": true,
+    "adapter_sha256": "30d7e312ab8e4a2835770d19c292ce2c20198d2d8090ce13edc6e2144b92b896",
+    "native_github_tool_calls": 1,
+    "verified_from": "dedicated agentgateway collector and terminal ZeroClaw output"
+  }
+}

@@ -168,6 +168,27 @@
     }
   },
   {
+    "id": "repo-checks-changed-head",
+    "guide": "#studio-github-evidence",
+    "proof": "GITHUB-EVIDENCE-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "I need to know whether green checks cover this version of a change",
+      "action": "Connect a public repository and enter the pull request number and exact commit. Studio and Team MCP show the workflow attempt from GitHub.",
+      "evidence": "Two Studio views and a Vultr agent matched the current head and four successful jobs. The previous SHA triggered a changed-head warning.",
+      "guideLabel": "See the GitHub check",
+      "proofLabel": "Live GitHub and bot results"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Хочу понять, относится ли зелёная проверка к текущей версии правки",
+      "action": "Подключите публичный репозиторий, введите номер pull request и точный SHA. Studio и Team MCP покажут попытку проверки в GitHub.",
+      "evidence": "В двух версиях Studio и через бота на Vultr получили текущий SHA и четыре пройденных задания. Для старого SHA панель показала смену коммита.",
+      "guideLabel": "Посмотреть проверку GitHub",
+      "proofLabel": "Результаты GitHub и бота"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

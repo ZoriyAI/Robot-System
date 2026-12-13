@@ -30,6 +30,7 @@
 | Настроить исполнителя OpenCode с моделью от Main | [Agent Node](AGENT-NODE.md) · [Проверка настройки и задач](AGENT-NODE-RESULTS.json) |
 | Сравнить время последовательного и параллельного выполнения задач | [Замеры командной работы](TEAM-PRODUCTIVITY.md) · [Данные прогонов](TEAM-PRODUCTIVITY-RESULTS.json) |
 | Узнать, кто взял задачу и почему она ждёт | [Состояние команды](TEAM-STATUS.md) · [Проверка очереди и восстановления](TEAM-STATUS-RESULTS.json) |
+| Сверить результаты GitHub с коммитом из задания | [Проверки GitHub в Studio](GITHUB-EVIDENCE.md) · [Результаты Studio и бота](GITHUB-EVIDENCE-RESULTS.json) |
 | Узнать, на каких этапах модели нужен интернет | [Сетевые подключения Model Server](MODEL-SERVER.ru.md#когда-виртуалке-нужен-интернет) |
 | Спланировать ноды и перенести файлы моделей | [Кластер и хранилище](MODEL-CLUSTER.md) |
 | Сравнить большие GGUF в VM с 64 ГиБ | [Задания, графики и воспроизведение](CPU-LARGE-MODELS.md) |

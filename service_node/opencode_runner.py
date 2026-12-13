@@ -22,7 +22,8 @@ from .team_memory import NOTE_PATH, verify_approved_note
 
 REFERENCE = re.compile(r"\b" + NOTE_PATH.pattern + r"\b")
 SKILL = re.compile(r"\bskill:([a-z][a-z0-9-]{0,63})@([1-9][0-9]{0,3})\b")
-READ_TOOLS = ("cluster_instructions", "skills_list", "skills_read", "bm_list", "bm_read", "bm_search", "team_status_read")
+READ_TOOLS = ("cluster_instructions", "skills_list", "skills_read", "bm_list", "bm_read", "bm_search",
+              "team_status_read", "github_checks_read")
 PROVIDER = "robot-main"
 AGENT = "team-review"
 MAX_TRACE = 2 * 1024 * 1024
