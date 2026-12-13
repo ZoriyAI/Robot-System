@@ -1396,3 +1396,92 @@ test("Team MCP shows the same verified roles and controls in both showcase langu
     expect(await pageSize(page)).toEqual([width, width]);
   }
 });
+
+test("Team Plan pages show localized captures, repeatable instructions and actual results", async ({ page }) => {
+  for (const [language, base, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(base + "#studio-team-plan");
+    const panel = page.locator("#studio-team-plan");
+    await expect(panel).toContainText(language === "ru" ? "47,372 с" : "47.372 s");
+    await expect(panel.getByRole("link").first()).toHaveAttribute("href",
+      language === "ru" ? /TEAM-PLAN\.md$/ : /TEAM-PLAN\.en\.md$/);
+    await expect(panel.getByRole("link").nth(1)).toHaveAttribute("href", /TEAM-PLAN-RESULTS\.json$/);
+    const capture = panel.getByRole("img");
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-team-plan[.]${language}[.]png$`));
+    await capture.scrollIntoViewIfNeeded();
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(page.locator("#problem-overlapping-agent-edits a").first()).toHaveAttribute("href", "#studio-team-plan");
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});
+
+test("Studio shows a dependency cleared only after an authenticated approval response", async ({ page }) => {
+  const planId = "c4ddf105-e205-486c-bae6-42c56c4eb753";
+  const before = "f9ad92ff-a893-4ec7-9057-b349ff9e54bb";
+  const after = "bdbd0ff9-7d38-4db7-b922-0774bf275a74";
+  const approval = "622da45a-8a54-4708-937a-549b68b7aa83";
+  const requests = [];
+  await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
+  await page.route("**/api/service-node/team-plan", async route => {
+    const data = route.request().postDataJSON();
+    requests.push(data);
+    const approved = data.action === "approve";
+    return route.fulfill({ json: {
+      id: planId, title: "Review cluster instructions", plan_sha256: "a".repeat(64),
+      tasks: [{ id: before, title: "Review the guide", role: approved ? "terminal" : "work", paths: ["docs"] },
+        { id: after, title: "Update the reference", role: "queue", paths: ["docs/quick.md"] }],
+      approvals: [{ id: approval, role: approved ? "terminal" : "queue", after_task_id: before,
+        ...(approved ? { evidence: data.evidence } : {}) }],
+      dependencies: [{ from: before, to: after, approval_id: approval }],
+    } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(studio + "/#setup");
+  const panel = page.locator("#service-team-plan");
+  await panel.locator(":scope > summary").click();
+  await panel.locator('input[name="id"]').fill(planId);
+  await panel.getByRole("button", { name: "Open plan" }).click();
+  await expect(panel.getByText("Waiting for approval on an earlier task")).toBeVisible();
+  await panel.locator("summary").filter({ hasText: "Approve this task" }).press("Enter");
+  await panel.getByLabel("What did you verify?").fill("Checked the path and the successful test.");
+  await panel.getByRole("button", { name: "Approve this task" }).click();
+  await expect(panel.getByText(/cleared this dependency/)).toBeVisible();
+  await expect(panel.getByText("Waiting for approval on an earlier task")).toHaveCount(0);
+  await panel.locator("summary").filter({ hasText: "Approval recorded for dependent work." }).click();
+  await expect(panel.getByText("Checked the path and the successful test.")).toBeVisible();
+  expect(requests.at(-1)).toEqual({ action: "approve", id: planId, task_id: before, approval_id: approval,
+    evidence: "Checked the path and the successful test." });
+});
+
+test("a large bilingual Team Plan download stays within the Git verifier input limit", async ({ page }) => {
+  let previewed;
+  await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
+  await page.route("**/api/service-node/team-plan", route => {
+    previewed = route.request().postDataJSON().plan;
+    return route.fulfill({ json: { dependencies: [], sha256: "f".repeat(64) } });
+  });
+  await page.goto(studio + "/#setup");
+  const panel = page.locator("#service-team-plan");
+  await panel.locator(":scope > summary").click();
+  const form = panel.locator("#team-plan-draft");
+  await form.locator('[name="title"]').fill("Full plan");
+  await form.locator('[name="outcome"]').fill("Review eight parts");
+  const add = panel.getByRole("button", { name: "Add a task" });
+  for (let index = 0; index < 6; index++) await add.click();
+  const members = panel.locator("#team-plan-members > fieldset");
+  for (let index = 0; index < 8; index++) {
+    const row = members.nth(index);
+    await row.locator('[name="task-title"]').fill(`Task ${index}`);
+    await row.locator('[name="task-outcome"]').fill("ю".repeat(1864));
+    await row.locator('[name="task-paths"]').fill(Array.from({ length: 16 }, (_, path) => `d/${index}/${path}`).join("\n"));
+  }
+  await panel.getByRole("button", { name: "Preview the plan" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download plan JSON" }).click(),
+  ]);
+  const file = readFileSync(await download.path());
+  expect(Buffer.byteLength(JSON.stringify(previewed, null, 2))).toBeGreaterThan(32768);
+  expect(file.byteLength).toBeLessThan(32768);
+  expect(JSON.parse(file)).toEqual(previewed);
+});

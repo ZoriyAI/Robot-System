@@ -16,6 +16,8 @@ The Studio profile stores its private files under `.runs/studio-service-node` in
 
 In a fresh workspace with the OCI images cached, the first full Studio check took 142.8 seconds, including the embedding download. Two test workers tried to claim the Studio task and one received it. Both the queue note and memory note reopened on the same guest disk after a full reboot. [Run details](SERVICE-NODE-RESULTS.json)
 
+If the work needs multiple agents, use a [Team Plan with file assignments and operator review](TEAM-PLAN.en.md).
+
 ## Connect a local OpenCode client
 
 Use the address shown in Studio in the OpenCode 2 project configuration. This example uses port 31301.

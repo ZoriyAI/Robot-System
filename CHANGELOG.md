@@ -30,6 +30,15 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.18 · 2026-12-14
+
+- Plan tasks for several agents in Studio. Preview overlapping paths, export the checked plan, reopen the saved plan by ID and record the operator's approval. In a live Ubuntu guest two independent tasks started at once. The overlapping task became eligible after review. [Guide](docs/TEAM-PLAN.en.md) · [Results](docs/TEAM-PLAN-RESULTS.json)
+- The default queue schema completed tasks without the requested review. An operator-only approval item now gates overlapping work. Studio reads the native approval history. Opening a saved plan also required decoding the JSON string returned in the native properties field. [Regression checks](tests/test_team_workflow.py)
+- Verify exact base and head commits against the approved plan's SHA‑256 and the task's paths. A detached Git worktree accepted an assigned edit and refused a rename from outside the assignment. [Git instructions](docs/TEAM-PLAN.en.md#verify-an-agents-git-change)
+- The first desktop capture stretched the showcase wider than the screen. Its explicit dimensions and responsive frame now keep both editions within the viewport after lazy loading. [Browser test](tests/browser/regression.spec.js)
+- Keep downloaded plans within the same size limit as submitted plans. Large valid drafts could exceed the verifier limit after indentation. Git scope checks now include committed submodule pointer changes even when the repository ignores them. [Git and browser regressions](tests/test_team_workflow.py)
+- Qwen3.8‑27B through Main and ZeroClaw with Qwen3‑4B on Vultr completed two concurrent review tasks in 47.372 seconds combined, with four verified facts from each. [Measured case](docs/TEAM-PLAN-RESULTS.json)
+
 ## 0.2.0-rc.17 · 2026-12-13
 
 - Team MCP gives each collaborator a role address for the shared queue, instructions and skills. It uses agentgateway 1.8.1 and a separate native queue credential per role. A Vultr viewer read the same task and skill over SSH in 6.257 seconds. [Guide](docs/TEAM-MCP.en.md) · [Test record](docs/TEAM-MCP-RESULTS.json)

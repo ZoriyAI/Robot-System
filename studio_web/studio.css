@@ -71,6 +71,14 @@ nav small { font-size: .82rem; }
 #service-schedule summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
 #service-schedule form{display:grid;gap:.65rem;min-width:0}
 #service-schedule form p{margin:.1rem 0 .3rem}
+#service-team-plan summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
+#team-plan-draft,.team-plan-members,#team-plan-saved{display:grid;gap:.7rem;min-width:0}
+#team-plan-draft fieldset,.team-plan-record{min-width:0;margin:0;border:1px solid var(--line);border-radius:.55rem;padding:.65rem .8rem;overflow-wrap:anywhere}
+#team-plan-draft fieldset,.team-plan-approval-form{display:grid;gap:.55rem}
+#team-plan-preview,#team-plan-saved ul{margin:.15rem 0;padding-inline-start:1.2rem}
+#team-plan-saved .team-plan-items{display:grid;gap:.6rem;padding:0;list-style:none}
+.team-plan-reopen{display:flex;align-items:end;gap:.5rem;flex-wrap:wrap}
+.team-plan-record p{margin:.25rem 0}
 .card form, form.card { display: grid; gap: .74rem; }
 .card form p, form.card p { margin: 0; }
 .equal { display: grid; gap: .75rem; }

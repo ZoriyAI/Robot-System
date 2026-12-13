@@ -9,6 +9,7 @@
   <script src="/studio-i18n.js" defer></script>
   <script src="/studio.js" defer></script>
   <script src="/studio-skills.js" defer></script>
+  <script src="/studio-plan.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main"><span data-copy="skip">Skip to content</span></a>
@@ -132,6 +133,41 @@
             </div>
             <p id="service-schedule-status" role="status" aria-live="polite"></p>
           </form>
+        </details>
+        <details id="service-team-plan" class="mcp-details" hidden>
+          <summary data-copy="teamPlanTitle">Split work into team tasks</summary>
+          <p data-copy="teamPlanLead">Define what the team should deliver. Tasks with shared file paths wait for your approval before the next agent can start.</p>
+          <form id="team-plan-draft">
+            <label><span data-copy="teamPlanGoal">Name the goal</span><input name="title" maxlength="160" required></label>
+            <label><span data-copy="teamPlanOutcome">What should the team deliver?</span><textarea name="outcome" rows="2" maxlength="2800" required></textarea></label>
+            <div id="team-plan-members" class="team-plan-members"></div>
+            <div class="actions">
+              <button type="button" class="secondary" id="team-plan-add" data-copy="teamPlanAdd">Add a task</button>
+              <button type="button" class="secondary" id="team-plan-remove" hidden data-copy="teamPlanRemove">Remove the last task</button>
+            </div>
+            <div id="team-plan-preview" hidden></div>
+            <div class="actions">
+              <button type="submit" data-copy="teamPlanPreview">Preview the plan</button>
+              <button type="button" id="team-plan-submit" data-copy="teamPlanSubmit" disabled>Send to the queue</button>
+              <button type="button" id="team-plan-download" class="secondary" data-copy="teamPlanDownload" disabled>Download plan JSON</button>
+            </div>
+            <p id="team-plan-draft-status" role="status"></p>
+          </form>
+          <template id="team-plan-member">
+            <fieldset>
+              <legend></legend>
+              <label><span data-copy="teamPlanTaskName">Task name</span><input name="task-title" maxlength="160" required></label>
+              <label><span data-copy="teamPlanTaskOutcome">Expected result</span><textarea name="task-outcome" rows="2" maxlength="3000" required></textarea></label>
+              <label><span data-copy="teamPlanPaths">Editable repository paths</span><textarea name="task-paths" rows="2" maxlength="2800" data-copy-placeholder="teamPlanPathsExample"></textarea></label>
+              <p class="hint" data-copy="teamPlanPathsHelp">Enter one relative path per line. Leave it empty for a read-only task.</p>
+            </fieldset>
+          </template>
+          <form id="team-plan-reopen" class="team-plan-reopen">
+            <label><span data-copy="teamPlanSaved">Open a saved plan by ID</span><input name="id" required maxlength="36" spellcheck="false"></label>
+            <button type="submit" class="secondary" data-copy="teamPlanOpen">Open plan</button>
+          </form>
+          <p id="team-plan-saved-status" role="status" tabindex="-1"></p>
+          <div id="team-plan-saved" hidden></div>
         </details>
         <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/SERVICE-NODE.en.md" id="service-node-guide" target="_blank" rel="noopener" data-copy="serviceNodeGuide">Set up Docker and connect agents ↗</a></p>
       </section>
