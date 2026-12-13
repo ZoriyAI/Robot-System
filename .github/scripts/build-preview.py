@@ -64,10 +64,11 @@ def release_notes(root, path, tag):
 
 
 def assemble(source, commit, tag, kit, lab, accel):
-    if not re.fullmatch(r"v0\.2\.0-(preview|rc)\.[1-9]\d*", tag):
-        raise ValueError("Use a numbered v0.2.0-preview or v0.2.0-rc tag.")
+    from release_channel import check_release
+
     if not re.fullmatch(r"[a-f0-9]{40}", commit) or git(source, "rev-parse", "HEAD") != commit:
         raise ValueError("The checked-out source is not the full expected commit.")
+    check_release(source, tag, commit)
 
     kit.mkdir()
     lab.mkdir()

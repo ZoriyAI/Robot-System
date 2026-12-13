@@ -13,6 +13,8 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [Problems Robot-System helps you solve](https://zoriyai.github.io/Robot-System/#user-problems) · [Public roadmap](docs/PUBLIC-ROADMAP.en.md) · [How we choose fixes](docs/PROBLEM-DRIVEN.md) · [Weekly verification](monitoring/status.md)
 
+Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and see which workflows and platforms still need an exact acceptance test.
+
 [![Viewfinder Studio with a real Robot X checklist and note](docs/assets/studio-showcase.en.webp)](https://zoriyai.github.io/Robot-System/#studio-update)
 
 **Use a model without internet access from the VM.** Model Server completed 12 CPU requests in a loopback-only QEMU/KVM test. Keep the SSH connection to the guest for OpenCode and review its tools' network permissions separately. The dashboard shows which setup steps use the internet. [Connection guide](docs/MODEL-SERVER.md#when-the-vm-needs-internet) · [Test results](docs/MODEL-SERVER-NETWORK-RESULTS.json)

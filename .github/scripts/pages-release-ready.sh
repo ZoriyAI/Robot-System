@@ -10,7 +10,7 @@ status=$(curl --silent --show-error --retry 3 --connect-timeout 10 --max-time 25
 case "$status" in
   200)
     if jq -e --arg tag "$tag" '
-      .tag_name == $tag and .draft == false and
+      .tag_name == $tag and .draft == false and .prerelease == ($tag | contains("-")) and
       ([.assets[] | select(.state == "uploaded").name] |
        contains(["Viewfinder-Studio-linux-x86_64.zip", "Robot-X-x86_64.iso"]))
     ' "$manifest" >/dev/null; then

@@ -1,13 +1,14 @@
-name: Build and publish a verified prerelease
+name: Build and publish a verified release
 on:
   push:
-    tags: ["v0.2.0-preview.*", "v0.2.0-rc.*"]
+    tags: ["v0.2.0-preview.*", "v0.2.0-rc.*", "v0.2.0"]
   pull_request:
     paths:
       - .github/workflows/preview-release.yml
       - .github/scripts/build-preview.py
       - .github/scripts/publish-preview.sh
       - .github/scripts/publish-preview-oci.sh
+      - .github/scripts/release_channel.py
   workflow_dispatch:
 
 permissions:
@@ -37,9 +38,10 @@ jobs:
           set -euo pipefail
           commit=$(git rev-parse HEAD)
           tag=$(jq -er '.releases[-1].tag' docs/RELEASE-PERFORMANCE.json)
-          [[ "$tag" =~ ^v0\.2\.0-(preview|rc)\.[1-9][0-9]*$ ]]
+          python3 -B .github/scripts/release_channel.py . "$tag" "$commit"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF" == "refs/tags/$tag" && "$(git rev-parse "$GITHUB_REF^{commit}")" == "$commit" ]]
+            [[ "$(git cat-file -t "$GITHUB_REF")" == "tag" ]]
             git merge-base --is-ancestor "$commit" refs/remotes/origin/main
           fi
           printf 'tag=%s\ncommit=%s\n' "$tag" "$commit" >> "$GITHUB_OUTPUT"
@@ -85,6 +87,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ needs.build.outputs.commit }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Require all four source jobs for this commit
         shell: bash
@@ -110,7 +113,7 @@ jobs:
         with:
           name: preview-kit
           path: ${{ runner.temp }}/robot-preview-kit
-      - name: Upload and verify the GitHub prerelease
+      - name: Upload and verify the GitHub release
         run: bash .github/scripts/publish-preview.sh "$RUNNER_TEMP/robot-preview-kit"
 
   showcase:
