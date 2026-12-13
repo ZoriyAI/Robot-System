@@ -184,6 +184,22 @@ In a 32 GiB four-vCPU test, Qwen3‑4B at 4096 context answered all six repeated
 
 The Qwen3‑4B cache grew from 576 MiB at 4096 tokens to 4608 MiB at 32,768 tokens using F16. The same contexts used 306 and 2448 MiB with Q8. Two Qwen3‑0.6B checks at 4096 used 448 and 238 MiB. All six calculated values matched the allocation reported by llama.cpp b13171. Total memory is a separate estimate with a workspace reserve. For larger models or rented machines, check the preview against a real start and the CPU throughput you need. [Recorded values and browser verification](MODEL-KV-CACHE-RESULTS.json) · [llama.cpp cache implementation](https://github.com/ggml-org/llama.cpp/blob/b13171/src/llama-kv-cache.cpp)
 
+## When the VM needs internet
+
+Once an installed GGUF is active, it can answer without internet access from the VM. To use it from another computer, keep a network route to the guest's SSH service.
+
+| Step | Connection | What travels |
+| --- | --- | --- |
+| Prepare a new VM | The workstation downloads the signed Ubuntu image when needed. The guest may need its configured Ubuntu package mirror and the pinned llama.cpp GitHub release. | Image, package and engine downloads. A verified local engine archive can replace the GitHub download. |
+| Add a public model by link | Model Server in the guest connects to Hugging Face and its allowed delivery hosts over HTTPS. | The public model reference, metadata and verified GGUF parts. |
+| Upload a GGUF you already have | The browser sends the file to the guest dashboard over the SSH tunnel. | The selected file and the authenticated request. |
+| Ask the active model from OpenCode | OpenCode sends the model request to the local SSH forward. Inside the guest, the dashboard forwards it over loopback to llama.cpp. | The prompt, any context the client included and the generated answer. |
+| Run an OpenCode tool | OpenCode, its extensions and MCP servers have their own configuration and permissions. | Web search, shell commands, plugins and remote MCP servers can make their own connections. Review them separately. [OpenCode permissions](https://opencode.ai/docs/permissions/) |
+
+The dashboard and inference engine listen on guest loopback. The dashboard and model API use separate keys. Open **OpenCode connection → When the VM needs internet** in the dashboard for a short reminder.
+
+In a 40 GiB, six-vCPU Ubuntu QEMU/KVM guest, Model Server started and handled **12 authenticated inferences** while both processes shared a loopback-only network namespace. Two unauthenticated POST requests returned HTTP 403. A separate SSH tunnel check reached the model list with the client key and returned HTTP 404 without it. During an explicit public GGUF import, the installed dashboard contacted `huggingface.co` and `us.aws.cdn.hf.co`, and all **three** weights files matched their pinned SHA‑256 hashes. Download hosts may differ by model or region. [Network test and exact settings](MODEL-SERVER-NETWORK-RESULTS.json)
+
 ## Connect OpenCode
 
 **Next step** at the top of the dashboard takes you from adding a model to activating it, setting up OpenCode, and inspecting requests. Send a short question from OpenCode to verify the configuration.

@@ -45,6 +45,8 @@ function locale() {
   for (const [node, original] of labels) node.setAttribute("aria-label", russian ? node.dataset.ruLabel : original);
   by("tuning-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
     t("MODEL-SERVER.md#tune-inference", "MODEL-SERVER.ru.md#настройка-скорости");
+  by("network-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
+    t("MODEL-SERVER.md#when-the-vm-needs-internet", "MODEL-SERVER.ru.md#когда-виртуалке-нужен-интернет");
   paintVariants();
   paintMeasurements();
   paintTraffic();

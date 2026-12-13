@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.4/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.5/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -15,6 +15,8 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 [![Viewfinder Studio with a real Robot X checklist and note](docs/assets/studio-showcase.en.webp)](https://zoriyai.github.io/Robot-System/#studio-update)
 
+**Use a model without internet access from the VM.** Model Server completed 12 CPU requests in a loopback-only QEMU/KVM test. Keep the SSH connection to the guest for OpenCode and review its tools' network permissions separately. The dashboard shows which setup steps use the internet. [Connection guide](docs/MODEL-SERVER.md#when-the-vm-needs-internet) · [Test results](docs/MODEL-SERVER-NETWORK-RESULTS.json)
+
 **Export a trained adapter.** Check the matching Qwen2.5 base, export a GGUF, and load it in Model Server. The measured routing example improved from 3/12 to 10/12 on held-out requests. [Guide](docs/ADAPTER-EXPORT.en.md) · [Readback](docs/ADAPTER-EXPORT-RESULTS.json)
 
 **Training and simulator improvements.** Viewfinder Studio estimates remaining optimizer time from the current CPU job, keeps the range visible as the log grows, and explains common simulator refusals with a reproducible example. [Training time](docs/CPU-TRAINING.en.md#estimate-how-long-training-has-left) · [Replay a refusal](docs/ROBOT-SIMULATION.en.md#replay-a-simulator-refusal)
@@ -23,7 +25,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.4/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.5/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -31,7 +33,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 Open **Workspace** and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Setup** to install the ISO or prepare an Ubuntu training VM.
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.4/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.5/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## What you can run
 

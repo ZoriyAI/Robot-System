@@ -1,0 +1,48 @@
+{
+  "suite": "Installed Model Server offline inference, authenticated SSH, and opt-in public GGUF import",
+  "date": "2026-12-13",
+  "environment": {
+    "guest": "Ubuntu 24.04.5 x86-64 on QEMU/KVM",
+    "kernel": "6.8.0-155-generic",
+    "vcpus": 6,
+    "configured_ram_gib": 40,
+    "accelerator": "CPU only",
+    "llama_cpp": "b13171",
+    "installed_server_source": "ebcbe59dcc46f69445a4c04e1019911aa1cb2666",
+    "installed_runtime_sha256": "7791477c0cc9c5f0653d29b508276473563ce30264b24a208be4674becfd4795"
+  },
+  "offline_inference": {
+    "policy": "Dashboard and engine share a Linux network namespace with only loopback and no IPv4 or IPv6 routes in the main tables",
+    "controlled_connect_probe": "ENETUNREACH on a reserved documentation address",
+    "loopback_listeners": ["dashboard:8788", "engine:18081"],
+    "dashboard_health_http_status": 200,
+    "unauthenticated_import_probe_http_status": 403,
+    "unauthenticated_chat_http_status": 403,
+    "model": "Qwen2.5-0.5B-Instruct F16",
+    "completed_authenticated_chat_requests": 12
+  },
+  "ssh_tunnel": {
+    "host_key_check": "strict, using the pinned guest key",
+    "forward_binding": "loopback on the client and in the guest",
+    "dashboard_health_http_status": 200,
+    "model_list_without_key_http_status": 404,
+    "model_list_with_client_key_http_status": 200
+  },
+  "explicit_import": {
+    "source": "ggml-org/models-moved",
+    "revision": "499bc8821c6b12b4e53c5bffcb21ec206f212d81",
+    "id": "stories15m-q8-0-6a1f3e7d3f52",
+    "bytes": 26671680,
+    "verified_parts": 3,
+    "part_sha256": [
+      "8a3a74042ae05dda34985dff2d49adf2ee3f9d0fd73b03fa6cc4307c924e4040",
+      "4a70d35fdd275b054c29979da9c5d27e7045f011fdf11f736a652a03b1ffb355",
+      "b2d72a3315df3e2834be32adbbc737ca02cc443125e26bbc2cfe8695ec3814bc"
+    ],
+    "observer": "CPython audit hook in the installed dashboard process, retaining only scheme, hostname, address family, destination port and loopback classification",
+    "observed_external_https_hosts": {"huggingface.co": 6, "us.aws.cdn.hf.co": 4},
+    "observed_external_ipv4_port_443_connect_attempts": 10,
+    "restored_standard_dashboard_http_status": 200
+  },
+  "scope": "Separate offline service, SSH forwarding, and explicitly requested import trials. The trace excluded request bodies, credentials and signed URLs. This receipt covers the tested dashboard, engine and route. OpenCode tools, other guest processes, initial provisioning traffic and other download regions require separate observation."
+}
