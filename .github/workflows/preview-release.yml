@@ -75,7 +75,7 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'ZoriyAI/Robot-System'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: write
       actions: read
@@ -93,7 +93,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for attempt in $(seq 20); do
+          for attempt in $(seq 40); do
             run=$(gh run list --repo "$GITHUB_REPOSITORY" --branch main --commit "$ROBOT_PREVIEW_COMMIT" \
               --workflow source-check.yml --limit 4 --json databaseId,conclusion,headSha \
               --jq "[.[] | select(.conclusion == \"success\" and .headSha == \"$ROBOT_PREVIEW_COMMIT\")][0].databaseId // empty")
