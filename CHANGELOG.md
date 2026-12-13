@@ -30,6 +30,12 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.13 · 2026-12-13
+
+- Start a local MCP Node in Viewfinder Studio. Its readiness check reads the approved role instructions and skill bytes, then asks Main for current nodes. Share an expiring access key with a compatible client. A separate run saw two ready Nodes and matched the result of a context check. A mismatched project had an empty catalog. [Guide](docs/CLUSTER-MCP.en.md#mcp-node) · [Test record](docs/CLUSTER-MCP-NODE-RESULTS.json)
+- Corrected a Studio state update that left the old language on the MCP card. The card now refreshes after translation and restores its address after tab reload. Chromium verified start, connection check, language switch, reload, and stop at 390 and 1280 px. The MCP doctor uses the SDK's Streamable HTTP transport and accepts the text result format used by the gateway. [Test record](docs/CLUSTER-MCP-NODE-RESULTS.json)
+- Documented how a team assigns work, reserves changed paths, prepares independent Git branches and reviews an exact commit. [Team workflow](docs/TEAM-WORKFLOW.en.md)
+
 ## 0.2.0-rc.12 · 2026-12-13
 
 - Open a local Main directly from Setup in Viewfinder Studio. Studio prepares the controller settings, keeps its local address and settings through restart, and opens the panel at the first Node step. The real Chromium run started from a fresh Linux ZIP and tested both locales. [Browser results](docs/STUDIO-OPEN-MAIN-RESULTS.json)

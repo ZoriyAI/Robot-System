@@ -1288,3 +1288,19 @@ test("cluster preview explains the placement gates and local storage checks on a
     expect(await pageSize(page)).toEqual([390, 390]);
   }
 });
+
+for (const [language, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]) {
+  test(`MCP Node artwork and guide match the ${language} showcase`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto(base + "#studio-mcp-node");
+    const section = page.locator("#studio-mcp-node");
+    await expect(section.getByRole("heading")).toBeVisible();
+    const image = section.getByRole("img");
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveAttribute("src", new RegExp(`studio-mcp-node[.]${language}[.]png$`));
+    await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(370);
+    const guide = section.getByRole("link", { name: language === "ru" ? "Подключить агента" : "Connect an agent" });
+    await expect(guide).toHaveAttribute("href", new RegExp(language === "ru" ? "CLUSTER-MCP[.]md#mcp-node$" : "CLUSTER-MCP[.]en[.]md#mcp-node$"));
+    expect(await pageSize(page)).toEqual([width, width]);
+  });
+}

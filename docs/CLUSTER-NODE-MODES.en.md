@@ -8,6 +8,7 @@ Use **Model Server** when OpenCode or another client needs an inference endpoint
 
 | When this helps | What you do in Main | What to verify | Status |
 | --- | --- | --- | --- |
+| Several agents need the same instructions and skill version. | Start MCP Node in Studio and issue a profile access key. | Both profiles read the approved bytes; Main status depends on their permissions. | [Verified on Linux](CLUSTER-MCP-NODE-RESULTS.json) |
 | You use several models and want one OpenCode connection. | Attach each Model Server by IP after checking its SSH fingerprint. Use the same Main API address for all selected models. | A home Node and a cloud Node answer through one Main. The outgoing SSH channel recovers while the home model stays ready. | [Verified on home and Vultr](MAIN-PANEL-BOT-NODE-RESULTS.json) |
 | You need an assistant to inspect the fleet or a release. | Add a Bot Node, select ZeroClaw and a role, and open its chat. | A real bot turn runs the read-only MCP tool and cites both live model IDs. When reinstalling, verify the instruction hashes and the same pairing. | [Verified on Vultr](MAIN-PANEL-BOT-NODE-RESULTS.json) |
 | You want to service one machine while a reply is in progress. | Pause the Node, wait for active requests to finish, then resume after maintenance. | The original reply completes, the pause survives a Main restart, and the other model stays available. | [Verified on home and Vultr](CLUSTER-NODE-MAINTENANCE-RESULTS.json) |

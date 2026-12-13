@@ -449,6 +449,85 @@ byId("open-cluster-main").addEventListener("click", async (event) => {
   }
 });
 
+let mcpNodeState = null;
+let mcpNodeMessage = "";
+function showMCPNodeMessage(message) {
+  mcpNodeMessage = message;
+  text("mcp-node-status", t(message));
+}
+function renderMCPNode() {
+  text("mcp-node-status", t(mcpNodeMessage));
+  byId("mcp-node-ready").hidden = !mcpNodeState;
+  byId("mcp-node-stop").hidden = !mcpNodeState;
+  text("mcp-node-start", t(mcpNodeState ? "mcpNodeCheck" : "mcpNodeStart"));
+  byId("mcp-node-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
+    (studioLanguage === "ru" ? "CLUSTER-MCP.md" : "CLUSTER-MCP.en.md") + "#mcp-node";
+  if (mcpNodeState) {
+    byId("mcp-node-address").value = mcpNodeState.url;
+    text("mcp-node-profile", t("mcpNodeProfile", {
+      revision: mcpNodeState.profile.profile_revision,
+      skills: mcpNodeState.skill_count,
+      ready: mcpNodeState.ready_nodes,
+    }));
+  }
+}
+async function runMCPNodeAction(button, message, operation) {
+  button.disabled = true;
+  showMCPNodeMessage(message);
+  try {
+    await operation();
+  } catch (error) {
+    showMCPNodeMessage(error.message);
+  } finally {
+    button.disabled = false;
+    renderMCPNode();
+  }
+}
+byId("mcp-node-start").addEventListener("click", (event) => {
+  runMCPNodeAction(event.currentTarget, "mcpNodeStarting", async () => {
+    mcpNodeState = await api("/api/mcp-node/start", {});
+    showMCPNodeMessage("mcpNodeReady");
+  });
+});
+byId("mcp-node-stop").addEventListener("click", (event) => {
+  runMCPNodeAction(event.currentTarget, "mcpNodeStopping", async () => {
+    await api("/api/mcp-node/stop", {});
+    mcpNodeState = null;
+    byId("mcp-node-token").value = "";
+    byId("mcp-token-fallback").hidden = true;
+    showMCPNodeMessage("mcpNodeStopped");
+  });
+});
+byId("mcp-node-copy").addEventListener("click", (event) => {
+  runMCPNodeAction(event.currentTarget, "mcpNodeCreatingKey", async () => {
+    const connection = await api("/api/mcp-node/connection", {});
+    try {
+      await navigator.clipboard.writeText(connection.token);
+      showMCPNodeMessage("mcpNodeKeyCopied");
+    } catch {
+      const key = byId("mcp-node-token");
+      byId("mcp-token-fallback").hidden = false;
+      key.value = connection.token;
+      key.focus();
+      key.select();
+      showMCPNodeMessage("mcpNodeKeySelect");
+    }
+  });
+});
+document.addEventListener("studio-language", renderMCPNode);
+async function restoreMCPNode() {
+  try {
+    const result = await api("/api/mcp-node/status");
+    if (result.node) {
+      mcpNodeState = result.node;
+      showMCPNodeMessage("mcpNodeReady");
+      renderMCPNode();
+    }
+  } catch (error) {
+    showMCPNodeMessage(error.message);
+  }
+}
+
 const training = byId("training-form").elements;
 const packageForm = byId("training-package-form");
 const fileCopies = new Map();
@@ -694,6 +773,7 @@ async function diagnose() {
   try {
     const result = await api("/api/setup");
     token = result.token;
+    restoreMCPNode();
     if (!location.hash && panels.includes(result.panel) && result.panel !== "setup") {
       location.replace(`#${result.panel}`);
     }

@@ -58,11 +58,19 @@ class StudioMain:
                                               "background_jobs_file": "jobs.sqlite3", "handoff_dir": "handoffs"}})
         return path
 
+    def ensure_running(self):
+        if self.process is None or self.process.poll() is not None:
+            self.close()
+            self.start()
+
+    def status_connection(self):
+        with self.lock:
+            self.ensure_running()
+            return self.port, self.root / "status.key"
+
     def open(self):
         with self.lock:
-            if self.process is None or self.process.poll() is not None:
-                self.close()
-                self.start()
+            self.ensure_running()
             ticket = secrets.token_urlsafe(32)
             digest = sha256(ticket.encode("ascii")).hexdigest()
             private_file(self.root / "handoffs" / f"{digest}.json",
