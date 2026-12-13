@@ -25,6 +25,8 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 
 **Measured workload · Moonward.** A Qwen3.8‑27B CPU Node behind Main wrote battle rules for an original browser tower defense. Huihui 9B and ComfyUI on RTX 5090 produced the shield-bearer illustration. See where the first coding answer stopped, how the continuation was recovered, and the three-sector Chromium touchscreen playtest. The game includes four tower roles and movable warrior, mage and archer heroes with skills and XP upgrades. Read the next wave and its gold before starting, then spend enemy rewards on a tower while the battle is live. The tower panel sits directly below the battlefield. Tap a tower to see its level, upgrade price and any missing gold. [Case and measurements](https://zoriyai.github.io/Robot-System/play/moonward/notes.en.html) · [Play in Russian](https://zoriyai.github.io/Robot-System/play/moonward/) · [Source](examples/beaconline/)
 
+**Measured workload · Dock‑17.** Race an orbital bike in the browser with a circular touch stick or a keyboard. Qwen 27B behind Main implemented race mechanics, a cloud Bot Node contributed the braking cue, and local Huihui ran a test tool. Read the input tests and play the integrated build. [Play Dock‑17](https://zoriyai.github.io/Robot-System/play/dock17/) · [Source and test guide](examples/dock17/)
+
 ## Start with Viewfinder Studio
 
 [Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.12/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.

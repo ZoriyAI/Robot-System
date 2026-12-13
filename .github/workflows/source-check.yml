@@ -41,6 +41,11 @@ jobs:
           npm --prefix examples/beaconline test
           npm --prefix examples/beaconline run build
           git diff --exit-code -- examples/beaconline/public/game.js
+      - name: Verify and rebuild Dock-17
+        run: |
+          npm --prefix examples/dock17 ci --ignore-scripts --no-audit --no-fund
+          npm --prefix examples/dock17 test
+          npm --prefix examples/dock17 run verify:build
   browser:
     name: Run browser regressions
     runs-on: ubuntu-24.04
