@@ -4,7 +4,7 @@
 
 Connect home and cloud machines through **Main**, the cluster controller. **Model Server** runs a local model and connects it to OpenCode. **Training VM** fine-tunes a compatible model on CPUs. The simulator checks robot commands against virtual devices, and **Robot X** is a separate bootable mode with a saved checklist and notes. **Viewfinder Studio** is the Robot-System browser panel for Linux x86-64.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.14/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.15/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -31,11 +31,13 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 
 **Put one task in front of the whole team.** Start **Service Node** in Studio, create a task, and hand each worker its own queue key. Verify the shared task ID and recover project notes after restarting the services. [Setup and examples](docs/SERVICE-NODE.en.md) · [Test record](docs/SERVICE-NODE-RESULTS.json)
 
+**Let agents check for work while you are away.** Two timers in an Ubuntu VM checked an empty Service Node queue four times without launching an adapter. In a separate scheduled run, OpenCode 2 with Qwen3.8‑27B through Main returned the verified skill hash in 204.357 s and left the result for review. [See the Studio result](https://zoriyai.github.io/Robot-System/#studio-agent-activity) · [Setup](docs/AGENT-WORKER.en.md) · [Results](docs/AGENT-WORKER-RESULTS.json)
+
 **OpenCode 2 on a local model.** Qwen3.8‑27B ran three real read-only MCP tools through OpenCode 2 and returned the exact skill hash. The CPU test returned a final reply in 363.811 s. [Native tool and token record](docs/OPENCODE2-MCP-RESULTS.json)
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.14/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.15/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -45,7 +47,7 @@ For a cluster, open **Setup → Open cluster panel**. Studio prepares a local Ma
 
 Open **Workspace** and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Setup** to install the ISO or prepare an Ubuntu training VM.
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.14/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.15/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## What you can run
 

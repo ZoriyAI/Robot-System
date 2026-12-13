@@ -216,7 +216,7 @@ def download_ubuntu_file(base, path, max_size):
 
 
 class Workspace:
-    def __init__(self):
+    def __init__(self, service_state=None):
         self.token = secrets.token_urlsafe(32)
         self.job = None
         self.lock = threading.Lock()
@@ -224,7 +224,7 @@ class Workspace:
         self.skills_dir = RUNS / "studio-skills"
         self.cluster = StudioMain(RUNS / "studio-main")
         self.mcp_node = StudioMCPNode(RUNS / "studio-mcp-node", self.cluster)
-        self.service_node = ServiceNode(RUNS / "studio-service-node")
+        self.service_node = ServiceNode(service_state or RUNS / "studio-service-node")
         self.service_receipt = None
 
     def service_action(self, action, data):
@@ -432,10 +432,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, report)
         if self.path == "/api/setup":
             return self.json(200, {"token": workspace.token, "diagnostics": diagnostics(), "panel": workspace.panel()})
-        if self.path in ("/api/skills", "/api/tasks", "/api/mcp-node/status", "/api/service-node/status"):
+        if self.path in ("/api/skills", "/api/tasks", "/api/mcp-node/status", "/api/service-node/status",
+                         "/api/service-node/results"):
             if not secrets.compare_digest(self.headers.get("X-Studio-Token", ""), workspace.token):
                 return self.json(403, {"error": "Open Studio using the printed local address"})
             try:
+                if self.path == "/api/service-node/results":
+                    return self.json(200, {"attempts": workspace.service_node.recent_attempts()})
                 if self.path == "/api/service-node/status":
                     return self.json(200, {"configured": workspace.service_node.config.is_file(),
                                            "node": workspace.service_receipt})
@@ -566,6 +569,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=0, help="Loopback port (default: select a free port)")
     parser.add_argument("--open", action="store_true", help="Open the GUI in the default browser")
+    parser.add_argument("--service-state", type=Path, help="Open an existing private Service Node workspace")
     parser.add_argument("--doctor", action="store_true", help="Print host prerequisites and available resources")
     parser.add_argument("--fetch-ubuntu", choices=tuple(UBUNTU_IMAGES), help=argparse.SUPPRESS)
     parser.add_argument("--workdir", type=Path, help=argparse.SUPPRESS)
@@ -582,7 +586,7 @@ def main():
     if args.doctor:
         print(json.dumps(diagnostics(), indent=2))
         return
-    workspace = Workspace()
+    workspace = Workspace(service_state=args.service_state)
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     with Server(args.port, workspace) as server:
         print(f"Viewfinder Studio: {server.origin}", flush=True)

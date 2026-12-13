@@ -1,0 +1,195 @@
+"""Claim at most one queued task and run an explicitly selected local agent adapter."""
+
+import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import fcntl
+import json
+import os
+from pathlib import Path
+import secrets
+import signal
+import subprocess
+from time import monotonic
+from uuid import UUID
+
+from model_server.cluster_enrollment import save_config
+from .manager import ServiceNode
+
+
+WORKERS = ("worker-one", "worker-two")
+MAX_RESULT_BYTES = 65536
+
+
+class TaskWorker:
+    def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120):
+        if role not in WORKERS:
+            raise ValueError("Choose a worker role from the Service Node.")
+        self.node = node
+        self.role = role
+        self.runner = Path(runner).expanduser().resolve(strict=True)
+        if not self.runner.is_file() or not os.access(self.runner, os.X_OK):
+            raise ValueError("The approved adapter must be an executable file.")
+        if type(run_timeout) is not int or not 1 <= run_timeout <= 3600:
+            raise ValueError("Use a runner time limit between 1 and 3600 seconds.")
+        if type(lease_seconds) is not int or not 15 <= lease_seconds <= 900:
+            raise ValueError("Use a lease between 15 and 900 seconds.")
+        self.run_timeout = run_timeout
+        self.lease_seconds = lease_seconds
+
+    @contextmanager
+    def locked(self):
+        if self.node.root.is_symlink() or self.node.root.stat().st_mode & 0o077:
+            raise ValueError("Use an owner-only Service Node directory.")
+        path = self.node.root / (self.role + ".poll.lock")
+        handle = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(handle, "w") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                yield False
+            else:
+                yield True
+
+    def advance(self, config, operation):
+        result = self.node.task_operation(config, self.role, "advance", {"atomic": True, "ops": [operation]})
+        record = result["results"][0]
+        if record.get("ok") is not True:
+            raise ValueError("The task service did not confirm the requested action.")
+        return record
+
+    def renew(self, config, item_id):
+        updated = self.advance(config, {"op": "heartbeat", "itemId": item_id, "ttlSeconds": self.lease_seconds})
+        if updated.get("claimed") is not True:
+            raise ValueError("The worker no longer owns the task.")
+
+    def release(self, config, item_id):
+        try:
+            return self.advance(config, {"op": "release", "itemId": item_id}).get("released") is True
+        except ValueError:
+            return False
+
+    def tick(self):
+        config = self.node.load()
+        with self.locked() as locked:
+            if not locked:
+                return {"status": "busy", "runner_started": False}
+            attempt = secrets.token_hex(12)
+            receipt = self.advance(config, {"op": "claim", "ttlSeconds": self.lease_seconds, "claimRef": attempt,
+                "select": {"role": "queue", "type": "task", "tags": [config["project"]], "orderBy": "oldest"}})
+            if receipt.get("claimed") is not True:
+                return {"status": "idle", "reason": receipt.get("reason", "empty_queue"), "runner_started": False}
+            item_id = str(UUID(receipt["itemId"]))
+            try:
+                item = self.node.task_operation(config, self.role, "items_read", {"select": "get", "itemId": item_id})
+                if item.get("id") != item_id or not isinstance(item.get("title"), str):
+                    raise ValueError("The task returned after claim does not match the queue item.")
+                self.advance(config, {"op": "transition", "itemId": item_id, "trigger": "start"})
+                result = self.execute(config, item_id, attempt, item)
+            except Exception:
+                self.release(config, item_id)
+                raise
+            result["claim_released"] = self.release(config, item_id)
+            return result
+
+    def execute(self, config, item_id, attempt, item):
+        directory = self.node.root / "attempts" / item_id / attempt
+        directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+        final = directory / "receipt.json"
+        input_doc = {"task_id": item_id, "title": item["title"], "description": item.get("description"),
+                     "project": config["project"], "attempt_id": attempt}
+        started = monotonic()
+        status, runner_result = self.run_adapter(config, item_id, directory, input_doc)
+        receipt = {"task_id": item_id, "attempt_id": attempt, "role": self.role, "status": status,
+                   "runner_started": True, "elapsed_s": round(monotonic() - started, 3),
+                   "recorded_at": datetime.now(timezone.utc).isoformat(), "result": runner_result}
+        save_config(final, receipt)
+        return {**receipt, "receipt_path": str(final.relative_to(self.node.root))}
+
+    def run_adapter(self, config, item_id, directory, input_doc):
+        env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "TZ") if key in os.environ}
+        # The adapter receives the task as JSON, without queue or operator credentials.
+        with (directory / "stdout.log").open("xb") as output, (directory / "stderr.log").open("xb") as errors:
+            process = subprocess.Popen([self.runner], cwd=self.runner.parent, env=env, start_new_session=True,
+                                       stdin=subprocess.PIPE, stdout=output, stderr=errors)
+            budget = monotonic() + self.run_timeout
+            interval = min(self.lease_seconds // 3, 30)
+            payload = json.dumps(input_doc, ensure_ascii=False).encode("utf-8") + b"\n"
+            try:
+                while True:
+                    try:
+                        process.communicate(input=payload, timeout=max(0.1, min(interval, budget - monotonic())))
+                        break
+                    except subprocess.TimeoutExpired:
+                        payload = None
+                        if monotonic() >= budget:
+                            return "runner_timeout", None
+                        try:
+                            self.renew(config, item_id)
+                        except ValueError:
+                            return "lease_lost", None
+            finally:
+                stop_adapter(process)
+            if process.returncode != 0:
+                return "runner_failed", None
+        try:
+            self.renew(config, item_id)
+        except ValueError:
+            return "lease_lost", None
+        result = load_result(directory / "stdout.log", item_id)
+        return ("awaiting_review", result) if result is not None else ("invalid_result", None)
+
+
+def stop_adapter(process):
+    if process.poll() is None:
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            return
+        try:
+            process.wait(3)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait(3)
+
+
+def load_result(path, item_id):
+    with path.open("rb") as output:
+        raw = output.read(MAX_RESULT_BYTES + 1)
+    if len(raw) > MAX_RESULT_BYTES:
+        return None
+    try:
+        value = json.loads(raw)
+    except (UnicodeError, ValueError):
+        return None
+    if not isinstance(value, dict) or value.get("task_id") != item_id:
+        return None
+    summary, evidence = value.get("summary"), value.get("evidence")
+    if not isinstance(summary, str) or not 1 <= len(summary.strip()) <= 4000:
+        return None
+    if not isinstance(evidence, list) or len(evidence) > 12:
+        return None
+    if not all(isinstance(item, str) and 1 <= len(item.strip()) <= 600 for item in evidence):
+        return None
+    return {"summary": summary.strip(), "evidence": evidence}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state", type=Path, required=True)
+    parser.add_argument("--role", choices=WORKERS, required=True)
+    parser.add_argument("--runner", type=Path, required=True, help="Local adapter executable that reads a task from stdin")
+    parser.add_argument("--timeout", type=int, default=600, help="Maximum adapter wall time in seconds")
+    args = parser.parse_args()
+    try:
+        result = TaskWorker(ServiceNode(args.state), args.role, args.runner, run_timeout=args.timeout).tick()
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"Service worker: {error}\n")
+    print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

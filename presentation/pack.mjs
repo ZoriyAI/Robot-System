@@ -84,6 +84,8 @@ const mainBotImages = await localizedCapture("main-bot-node");
 const studioMainImages = await localizedCapture("studio-open-main");
 const studioMCPNodeImages = await localizedCapture("studio-mcp-node");
 const studioServiceNodeImages = await localizedCapture("studio-service-node");
+const agentActivityImages = await localizedCapture("studio-agent-activity");
+const agentWorker = JSON.parse(await read("../docs/AGENT-WORKER-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -676,6 +678,32 @@ function studioServiceNodeCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/SERVICE-NODE-RESULTS.json">${evidence}</a></div></div>` +
     `<figure class="bench"><img id="studio-service-node-preview" width="370" height="${russian ? 1141 : 1057}" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${studioServiceNodeImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioAgentActivityCase(russian) {
+  const locale = russian ? "ru" : "en";
+  const copy = (en, ru) => russian ? ru : en;
+  const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(agentWorker.open_code.elapsed_s);
+  const polls = agentWorker.empty_queue.empty_queue_periodic_checks.reduce((total, count) => total + count, 0);
+  const starts = agentWorker.empty_queue.runner_calls_on_empty;
+  const heading = copy("Let agents check for work while you are away", "Пусть агенты проверяют очередь, пока вы заняты");
+  const description = copy(
+    "Schedule a small worker to watch the Service Node queue. It starts your local model adapter only after receiving the task. In Studio, open the result by task ID and review the evidence.",
+    "Настройте опрос очереди Service Node. Обработчик запустит адаптер локальной модели только после получения задачи. В Studio откройте результат по ID и проверьте подтверждения.");
+  const result = copy(
+    `Two Linux timers ran `+polls+` empty checks with `+starts+` adapter starts. In a separate scheduled run, OpenCode 2 with Qwen3.8‑27B through Main verified a skill hash in `+seconds+` s.`,
+    `Два таймера Linux сделали `+polls+` опроса пустой очереди. Число запусков исполнителя — `+starts+`. В отдельном прогоне OpenCode 2 с Qwen3.8‑27B через Main проверил хеш навыка за `+seconds+` с.`);
+  const caption = copy("The scheduled OpenCode result is awaiting review in Studio", "Результат OpenCode после запуска по таймеру ожидает проверки в Studio");
+  const guide = russian ? "AGENT-WORKER.md" : "AGENT-WORKER.en.md";
+  const guideLabel = copy("Schedule an agent", "Настроить запуск агента");
+  const evidenceLabel = copy("Test details and timings", "Прогоны и замеры");
+  const capture = agentActivityImages[locale];
+  const height = Buffer.from(capture.slice(0, 32), "base64").readUInt32BE(20);
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-agent-activity" aria-labelledby="studio-agent-activity-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-agent-activity-heading">${heading}</h3><p>${description}</p><p>${result}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/AGENT-WORKER-RESULTS.json">${evidenceLabel}</a></div></div>` +
+    `<figure class="bench"><img id="studio-agent-activity-preview" width="336" height="${height}" loading="lazy" decoding="async" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
 function mainBotNodeCase(russian) {
@@ -1682,6 +1710,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-startup></div>', () => studioStartupResults(russian))
     .replace('<div data-studio-mcp-node></div>', () => studioMCPNodeCase(russian))
     .replace('<div data-studio-service-node></div>', () => studioServiceNodeCase(russian))
+    .replace('<div data-studio-agent-activity></div>', () => studioAgentActivityCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

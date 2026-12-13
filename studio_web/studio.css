@@ -60,6 +60,11 @@ nav small { font-size: .82rem; }
 .service-task{display:grid;gap:.65rem;padding-top:1rem;border-top:1px solid var(--line)}
 .service-task button{justify-self:start}
 .service-task [role="status"]{overflow-wrap:anywhere}
+.service-worker-results{list-style:none;display:grid;gap:.6rem;margin:0;padding:0}
+.service-worker-results > li{border:1px solid var(--line);border-radius:.5rem;padding:.65rem .8rem;overflow-wrap:anywhere}
+.service-worker-results p,.service-worker-results small{margin:.2rem 0 0}
+.service-worker-results details summary{padding:.65rem 0;cursor:pointer;min-height:44px}
+.service-worker-results code{overflow-wrap:anywhere}
 .mcp-details{flex:1 0 100%;min-width:0;border-top:1px solid var(--line);padding-top:.8rem;display:grid;gap:.65rem}
 .mcp-details label{width:min(100%,35rem)}
 .mcp-details p{font-variant-numeric:tabular-nums}
