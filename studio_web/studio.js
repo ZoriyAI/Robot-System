@@ -588,6 +588,7 @@ async function serviceNodeAction(action, message, execute) {
   } finally {
     buttons.forEach(button => { button.disabled = false; });
     renderServiceNode();
+    loadServiceWorkerResults();
   }
 }
 for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "serviceNodeChecking"], ["stop", "serviceNodeStopping"]]) {
@@ -616,6 +617,75 @@ byId("service-node-copy").addEventListener("click", () => serviceNodeAction("con
   }
 }));
 document.addEventListener("studio-language", renderServiceNode);
+let serviceWorkerAttempts = [];
+const serviceWorkerLabels = {
+  awaiting_review: "serviceWorkerAwaiting",
+  lease_lost: "serviceWorkerLost",
+  runner_failed: "serviceWorkerFailed",
+  runner_timeout: "serviceWorkerTimedOut",
+  invalid_result: "serviceWorkerInvalid",
+};
+function renderServiceWorkerResults() {
+  byId("service-agent-activity").hidden = !serviceNodeConfigured;
+  byId("service-worker-empty").hidden = serviceWorkerAttempts.length > 0;
+  byId("service-worker-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
+    (studioLanguage === "ru" ? "AGENT-WORKER.md" : "AGENT-WORKER.en.md");
+  const list = byId("service-worker-results");
+  const expanded = new Set([...list.querySelectorAll("details[open]")].map(details => details.dataset.attempt));
+  const seconds = new Intl.NumberFormat(studioLanguage, { maximumFractionDigits: 2 });
+  const rows = serviceWorkerAttempts.map(attempt => {
+    const row = document.createElement("li");
+    const label = document.createElement("strong");
+    const message = document.createElement("p");
+    const role = t(attempt.role === "worker-one" ? "serviceNodeWorkerOne" : "serviceNodeWorkerTwo");
+    label.textContent = t("serviceWorkerReceiptLabel", { id: attempt.task_id.slice(0, 8), role });
+    label.title = attempt.task_id;
+    message.textContent = t(serviceWorkerLabels[attempt.status]);
+    row.append(label, message);
+    if (attempt.result?.summary) {
+      const summary = document.createElement("small");
+      summary.textContent = attempt.result.summary;
+      row.append(summary);
+    }
+    const details = document.createElement("details");
+    const toggle = document.createElement("summary");
+    const id = document.createElement("code");
+    const duration = document.createElement("p");
+    details.dataset.attempt = attempt.attempt_id;
+    details.open = expanded.has(attempt.attempt_id);
+    toggle.textContent = t("serviceWorkerDetails");
+    id.textContent = attempt.task_id;
+    duration.textContent = t("serviceWorkerTime", { duration: seconds.format(attempt.elapsed_s) });
+    details.append(toggle, id, duration);
+    if (attempt.result?.evidence?.length) {
+      const entries = document.createElement("ul");
+      for (const evidence of attempt.result.evidence) {
+        const entry = document.createElement("li");
+        entry.textContent = evidence;
+        entries.append(entry);
+      }
+      details.append(entries);
+    }
+    row.append(details);
+    return row;
+  });
+  list.replaceChildren(...rows);
+}
+async function loadServiceWorkerResults() {
+  if (!serviceNodeConfigured || document.hidden || byId("setup").hidden) return;
+  try {
+    const result = await api("/api/service-node/results");
+    if (!byId("service-agent-activity").hidden && JSON.stringify(result.attempts) === JSON.stringify(serviceWorkerAttempts)) return;
+    serviceWorkerAttempts = result.attempts;
+    renderServiceWorkerResults();
+  } catch {
+    // Retain the most recent result when a read is temporarily unavailable.
+  }
+}
+document.addEventListener("studio-language", renderServiceWorkerResults);
+window.addEventListener("hashchange", loadServiceWorkerResults);
+setInterval(loadServiceWorkerResults, 15000);
+
 async function restoreServiceNode() {
   try {
     const result = await api("/api/service-node/status");
@@ -623,6 +693,7 @@ async function restoreServiceNode() {
     serviceNodeState = result.node;
     serviceNodeMessage = result.node ? "serviceNodeReady" : "";
     renderServiceNode();
+    loadServiceWorkerResults();
   } catch {
     // Resolution is available after the next manual start.
   }

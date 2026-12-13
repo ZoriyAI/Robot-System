@@ -30,6 +30,13 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.15 · 2026-12-13
+
+- Add a scheduled Service Node worker with an atomic claim, lease renewal and a result awaiting review. Four empty polls on two real systemd timers started no adapter. A separate timer ran OpenCode 2.5.1 with Qwen3.8‑27B through Main and returned the verified skill hash in 204.357 seconds. [Guide](docs/AGENT-WORKER.en.md) · [Test record](docs/AGENT-WORKER-RESULTS.json)
+- Publish a shared agent skill for task boundaries and exact Git review. Two native MCP clients read the same skill bytes. An initial lightweight model treated retrieved text as permission to expand its assignment. The revised skill states which instructions govern a supervised run. In the repeated fictional test, the model kept its assigned task. The worker enforces the claimed task ID for every result.
+- Add the English and Russian agent activity panel with the full task ID and evidence. A valid multilingual receipt exceeded the original 32 KiB read limit and was omitted. The bounded reader now accepts escaped Unicode at the supported payload limits. The focused test includes the long receipt and an outside symlink. [Tests](tests/test_service_node_worker.py)
+- Stop the adapter's entire process group before releasing the task. Waiting for the parent alone left child processes running after a timeout or an early parent exit. The worker now checks remaining live group members, escalates when required and keeps the claim if it cannot verify shutdown. [Tests](tests/test_service_node_worker.py)
+
 ## 0.2.0-rc.14 · 2026-12-13
 
 - Install a local Service Node from Viewfinder Studio with an authenticated queue and private project memory. Studio verifies both services, creates a team task and offers separate reader and worker credentials. [Guide](docs/SERVICE-NODE.en.md) · [Test record](docs/SERVICE-NODE-RESULTS.json)

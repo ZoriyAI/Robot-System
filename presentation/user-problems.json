@@ -42,6 +42,27 @@
     }
   },
   {
+    "id": "agent-queue-polling",
+    "guide": "#studio-agent-activity",
+    "proof": "AGENT-WORKER-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "I want agents to pick up tasks without waking a large model all day",
+      "action": "Schedule a worker to check the queue. Open the task's receipt in Studio when you are ready to review.",
+      "evidence": "Two timers made four empty checks and started zero adapters. A separate scheduled OpenCode 2 run used Qwen3.8‑27B through Main and returned a verified skill hash in 204.357 seconds.",
+      "guideLabel": "See the scheduled agent result",
+      "proofLabel": "Timer and OpenCode records"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Хочу, чтобы агенты сами брали задачи и не запускали большую модель вхолостую",
+      "action": "Задайте расписание опроса очереди. Когда будете готовы, откройте результат задачи в Studio.",
+      "evidence": "Два таймера четыре раза проверили пустую очередь без запуска исполнителя. В отдельном запуске OpenCode 2 с Qwen3.8‑27B через Main вернул проверенный хеш навыка за 204,357 с.",
+      "guideLabel": "Посмотреть результат агента",
+      "proofLabel": "Проверка таймеров и OpenCode"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

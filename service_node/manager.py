@@ -3,11 +3,13 @@
 from contextlib import contextmanager
 import fcntl
 from hashlib import sha256
+from heapq import nlargest
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import subprocess
 from urllib.error import URLError
 from urllib.request import Request, build_opener, ProxyHandler
@@ -19,6 +21,8 @@ COMPOSE = Path(__file__).with_name("compose.yaml")
 MEMORY_PROBE = Path(__file__).with_name("memory_probe.py")
 EMBEDDING_SEED = Path(__file__).with_name("embedding_seed.py")
 DEFAULT_TASK_PORT = 31301
+# A saved JSON receipt escapes Unicode and may be larger than the adapter's stdout.
+MAX_ATTEMPT_RECEIPT_BYTES = 160 * 1024
 ROLES = {
     "operator": ("human", ["admin"]),
     "worker-one": ("agent", ["read", "advance"]),
@@ -179,6 +183,40 @@ class ServiceNode:
             config = self.load()
             return {"url": f"http://127.0.0.1:{config['task_port']}/mcp",
                     "project": config["project"], "token": self.read_key(role)}
+
+    def recent_attempts(self, limit=6):
+        attempts = self.root / "attempts"
+        if self.root.is_symlink() or attempts.is_symlink() or not attempts.is_dir():
+            return []
+        attempts = attempts.resolve()
+        candidates = []
+        for path in attempts.glob("*/*/receipt.json"):
+            try:
+                if (re.fullmatch(r"[a-f0-9-]{36}", path.parent.parent.name)
+                        and re.fullmatch(r"[a-f0-9]{24}", path.parent.name)
+                        and path.resolve() == path and path.is_file()):
+                    candidates.append((path.stat().st_mtime, path))
+            except (OSError, RuntimeError):
+                continue
+        results = []
+        for _, path in nlargest(limit, candidates):
+            try:
+                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                with os.fdopen(fd, "rb") as file:
+                    if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                        continue
+                    raw = file.read(MAX_ATTEMPT_RECEIPT_BYTES + 1)
+                if len(raw) > MAX_ATTEMPT_RECEIPT_BYTES:
+                    continue
+                value = json.loads(raw)
+                if (value["task_id"] != path.parent.parent.name or value["attempt_id"] != path.parent.name
+                        or value["role"] not in ("worker-one", "worker-two")
+                        or value["status"] not in ("awaiting_review", "lease_lost", "runner_failed", "runner_timeout", "invalid_result")):
+                    continue
+                results.append({key: value[key] for key in ("task_id", "attempt_id", "role", "status", "elapsed_s", "recorded_at", "result")})
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+        return results
 
     def stop(self):
         with self.locked():

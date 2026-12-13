@@ -372,6 +372,12 @@
       "receipts": [],
       "note": "Verified a local Service Node with a task queue and persistent memory. No new comparable CPU LoRA run.",
       "note_ru": "Проверили локальную Service Node с очередью задач и сохранением памяти. Сопоставимого замера LoRA нет."
+    },
+    {
+      "tag": "v0.2.0-rc.15",
+      "receipts": [],
+      "note": "Four empty queue polls launched zero adapters. A separate scheduled CPU agent read and verified a skill in 204.357 s. See AGENT-WORKER-RESULTS.json.",
+      "note_ru": "Четыре опроса пустой очереди прошли без запуска исполнителя. В отдельном прогоне CPU-агент по расписанию прочитал и проверил навык за 204,357 с. Подробности в AGENT-WORKER-RESULTS.json."
     }
   ]
 }

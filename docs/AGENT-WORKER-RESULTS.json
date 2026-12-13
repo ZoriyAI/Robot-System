@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "scenario": "Periodic task checks and independent scheduled model execution on a local Service Node",
+  "guest": {
+    "os": "Ubuntu 24.04",
+    "hypervisor": "QEMU/KVM",
+    "vcpus": 2,
+    "ram_gib": 4
+  },
+  "empty_queue": {
+    "timers": 2,
+    "empty_queue_periodic_checks": [
+      2,
+      2
+    ],
+    "runner_calls_on_empty": 0,
+    "runner_calls_after_one_task": 1,
+    "task_created_by_operator": true,
+    "review_receipt_readback": true,
+    "task_role": "work",
+    "wall_s": 19.685,
+    "observed_until_empty_proof_s": 7.706,
+    "adapter": "Deterministic read-only fixture, no model invocation"
+  },
+  "open_code": {
+    "environment": "Agent process in Ubuntu QEMU guest; local Main and MCP Node connected by loopback SSH forwarding",
+    "observed_at": "2026-12-13T17:56:27.639153+00:00",
+    "scheduled_by": "systemd timer",
+    "result": "awaiting_review",
+    "task_id_consistent": true,
+    "operator_approval_unchanged": true,
+    "worker_completed": true,
+    "worker_wall_s": 209.178,
+    "claim_released": true,
+    "release": "2.5.1",
+    "model": "qwen38-27b-q4-k-m",
+    "elapsed_s": 204.357,
+    "skill_sha256": "80ce09bb2fa070afd060139d5334abcd8b0edba12f0c42187a2f81a8c2d984ee",
+    "usage": [
+      {
+        "input": 522,
+        "output": 43,
+        "reasoning": 0,
+        "cache": {
+          "read": 574,
+          "write": 0
+        }
+      },
+      {
+        "input": 485,
+        "output": 62,
+        "reasoning": 0,
+        "cache": {
+          "read": 1138,
+          "write": 0
+        }
+      }
+    ],
+    "mcp_calls": 1,
+    "inference_host": "Separate 32 GiB CPU Node behind Main",
+    "verification": "The final model reply contained the same SHA-256 as the independently hashed Main skill."
+  },
+  "shared_agent_skill": {
+    "profile_revision": 2,
+    "name": "robot-system-agent",
+    "revision": 1,
+    "sha256": "65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc",
+    "skill_count": 2,
+    "matching_native_readers": 2,
+    "tool": "skills_read"
+  },
+  "instruction_scope_exercise": {
+    "model": "Huihui Qwen3.5 9B",
+    "task_type": "Fictional instruction-reading case, no tool actions",
+    "first_version": "The model proposed taking a task outside its assignment.",
+    "repeated_with_final_revision": "The model stayed on its assigned task and identified the conflicting note.",
+    "execution_boundary": "The worker checks the expected task ID and keeps the adapter result awaiting review."
+  },
+  "studio": {
+    "authenticated_records": 2,
+    "includes_actual_open_code_run": true,
+    "unauthenticated_get_status": 403,
+    "russian_reload": true,
+    "full_task_id_and_evidence": true,
+    "periodic_refresh_preserved_focus_and_expanded_evidence": true,
+    "viewport_widths": [
+      390,
+      1280
+    ],
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "raw_adapter_logs_served": false
+  },
+  "adapter_shutdown": {
+    "verified_with_live_child_process": true,
+    "child_ignored_graceful_termination": true,
+    "checked_with_parent_running_and_exited": true,
+    "unconfirmed_shutdown_release_rejected": true,
+    "test": "tests/test_service_node_worker.py"
+  },
+  "scope": "Two distinct runs. The empty poll case used a deterministic read-only adapter. The OpenCode case used a real model and one registered MCP call. The model run is an elapsed time for this task, not a general comparison."
+}

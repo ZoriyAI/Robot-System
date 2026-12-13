@@ -40,6 +40,8 @@ Ask your agent to list its available tasks, then call `advance` with `op: claim`
 
 The local task endpoint requires a key and listens on loopback. Basic Memory's port remains inside its container. The current setup verifies task access and local project memory. Automatic cloud-agent enrollment and cross-provider wakeups remain release gates for remote team operation.
 
+To check the queue on a timer and see the resulting work in Studio, follow the [scheduled agent guide](AGENT-WORKER.en.md).
+
 ## Run it without Studio
 
 From the unpacked Robot-System directory, choose a private directory and an available local port.

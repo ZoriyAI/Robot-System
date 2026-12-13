@@ -17,6 +17,7 @@ from urllib.request import urlopen
 
 from model_server.cluster_enrollment import private_file, save_config
 from model_server.mcp_node import GATEWAY_DOWNLOAD, GATEWAY_VERSION, checked_gateway
+from model_server.mcp_profile import MCPProfile
 
 
 ROOT = Path(__file__).resolve().parent
@@ -30,6 +31,9 @@ Read the current Main skill before beginning work.
 Check current nodes and measured context through the assigned MCP tools.
 Return the evidence, result and any check that still needs attention.
 """
+PROFILE_REVISION = 2
+PROFILE_SKILLS = ("robot-system-main", "robot-system-agent")
+TEAM_INSTRUCTIONS = INSTRUCTIONS + "For assigned queue work, read the Robot-System Agent Node skill.\n"
 
 
 def encode(value):
@@ -104,23 +108,40 @@ class StudioMCPNode:
             raise ValueError(error) from cause
 
     def profile(self):
-        profile = self.root / "profile"
-        skill_dir = profile / "skills" / "robot-system-main"
-        skill_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-        manifest = profile / "manifest.json"
-        if not manifest.exists():
-            skill = (ROOT / ".opencode" / "skills" / "robot-system-main" / "SKILL.md").read_text(encoding="utf-8")
-            files = [(profile / "AGENTS.md", INSTRUCTIONS), (skill_dir / "SKILL.md", skill)]
+        skills = [(name, (ROOT / ".opencode" / "skills" / name / "SKILL.md").read_text(encoding="utf-8"))
+                  for name in PROFILE_SKILLS]
+        entries = [{"name": name, "revision": 1, "sha256": sha256(body.encode()).hexdigest()}
+                   for name, body in skills]
+        manifest = {"schema_version": 1, "project": PROJECT, "role": ROLE, "revision": PROFILE_REVISION,
+                    "instructions_sha256": sha256(TEAM_INSTRUCTIONS.encode()).hexdigest(), "skills": entries}
+        legacy = self.root / "profile"
+        legacy_manifest = legacy / "manifest.json"
+        if legacy_manifest.exists() or legacy.is_symlink() or legacy_manifest.is_symlink():
+            demand_private_directory(legacy)
+            installed = MCPProfile.load(legacy)
+            if (installed.project != PROJECT or installed.role != ROLE or installed.revision != 1
+                    or installed.instructions_digest != sha256(INSTRUCTIONS.encode()).hexdigest()
+                    or [skill.describe() for skill in installed.skills] != entries[:1]):
+                return legacy
+        profile = self.root / f"profile-r{PROFILE_REVISION}"
+        demand_private_directory(profile)
+        target = profile / "manifest.json"
+        if not target.exists():
+            files = [(profile / "AGENTS.md", TEAM_INSTRUCTIONS)]
+            demand_private_directory(profile / "skills")
+            for name, body in skills:
+                directory = profile / "skills" / name
+                demand_private_directory(directory)
+                files.append((directory / "SKILL.md", body))
             for path, data in files:
+                if path.is_symlink():
+                    raise ValueError("mcpProfileChanged")
                 if path.exists():
                     if path.read_bytes() != data.encode("utf-8"):
                         raise ValueError("mcpProfileChanged")
                 else:
                     private_file(path, data)
-            private_file(manifest, json.dumps({"schema_version": 1, "project": PROJECT, "role": ROLE, "revision": 1,
-                         "instructions_sha256": sha256(INSTRUCTIONS.encode()).hexdigest(), "skills": [
-                            {"name": "robot-system-main", "revision": 1, "sha256": sha256(skill.encode()).hexdigest()}
-                         ]}))
+            private_file(target, json.dumps(manifest))
         return profile
 
     def verification_keys(self, log):
