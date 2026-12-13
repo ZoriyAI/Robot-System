@@ -40,6 +40,7 @@ const studioCopy = {
   agentNodeBusy: ["The worker is checking or running a task. Wait for its current check to finish.", "Исполнитель проверяет очередь или выполняет задачу. Дождитесь завершения текущей проверки."],
   githubEvidenceTitle: ["GitHub checks for a pull request", "Проверки pull request в GitHub"],
   githubEvidenceLead: ["Connect a public repository. The team can check the commit, workflow run and reported results before reviewing work.", "Подключите публичный репозиторий. Перед ревью команда сможет сверить коммит, запуск и результаты проверок."],
+  githubEvidenceSource: ["Repository settings", "Настройки репозитория"],
   githubEvidenceRepoLabel: ["Public repository", "Публичный репозиторий"],
   githubEvidenceWorkflowLabel: ["Workflow file in .github/workflows", "Файл проверки в .github/workflows"],
   githubEvidenceEnable: ["Allow this team to read the checks", "Разрешить команде читать результаты"],

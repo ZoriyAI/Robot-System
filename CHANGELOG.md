@@ -33,6 +33,7 @@
 ## 0.2.0-rc.22 · 2026-12-14
 
 - Check one public GitHub workflow from Studio and `github_checks_read`. The lookup rechecks the current PR head and hides earlier checks when the commit changes. It reports the exact run attempt, association and job conclusions. [Guide](docs/GITHUB-EVIDENCE.en.md) · [Tests](tests/test_github_evidence.py)
+- Studio waits for the saved GitHub settings before enabling the repository form and preserves drafts when the panel closes and reopens. [Browser check](tests/browser/regression.spec.js)
 - The managed profile adds the GitHub review skill and keeps existing customized profiles. ZeroClaw on Vultr called the scoped tool, then returned the exact commit, run ID and four successful jobs in 59.613 s. [Live results](docs/GITHUB-EVIDENCE-RESULTS.json)
 
 ## 0.2.0-rc.21 · 2026-12-14

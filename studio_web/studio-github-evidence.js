@@ -3,6 +3,7 @@
 (() => {
   const panel = byId("github-evidence-panel");
   const settings = byId("github-evidence-settings");
+  const settingsFields = byId("github-evidence-settings-fields");
   const read = byId("github-evidence-read");
   const message = byId("github-evidence-message");
   const result = byId("github-evidence-result");
@@ -83,7 +84,8 @@
       snapshot = null;
       showSummary();
     }
-    for (const field of [...settings.elements, ...read.elements]) field.disabled = true;
+    settingsFields.disabled = true;
+    for (const field of read.elements) field.disabled = true;
     try {
       const response = await api(path, { action, ...data });
       if (action === "read") {
@@ -106,7 +108,8 @@
     } finally {
       busy = false;
       read.hidden = !enabled;
-      for (const field of [...settings.elements, ...read.elements]) field.disabled = false;
+      settingsFields.disabled = false;
+      for (const field of read.elements) field.disabled = false;
     }
   }
 

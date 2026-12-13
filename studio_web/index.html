@@ -127,12 +127,15 @@
           <summary data-copy="githubEvidenceTitle">GitHub checks for a pull request</summary>
           <p data-copy="githubEvidenceLead">Connect a public repository. The team can check the commit, workflow run and reported results before reviewing work.</p>
           <form id="github-evidence-settings">
-            <div class="equal">
-              <label><span data-copy="githubEvidenceRepoLabel">Public repository</span><input name="repository" placeholder="owner/repository" maxlength="140" autocomplete="off" spellcheck="false" required></label>
-              <label><span data-copy="githubEvidenceWorkflowLabel">Workflow file in .github/workflows</span><input name="workflow" placeholder="ci.yml" maxlength="100" autocomplete="off" spellcheck="false" required></label>
-            </div>
-            <label class="check"><input type="checkbox" name="enabled" checked> <span data-copy="githubEvidenceEnable">Allow this team to read the checks</span></label>
-            <button type="submit" class="secondary" data-copy="githubEvidenceSave">Save GitHub source</button>
+            <fieldset id="github-evidence-settings-fields" disabled>
+              <legend data-copy="githubEvidenceSource">Repository settings</legend>
+              <div class="equal">
+                <label><span data-copy="githubEvidenceRepoLabel">Public repository</span><input name="repository" placeholder="owner/repository" maxlength="140" autocomplete="off" spellcheck="false" required></label>
+                <label><span data-copy="githubEvidenceWorkflowLabel">Workflow file in .github/workflows</span><input name="workflow" placeholder="ci.yml" maxlength="100" autocomplete="off" spellcheck="false" required></label>
+              </div>
+              <label class="check"><input type="checkbox" name="enabled" checked> <span data-copy="githubEvidenceEnable">Allow this team to read the checks</span></label>
+              <button type="submit" class="secondary" data-copy="githubEvidenceSave">Save GitHub source</button>
+            </fieldset>
           </form>
           <form id="github-evidence-read" hidden>
             <div class="equal">

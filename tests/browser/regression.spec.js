@@ -1682,10 +1682,13 @@ test("GitHub evidence shows the actual running job and clears it for a changed c
   const older = "c".repeat(40);
   const repo = "example/robot-system";
   let settings = null;
+  let respondToSettings;
+  const firstSettings = new Promise(resolve => { respondToSettings = resolve; });
   await page.setViewportSize({ width: 390, height: 820 });
   await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
-  await page.route("**/api/service-node/github-evidence", route => {
+  await page.route("**/api/service-node/github-evidence", async route => {
     const request = route.request().postDataJSON();
+    if (request.action === "settings") await firstSettings;
     if (request.action === "save") {
       settings = { repository: request.repository, workflow: request.workflow, enabled: request.enabled };
     }
@@ -1701,8 +1704,16 @@ test("GitHub evidence shows the actual running job and clears it for a changed c
   });
   await page.goto(studio + "/#setup");
   const panel = page.locator("#github-evidence-panel");
+  const repository = panel.getByLabel("Public repository");
+  await expect(repository).toBeDisabled();
   await panel.locator(":scope > summary").click();
-  await panel.getByLabel("Public repository").fill(repo);
+  await expect(repository).toBeDisabled();
+  respondToSettings();
+  await expect(repository).toBeEnabled();
+  await repository.fill(repo);
+  await panel.locator(":scope > summary").click();
+  await panel.locator(":scope > summary").click();
+  await expect(repository).toHaveValue(repo);
   await panel.getByRole("button", { name: "Save GitHub source" }).click();
   await panel.getByLabel("Pull request number").fill("12");
   await panel.getByLabel("Expected commit (optional)").fill(head);

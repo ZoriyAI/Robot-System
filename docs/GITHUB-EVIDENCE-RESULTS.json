@@ -50,7 +50,7 @@
     {
       "locale": "en",
       "width": 1280,
-      "seconds": 3.583,
+      "seconds": 3.363,
       "head_sha": "8b959c2a092cbeeda0466de38377bdb314e835b8",
       "run": 49169724914,
       "same_head": true,
@@ -64,7 +64,7 @@
     {
       "locale": "ru",
       "width": 390,
-      "seconds": 2.836,
+      "seconds": 2.864,
       "head_sha": "8b959c2a092cbeeda0466de38377bdb314e835b8",
       "run": 49169724914,
       "same_head": true,
@@ -91,5 +91,19 @@
     "adapter_sha256": "30d7e312ab8e4a2835770d19c292ce2c20198d2d8090ce13edc6e2144b92b896",
     "native_github_tool_calls": 1,
     "verified_from": "dedicated agentgateway collector and terminal ZeroClaw output"
+  },
+  "managed_skill": {
+    "profile_revision": 4,
+    "skill": "github-review",
+    "skill_revision": 1,
+    "sha256": "5eb6221605d1144c50f6a70ecf6c663a4704f29eaa353a4963b51f551009e29c",
+    "verified_through_viewer": true,
+    "shared_tool_present": true
+  },
+  "browser_regression": {
+    "first_hosted_run": 49173644471,
+    "symptom": "One GitHub setup interaction timed out in hosted Chromium.",
+    "change": "Settings fields first become editable after loading; drafts survive panel collapse.",
+    "pinned_chromium_delayed_read_repetitions_passed": 10
   }
 }
