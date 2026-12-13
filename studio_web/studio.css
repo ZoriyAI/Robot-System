@@ -82,7 +82,15 @@ nav small { font-size: .82rem; }
   .card .agent-node-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   .agent-node-form .hint,.agent-node-form .actions,.agent-node-form [role="status"]{grid-column:1/-1}
 }
-#service-schedule summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
+#team-status-panel > summary,#service-schedule summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
+.team-status-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem;margin:.6rem 0;align-items:start}
+.team-status-cards article,#team-status-detail{padding:.8rem;border:1px solid var(--line);border-radius:.55rem;min-width:0;overflow-wrap:anywhere}
+.team-status-cards h4,#team-status-detail h4{margin:0 0 .45rem}
+.team-status-cards ul,#team-status-detail ul{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.team-status-cards button,#team-status-detail button{width:100%;min-height:2.75rem;text-align:left}
+.team-status-cards small{display:block;margin-top:.5rem}
+#team-status-task-form{margin-block:.6rem}
+#team-status-detail p{margin-block:.45rem}
 #service-schedule form{display:grid;gap:.65rem;min-width:0}
 #service-schedule form p{margin:.1rem 0 .3rem}
 #service-team-plan summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}

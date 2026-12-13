@@ -30,6 +30,12 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.21 · 2026-12-14
+
+- See ready, active and blocked team tasks from Studio or `team_status_read`. Select an ID to inspect its worker lease and dependency or gate. The Ubuntu test confirmed one worker acquired the task, the other was denied and an expired lease stayed visible. [Guide](docs/TEAM-STATUS.en.md) · [Results](docs/TEAM-STATUS-RESULTS.json)
+- An unreachable task service now appears as unavailable. The same task ID and reason returned after the test queue restarted. [Recovery and browser checks](docs/TEAM-STATUS-RESULTS.json)
+- Agentgateway can publish local MCP call metrics. The test found one successful tool and one failed tool in successful HTTP exchanges. [Metrics setup](docs/TEAM-STATUS.en.md#observe-mcp-call-outcomes)
+
 ## 0.2.0-rc.20 · 2026-12-14
 
 - Set up an Agent Node in Viewfinder Studio. Choose a model from Main, give OpenCode a viewer connection and configure the queue worker's schedule using its own role. Two real worker schedules passed setup in the Ubuntu guest. [Guide](docs/AGENT-NODE.en.md) · [Results](docs/AGENT-NODE-RESULTS.json)

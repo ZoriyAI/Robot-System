@@ -39,6 +39,8 @@ python3 -B -m model_server.team_mcp_node /absolute/path/to/team.json
 
 `--check` validates the pinned gateway configuration and prints the project and role addresses without printing credential values. Check the live queue from your MCP client after starting. For another machine, use a protected SSH connection between its local client port and the gateway's loopback listener. An address beginning with `127.0.0.1` means the machine where that client runs.
 
+Use `team_status_read` to see ready and blocked tasks, inspect a worker lease by ID, or explain an item waiting on a dependency. The same state is available in Studio. [Team status and local metrics](TEAM-STATUS.en.md)
+
 ## Add the connection in OpenCode 2
 
 To create a scheduled OpenCode worker and pick a model from Main, follow the [Agent Node guide](AGENT-NODE.en.md). The steps below connect an interactive OpenCode project to a role.

@@ -1,0 +1,54 @@
+{
+  "scenario": "real Agent Node queue in the Ubuntu QEMU guest attached to private Team MCP",
+  "blocked_item_reason": "dependency",
+  "full_task_id_matches_after_short_lookup": true,
+  "first_worker_role": "worker-one",
+  "other_worker_denied": true,
+  "expired_lease_observed": true,
+  "failure_read_returned_error": true,
+  "same_blocked_id_after_task_service_restart": true,
+  "stop_probe_recovery_s": 19.476,
+  "ready_tasks_on_first_read": 3,
+  "blocked_tasks_on_first_read": 1,
+  "schema": 1,
+  "browser": {
+    "en": {
+      "width_px": 1280,
+      "matched_task_and_dependency": true
+    },
+    "ru": {
+      "width_px": 390,
+      "matched_task_and_dependency": true
+    }
+  },
+  "team_mcp": {
+    "team_status_wall_s": 1.854,
+    "scope_rejections": {
+      "missing": 401,
+      "another_project": 403
+    },
+    "ready": 0,
+    "active": 3,
+    "blocked": 0,
+    "leases": {
+      "active": 1,
+      "expired": 0,
+      "unclaimed": 2
+    },
+    "matched_detail": {
+      "lease": "held",
+      "role": "worker-two",
+      "gate": true,
+      "full_id_confirmed": true
+    }
+  },
+  "mcp_metrics": {
+    "source": "agentgateway 1.8.1",
+    "scoped_tool": "team_status_read",
+    "outcomes": {
+      "success": 1,
+      "tool_error": 1
+    }
+  },
+  "scope": "A test Service Node in an Ubuntu QEMU guest, existing Task Orchestrator image and a local agentgateway 1.8.1 listener. Restart timing includes stopping the test queue, checking the unavailable response and reopening the same task. It excludes application installation."
+}

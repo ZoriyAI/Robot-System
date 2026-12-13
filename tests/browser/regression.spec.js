@@ -674,6 +674,44 @@ test("Studio switches language in place and retains a draft and the running Robo
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 });
 
+test("Team status explains a waiting task and distinguishes an unreachable queue from an empty one", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = "12345678-0000-4000-8000-000000000001";
+  const blocker = "87654321-0000-4000-8000-000000000010";
+  const observed_at = "2026-12-14T09:10:41.000Z";
+  const item = { id: id.slice(0, 8), title: "Check release evidence", role: "queue", block_type: "dependency" };
+  let offline = false;
+  await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
+  await page.route("**/api/service-node/team-status", route => {
+    const input = route.request().postDataJSON();
+    if (offline) return route.fulfill({ status: 400, json: { error: "teamStatusUnavailable" } });
+    if (input.task_id) {
+      expect(input.task_id).toBe(id.slice(0, 8));
+      return route.fulfill({ json: { observed_at, item: { ...item, id }, lease: { state: "unclaimed" },
+        gate: { can_advance: false, reason: "dependency", missing_note_count: 0, dependency_count: 1,
+          dependency_ids: [blocker] } } });
+    }
+    return route.fulfill({ json: { observed_at, ready: { total: 0, items: [] }, active: { total: 0, items: [] },
+      blocked: { total: 10, items: [item], truncated: true }, wait_reason: "dependency_unmet",
+      claim_counts: { active: 0, expired: 1, unclaimed: 2 } } });
+  });
+  await page.goto(studio + "/#setup");
+  const panel = page.locator("#team-status-panel");
+  await panel.locator(":scope > summary").click();
+  await expect(panel.getByText("Showing 1 of 10")).toBeVisible();
+  await panel.getByRole("button", { name: item.title }).click();
+  await expect(panel.getByText(id)).toBeVisible();
+  await expect(panel.getByText("Waiting for an earlier task (1).")).toBeVisible();
+  await expect(panel.getByRole("button", { name: blocker })).toBeVisible();
+  await page.getByRole("button", { name: "RU", exact: true }).click();
+  await expect(panel.getByText("Ждёт предыдущие задачи (1).")).toBeVisible();
+  offline = true;
+  await panel.getByRole("button", { name: "Обновить состояние очереди" }).click();
+  await expect(panel.getByRole("status")).toContainText("Очередь не подтвердила состояние");
+  await expect(panel.locator("#team-status-overview")).toBeHidden();
+  expect(await pageSize(page)).toEqual([390, 390]);
+});
+
 test("both showcase languages publish the repair evidence and live simulator capture", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   for (const [language, url, heading, changelog] of [
@@ -1611,6 +1649,23 @@ test("Team Memory showcase keeps its localized verified note within the viewport
     await expect(section.getByRole("link").first()).toHaveAttribute("href",
       lang === "ru" ? /TEAM-MEMORY\.md$/ : /TEAM-MEMORY\.en\.md$/);
     await expect(section.getByRole("link").nth(1)).toHaveAttribute("href", /TEAM-MEMORY-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});
+
+test("Team status showcase includes localized live evidence and fits both viewports", async ({ page }) => {
+  for (const [lang, base, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(base + "#studio-team-status");
+    const section = page.locator("#studio-team-status");
+    const capture = section.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-team-status[.]${lang}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(section).toContainText(lang === "ru" ? "19,476" : "19.476");
+    await expect(section.getByRole("link").first()).toHaveAttribute("href",
+      lang === "ru" ? /TEAM-STATUS\.md$/ : /TEAM-STATUS\.en\.md$/);
+    await expect(section.getByRole("link").nth(1)).toHaveAttribute("href", /TEAM-STATUS-RESULTS\.json$/);
     expect(await pageSize(page)).toEqual([width, width]);
   }
 });

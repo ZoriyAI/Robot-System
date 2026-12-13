@@ -45,6 +45,8 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 
 **Finish independent reviews together.** In three paired experiments, the home and Vultr agents finished two reviews in a median of **30.524 s in parallel**, compared with **52.823 s in sequence**. All 12 answers passed their four-fact checks. [Chart](https://zoriyai.github.io/Robot-System/#team-productivity) · [Method and raw timings](docs/TEAM-PRODUCTIVITY.en.md)
 
+**Find out why work is waiting.** Studio and Team MCP show ready or blocked tasks, identify the worker holding a lease and reveal verified dependency gates. The live queue recovered the same task after a restart. [View the queue workflow](https://zoriyai.github.io/Robot-System/#studio-team-status) · [Team status and metrics](docs/TEAM-STATUS.en.md)
+
 ## Start with Viewfinder Studio
 
 [Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.20/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
