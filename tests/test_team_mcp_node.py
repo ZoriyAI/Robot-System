@@ -91,11 +91,17 @@ class TeamMCPSettingsTests(unittest.TestCase):
 
     def test_optional_team_memory_only_routes_three_read_operations(self):
         self.settings["team_memory_port"] = 35443
+        with self.assertRaisesRegex(ValueError, "owner-only regular file"):
+            self.load()
+        key = self.service.root / "team-memory.key"
+        key.touch(mode=0o600)
+        key.write_text("a" * 43 + "\n")
         _, config, report = self.load()
         self.assertEqual(report["team_memory"]["tools"], ["bm_list", "bm_read", "bm_search"])
         for route in config["routes"]:
-            self.assertEqual(route["backends"][0]["mcp"]["targets"][2],
-                             {"name": "memory", "mcp": {"host": "http://127.0.0.1:35443/mcp"}})
+            target = route["backends"][0]["mcp"]["targets"][2]
+            self.assertEqual(target["mcp"], {"host": "http://127.0.0.1:35443/mcp"})
+            self.assertEqual(target["policies"]["backendAuth"]["key"]["value"]["file"], str(key))
             rules = route["policies"]["mcpAuthorization"]["rules"]
             self.assertIn('mcp.tool.target == "memory" && mcp.tool.name in ["bm_list", "bm_read", "bm_search"]', rules)
             self.assertTrue(all("bm_write" not in rule for rule in rules))

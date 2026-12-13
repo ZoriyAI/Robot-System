@@ -4,9 +4,10 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import secrets
 import socket
 
-from model_server.cluster_enrollment import save_config
+from model_server.cluster_enrollment import private_file, save_config
 from .manager import valid_port
 
 
@@ -73,13 +74,17 @@ class TeamMemory:
     def start(self, port):
         with self.node.locked():
             config = self.config(port)
+            key = self.node.root / "team-memory.key"
+            if not key.exists() and not key.is_symlink():
+                private_file(key, secrets.token_urlsafe(32) + "\n")
+            self.node.read_key("team-memory")
             if not self.settings.exists():
                 save_config(self.settings, {"port": config["team_memory_port"]})
             self.node.compose(config, ["up", "--detach", "--wait", "--wait-timeout", "180",
                                        "--pull", "missing", SERVICE], limit=360)
             result = self.node.compose(config, ["exec", "-T", SERVICE, "python", "-"],
                                        limit=20, stdin=PROBE.read_text())
-            if json.loads(result) != {"project": "team", "read_only": True} or not self.status()["running"]:
+            if json.loads(result) != {"project": "team", "read_only": True, "requires_credential": True} or not self.status()["running"]:
                 raise ValueError("Team Memory did not verify its read-only service.")
             return self.show(config, True)
 

@@ -86,12 +86,21 @@ services:
   team-memory-init:
     image: *memory-image
     profiles: [team-memory]
-    entrypoint: ["install", "-d", "-o", "1000", "-g", "1000", "-m", "0700"]
-    command: ["/state/home", "/state/home/.basic-memory", "/state/projects", "/state/projects/bootstrap", "/state/projects/team"]
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        install -d -o 1000 -g 1000 -m 0700 /state/home /state/home/.basic-memory /state/projects /state/projects/bootstrap /state/projects/team
+        install -o 1000 -g 1000 -m 0600 /run/secrets/team-memory.key /state/home/.basic-memory/team-mcp.key
     user: "0:0"
     network_mode: none
     volumes:
       - team-memory:/state
+      - type: bind
+        source: ./team-memory.key
+        target: /run/secrets/team-memory.key
+        read_only: true
+        bind:
+          create_host_path: false
     restart: "no"
 
   team-memory:
@@ -110,6 +119,8 @@ services:
       BASIC_MEMORY_NO_PROMOS: "true"
       HF_HUB_OFFLINE: "1"
       HF_HUB_DISABLE_TELEMETRY: "1"
+      NO_PROXY: 127.0.0.1,localhost
+      no_proxy: 127.0.0.1,localhost
     ports:
       - target: 8000
         published: "${ROBOT_SERVICE_TEAM_MEMORY_PORT:-0}"

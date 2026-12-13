@@ -31,9 +31,10 @@ Read the current Main skill before beginning work.
 Check current nodes and measured context through the assigned MCP tools.
 Return the evidence, result and any check that still needs attention.
 """
-PROFILE_REVISION = 2
-PROFILE_SKILLS = ("robot-system-main", "robot-system-agent")
-TEAM_INSTRUCTIONS = INSTRUCTIONS + "For assigned queue work, read the Robot-System Agent Node skill.\n"
+PROFILE_REVISION = 3
+PROFILE_SKILLS = ("robot-system-main", "robot-system-agent", "team-memory")
+QUEUE_INSTRUCTIONS = INSTRUCTIONS + "For assigned queue work, read the Robot-System Agent Node skill.\n"
+TEAM_INSTRUCTIONS = QUEUE_INSTRUCTIONS + "When the team library is available, use the Team Memory skill for approved context.\n"
 
 
 def encode(value):
@@ -114,15 +115,17 @@ class StudioMCPNode:
                    for name, body in skills]
         manifest = {"schema_version": 1, "project": PROJECT, "role": ROLE, "revision": PROFILE_REVISION,
                     "instructions_sha256": sha256(TEAM_INSTRUCTIONS.encode()).hexdigest(), "skills": entries}
-        legacy = self.root / "profile"
-        legacy_manifest = legacy / "manifest.json"
-        if legacy_manifest.exists() or legacy.is_symlink() or legacy_manifest.is_symlink():
-            demand_private_directory(legacy)
-            installed = MCPProfile.load(legacy)
-            if (installed.project != PROJECT or installed.role != ROLE or installed.revision != 1
-                    or installed.instructions_digest != sha256(INSTRUCTIONS.encode()).hexdigest()
-                    or [skill.describe() for skill in installed.skills] != entries[:1]):
-                return legacy
+        for directory, revision, instructions in (("profile", 1, INSTRUCTIONS), ("profile-r2", 2, QUEUE_INSTRUCTIONS)):
+            legacy = self.root / directory
+            legacy_manifest = legacy / "manifest.json"
+            if legacy_manifest.exists() or legacy.is_symlink() or legacy_manifest.is_symlink():
+                demand_private_directory(legacy)
+                installed = MCPProfile.load(legacy)
+                expected = sorted(entries[:revision], key=lambda entry: entry["name"])
+                if (installed.project != PROJECT or installed.role != ROLE or installed.revision != revision
+                        or installed.instructions_digest != sha256(instructions.encode()).hexdigest()
+                        or [skill.describe() for skill in installed.skills] != expected):
+                    return legacy
         profile = self.root / f"profile-r{PROFILE_REVISION}"
         demand_private_directory(profile)
         target = profile / "manifest.json"

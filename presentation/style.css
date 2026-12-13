@@ -391,6 +391,9 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .team-mcp-lanes p { margin: 0; color: var(--muted); }
 .mcp-node-showcase .bench { padding: 0; border: 0; margin: 0; }
 .mcp-node-showcase figcaption { margin: .5rem 0 0; color: var(--muted); font-size: .85rem; }
+.team-memory-tests { display: grid; gap: .5rem; margin: 1rem 0; }
+.team-memory-tests > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.team-memory-tests dd { margin: 0; min-width: max-content; font-variant-numeric: tabular-nums; font-weight: 700; }
 .mcp-node-actions { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }
 .mcp-node-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .mcp-node-actions a:first-child {

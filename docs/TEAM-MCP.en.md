@@ -10,7 +10,7 @@ Use Team MCP when a client on another machine needs the same instructions, skill
 | `/mcp/worker-one` | The first worker | Read the same project, claim a task, renew its claim, move that task through the queue and release the claim. |
 | `/mcp/worker-two` | The second worker | The same tool set, with a separate queue identity. |
 
-An operator still creates tasks in Studio. Team MCP exposes task notes from Task Orchestrator. Basic Memory remains accessible through the separate private Service Node profile. [Service Node storage and roles](SERVICE-NODE.en.md)
+An operator creates tasks in Studio. Team MCP exposes task notes from Task Orchestrator. Add the optional read-only [Team Memory library](TEAM-MEMORY.en.md) to share approved project decisions with those roles. The private Service Node vault has its own volume and stays on its local profile.
 
 ## Start the gateway
 

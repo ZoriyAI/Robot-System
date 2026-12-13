@@ -105,6 +105,27 @@
     }
   },
   {
+    "id": "approved-team-notes",
+    "guide": "#studio-team-memory",
+    "proof": "TEAM-MEMORY-RESULTS.json",
+    "en": {
+      "workflow": "Team Memory",
+      "problem": "An agent joins a project and needs the approved decisions",
+      "action": "Publish an approved note from Studio and add its reference to the task. Agents use the same skills and read it through their role address.",
+      "evidence": "Three roles verified the same note after restart. A separate Vultr viewer and ZeroClaw checked the stored SHA-256. The private vault stayed separate.",
+      "guideLabel": "See how notes are shared",
+      "proofLabel": "Native and remote read tests"
+    },
+    "ru": {
+      "workflow": "Team Memory",
+      "problem": "Новому агенту нужно узнать, что уже решила команда",
+      "action": "Опубликуйте утверждённую заметку в Studio и добавьте её путь в задачу. Агент найдёт тот же навык и прочитает заметку через адрес своей роли.",
+      "evidence": "После перезапуска три роли сверили одну запись. Наблюдатель на Vultr и ZeroClaw получили её SHA-256. Личные заметки остались в отдельном хранилище.",
+      "guideLabel": "Посмотреть публикацию заметок",
+      "proofLabel": "Проверка локального и удалённого чтения"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

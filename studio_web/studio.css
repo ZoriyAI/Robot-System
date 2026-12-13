@@ -71,7 +71,9 @@ nav small { font-size: .82rem; }
 #team-memory-workspace,#team-memory-publish,#team-memory-read{display:grid;gap:.65rem;min-width:0}
 #team-memory-workspace button{justify-self:start}
 #team-memory-read{margin-block:.45rem;padding-top:.65rem;border-top:1px solid var(--line)}
-#team-memory-result{min-width:0;overflow-wrap:anywhere}
+#team-memory-result{min-width:0;overflow-wrap:anywhere;padding:.85rem;border:1px solid var(--line);border-radius:.7rem}
+#team-memory-result h4,#team-memory-result dl,#team-memory-result dd{margin:0}
+#team-memory-result dt{font-size:.84rem;margin-block:.6rem .1rem;color:var(--muted)}
 #team-memory-content{white-space:pre-wrap;overflow-wrap:anywhere}
 #service-schedule summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}
 #service-schedule form{display:grid;gap:.65rem;min-width:0}

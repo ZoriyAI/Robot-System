@@ -28,6 +28,7 @@
     resultPanel.hidden = !receipt;
     if (receipt) {
       text("team-memory-result-title", receipt.title);
+      text("team-memory-result-reference", receipt.reference);
       text("team-memory-checksum", receipt.checksum);
       text("team-memory-content", receipt.content);
     }
@@ -37,11 +38,13 @@
     if (busy) return;
     busy = true;
     status = action === "start" ? "teamMemoryStarting" : "teamMemoryChecking";
+    let showReceipt = false;
     render();
     try {
       const result = await api("/api/service-node/team-memory", { action, ...fields });
       if (action === "publish" || action === "read") {
         receipt = result;
+        showReceipt = true;
         read.elements.reference.value = result.reference;
         status = action === "publish" ? "teamMemoryPublished" : "teamMemoryVerified";
       } else {
@@ -55,6 +58,7 @@
     } finally {
       busy = false;
       render();
+      if (showReceipt) resultPanel.focus();
     }
   }
 

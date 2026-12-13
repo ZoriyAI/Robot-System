@@ -43,7 +43,10 @@ def role_route(role, service, config, profile, auth, memory_port=None):
     ]
     if memory_port is not None:
         tools.append(f'mcp.tool.target == "memory" && mcp.tool.name in {json.dumps(TEAM_MEMORY_READ)}')
-        targets.append({"name": "memory", "mcp": {"host": f"http://127.0.0.1:{memory_port}/mcp"}})
+        targets.append({
+            "name": "memory", "mcp": {"host": f"http://127.0.0.1:{memory_port}/mcp"},
+            "policies": {"backendAuth": {"key": {"value": {"file": str(service.root / "team-memory.key")}}}},
+        })
     return {
         "name": role, "gateways": ["team-mcp"], "matches": [{"path": {"exact": role_path(role)}}],
         "policies": {
@@ -89,6 +92,7 @@ def load_settings(path):
         memory_port = port_number(info["team_memory_port"])
         if memory_port in (listen_port, config["task_port"]):
             raise ValueError("Choose a separate Team Memory port.")
+        service.read_key("team-memory")
     profile_dir = resolve(info["profile"]).resolve(strict=True)
     approved = MCPProfile.load(profile_dir)
     jwks = resolve(info["jwks"]).resolve(strict=True)

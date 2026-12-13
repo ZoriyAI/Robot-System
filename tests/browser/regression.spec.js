@@ -687,7 +687,7 @@ test("both showcase languages publish the repair evidence and live simulator cap
     await capture.scrollIntoViewIfNeeded();
     await expect.poll(() => capture.evaluate(img => img.naturalWidth)).toBe(370);
     await expect(capture).toHaveAttribute("src", new RegExp("studio-skills\\." + language + "\\.webp$"));
-    await expect(update.locator("dd")).toHaveCount(2);
+    await expect(update.locator(".robot-x-response-measurements dd")).toHaveCount(2);
     await expect(update.locator('a[href$="ROBOT-X-RESPONSE.json"]')).toBeVisible();
     await expect(update.locator('a[href$="/blob/main/' + changelog + '"]')).toBeVisible();
     expect(await pageSize(page)).toEqual([390, 390]);
@@ -1484,4 +1484,56 @@ test("a large bilingual Team Plan download stays within the Git verifier input l
   expect(Buffer.byteLength(JSON.stringify(previewed, null, 2))).toBeGreaterThan(32768);
   expect(file.byteLength).toBeLessThan(32768);
   expect(JSON.parse(file)).toEqual(previewed);
+});
+
+test("Team Memory has a working bilingual first publication flow", async ({ page }) => {
+  const reference = "approved/" + "3".repeat(64) + ".md";
+  const checksum = "e".repeat(64);
+  let running = false;
+  const actions = [];
+  await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
+  await page.route("**/api/service-node/team-memory", async route => {
+    const value = route.request().postDataJSON();
+    actions.push(value.action);
+    if (value.action === "start") running = true;
+    if (value.action === "stop") running = false;
+    if (value.action === "publish") return route.fulfill({ json: {
+      reference, checksum, title: value.title, content: value.body,
+    } });
+    return route.fulfill({ json: { configured: true, running, port: 34567 } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(studio + "/#setup");
+  const panel = page.locator("#team-memory");
+  await panel.locator(":scope > summary").press("Enter");
+  await panel.getByRole("button", { name: "Start Team Memory" }).click();
+  await expect(panel.getByText("34567")).toBeVisible();
+  await page.locator('[data-language="ru"]').click();
+  await panel.getByLabel("Название заметки").fill("Первое решение команды");
+  await panel.getByLabel("Утверждённый текст в Markdown").fill("Проверяем общий результат.");
+  await panel.getByRole("button", { name: "Поделиться с командой" }).click();
+  const result = panel.locator("#team-memory-result");
+  await expect(result).toHaveText(new RegExp(checksum));
+  await expect(result).toContainText(reference);
+  await expect(result).toBeFocused();
+  expect(await pageSize(page)).toEqual([390, 390]);
+  await panel.getByRole("button", { name: "Остановить Team Memory" }).click();
+  await expect(result).toBeHidden();
+  expect(actions).toEqual(["status", "start", "publish", "stop"]);
+});
+
+test("Team Memory showcase keeps its localized verified note within the viewport", async ({ page }) => {
+  for (const [lang, base, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(base + "#studio-team-memory");
+    const section = page.locator("#studio-team-memory");
+    const capture = section.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-team-memory[.]${lang}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(section.getByRole("link").first()).toHaveAttribute("href",
+      lang === "ru" ? /TEAM-MEMORY\.md$/ : /TEAM-MEMORY\.en\.md$/);
+    await expect(section.getByRole("link").nth(1)).toHaveAttribute("href", /TEAM-MEMORY-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
 });

@@ -190,11 +190,16 @@
               <label><span data-copy="teamMemoryReference">Shared note reference</span><input name="reference" maxlength="80" placeholder="approved/….md" required spellcheck="false"></label>
               <button type="submit" class="secondary" data-copy="teamMemoryRead">Read shared note</button>
             </form>
-            <div id="team-memory-result" hidden>
+            <section id="team-memory-result" aria-labelledby="team-memory-result-title" tabindex="-1" hidden>
               <h4 id="team-memory-result-title"></h4>
-              <p><span data-copy="teamMemoryChecksum">Stored note SHA-256</span> <code id="team-memory-checksum"></code></p>
+              <dl>
+                <dt data-copy="teamMemoryReference">Shared note reference</dt>
+                <dd><code id="team-memory-result-reference"></code></dd>
+                <dt data-copy="teamMemoryChecksum">Stored note SHA-256</dt>
+                <dd><code id="team-memory-checksum"></code></dd>
+              </dl>
               <pre id="team-memory-content" tabindex="0"></pre>
-            </div>
+            </section>
           </div>
           <p><a id="team-memory-guide" href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/TEAM-MEMORY.en.md" target="_blank" rel="noopener" data-copy="teamMemoryGuide">Connect agents to Team Memory ↗</a></p>
         </details>
