@@ -130,6 +130,8 @@ Use a [guest installation on stock Ubuntu](MODEL-SERVER.md#use-a-provider-image-
 
 Main checks the active model, installs the pinned ZeroClaw build and creates a workspace with the selected role, skills and authorized MCP tools. Once the Node is ready, select **Talk to bot** in Main. Ask the bot to list the ready models to verify both the chat and the return path to Main. Node inference, status and the bot gateway use local interfaces on the Node. [Release scope and cloud acceptance](https://github.com/ZoriyAI/Robot-System/issues/124)
 
+A managed reinstall carries the active role and skill files byte for byte and verifies that the existing Main pairing can still authenticate. It retains the previous Bot Node profile for recovery. After the upgrade, open the same Node in Main and ask for the ready model IDs again.
+
 ## Repeat this preview
 
 The planner fixture uses exact model identities and simulated node resource reports. The storage test uses deterministic synthetic files. Results did not exercise a deployed central Server, network routing, or a mounted Workstation disk.

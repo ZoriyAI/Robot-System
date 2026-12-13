@@ -16,6 +16,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
+import tomllib
 from urllib.request import urlopen
 
 if __package__:
@@ -178,7 +179,10 @@ def runtime():
     python = directory / "bin" / "python"
     if (directory / "robot-mcp-2.3.0").is_file():
         return
-    if not python.exists():
+    pip_ready = python.is_file() and subprocess.run(
+        [str(python), "-m", "pip", "--version"], timeout=15, capture_output=True
+    ).returncode == 0
+    if not pip_ready:
         if subprocess.run(["/usr/bin/python3", "-m", "venv", str(directory)], timeout=60, stdout=sys.stderr).returncode:
             subprocess.run(["apt-get", "-qq", "update"], check=True, timeout=180, stdout=sys.stderr)
             subprocess.run(["apt-get", "-y", "-q", "--no-install-recommends", "install", "python3-venv"],
@@ -275,6 +279,52 @@ def copy_role_files(source, destination):
     return carried
 
 
+def gateway_credential(path):
+    if path.is_symlink():
+        raise ValueError("The Bot Node pairing credential cannot be a symbolic link.")
+    key = path.read_text(encoding="ascii").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._~-]{24,256}", key):
+        raise ValueError("The bot gateway did not return a valid Main credential.")
+    return key
+
+
+def retained_bytes(profile, relative, maximum):
+    path = profile / relative
+    if path.is_symlink() or not path.resolve(strict=True).is_relative_to(profile.resolve()) or not path.is_file():
+        raise ValueError("The retained gateway state contains an invalid file path.")
+    with path.open("rb") as stream:
+        content = stream.read(maximum + 1)
+    if len(content) > maximum:
+        raise ValueError("A retained gateway state file exceeds the size limit.")
+    return content
+
+
+def copy_gateway_pairing(source, destination, config):
+    old_key = source / "main-gateway.key"
+    if not old_key.exists():
+        return config
+    key = gateway_credential(old_key)
+    old_config = tomllib.loads(retained_bytes(source, "state/config.toml", 512 * 1024).decode())
+    tokens = old_config["gateway"]["paired_tokens"]
+    if not isinstance(tokens, list) or not tokens or not all(
+        isinstance(token, str) and 1 <= len(token) <= 4096 and token.isascii() and token.isprintable() for token in tokens
+    ):
+        raise ValueError("The prior Bot Node gateway pairing cannot be read.")
+    files = {"state/.secret_key": 4096, "state/data/devices.db": 16 * 1024**2,
+             "state/data/devices.db-wal": 16 * 1024**2}
+    for relative, limit in files.items():
+        if relative != "state/.secret_key" and not (source / relative).exists():
+            continue
+        path = destination / relative
+        path.parent.mkdir(mode=0o700, exist_ok=True)
+        path.touch(mode=0o600, exist_ok=False)
+        path.write_bytes(retained_bytes(source, relative, limit))
+    key_path = destination / "main-gateway.key"
+    key_path.touch(mode=0o600, exist_ok=False)
+    key_path.write_text(key + "\n", encoding="ascii")
+    return config + "paired_tokens = " + json.dumps(tokens) + "\n"
+
+
 def prepare_profile(profile, request, status_key, retained=None):
     account = pwd.getpwnam(ENGINE)
     with TemporaryDirectory(dir=PROFILES, prefix=".profile-") as directory:
@@ -299,9 +349,13 @@ def prepare_profile(profile, request, status_key, retained=None):
         (workspace / "IDENTITY.md").write_text(f"# {title}\n\n{mission}\n")
         (workspace / "AGENTS.md").write_text(OPERATING)
         (skill / "SKILL.md").write_text("---\nname: robot-system-main\ndescription: Verify facts using Robot-System Main and public sources.\n---\n\n" + OPERATING)
-        (state / "config.toml").write_text(bot_config(profile, request["model"], request["status_port"],
-                                                    request["gateway_port"], request["context_tokens"]))
-        carried = copy_role_files(retained, staging) if retained is not None else {}
+        config = bot_config(profile, request["model"], request["status_port"], request["gateway_port"],
+                            request["context_tokens"])
+        carried = {}
+        if retained is not None:
+            carried = copy_role_files(retained, staging)
+            config = copy_gateway_pairing(retained, staging, config)
+        (state / "config.toml").write_text(config)
         for child in (workspace, state, *workspace.rglob("*"), *state.rglob("*")):
             os.chown(child, account.pw_uid, account.pw_gid)
         staging.rename(profile)
@@ -311,7 +365,9 @@ def prepare_profile(profile, request, status_key, retained=None):
 def pair_gateway(profile, unit, gateway_port):
     token_path = profile / "main-gateway.key"
     if token_path.is_file():
-        return token_path.read_text(encoding="ascii").strip()
+        key = gateway_credential(token_path)
+        call(gateway_port, "/api/status", timeout=3, extra_headers={"Authorization": "Bearer " + key})
+        return key
     invocation = subprocess.check_output(["systemctl", "show", "--value", "--property=InvocationID", unit],
                                          text=True, timeout=7).strip()
     log = subprocess.check_output(["journalctl", "_SYSTEMD_INVOCATION_ID=" + invocation, "-o", "cat",
@@ -388,8 +444,10 @@ def activate_profile(profile, request, status_key, unit, active_model, paired, r
                            "compute": accelerator(active_model)}
                 if carried:
                     receipt["preserved_instruction_sha256"] = carried
-                if paired:
-                    receipt["gateway_key"] = pair_gateway(profile, unit, request["gateway_port"])
+                if paired or (retained is not None and (profile / "main-gateway.key").is_file()):
+                    gateway_key = pair_gateway(profile, unit, request["gateway_port"])
+                    if paired:
+                        receipt["gateway_key"] = gateway_key
                 return receipt
         except (OSError, ValueError):
             pass
