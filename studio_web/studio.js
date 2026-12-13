@@ -589,6 +589,7 @@ async function serviceNodeAction(action, message, execute) {
     buttons.forEach(button => { button.disabled = false; });
     renderServiceNode();
     loadServiceWorkerResults();
+    loadWorkerSchedules();
   }
 }
 for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "serviceNodeChecking"], ["stop", "serviceNodeStopping"]]) {
@@ -686,6 +687,89 @@ document.addEventListener("studio-language", renderServiceWorkerResults);
 window.addEventListener("hashchange", loadServiceWorkerResults);
 setInterval(loadServiceWorkerResults, 15000);
 
+const schedule = byId("service-schedule");
+const scheduleForm = byId("service-schedule-form");
+const scheduleControl = byId("service-schedule-control");
+const workerSchedules = new Map();
+let scheduleBusy = false;
+let scheduleError = "";
+
+function renderWorkerSchedules({ fill = false } = {}) {
+  schedule.hidden = !serviceNodeConfigured;
+  byId("service-schedule-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
+    (studioLanguage === "ru" ? "AGENT-WORKER.md#подключите-своего-агента" : "AGENT-WORKER.en.md#connect-your-agent");
+  const current = workerSchedules.get(scheduleForm.elements.role.value);
+  if (fill) {
+    scheduleForm.elements.runner.value = current?.settings?.runner ?? "";
+    scheduleForm.elements.interval.value = current?.settings?.interval ?? 300;
+  }
+  const status = scheduleBusy ? "scheduleBusy" : current?.pending ? "schedulePending" :
+    current?.active ? "scheduleActive" : current?.settings ? "scheduleInactive" : "scheduleUnconfigured";
+  scheduleControl.hidden = !current?.settings;
+  scheduleControl.textContent = t(current?.active && !current?.pending ? "schedulePause" : "scheduleResume");
+  for (const control of scheduleForm.elements) control.disabled = scheduleBusy;
+  text("service-schedule-status", scheduleError || t(status));
+}
+
+async function loadWorkerSchedules() {
+  renderWorkerSchedules();
+  if (!schedule.open || !serviceNodeConfigured || scheduleBusy) return;
+  scheduleBusy = true;
+  scheduleError = "";
+  renderWorkerSchedules();
+  try {
+    const result = await api("/api/service-node/schedules");
+    for (const record of result.schedules) workerSchedules.set(record.role, record);
+    renderWorkerSchedules({ fill: true });
+  } catch (error) {
+    scheduleError = error.message;
+  } finally {
+    scheduleBusy = false;
+    renderWorkerSchedules();
+  }
+}
+
+async function changeWorkerSchedule(action) {
+  const role = scheduleForm.elements.role.value;
+  const data = { action, role };
+  if (action === "configure") {
+    data.runner = scheduleForm.elements.runner.value;
+    data.interval = scheduleForm.elements.interval.valueAsNumber;
+    data.timeout = workerSchedules.get(role)?.settings?.timeout ?? 600;
+  }
+  scheduleBusy = true;
+  scheduleError = "";
+  renderWorkerSchedules();
+  try {
+    const result = await api("/api/service-node/schedules", data);
+    workerSchedules.set(role, result);
+    renderWorkerSchedules({ fill: true });
+  } catch (error) {
+    scheduleError = error.message;
+  } finally {
+    scheduleBusy = false;
+    renderWorkerSchedules();
+  }
+}
+
+schedule.addEventListener("toggle", () => { if (schedule.open) loadWorkerSchedules(); });
+scheduleForm.elements.role.addEventListener("change", () => {
+  scheduleError = "";
+  renderWorkerSchedules({ fill: true });
+});
+scheduleForm.addEventListener("submit", event => {
+  event.preventDefault();
+  changeWorkerSchedule("configure");
+});
+scheduleControl.addEventListener("click", () => {
+  const current = workerSchedules.get(scheduleForm.elements.role.value);
+  changeWorkerSchedule(current?.active && !current?.pending ? "pause" : "resume");
+});
+document.addEventListener("studio-language", () => {
+  scheduleError = "";
+  renderWorkerSchedules();
+});
+
 async function restoreServiceNode() {
   try {
     const result = await api("/api/service-node/status");
@@ -694,6 +778,7 @@ async function restoreServiceNode() {
     serviceNodeMessage = result.node ? "serviceNodeReady" : "";
     renderServiceNode();
     loadServiceWorkerResults();
+    loadWorkerSchedules();
   } catch {
     // Resolution is available after the next manual start.
   }

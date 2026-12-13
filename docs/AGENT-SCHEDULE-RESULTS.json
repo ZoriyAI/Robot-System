@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "scenario": "Viewfinder Studio configures local worker schedules and can pause them while an existing task completes",
+  "guest": {
+    "os": "Ubuntu 24.04",
+    "hypervisor": "QEMU/KVM",
+    "vcpus": 2,
+    "ram_gib": 4,
+    "systemd": "255"
+  },
+  "live": {
+    "os": "Ubuntu 24.04",
+    "manager": "systemd user 255",
+    "real_tasks": 1,
+    "schedules": 2,
+    "empty_checks_lower_bound": 4,
+    "adapter_starts_on_empty": 0,
+    "adapters_started_for_task": 1,
+    "pause_let_active_work_complete": true,
+    "reloaded_schedule": true,
+    "special_characters_supported": "Spaces, percent specifier and dollar sign in installation and adapter paths",
+    "unauthorized_get_and_write_status": 403,
+    "locales": [
+      "en",
+      "ru"
+    ],
+    "widths": [
+      390,
+      1280
+    ]
+  },
+  "browser_regression": "tests/browser/regression.spec.js",
+  "unit_regression": "tests/test_worker_schedule.py",
+  "scope": "Real systemd user units and Task Orchestrator 4.0.2 queue. The bounded test adapter was deterministic. Qwen through Main was measured separately in AGENT-WORKER-RESULTS.json."
+}

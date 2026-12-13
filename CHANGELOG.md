@@ -30,6 +30,12 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.16 · 2026-12-13
+
+- Set the adapter and poll interval for each Service Node worker in Viewfinder Studio. Start, pause and resume user-level systemd timers from the same panel. In Ubuntu, four empty polls started zero adapters. One adapter continued and saved its result when its timer paused. [Guide](docs/AGENT-WORKER.en.md#set-the-schedule-in-studio) · [Schedule verification](docs/AGENT-SCHEDULE-RESULTS.json)
+- Studio's initial schedule read could return while the operator was typing and replace the entered adapter with saved defaults. The form now waits for the read before accepting edits. A Chromium regression holds the read open and verifies the exact path submitted afterwards. [Browser test](tests/browser/regression.spec.js)
+- Preserve locally edited systemd units and recover a partially applied schedule through its saved settings. Verified real paths with spaces, a percent sign and a dollar sign. [Schedule tests](tests/test_worker_schedule.py)
+
 ## 0.2.0-rc.15 · 2026-12-13
 
 - Add a scheduled Service Node worker with an atomic claim, lease renewal and a result awaiting review. Four empty polls on two real systemd timers started no adapter. A separate timer ran OpenCode 2.5.1 with Qwen3.8‑27B through Main and returned the verified skill hash in 204.357 seconds. [Guide](docs/AGENT-WORKER.en.md) · [Test record](docs/AGENT-WORKER-RESULTS.json)

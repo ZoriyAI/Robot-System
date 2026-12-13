@@ -27,6 +27,8 @@ from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progr
 from studio_main import StudioMain
 from studio_mcp import StudioMCPNode, free_loopback_port
 from service_node.manager import ServiceNode
+from service_node.schedule import WorkerSchedule
+from service_node.worker import WORKERS
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
     image_integrity, input_file, integer, preflight, simulation_accelerator, training_package_options,
@@ -225,6 +227,7 @@ class Workspace:
         self.cluster = StudioMain(RUNS / "studio-main")
         self.mcp_node = StudioMCPNode(RUNS / "studio-mcp-node", self.cluster)
         self.service_node = ServiceNode(service_state or RUNS / "studio-service-node")
+        self.worker_schedule = WorkerSchedule(self.service_node)
         self.service_receipt = None
 
     def service_action(self, action, data):
@@ -241,6 +244,16 @@ class Workspace:
             node.initialize(port)
         self.service_receipt = node.start() if action == "start" else node.check()
         return self.service_receipt
+
+    def schedule_action(self, data):
+        action, role = data.get("action"), data.get("role")
+        if action == "configure":
+            return self.worker_schedule.update(role, data.get("runner"), data.get("interval"), data.get("timeout", 600))
+        if action == "pause":
+            return self.worker_schedule.pause(role)
+        if action == "resume":
+            return self.worker_schedule.activate(role)
+        raise ValueError("scheduleAction")
 
     def panel(self):
         try:
@@ -433,10 +446,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/setup":
             return self.json(200, {"token": workspace.token, "diagnostics": diagnostics(), "panel": workspace.panel()})
         if self.path in ("/api/skills", "/api/tasks", "/api/mcp-node/status", "/api/service-node/status",
-                         "/api/service-node/results"):
+                         "/api/service-node/results", "/api/service-node/schedules"):
             if not secrets.compare_digest(self.headers.get("X-Studio-Token", ""), workspace.token):
                 return self.json(403, {"error": "Open Studio using the printed local address"})
             try:
+                if self.path == "/api/service-node/schedules":
+                    return self.json(200, {"schedules": [workspace.worker_schedule.status(role) for role in WORKERS]})
                 if self.path == "/api/service-node/results":
                     return self.json(200, {"attempts": workspace.service_node.recent_attempts()})
                 if self.path == "/api/service-node/status":
@@ -513,6 +528,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ("/api/service-node/start", "/api/service-node/check", "/api/service-node/stop",
                              "/api/service-node/connection", "/api/service-node/task"):
                 return self.json(200, workspace.service_action(self.path.rsplit("/", 1)[1], data))
+            if self.path == "/api/service-node/schedules":
+                return self.json(200, workspace.schedule_action(data))
             if self.path == "/api/skills/check":
                 return self.json(200, {"skill": validate_skill(data.get("skill"))})
             if self.path == "/api/skills/publish":

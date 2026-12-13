@@ -1329,3 +1329,50 @@ for (const [language, base, width] of [["en", defaultSite, 1440], ["ru", site, 3
     expect(await pageSize(page)).toEqual([width, width]);
   });
 }
+
+test("Studio waits for the saved worker profile before accepting schedule edits", async ({ page }) => {
+  const requests = [];
+  let unblockRead;
+  const allowRead = new Promise(resolve => { unblockRead = resolve; });
+  const runner = "/tmp/Approved adapter %n $literal";
+  const state = { role: "worker-one", pending: false, active: false, settings: null };
+  await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
+  await page.route("**/api/service-node/results", route => route.fulfill({ json: { attempts: [] } }));
+  await page.route("**/api/service-node/schedules", async route => {
+    if (route.request().method() === "GET") {
+      await allowRead;
+      return route.fulfill({ json: { schedules: [state] } });
+    }
+    const data = route.request().postDataJSON();
+    requests.push(data);
+    if (data.action === "configure") {
+      state.active = true;
+      state.settings = { runner: data.runner, interval: data.interval, timeout: data.timeout };
+    }
+    if (data.action === "pause") state.active = false;
+    return route.fulfill({ json: state });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(studio + "/#setup");
+  const schedule = page.locator("#service-schedule");
+  const adapter = schedule.locator('[name="runner"]');
+  await schedule.locator("summary").click();
+  try {
+    await expect(adapter).toBeDisabled();
+  } finally {
+    unblockRead();
+  }
+  await adapter.fill(runner);
+  await schedule.locator('[name="interval"]').fill("60");
+  await schedule.getByRole("button", { name: "Save and start" }).click();
+  await expect(schedule.getByRole("status")).toHaveText("The schedule is active. The next check is automatic.");
+  await schedule.getByRole("button", { name: "Pause checks" }).click();
+  await expect(schedule.getByRole("button", { name: "Resume checks" })).toBeVisible();
+  await page.getByRole("button", { name: "RU", exact: true }).click();
+  await expect(schedule.getByRole("status")).toHaveText("Опрос на паузе. Уже запущенная задача может завершиться.");
+  expect(await pageSize(page)).toEqual([390, 390]);
+  expect(requests).toEqual([
+    { action: "configure", role: "worker-one", runner, interval: 60, timeout: 600 },
+    { action: "pause", role: "worker-one" }
+  ]);
+});

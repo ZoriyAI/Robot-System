@@ -106,6 +106,33 @@
           <p id="service-worker-empty" data-copy="serviceWorkerEmpty">Recorded results will appear here after a worker attempts a task.</p>
           <ul id="service-worker-results" class="service-worker-results"></ul>
         </div>
+        <details id="service-schedule" class="mcp-details" hidden>
+          <summary data-copy="scheduleTitle">Run agents on a schedule</summary>
+          <p data-copy="scheduleLead">Studio checks for work at the selected interval. The adapter starts only after a task is claimed.</p>
+          <form id="service-schedule-form">
+            <label><span data-copy="serviceNodeRoleLabel">Access for an agent</span>
+              <select name="role">
+                <option value="worker-one" data-copy="serviceNodeWorkerOne">Worker 1</option>
+                <option value="worker-two" data-copy="serviceNodeWorkerTwo">Worker 2</option>
+              </select>
+            </label>
+            <label><span data-copy="scheduleAdapter">Local adapter executable</span>
+              <input name="runner" required maxlength="1024" autocomplete="off" spellcheck="false" aria-describedby="service-schedule-adapter-help">
+            </label>
+            <p id="service-schedule-adapter-help" class="hint">
+              <span data-copy="scheduleAdapterHelp">Enter the full path to the prepared adapter. It runs on this machine under your account.</span>
+              <a id="service-schedule-guide" href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/AGENT-WORKER.en.md#connect-your-agent" target="_blank" rel="noopener" data-copy="scheduleAdapterGuide">Prepare an adapter ↗</a>
+            </p>
+            <label><span data-copy="scheduleIntervalLabel">Seconds between checks</span>
+              <input name="interval" type="number" min="15" max="86400" step="1" value="300" required>
+            </label>
+            <div class="actions">
+              <button type="submit" id="service-schedule-save" data-copy="scheduleSave">Save and start</button>
+              <button type="button" class="secondary" id="service-schedule-control" hidden></button>
+            </div>
+            <p id="service-schedule-status" role="status" aria-live="polite"></p>
+          </form>
+        </details>
         <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/SERVICE-NODE.en.md" id="service-node-guide" target="_blank" rel="noopener" data-copy="serviceNodeGuide">Set up Docker and connect agents ↗</a></p>
       </section>
       <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/STUDIO.en.md#first-launch" data-studio-doc target="_blank" rel="noopener"><span data-copy="requirements">Requirements and dependencies ↗</span></a></p>
