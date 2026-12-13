@@ -25,7 +25,8 @@ from ubuntu_image import MAX_METADATA_BYTES, available_image, checked_image, exp
 from vm_smoke import IMAGE, ROOT
 from studio_jobs import COMMANDS, JOB_ID, RUNS, WRITES, Job, read_training_progress
 from studio_main import StudioMain
-from studio_mcp import StudioMCPNode
+from studio_mcp import StudioMCPNode, free_loopback_port
+from service_node.manager import ServiceNode
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
     image_integrity, input_file, integer, preflight, simulation_accelerator, training_package_options,
@@ -223,6 +224,23 @@ class Workspace:
         self.skills_dir = RUNS / "studio-skills"
         self.cluster = StudioMain(RUNS / "studio-main")
         self.mcp_node = StudioMCPNode(RUNS / "studio-mcp-node", self.cluster)
+        self.service_node = ServiceNode(RUNS / "studio-service-node")
+        self.service_receipt = None
+
+    def service_action(self, action, data):
+        node = self.service_node
+        if action == "connection":
+            return node.connection(data.get("role"))
+        if action == "task":
+            return node.create_task(data.get("title"), data.get("description"), data.get("request_id"))
+        self.service_receipt = None
+        if action == "stop":
+            return node.stop()
+        if action == "start":
+            port = node.load()["task_port"] if node.config.exists() else free_loopback_port()
+            node.initialize(port)
+        self.service_receipt = node.start() if action == "start" else node.check()
+        return self.service_receipt
 
     def panel(self):
         try:
@@ -414,10 +432,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, report)
         if self.path == "/api/setup":
             return self.json(200, {"token": workspace.token, "diagnostics": diagnostics(), "panel": workspace.panel()})
-        if self.path in ("/api/skills", "/api/tasks", "/api/mcp-node/status"):
+        if self.path in ("/api/skills", "/api/tasks", "/api/mcp-node/status", "/api/service-node/status"):
             if not secrets.compare_digest(self.headers.get("X-Studio-Token", ""), workspace.token):
                 return self.json(403, {"error": "Open Studio using the printed local address"})
             try:
+                if self.path == "/api/service-node/status":
+                    return self.json(200, {"configured": workspace.service_node.config.is_file(),
+                                           "node": workspace.service_receipt})
                 if self.path == "/api/mcp-node/status":
                     return self.json(200, workspace.mcp_node.status())
                 if self.path == "/api/skills":
@@ -486,6 +507,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, workspace.mcp_node.connection())
             if self.path == "/api/mcp-node/stop":
                 return self.json(200, workspace.mcp_node.stop())
+            if self.path in ("/api/service-node/start", "/api/service-node/check", "/api/service-node/stop",
+                             "/api/service-node/connection", "/api/service-node/task"):
+                return self.json(200, workspace.service_action(self.path.rsplit("/", 1)[1], data))
             if self.path == "/api/skills/check":
                 return self.json(200, {"skill": validate_skill(data.get("skill"))})
             if self.path == "/api/skills/publish":

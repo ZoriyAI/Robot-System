@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "scope": "Read-only native OpenCode 2 agent workflow with an authenticated local MCP Node",
+  "opencode_version": "2.5.1",
+  "model": "Qwen3.8-27B Q4_K_M",
+  "inference_route": "Robot-System Main to a 32 GiB CPU Node",
+  "elapsed_s": 363.811,
+  "completed": true,
+  "tool_calls": [
+    "skills_list",
+    "cluster_instructions",
+    "skills_read"
+  ],
+  "final_receipt": {
+    "profile_revision": 1,
+    "skill_name": "robot-system-main",
+    "skill_revision": 1,
+    "skill_sha256": "80ce09bb2fa070afd060139d5334abcd8b0edba12f0c42187a2f81a8c2d984ee"
+  },
+  "instruction_hash_verified": true,
+  "skill_bytes_match_catalog": true,
+  "opencode_step_usage": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1090,
+        "output": 36,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 445,
+        "output": 43,
+        "reasoning": 0,
+        "cache": {
+          "read": 1125,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 485,
+        "output": 213,
+        "reasoning": 0,
+        "cache": {
+          "read": 1612,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "boundary": "This case verifies native instructions and skill use. Queue contention and persistent memory use independent receipts."
+}

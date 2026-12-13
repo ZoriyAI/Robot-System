@@ -21,6 +21,27 @@
     }
   },
   {
+    "id": "agent-team",
+    "guide": "#studio-service-node",
+    "proof": "SERVICE-NODE-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "I want several agents to work in one queue without doing the same task twice",
+      "action": "Create one task in Studio and give each worker its own key. Review work using the task ID.",
+      "evidence": "A real Ubuntu VM ran the queue and memory. Two test clients tried to claim the same task. One succeeded.",
+      "guideLabel": "Open the team workflow",
+      "proofLabel": "Queue and memory verification"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Хочу, чтобы агенты работали с одной очередью и не брали задачу вдвоём",
+      "action": "Создайте задачу в Studio и выдайте каждому агенту отдельный ключ. Проверяйте работу по ID.",
+      "evidence": "Очередь и память работали в виртуальной Ubuntu. Два тестовых клиента одновременно запросили одну задачу. Она досталась одному.",
+      "guideLabel": "Посмотреть работу команды",
+      "proofLabel": "Проверка очереди и памяти"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

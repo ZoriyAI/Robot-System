@@ -63,6 +63,43 @@
           <label id="mcp-token-fallback" hidden><span data-copy="mcpConnectionKey">Access key</span><input id="mcp-node-token" type="password" readonly></label>
         </div>
       </section>
+      <section class="card main-launch mcp-launch" aria-labelledby="service-node-title">
+        <div>
+          <h3 id="service-node-title" data-copy="serviceNodeTitle">Service Node for team tasks and memory</h3>
+          <p data-copy="serviceNodeSummary">Run a shared task queue and keep project notes on this Ubuntu machine.</p>
+        </div>
+        <div class="main-launch-controls">
+          <div class="actions">
+            <button type="button" id="service-node-start" data-copy="serviceNodeStart">Start Service Node</button>
+            <button type="button" id="service-node-check" class="secondary" data-copy="serviceNodeCheck" hidden>Check services</button>
+            <button type="button" id="service-node-stop" class="secondary" data-copy="serviceNodeStop" hidden>Stop services</button>
+          </div>
+          <small id="service-node-status" role="status"></small>
+        </div>
+        <div id="service-node-details" class="mcp-details" hidden>
+          <label><span data-copy="serviceNodeAddress">Task queue MCP address</span><input id="service-node-address" readonly spellcheck="false"></label>
+          <p id="service-node-scope"></p>
+          <label><span data-copy="serviceNodeRoleLabel">Access for an agent</span>
+            <select id="service-node-role">
+              <option value="viewer" data-copy="serviceNodeViewer">Read tasks</option>
+              <option value="worker-one" data-copy="serviceNodeWorkerOne">Worker 1</option>
+              <option value="worker-two" data-copy="serviceNodeWorkerTwo">Worker 2</option>
+            </select>
+          </label>
+          <div class="actions">
+            <button type="button" id="service-node-copy" class="secondary" data-copy="mcpNodeCopy">Copy access key</button>
+            <label id="service-node-token-fallback" hidden><span data-copy="mcpConnectionKey">Access key</span><input id="service-node-token" type="password" readonly></label>
+          </div>
+          <form id="service-node-task-form" class="service-task">
+            <h4 data-copy="serviceTaskHeading">Give the team its first task</h4>
+            <label><span data-copy="serviceTaskTitle">Task title</span><input name="title" maxlength="160" required></label>
+            <label><span data-copy="serviceTaskDescription">What result should the agent produce?</span><textarea name="description" rows="3" maxlength="3000" required></textarea></label>
+            <button type="submit" id="service-node-task" data-copy="serviceTaskSubmit">Add task to the queue</button>
+            <small id="service-node-task-result" role="status"></small>
+          </form>
+        </div>
+        <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/SERVICE-NODE.en.md" id="service-node-guide" target="_blank" rel="noopener" data-copy="serviceNodeGuide">Set up Docker and connect agents ↗</a></p>
+      </section>
       <p><a href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/STUDIO.en.md#first-launch" data-studio-doc target="_blank" rel="noopener"><span data-copy="requirements">Requirements and dependencies ↗</span></a></p>
       <div class="grid">
         <form id="robot-form" class="card">

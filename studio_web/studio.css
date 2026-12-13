@@ -57,6 +57,9 @@ nav small { font-size: .82rem; }
 .main-launch-controls{display:grid;gap:.4rem}
 .main-launch-controls small:empty{display:none}
 .mcp-launch .actions{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}
+.service-task{display:grid;gap:.65rem;padding-top:1rem;border-top:1px solid var(--line)}
+.service-task button{justify-self:start}
+.service-task [role="status"]{overflow-wrap:anywhere}
 .mcp-details{flex:1 0 100%;min-width:0;border-top:1px solid var(--line);padding-top:.8rem;display:grid;gap:.65rem}
 .mcp-details label{width:min(100%,35rem)}
 .mcp-details p{font-variant-numeric:tabular-nums}

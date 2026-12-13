@@ -1309,3 +1309,23 @@ for (const [language, base, width] of [["en", defaultSite, 1440], ["ru", site, 3
     expect(await pageSize(page)).toEqual([width, width]);
   });
 }
+
+for (const [language, base, width] of [["en", defaultSite, 1440], ["ru", site, 390]]) {
+  test(`Service Node evidence and setup link use ${language}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto(base + "#studio-service-node");
+    const section = page.locator("#studio-service-node");
+    await expect.poll(() => section.evaluate(card => {
+      const heading = card.querySelector("h3").getBoundingClientRect();
+      const header = document.querySelector("header").getBoundingClientRect();
+      return heading.top >= header.bottom && heading.top < innerHeight;
+    })).toBe(true);
+    const image = section.getByRole("img");
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveAttribute("src", new RegExp(`studio-service-node[.]${language}[.]png$`));
+    await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(370);
+    const link = section.getByRole("link", { name: language === "ru" ? "Настроить Service Node" : "Set up Service Node" });
+    await expect(link).toHaveAttribute("href", new RegExp(language === "ru" ? "SERVICE-NODE[.]md$" : "SERVICE-NODE[.]en[.]md$"));
+    expect(await pageSize(page)).toEqual([width, width]);
+  });
+}

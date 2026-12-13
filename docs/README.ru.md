@@ -20,6 +20,7 @@
 | Перенести обученный адаптер в Model Server | [Проверенный экспорт LoRA](ADAPTER-EXPORT.md) |
 | Продолжить прерванное дообучение | [Восстановление через Studio и CLI](CPU-TRAINING.md#как-продолжить-прерванное-дообучение-на-cpu) · [Результаты проверки](LORA-RECOVERY-RESULTS.json) |
 | Запустить модель на CPU и подключить OpenCode | [Model Server](MODEL-SERVER.ru.md) · [Замеры скорости](MODEL-SERVER-DESIGN.ru.md) |
+| Запустить общую очередь и сохранить заметки после перезапуска | [Service Node](SERVICE-NODE.md) |
 | Подключить агентов к общим инструкциям и навыкам | [MCP Node](CLUSTER-MCP.md#mcp-node) · [Совместная работа](TEAM-WORKFLOW.md) |
 | Узнать, на каких этапах модели нужен интернет | [Сетевые подключения Model Server](MODEL-SERVER.ru.md#когда-виртуалке-нужен-интернет) |
 | Спланировать ноды и перенести файлы моделей | [Кластер и хранилище](MODEL-CLUSTER.md) |

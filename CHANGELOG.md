@@ -30,6 +30,12 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.14 · 2026-12-13
+
+- Install a local Service Node from Viewfinder Studio with an authenticated queue and private project memory. Studio verifies both services, creates a team task and offers separate reader and worker credentials. [Guide](docs/SERVICE-NODE.en.md) · [Test record](docs/SERVICE-NODE-RESULTS.json)
+- Split the Basic Memory data and project directories after the indexer found its own logs. Extend the health startup window so the first SQLite migration can finish. Stage the public embedding revision and verify its weights during installation, then run the memory container with offline model loading.
+- Use the Task Orchestrator 4 authenticated list operation. The removed item list route previously caused the readiness check to fail even when the queue was healthy. The live Studio flow now verifies the list and creates a task. The same task and separate memory note were recovered after a full guest reboot.
+
 ## 0.2.0-rc.13 · 2026-12-13
 
 - Start a local MCP Node in Viewfinder Studio. Its readiness check reads the approved role instructions and skill bytes, then asks Main for current nodes. Share an expiring access key with a compatible client. A separate run saw two ready Nodes and matched the result of a context check. A mismatched project had an empty catalog. [Guide](docs/CLUSTER-MCP.en.md#mcp-node) · [Test record](docs/CLUSTER-MCP-NODE-RESULTS.json)

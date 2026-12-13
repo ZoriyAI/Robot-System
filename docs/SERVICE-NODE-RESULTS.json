@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "scope": "Service Node in Ubuntu 24.04 QEMU/KVM",
+  "studio_first_workflow": {
+    "guest": "Ubuntu 24.04 KVM, 2 vCPU, 4 GiB",
+    "preloaded_oci_images": true,
+    "cold_start_s": 142.8,
+    "task_and_memory_responded": true,
+    "viewport_widths": [
+      390,
+      1280
+    ],
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "connection": {
+      "same_url": true,
+      "unique_keys": true,
+      "operator_blocked": true
+    },
+    "reload": true,
+    "stop_through_studio": true,
+    "browser_regressions_passed": 80
+  },
+  "note": "This browser receipt verifies service startup, task creation and separate keys in a fresh workspace.",
+  "native_runtime": {
+    "worker_claim_and_container_restart": {
+      "task_from_studio": true,
+      "worker_claimants": 2,
+      "claim_winners": 1,
+      "different_client_memory_read": true,
+      "task_note_recovered": true,
+      "memory_note_recovered": true,
+      "scope": "containers",
+      "duration_s": 95.475
+    },
+    "same_disk_guest_reboot": {
+      "task_from_studio": true,
+      "worker_claimants": 2,
+      "task_note_recovered": true,
+      "memory_note_recovered": true,
+      "scope": "guest-reboot",
+      "duration_s": 6.627
+    }
+  },
+  "embedding_model": {
+    "repository": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "model_bytes": 66465124,
+    "sha256": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+    "scope": "A separate installer container supplied a verified public model before the internal memory service started."
+  },
+  "network_boundary": {
+    "tasks_loopback": true,
+    "memory_port_published": false,
+    "memory_network_internal": true,
+    "download_stage_mounts_notes": false,
+    "memory_model_mount_read_only": true,
+    "verified_weights_sha256": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431"
+  },
+  "dependencies": {
+    "task_orchestrator": "ghcr.io/jpicklyk/task-orchestrator@sha256:f1a4ee541cc785d181bc29e7807f074179f8de438fbff807b2fef2c1cbee1542",
+    "basic_memory": "ghcr.io/basicmachines-co/basic-memory@sha256:dcf268380587390d67cab6b10ae0169bfe2bb48074a65b07d6b3b95d134c0ea9"
+  }
+}

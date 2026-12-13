@@ -1,0 +1,191 @@
+"""Manage only the Compose project and credentials owned by this Service Node."""
+
+from contextlib import contextmanager
+import fcntl
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+from urllib.error import URLError
+from urllib.request import Request, build_opener, ProxyHandler
+
+from model_server.cluster_enrollment import private_file, save_config
+
+
+COMPOSE = Path(__file__).with_name("compose.yaml")
+MEMORY_PROBE = Path(__file__).with_name("memory_probe.py")
+EMBEDDING_SEED = Path(__file__).with_name("embedding_seed.py")
+DEFAULT_TASK_PORT = 31301
+ROLES = {
+    "operator": ("human", ["admin"]),
+    "worker-one": ("agent", ["read", "advance"]),
+    "worker-two": ("agent", ["read", "advance"]),
+    "viewer": ("agent", ["read"]),
+}
+
+
+class ServiceNode:
+    def __init__(self, root):
+        self.root = Path(root).expanduser().absolute()
+        self.config = self.root / "service.json"
+
+    @contextmanager
+    def locked(self, create=False):
+        if create:
+            self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if (self.root.is_symlink() or not self.root.is_dir()
+                or self.root.stat().st_mode & 0o077):
+            raise ValueError("Use an owner-only Service Node directory.")
+        fd = os.open(self.root / "service.lock", os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise ValueError("Another operation for this Service Node is still running.") from error
+            yield
+
+    def load(self):
+        if not self.config.is_file() or self.config.is_symlink() or self.config.stat().st_mode & 0o077:
+            raise ValueError("Initialize this Service Node first.")
+        value = json.loads(self.config.read_text())
+        if (not isinstance(value, dict) or value.get("schema") != 1
+                or not re.fullmatch(r"robot-service-[a-f0-9]{12}", str(value.get("project")))
+                or not valid_port(value.get("task_port"))):
+            raise ValueError("The saved Service Node configuration is invalid.")
+        return value
+
+    def read_key(self, role):
+        path = self.root / (role + ".key")
+        if path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o077:
+            raise ValueError(f"The {role} key must be an owner-only regular file.")
+        value = path.read_text(encoding="ascii").strip()
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{43}", value):
+            raise ValueError(f"The {role} key is invalid.")
+        return value
+
+    def initialize(self, port):
+        if not valid_port(port):
+            raise ValueError("The local task port must be between 1024 and 65535.")
+        with self.locked(create=True):
+            if self.config.exists() or self.config.is_symlink():
+                config = self.load()
+                if port != config["task_port"]:
+                    raise ValueError("This workspace already uses a different task port.")
+            else:
+                config = {"schema": 1, "project": "robot-service-" + secrets.token_hex(6), "task_port": port}
+                save_config(self.config, config)
+            entries = []
+            for role, (kind, capabilities) in ROLES.items():
+                path = self.root / (role + ".key")
+                if not path.exists() and not path.is_symlink():
+                    private_file(path, secrets.token_urlsafe(32) + "\n")
+                digest = sha256(self.read_key(role).encode("ascii")).hexdigest()
+                record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
+                if kind == "agent":
+                    record["scope"] = {"tags_include": [config["project"]]}
+                entries.append(record)
+            tokens = self.root / "api-tokens.json"
+            expected = {"version": 1, "tokens": entries}
+            if tokens.exists() or tokens.is_symlink():
+                if tokens.is_symlink() or not tokens.is_file() or json.loads(tokens.read_text()) != expected:
+                    raise ValueError("The task authorization file differs from this workspace's credentials.")
+            else:
+                save_config(tokens, expected)
+            # The non-root container reads the hashes through a read-only bind mount.
+            tokens.chmod(0o644)
+            return {**config, "roles": list(ROLES)}
+
+    def compose(self, config, args, *, limit, stdin=None):
+        env = {name: value for name, value in os.environ.items() if not name.startswith("COMPOSE_")}
+        env["ROBOT_SERVICE_TASK_PORT"] = str(config["task_port"])
+        env["ROBOT_SERVICE_EMBEDDING_SEED"] = str(EMBEDDING_SEED)
+        command = ["docker", "--host", "unix:///var/run/docker.sock", "compose", "--ansi", "never",
+                   "--project-directory", str(self.root), "--project-name", config["project"], "-f", str(COMPOSE),
+                   *args]
+        try:
+            return subprocess.run(command, env=env, text=True, timeout=limit, input=stdin, check=True,
+                                  capture_output=True).stdout
+        except subprocess.TimeoutExpired as error:
+            raise ValueError("Docker Compose is taking longer than expected. Check the services and try again.") from error
+        except subprocess.CalledProcessError as error:
+            detail = (error.stderr or error.stdout).strip().splitlines()
+            raise ValueError(detail[-1][:240] if detail else "Docker Compose could not run this operation.") from error
+
+    def start(self):
+        with self.locked():
+            config = self.load()
+            self.compose(config, ["up", "--detach", "--wait", "--wait-timeout", "180", "--pull", "missing"], limit=360)
+            return self.check_services(config)
+
+    def check(self):
+        with self.locked():
+            return self.check_services(self.load())
+
+    def check_services(self, config):
+        queue = self.task_operation(config, "viewer", "items_read", {"select": "list", "limit": 1})
+        if not isinstance(queue.get("items"), list):
+            raise ValueError("The task service did not return a queue.")
+        response = self.compose(config, ["exec", "-T", "memory", "python", "-"],
+                                limit=15, stdin=MEMORY_PROBE.read_text())
+        memory = json.loads(response)
+        if memory.get("project") != "main" or memory.get("read") is not True:
+            raise ValueError("Basic Memory did not read the shared project.")
+        return {**config, "tasks": True, "memory": True, "task_mcp": f"http://127.0.0.1:{config['task_port']}/mcp",
+                "memory_project": memory["project"]}
+
+    def task_operation(self, config, role, tool, arguments):
+        endpoint = f"http://127.0.0.1:{config['task_port']}/api/v1/ops/{tool}"
+        headers = {"Authorization": "Bearer " + self.read_key(role), "Content-Type": "application/json"}
+        request = Request(endpoint, data=json.dumps(arguments).encode(), headers=headers)
+        try:
+            with build_opener(ProxyHandler({})).open(request, timeout=5) as response:
+                result = json.load(response)
+        except (URLError, TimeoutError) as error:
+            raise ValueError("The task service rejected the operation.") from error
+        if result.get("ok") is not True or not isinstance(result.get("data"), dict):
+            raise ValueError("The task service did not verify the operation.")
+        return result["data"]
+
+    def create_task(self, title, description, request_id):
+        if not isinstance(title, str) or not 1 <= len(title.strip()) <= 160:
+            raise ValueError("A task title must be between 1 and 160 characters.")
+        if not isinstance(description, str) or not 1 <= len(description.strip()) <= 3000:
+            raise ValueError("Describe how to verify the task, up to 3,000 characters.")
+        if not isinstance(request_id, str) or not re.fullmatch(r"[a-f0-9-]{36}", request_id):
+            raise ValueError("A task submission must have a valid request ID.")
+        with self.locked():
+            config = self.load()
+            tag = config["project"]
+            root = self.create_item(config, {"type": "project", "title": "Robot-System team tasks",
+                                           "tags": [tag], "idempotencyKey": tag + "-root-v1"})
+            task = self.create_item(config, {"type": "task", "title": title.strip(), "description": description.strip(),
+                                           "tags": [tag], "parentId": root["id"], "idempotencyKey": request_id})
+            return {"id": task["id"], "parent_id": root["id"], "project": tag}
+
+    def create_item(self, config, fields):
+        result = self.task_operation(config, "operator", "items_write", {"atomic": True, "ops": [{"op": "create", **fields}]})
+        items = result.get("results", [])
+        if len(items) != 1 or not items[0].get("ok") or not items[0].get("id"):
+            raise ValueError("The task service did not confirm the task ID.")
+        return items[0]
+
+    def connection(self, role):
+        if not isinstance(role, str) or role not in ("worker-one", "worker-two", "viewer"):
+            raise ValueError("serviceNodeRole")
+        with self.locked():
+            config = self.load()
+            return {"url": f"http://127.0.0.1:{config['task_port']}/mcp",
+                    "project": config["project"], "token": self.read_key(role)}
+
+    def stop(self):
+        with self.locked():
+            config = self.load()
+            self.compose(config, ["stop", "--timeout", "15"], limit=55)
+            return {"project": config["project"], "stopped": True}
+
+
+def valid_port(value):
+    return type(value) is int and 1024 <= value <= 65535
