@@ -60,6 +60,8 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 
 **Service a Node while a reply is running.** Main lets an active request finish and routes new requests to ready replicas. The home model kept responding while the cloud Node was paused. [How to pause a Node](docs/MODEL-CLUSTER.en.md#pause-a-node-for-maintenance) · [Live test](docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json)
 
+Reinstalling the published Bot Node on Vultr kept all three instruction files byte for byte. The operator used the same Main pairing and the bot reported both model IDs through MCP. [Published cloud verification](docs/MAIN-PANEL-BOT-NODE-RESULTS.json)
+
 ## What’s new in Release Candidate 2
 
 - The phone showcase puts the real Studio workspace and the download in the first view. Both READMEs start with a short path to a working result.

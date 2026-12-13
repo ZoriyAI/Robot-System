@@ -629,12 +629,16 @@ function mainBotNodeCase(russian) {
   const scenario = word(
     "We used the provider's Ubuntu image. After a restart Main reopened the saved Node. A deliberate SSH interruption left the home worker ready, and the cloud bot became reachable again.",
     "Использовали стандартный образ Ubuntu у провайдера. После перезапуска Main снова подключил сохранённую ноду. При контрольном обрыве домашняя нода оставалась готова, а доступ к облачному боту восстановился.");
+  const verified = result.published_reinstall;
+  const reinstall = verified ? word(
+    `We reinstalled Bot Node from the published RC7 archive. All three instruction files matched byte for byte. The existing Main pairing worked, and the bot read both live model IDs through MCP in ${number.format(verified.chat_seconds)} s.`,
+    `Переустановили Bot Node из опубликованного RC7. Все три файла инструкций совпали побайтово. Прежняя привязка к Main сработала, и бот получил оба ID моделей через MCP за ${number.format(verified.chat_seconds)} с.`) : "";
   const guide = word("MODEL-CLUSTER.en.md#add-a-node-from-the-main-panel", "MODEL-CLUSTER.md#добавление-ноды-из-панели-main");
   const noIso = word("MODEL-SERVER.md#use-a-provider-image-without-an-iso", "MODEL-SERVER.ru.md#установка-на-образ-провайдера-без-iso");
   const language = russian ? "ru" : "en";
   return `<section class="feature-measurements" id="main-bot-node-setup" aria-labelledby="main-bot-node-title">` +
     `<h4 id="main-bot-node-title">${word("Add a remote bot from Main", "Подключите облачного бота из Main")}</h4>` +
-    `<div class="fixes-update"><div><p>${intro}</p><p>${scenario}</p>${plot}</div>` +
+    `<div class="fixes-update"><div><p>${intro}</p><p>${scenario}</p>${reinstall ? `<p>${reinstall}</p>` : ""}${plot}</div>` +
     `<figure class="bench"><img id="main-bot-panel-preview" width="390" height="844" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${mainBotImages[language]}" alt="${word("Main panel with a home model and a ready Bot Node", "Панель Main с домашней моделью и готовой Bot Node")}">` +
     `<figcaption>${word("Live Main panel on a phone-sized screen", "Рабочая панель Main на экране телефона")}</figcaption></figure></div>` +

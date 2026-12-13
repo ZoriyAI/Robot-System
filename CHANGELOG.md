@@ -23,6 +23,7 @@
 
 - Pause or resume a Node from Main. Existing inference streams and bot chats can finish. Main asks for confirmation before pausing the last ready copy of a model and remembers the pause across restarts. [Guide](docs/MODEL-CLUSTER.en.md#pause-a-node-for-maintenance)
 - In a live home and Vultr test, the cloud stream reached its final marker, new cloud requests were refused, and the home model answered. The Russian panel resumed the cloud Node after a Main restart and the model answered again. [Results](docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json)
+- Fixed Bot Node installation when the administrator's inherited file creation mask prevented the dedicated service account from reading its new profile. The RC7 cloud attempt rolled back to the prior active profile. The retry used the expected installer permissions.
 
 ## 0.2.0-rc.7 · 2026-12-13
 
