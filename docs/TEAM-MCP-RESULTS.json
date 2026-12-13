@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "scenario": "An authenticated Team MCP gateway shares a task and approved instructions between local and remote clients.",
+  "gateway": {
+    "version": "1.8.1",
+    "connection": "loopback plus authorized SSH forwarding"
+  },
+  "queue": {
+    "version": "4.0.2",
+    "host": "Separate Ubuntu QEMU guest",
+    "role_keys": "One upstream credential per role"
+  },
+  "native": {
+    "tool_lists": {
+      "viewer": [
+        "cluster_instructions",
+        "items_read",
+        "notes_read",
+        "skills_list",
+        "skills_read"
+      ],
+      "worker-one": [
+        "advance",
+        "cluster_instructions",
+        "items_read",
+        "notes_read",
+        "skills_list",
+        "skills_read"
+      ],
+      "worker-two": [
+        "advance",
+        "cluster_instructions",
+        "items_read",
+        "notes_read",
+        "skills_list",
+        "skills_read"
+      ]
+    },
+    "matching_skill_reads": 3,
+    "skill_sha256": "65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc",
+    "authorization_status": {
+      "missing": 401,
+      "wrong_audience": 401,
+      "wrong_role": 403,
+      "wrong_subject": 403,
+      "wrong_project": 403,
+      "expired": 401,
+      "allowed": 200
+    },
+    "stateless_downstream": true,
+    "queue_workers": 2,
+    "one_winner": true,
+    "other_worker_could_not_release": true,
+    "release_rejection_code": "not_claim_holder",
+    "same_task_id_across_three_clients": true,
+    "scope": "Gateway loopback, native Task Orchestrator in a different Ubuntu guest over SSH loopback tunnel",
+    "wall_s": 54.441
+  },
+  "remote_viewer": {
+    "client_location": "Existing Ubuntu Vultr CPU Node",
+    "transport": "SSH loopback reverse forwarding",
+    "task_id_matched": true,
+    "mcp_skill_sha256": "65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc",
+    "role": "viewer",
+    "advance_available": false,
+    "unauthenticated_status": 401,
+    "wall_s": 6.257
+  },
+  "limits": "Native role and external machine checks use SSH forwarding. The remote viewer used an independent MCP client. Hosted OAuth and shared Basic Memory access have their own acceptance checks.",
+  "bot": {
+    "bot": "ZeroClaw 0.9.0",
+    "model": "qwen3-4b-q4-k-m",
+    "role": "viewer",
+    "elapsed_s": 35.009,
+    "return_code": 0,
+    "source_sha256": "10c620e348450f165373a0a824ffbb76a32f73e9937bea1f66b704706547733b",
+    "final_task_id_match": true,
+    "final_skill_hash_match": true,
+    "tools": "The packaged stdio viewer adapter read the task and approved skill at the same Team MCP gateway. The local Qwen model answered through installed ZeroClaw in a separate temporary profile on the existing Vultr Node."
+  }
+}

@@ -42,6 +42,8 @@ The first release provides a shared Main connection and a compact skill. Diagnos
 
 ## MCP Node
 
+For an agent on another machine that also needs the authenticated task queue, connect a role through [Team MCP](TEAM-MCP.en.md).
+
 The first launch on Ubuntu 24.04 x86-64 needs Python 3.12, its `python3.12-venv` package, OpenSSL, and access to GitHub and PyPI for verified dependencies. You can start the Node and connect clients before loading a model. Share the key only with the intended client.
 
 The first download and connection check took 143.682 seconds in the isolated Ubuntu guest with 2 vCPUs and 4 GiB of RAM. The installed gateway and virtual environment stay in Studio's private workspace for the next launch.

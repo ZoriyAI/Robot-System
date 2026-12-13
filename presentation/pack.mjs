@@ -88,6 +88,7 @@ const agentActivityImages = await localizedCapture("studio-agent-activity");
 const agentWorker = JSON.parse(await read("../docs/AGENT-WORKER-RESULTS.json"));
 const studioAgentScheduleImages = await localizedCapture("studio-agent-schedule");
 const agentSchedule = JSON.parse(await read("../docs/AGENT-SCHEDULE-RESULTS.json"));
+const teamMCP = JSON.parse(await read("../docs/TEAM-MCP-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -731,6 +732,37 @@ function studioAgentActivityCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/AGENT-WORKER-RESULTS.json">${evidenceLabel}</a></div></div>` +
     `<figure class="bench"><img id="studio-agent-activity-preview" width="336" height="${height}" loading="lazy" decoding="async" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function teamMCPCase(russian) {
+  const locale = russian ? "ru" : "en";
+  const copy = (en, ru) => russian ? ru : en;
+  const seconds = value => new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value);
+  const title = copy("Let remote agents share the team’s work", "Подключите удалённых агентов к работе команды");
+  const description = copy(
+    "Give each collaborator a role address. All three can read the same instructions, skills and tasks. The workers receive separate task queue credentials.",
+    "Выдайте каждому участнику адрес его роли. Все трое увидят общие инструкции, навыки и задачи. Рабочие роли получат отдельные права на задачи.");
+  const remote = seconds(teamMCP.remote_viewer.wall_s);
+  const result = copy(
+    `Three clients read the same task and skill. Two workers competed and one received the task. A viewer on a Vultr CPU Node independently read both records in ${remote} s over SSH.`,
+    `Три клиента прочитали одну и ту же задачу и навык. Когда два агента запросили задачу, она досталась одному. Наблюдатель на CPU-ноде Vultr отдельно прочитал обе записи через SSH за ${remote} с.`);
+  const bot = teamMCP.bot ? copy(
+    `ZeroClaw with Qwen3‑4B called the viewer's tool and returned the exact task ID and skill hash in ${seconds(teamMCP.bot.elapsed_s)} s.`,
+    `ZeroClaw с Qwen3‑4B вызвал инструмент наблюдателя и вернул точные ID задачи и хеш навыка за ${seconds(teamMCP.bot.elapsed_s)} с.`) : "";
+  const roles = [
+    [copy("Viewer", "Наблюдатель"), copy("Reads tasks, notes and skills. Can independently verify a result.", "Читает задачи, заметки и навыки. Может самостоятельно сверить результат.")],
+    [copy("Worker 1", "Агент 1"), copy("Can read the project and hold its own task claim.", "Читает проект и берёт задачи от своего имени.")],
+    [copy("Worker 2", "Агент 2"), copy("Receives a distinct credential. The live test denied a request to release the other worker’s task.", "Получает свой ключ. В живом тесте шлюз не дал освободить задачу другого агента.")],
+  ];
+  const guide = copy("TEAM-MCP.en.md", "TEAM-MCP.md");
+  const guideLabel = copy("Connect an agent", "Подключить агента");
+  const proofLabel = copy("Claims, permissions and timings", "Права, захват задачи и замеры");
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="team-mcp" aria-labelledby="team-mcp-heading">` +
+    `<div class="mcp-node-copy"><h3 id="team-mcp-heading">${title}</h3><p>${description}</p><p>${result}</p>` +
+    (bot ? `<p>${bot}</p>` : "") +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/TEAM-MCP-RESULTS.json">${proofLabel}</a></div></div>` +
+    `<div class="team-mcp-lanes">${roles.map(([name, detail], i) =>
+      `<details${i === 0 ? " open" : ""}><summary>${name}</summary><p>${detail}</p></details>`).join("")}</div></section>`;
 }
 
 function mainBotNodeCase(russian) {
@@ -1739,6 +1771,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-service-node></div>', () => studioServiceNodeCase(russian))
     .replace('<div data-studio-agent-schedule></div>', () => studioAgentScheduleCase(russian))
     .replace('<div data-studio-agent-activity></div>', () => studioAgentActivityCase(russian))
+    .replace('<div data-team-mcp></div>', () => teamMCPCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

@@ -385,6 +385,10 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .mcp-node-copy { display: grid; gap: .85rem; }
 .mcp-node-copy h3 { max-width: 26ch; }
 .mcp-node-copy p { color: var(--muted); }
+.team-mcp-lanes { display: grid; gap: .75rem; min-width: 0; }
+.team-mcp-lanes details { padding: .2rem .85rem .65rem; border: 1px solid var(--line); border-radius: .65rem; }
+.team-mcp-lanes summary { display: list-item; min-height: 2.75rem; padding-block: .6rem; cursor: pointer; font-weight: 700; }
+.team-mcp-lanes p { margin: 0; color: var(--muted); }
 .mcp-node-showcase .bench { padding: 0; border: 0; margin: 0; }
 .mcp-node-showcase figcaption { margin: .5rem 0 0; color: var(--muted); font-size: .85rem; }
 .mcp-node-actions { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }

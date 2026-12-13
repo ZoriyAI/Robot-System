@@ -1,0 +1,89 @@
+# Connect team agents through one MCP address per role
+
+[Русский](TEAM-MCP.md) · [Service Node](SERVICE-NODE.en.md) · [Shared skills](CLUSTER-MCP.en.md#mcp-node) · [Team workflow](TEAM-WORKFLOW.en.md)
+
+Use Team MCP when a client on another machine needs the same instructions, skills and task queue as your local team. Give the client its role address and an expiring token. The gateway forwards task calls with that role's queue credential. The client only receives its own gateway token.
+
+| Address | Who uses it | Available operations |
+| --- | --- | --- |
+| `/mcp/viewer` | A reviewer or an assistant that needs to see the work | Read task items and their notes. Read the shared instructions and skills. |
+| `/mcp/worker-one` | The first worker | Read the same project, claim a task, renew its claim, move that task through the queue and release the claim. |
+| `/mcp/worker-two` | The second worker | The same tool set, with a separate queue identity. |
+
+An operator still creates tasks in Studio. Team MCP exposes task notes from Task Orchestrator. Basic Memory remains accessible through the separate private Service Node profile. [Service Node storage and roles](SERVICE-NODE.en.md)
+
+## Start the gateway
+
+1. Start Service Node and obtain an approved instructions and skills profile from MCP Node. Use the profile directory that contains `manifest.json`.
+2. Use Python with the project's MCP dependency and the verified agentgateway 1.8.1 Linux x86‑64 binary. Use a private local folder for the gateway settings. [MCP Node prerequisites](CLUSTER-MCP.en.md#mcp-node)
+3. Save these settings in that folder. Paths can be absolute or relative to the settings file. `service_state` is the private Service Node state directory. For a separate machine, provide the same project's `service.json` and just the selected role key files in a private directory. Its `task_port` must point to the existing queue through an approved local connection, such as an SSH forward.
+4. Point `issuer` and `jwks` at the identity you trust to sign the client tokens. The JWKS file holds public verification keys. Tokens must carry that exact issuer and audience, the Service Node project ID in `project`, and the role name in both `role` and `sub`. Give each role to one worker. Issue short-lived tokens.
+
+```json
+{
+  "gateway_binary": "/absolute/path/to/agentgateway-linux-amd64",
+  "service_state": "/absolute/path/to/private-service-state",
+  "profile": "/absolute/path/to/approved-profile",
+  "issuer": "https://identity.example.org",
+  "audience": "robot-system-team",
+  "jwks": "public-verification-keys.json",
+  "listen_port": 39365,
+  "roles": ["viewer", "worker-one", "worker-two"]
+}
+```
+
+```sh
+python3 -B -m model_server.team_mcp_node /absolute/path/to/team.json --check
+python3 -B -m model_server.team_mcp_node /absolute/path/to/team.json
+```
+
+`--check` validates the pinned gateway configuration and prints the project and role addresses without printing credential values. Check the live queue from your MCP client after starting. For another machine, use a protected SSH connection between its local client port and the gateway's loopback listener. An address beginning with `127.0.0.1` means the machine where that client runs.
+
+## Add the connection in OpenCode 2
+
+Use the role address from the previous step. The example assumes the remote viewer can reach the local forwarded port. Store the viewer token in the client's environment.
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "robot-system-team": {
+        "type": "remote",
+        "url": "http://127.0.0.1:39365/mcp/viewer",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:ROBOT_TEAM_MCP_TOKEN}" }
+      }
+    }
+  }
+}
+```
+
+1. List tools. Confirm `cluster_instructions`, `skills_list`, `skills_read` and `items_read` appear.
+2. Read `robot-system-agent` with its listed revision. Compare the SHA‑256 with the shared registry.
+3. Read a task by its Studio ID. A worker may claim a task it has been assigned. Handle a `claim_held` response by leaving the other worker's claim alone.
+4. Keep the agent's changes in an assigned worktree and pass the exact commit to the reviewer. [Git and review workflow](TEAM-WORKFLOW.en.md)
+
+## Give ZeroClaw a read-only task
+
+The packaged stdio adapter works with the ZeroClaw 0.9.0 used by Bot Node. Put the viewer token in an owner-only file and choose the exact task to review. In a dedicated bot profile, register the server and add the `team` bundle to the agent's `mcp_bundles`. Allow `team__read_shared_receipt` in that profile's tool policy.
+
+```toml
+[[mcp.servers]]
+name = "team"
+command = "/usr/bin/env"
+args = ["PYTHONPATH=/absolute/path/to/Robot-System", "/absolute/path/to/mcp-python", "-B", "-m", "model_server.team_mcp_bot", "--endpoint", "http://127.0.0.1:39365/mcp/viewer", "--token-file", "/private/team-viewer.jwt", "--task-id", "00000000-0000-4000-8000-000000000000"]
+
+[mcp_bundles.team]
+servers = ["team"]
+```
+
+Replace the sample UUID with the Studio task ID. Ask the bot to call `team__read_shared_receipt` and return its task ID and skill SHA‑256. The adapter checks the ID against the queue and hashes the skill bytes. Use `--revision` when your approved `robot-system-agent` skill uses a later revision.
+
+## Verified environment
+
+Pinned agentgateway 1.8.1 used the queue from a separate Ubuntu QEMU guest through SSH. Three clients read the same skill and task. Two workers competed for one task. One received the claim and the other received `not_claim_holder` when it tried to release that claim. A viewer on the existing Vultr CPU Node independently read the exact skill and task ID through SSH in 6.257 seconds. Its tool list provided reading access. [Test record](TEAM-MCP-RESULTS.json)
+
+In a separate run, the installed ZeroClaw 0.9.0 and its existing Qwen3‑4B model used the packaged stdio adapter from that Vultr Node. The final reply matched the exact task ID and skill hash in 35.009 seconds. [Bot record and adapter source hash](TEAM-MCP-RESULTS.json)
+
+These runs use loopback endpoints and SSH forwarding. Direct hosted-client OAuth enrollment remains a separate deployment test. [Agentgateway target credentials](https://agentgateway.dev/docs/standalone/latest/documentation/mcp/configuration-modes/#authentication-with-multiplexing)

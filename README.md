@@ -35,6 +35,8 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 
 **OpenCode 2 on a local model.** Qwen3.8‑27B ran three real read-only MCP tools through OpenCode 2 and returned the exact skill hash. The CPU test returned a final reply in 363.811 s. [Native tool and token record](docs/OPENCODE2-MCP-RESULTS.json)
 
+**Give a remote agent access to the same work.** Team MCP gives a viewer and two workers separate role addresses for the same queue, instructions and skills. Two real workers requested one task and only one received its claim. A viewer on the Vultr CPU Node read the same task and skill in 6.257 s over SSH. [See the role paths](https://zoriyai.github.io/Robot-System/#team-mcp) · [Configuration](docs/TEAM-MCP.en.md) · [Verification](docs/TEAM-MCP-RESULTS.json)
+
 ## Start with Viewfinder Studio
 
 [Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.16/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
