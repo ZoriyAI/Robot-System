@@ -28,6 +28,10 @@ const strings = {
     response_too_large: "The Node's response exceeded the saved receipt limit.",
     invalid_worker_response: "Main could not read the Node's response.", empty_worker_answer: "The model returned an empty answer.",
     diagnostics: "Download diagnostic report", probeMs: "Last health check", reportSaved: "Diagnostic report prepared.",
+    nodeLocation: "Node location", unspecified: "Unspecified", local: "Local", cloud: "Cloud",
+    jobsPlacement: "Where this job may run", selectedPlacement: "Only the selected Node",
+    localPlacement: "Local Nodes only", jobPlacementHelp: "A local-only job needs a Node marked Local in Main.",
+    awaitingLocalNode: "Waiting for the selected Node to be marked Local.",
   },
   ru: {
     title: "Ноды кластера", description: "Подключите Model Server или бота на другой машине.",
@@ -57,6 +61,10 @@ const strings = {
     response_too_large: "Ответ ноды превысил допустимый размер записи.",
     invalid_worker_response: "Main не смог прочитать ответ ноды.", empty_worker_answer: "Модель вернула пустой ответ.",
     diagnostics: "Скачать отчёт диагностики", probeMs: "Последняя проверка", reportSaved: "Отчёт диагностики готов.",
+    nodeLocation: "Расположение ноды", unspecified: "Не указано", local: "Локальная", cloud: "Облачная",
+    jobsPlacement: "Где можно выполнять задачу", selectedPlacement: "Только выбранная нода",
+    localPlacement: "Только локальные ноды", jobPlacementHelp: "Для локальной задачи нужна нода с отметкой «Локальная» в Main.",
+    awaitingLocalNode: "Задача ждёт, пока выбранную ноду снова отметят как локальную.",
   },
 };
 
@@ -139,6 +147,31 @@ function renderNodes(nodes) {
         (language === "ru" ? " мс" : " ms");
       who.append(probe);
     }
+    const location = document.createElement("div");
+    location.className = "node-location";
+    const locationLabel = document.createElement("label");
+    const locationChoice = document.createElement("select");
+    locationChoice.id = node.id + "-location";
+    locationChoice.dataset.nodeControl = node.id + "-location";
+    locationLabel.htmlFor = locationChoice.id;
+    locationLabel.textContent = text.nodeLocation;
+    locationChoice.replaceChildren(...["unspecified", "local", "cloud"].map(value => new Option(text[value], value)));
+    locationChoice.value = node.location ?? "unspecified";
+    locationChoice.addEventListener("change", async () => {
+      locationChoice.disabled = true;
+      let failure;
+      try {
+        await manage("/manage/nodes/location", { node: node.id, location: locationChoice.value });
+      } catch (error) {
+        failure = error.message;
+      } finally {
+        await refresh();
+        if (failure) element("fleet-status").textContent = failure;
+        locationChoice.disabled = false;
+      }
+    });
+    location.append(locationLabel, locationChoice);
+    who.append(location);
     const state = document.createElement("span");
     state.className = "node-status";
     state.textContent = node.maintenance ? (node.active ? text.finishing : text.paused)
@@ -360,7 +393,7 @@ async function refreshJobs() {
       if (id !== openJobId) return;
       element("job-detail").hidden = false;
       element("job-id").textContent = result.id;
-      const state = strings[language][result.status];
+      const state = result.awaiting_local_node ? strings[language].awaitingLocalNode : strings[language][result.status];
       if (element("job-state").textContent !== state) element("job-state").textContent = state;
       const detail = result.result?.answer ?? strings[language][result.result?.reason] ?? "";
       element("job-result").textContent = detail;
@@ -373,13 +406,20 @@ async function refreshJobs() {
 }
 
 element("open-jobs").addEventListener("click", () => {
-  const nodes = lastFleet.map(node => new Option(node.id + " · " + node.model, node.id));
-  const previous = element("jobs-node").value;
-  element("jobs-node").replaceChildren(...nodes);
-  if (nodes.some(option => option.value === previous)) element("jobs-node").value = previous;
+  updateJobNodes();
   element("jobs").showModal();
   refreshJobs();
 });
+function updateJobNodes() {
+  const localOnly = element("jobs-placement").value === "local_only";
+  const eligible = lastFleet.filter(node => !localOnly || node.location === "local");
+  const nodes = eligible.map(node => new Option(node.id + " · " + node.model, node.id));
+  const previous = element("jobs-node").value;
+  element("jobs-node").replaceChildren(...nodes);
+  if (nodes.some(option => option.value === previous)) element("jobs-node").value = previous;
+  element("jobs-submit").disabled = nodes.length === 0;
+}
+element("jobs-placement").addEventListener("change", updateJobNodes);
 element("jobs-close").addEventListener("click", () => element("jobs").close());
 element("jobs-older").addEventListener("click", () => {
   if (nextJobCursor === null || jobCursors.at(-1) === nextJobCursor) return;
@@ -396,11 +436,14 @@ element("jobs-form").addEventListener("submit", async event => {
   const node = lastFleet.find(candidate => candidate.id === element("jobs-node").value);
   if (!node) return;
   const prompt = element("jobs-prompt");
-  const payload = { node: node.id, model: node.model, prompt: prompt.value, max_tokens: Number(element("jobs-tokens").value) };
+  const payload = { node: node.id, model: node.model, prompt: prompt.value,
+    max_tokens: Number(element("jobs-tokens").value), placement: element("jobs-placement").value };
   const signature = JSON.stringify(payload);
   if (jobRequest?.signature !== signature) jobRequest = { signature, id: crypto.randomUUID() };
   const button = element("jobs-submit");
   button.disabled = true;
+  element("jobs-node").disabled = true;
+  element("jobs-placement").disabled = true;
   element("jobs-notice").textContent = "";
   try {
     const result = await manage("/manage/jobs", { request_id: jobRequest.id, ...payload });
@@ -412,7 +455,9 @@ element("jobs-form").addEventListener("submit", async event => {
   } catch (error) {
     element("jobs-notice").textContent = error.message;
   } finally {
-    button.disabled = false;
+    element("jobs-node").disabled = false;
+    element("jobs-placement").disabled = false;
+    updateJobNodes();
   }
 });
 element("job-cancel").addEventListener("click", async () => {

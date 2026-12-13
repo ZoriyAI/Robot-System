@@ -51,6 +51,7 @@
         <label><span data-text="user">SSH user</span><input name="ssh_user" required value="ubuntu" autocomplete="off"></label>
         <label><span data-text="identity">SSH identity on Main</span><select name="identity" required></select></label>
         <label><span data-text="model">Model ID</span><input name="model" required placeholder="qwen3-4b-q4-k-m" maxlength="56"></label>
+        <label><span data-text="nodeLocation">Node location</span><select name="location"><option value="unspecified" data-text="unspecified">Unspecified</option><option value="local" data-text="local">Local</option><option value="cloud" data-text="cloud">Cloud</option></select></label>
         <label id="bot-role" hidden><span data-text="role">Bot role</span><select name="bot_role"><option value="cluster-engineer" data-text="engineer">Cluster engineer</option><option value="release-verifier" data-text="reviewer">Release verifier</option></select></label>
         <label><span data-text="workerKey">Node inference key</span><input name="worker_key" type="password" required autocomplete="off"></label>
         <label><span data-text="revision">Deployment SHA-256</span><input name="revision" required minlength="64" maxlength="64" spellcheck="false"></label>
@@ -91,6 +92,13 @@
         <label><span data-text="jobNode">Node and model</span><select id="jobs-node" required></select></label>
         <label><span data-text="jobTokens">Output token limit</span><input id="jobs-tokens" type="number" value="256" min="1" max="2048" required></label>
       </div>
+      <label><span data-text="jobsPlacement">Where this job may run</span>
+        <select id="jobs-placement" aria-describedby="jobs-placement-help">
+          <option value="selected" data-text="selectedPlacement">Only the selected Node</option>
+          <option value="local_only" data-text="localPlacement">Local Nodes only</option>
+        </select>
+      </label>
+      <p id="jobs-placement-help" data-text="jobPlacementHelp">A local-only job needs a Node marked Local in Main.</p>
       <label><span data-text="jobPrompt">Prompt</span><textarea id="jobs-prompt" rows="4" maxlength="4000" required></textarea></label>
       <div class="dialog-foot"><p id="jobs-notice" class="message" role="status"></p><button id="jobs-submit" class="primary" data-text="jobSubmit">Queue request</button></div>
     </form>
