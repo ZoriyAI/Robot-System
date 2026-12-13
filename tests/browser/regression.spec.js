@@ -726,6 +726,9 @@ test("Agent Node finds a Main model, starts one role and localizes the work rece
   await panel.locator(":scope > summary").click();
   await expect(panel.getByRole("status")).toBeVisible();
   await panel.getByLabel("OpenCode 2 executable").fill(profile.binary);
+  await panel.locator(":scope > summary").click();
+  await panel.locator(":scope > summary").click();
+  await expect(panel.getByLabel("OpenCode 2 executable")).toHaveValue(profile.binary);
   await panel.getByLabel("Main API address").fill(profile.main_url);
   await panel.getByLabel("Main client key").fill("main-test-key");
   await panel.getByLabel("Team MCP gateway address").fill(profile.team_url);
@@ -747,6 +750,25 @@ test("Agent Node finds a Main model, starts one role and localizes the work rece
   await expect(panel.getByText(work.result.summary)).toBeVisible();
   expect(paths).toEqual(["status", "probe", "configure", "status", "pause"]);
   expect(await pageSize(page)).toEqual([390, 390]);
+});
+
+test("Agent Node and the paired productivity chart render in both showcase languages", async ({ page }) => {
+  for (const [language, url, width, serial, parallel] of [
+    ["en", defaultSite, 1280, "52.82 s", "30.52 s"], ["ru", site, 390, "52,82 с", "30,52 с"],
+  ]) {
+    await page.setViewportSize({ width, height: 880 });
+    await page.goto(url + "#studio-agent-node");
+    const scene = page.locator("#studio-agent-node");
+    const capture = scene.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp("studio-agent-node[.]" + language + "[.]png$"));
+    await expect.poll(() => capture.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true);
+    await expect(scene.locator('a[href$="AGENT-NODE-RESULTS.json"]')).toBeVisible();
+    const chart = page.locator("#team-productivity");
+    await expect(chart.locator("dd")).toHaveText([serial, parallel]);
+    await expect(chart.locator('a[href$="TEAM-PRODUCTIVITY-RESULTS.json"]')).toBeVisible();
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
 });
 
 test("Model Server guides setup and explains a context refusal on a phone", async ({ page }) => {

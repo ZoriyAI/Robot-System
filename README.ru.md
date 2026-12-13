@@ -4,7 +4,7 @@
 
 Домашние и облачные машины подключаются через центр управления **Main**. **Model Server** запускает модель и подключает её к OpenCode. **Training VM** дообучает совместимые модели на CPU. В симуляторе можно проверить команды на виртуальных устройствах. **Robot X** — отдельный загрузочный режим, который сохраняет чек-лист и заметки. **Viewfinder Studio** — браузерная панель Robot-System для Linux x86‑64.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.19/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.20/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Руководство пользователя](docs/USER-GUIDE.md) · [Выбрать сценарий](https://zoriyai.github.io/Robot-System/ru/#use-cases) · [Model Server и OpenCode](docs/MODEL-SERVER.ru.md) · [Симулятор и MCP](docs/ROBOT-SIMULATION.md) · [Дообучение на CPU](docs/CPU-TRAINING.md) · [Загрузка Robot X](docs/QUICKSTART.md)
 
@@ -37,9 +37,13 @@
 
 **Дайте агентам общие утверждённые заметки.** Опубликуйте заметку в Studio и добавьте её проверенный путь в задачу. Три роли Team MCP сверили один SHA‑256 после перезапуска хранилища. ZeroClaw с Qwen3‑4B на Vultr применил правило из заметки и предложил отложить слияние до назначения ответственного. [Team Memory на витрине](https://zoriyai.github.io/Robot-System/ru/#studio-team-memory) · [Инструкция](docs/TEAM-MEMORY.md) · [Замеры](docs/TEAM-MEMORY-RESULTS.json)
 
+**Запустите исполнителя OpenCode с моделью от Main.** Выберите модель и расписание в Studio. В реальном прогоне Agent Node использовал Qwen3‑4B на Vultr и применил утверждённую заметку за 98,499 с. Studio сохранила отчёт с проверенными хешами заметки и навыка. [Настройка Agent Node](docs/AGENT-NODE.md) · [Экран Studio](https://zoriyai.github.io/Robot-System/ru/#studio-agent-node)
+
+**Выполняйте независимые проверки параллельно.** В трёх парных замерах домашняя и облачная ноды справились с двумя проверками за **30,524 с параллельно** и за **52,823 с последовательно** по медиане. Все 12 ответов прошли проверку по четырём фактам. [График](https://zoriyai.github.io/Robot-System/ru/#team-productivity) · [Методика и замеры](docs/TEAM-PRODUCTIVITY.md)
+
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.19/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.20/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -49,7 +53,7 @@
 
 Откройте **Рабочее место**, запустите Robot X, добавьте задачу и после завершения откройте ту же сессию. В разделе **Установка** можно импортировать ISO или подготовить учебную VM.
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.19/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.20/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Что можно запустить
 

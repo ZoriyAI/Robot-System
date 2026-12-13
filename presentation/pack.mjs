@@ -93,6 +93,9 @@ const teamPlanImages = await localizedCapture("studio-team-plan");
 const teamPlan = JSON.parse(await read("../docs/TEAM-PLAN-RESULTS.json"));
 const teamMemoryImages = await localizedCapture("studio-team-memory");
 const teamMemory = JSON.parse(await read("../docs/TEAM-MEMORY-RESULTS.json"));
+const agentNodeImages = await localizedCapture("studio-agent-node");
+const agentNode = JSON.parse(await read("../docs/AGENT-NODE-RESULTS.json"));
+const teamProductivity = JSON.parse(await read("../docs/TEAM-PRODUCTIVITY-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -831,6 +834,51 @@ function studioTeamMemoryCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${guideLabel}</a><a href="../docs/TEAM-MEMORY-RESULTS.json">${evidenceLabel}</a></div></div>` +
     `<figure class="bench"><img id="studio-team-memory-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioAgentNodeCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const capture = agentNodeImages[copy("en", "ru")];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const numbers = new Intl.NumberFormat(copy("en", "ru"), { maximumFractionDigits: 3 });
+  const elapsed = numbers.format(agentNode.completed_schedule_run.duration_s);
+  const proof = copy(
+    `OpenCode ${agentNode.opencode} used a model on Vultr from a real Ubuntu guest. In ${elapsed} s it applied the approved merge rule and returned a verified receipt.`,
+    `OpenCode ${agentNode.opencode} использовал модель с Vultr из гостевой Ubuntu. За ${elapsed} с он применил утверждённое правило слияния и вернул проверенный отчёт.`);
+  const guide = copy("AGENT-NODE.en.md", "AGENT-NODE.md");
+  const visual = copy("The Agent Node model and schedule configured in Viewfinder Studio",
+    "В Viewfinder Studio выбраны модель и расписание Agent Node");
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-agent-node" aria-labelledby="studio-agent-node-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-agent-node-heading">${copy("Connect an OpenCode worker to Main", "Подключите исполнителя OpenCode к Main")}</h3>` +
+    `<p>${copy("Choose a model in Studio and set how often to check for work. The worker uses its own Team MCP identity and leaves a receipt with the exact task ID.", "Выберите модель в Studio и задайте интервал опроса. У исполнителя своя роль Team MCP. Результат сохраняется с точным ID задачи.")}</p>` +
+    `<p>${proof}</p><div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up Agent Node", "Настроить Agent Node")}</a>` +
+    `<a href="../docs/AGENT-NODE-RESULTS.json">${copy("Live test results", "Результаты живого теста")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-agent-node-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${visual}" loading="lazy" decoding="async"><figcaption>${visual}</figcaption></figure></section>`;
+}
+
+function teamProductivityCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const numbers = new Intl.NumberFormat(copy("en", "ru"), { maximumFractionDigits: 2 });
+  const { median_serial_s: serial, median_parallel_s: parallel, elapsed_reduction_pct: gain, pairs } = teamProductivity.matched;
+  const rows = [
+    [copy("One after the other", "Последовательно"), serial, "serial"],
+    [copy("Both at once", "Параллельно"), parallel, "parallel"],
+  ];
+  const bars = rows.map(([label, value, mode]) => {
+    const width = (value / Math.max(serial, parallel) * 100).toFixed(2);
+    return `<div><dt>${label}</dt><dd>${numbers.format(value)} ${copy("s", "с")}` +
+      `<span aria-hidden="true"><i class="${mode}" style="--duration:${width}%"></i></span></dd></div>`;
+  }).join("");
+  const guide = copy("TEAM-PRODUCTIVITY.en.md", "TEAM-PRODUCTIVITY.md");
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="team-productivity" aria-labelledby="team-productivity-heading">` +
+    `<div class="mcp-node-copy"><h3 id="team-productivity-heading">${copy("See how much time two agents save", "Сколько времени экономят два агента")}</h3>` +
+    `<p>${copy(`The home and Vultr agents finished two independent reviews ${numbers.format(gain)}% sooner at the median. All 12 answers passed the four-fact check.`,
+      `Домашняя и облачная ноды завершили две независимые проверки на ${numbers.format(gain)}% быстрее по медиане. Все 12 ответов прошли проверку по четырём фактам.`)}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Method and all three pairs", "Методика и все три пары прогонов")}</a>` +
+    `<a href="../docs/TEAM-PRODUCTIVITY-RESULTS.json">${copy("Raw observations", "Данные замера")}</a></div></div>` +
+    `<figure class="team-productivity-chart"><figcaption>${copy(`Seconds to complete both tasks · median of ${pairs} pairs`,
+      `Время на обе задачи · медиана ${pairs} пар`)}</figcaption><dl>${bars}</dl></figure></section>`;
 }
 
 function mainBotNodeCase(russian) {
@@ -1842,6 +1890,8 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-team-mcp></div>', () => teamMCPCase(russian))
     .replace('<div data-studio-team-plan></div>', () => studioTeamPlanCase(russian))
     .replace('<div data-studio-team-memory></div>', () => studioTeamMemoryCase(russian))
+    .replace('<div data-studio-agent-node></div>', () => studioAgentNodeCase(russian))
+    .replace('<div data-team-productivity></div>', () => teamProductivityCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

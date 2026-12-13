@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from service_node.agent_node import AgentNode, agent_action, normalize_settings, opencode_version
-from service_node.opencode_runner import read_approved_context, session_config, task_receipt
+from service_node.agent_node import AgentNode, agent_action, check_managed_policy, normalize_settings, opencode_version
+from service_node.opencode_runner import read_approved_context, read_assigned_skills, read_model_answer, session_config, task_receipt
 from service_node.schedule import render_units
 
 
@@ -61,6 +61,12 @@ class AgentNodeTests(TestCase):
             with self.subTest(keys=list(changed)), self.assertRaises(ValueError):
                 normalize_settings({**self.inputs, **changed}, "worker-one")
 
+    def test_managed_policy_is_detected_before_runtime_permissions_are_used(self):
+        check_managed_policy(self.root)
+        (self.root / "opencode.jsonc").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "agentNodeManagedPolicy"):
+            check_managed_policy(self.root)
+
     @patch("service_node.agent_node.probe")
     def test_require_a_ready_model_before_saving_credentials(self, probe):
         probe.return_value = {"models": ["other-model"]}
@@ -69,10 +75,11 @@ class AgentNodeTests(TestCase):
         self.assertFalse(self.node.config.exists())
 
     def test_opencode_uses_only_the_selected_main_and_read_tools(self):
-        profile = normalize_settings(self.inputs, "worker-one")
+        profile = normalize_settings({**self.inputs, "dispatch": "tools"}, "worker-one")
         config = session_config(profile)
         self.assertEqual(config["enabled_providers"], ["robot-main"])
         self.assertEqual(config["model"], "robot-main/local-gguf")
+        self.assertEqual(config["agents"][config["default_agent"]]["steps"], 4)
         self.assertEqual(config["mcp"]["servers"]["team"]["url"], "http://127.0.0.1:41306/mcp/viewer")
         self.assertEqual(config["permissions"][0], {"action": "*", "resource": "*", "effect": "deny"})
         rules = {rule["action"] for rule in config["permissions"] if rule["effect"] == "allow"}
@@ -80,6 +87,18 @@ class AgentNodeTests(TestCase):
         self.assertNotIn("team_advance", rules)
         self.assertNotIn("shell", rules)
         self.assertNotIn(profile["worker_token"], json.dumps(config))
+
+    @patch("service_node.opencode_runner.team_call")
+    def test_prepared_mode_resolves_assigned_skills_and_omits_model_tool_catalog(self, call):
+        profile = normalize_settings(self.inputs, "worker-one")
+        config = session_config(profile)
+        self.assertTrue(config["mcp"]["servers"]["team"]["disabled"])
+        self.assertFalse(config["providers"]["robot-main"]["models"][profile["model"]]["capabilities"]["tools"])
+        self.assertEqual(config["agents"][config["default_agent"]]["steps"], 2)
+        call.return_value = {"name": "team-memory", "revision": 1, "markdown": SAMPLE, "sha256": DIGEST}
+        result = read_assigned_skills(profile, "Check the rule using skill:team-memory@1")
+        self.assertEqual(result[0]["sha256"], DIGEST)
+        self.assertEqual(call.call_args.args[2:], ("skills_read", {"name": "team-memory", "revision": 1}))
 
     @patch("service_node.opencode_runner.team_call")
     def test_confirm_attached_notes_before_accepting_model_output(self, call):
@@ -109,3 +128,20 @@ class AgentNodeTests(TestCase):
         self.assertIn('"--agent-node"', units[name])
         ordinary = render_units(PROJECT, self.node.root, self.node.role, settings)
         self.assertNotIn("--agent-node", ordinary[f"{PROJECT}-worker-one.service"])
+
+    def test_use_only_the_terminal_open_code_answer_after_tool_calls(self):
+        trace = self.root / "events.jsonl"
+        response = {"summary": "HOLD pending task ownership.", "evidence": [], "notes": []}
+        events = [
+            {"type": "step_start"},
+            {"type": "text", "part": {"text": "Reading the approved rule."}},
+            {"type": "step_finish", "part": {"reason": "tool-calls"}},
+            {"type": "step_start"},
+            {"type": "text", "part": {"text": json.dumps(response)}},
+        ]
+        trace.write_text("".join(json.dumps(event) + "\n" for event in events))
+        with self.assertRaisesRegex(ValueError, "did not finish"):
+            read_model_answer(trace)
+        with trace.open("a") as out:
+            out.write(json.dumps({"type": "step_finish", "part": {"reason": "stop"}}) + "\n")
+        self.assertEqual(read_model_answer(trace), response)

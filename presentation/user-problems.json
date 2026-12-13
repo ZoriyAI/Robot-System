@@ -42,6 +42,27 @@
     }
   },
   {
+    "id": "agent-team-throughput",
+    "guide": "#team-productivity",
+    "proof": "TEAM-PRODUCTIVITY-RESULTS.json",
+    "en": {
+      "workflow": "Team MCP",
+      "problem": "I want to know whether a second agent reduces time on independent work",
+      "action": "Send each independent review to a worker with its own model and queue identity.",
+      "evidence": "Three paired runs measured 52.823 s sequentially and 30.524 s in parallel at the median. All 12 replies matched the expected facts.",
+      "guideLabel": "See the team timing chart",
+      "proofLabel": "Paired run records"
+    },
+    "ru": {
+      "workflow": "Team MCP",
+      "problem": "Хочу понять, насколько второй агент ускорит независимые задачи",
+      "action": "Дайте каждому исполнителю свою модель и роль в общей очереди. Поручите им отдельные проверки.",
+      "evidence": "В трёх парных замерах медиана составила 52,823 с последовательно и 30,524 с параллельно. Все 12 ответов совпали с проверяемыми фактами.",
+      "guideLabel": "Посмотреть график",
+      "proofLabel": "Данные парных запусков"
+    }
+  },
+  {
     "id": "agent-queue-polling",
     "guide": "#studio-agent-schedule",
     "proof": "AGENT-SCHEDULE-RESULTS.json",

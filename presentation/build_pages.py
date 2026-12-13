@@ -182,6 +182,7 @@ def build_language(destination, language):
              "studio-agent-schedule-preview": ("src", f"studio-agent-schedule.{language}.png"),
              "studio-team-plan-preview": ("src", f"studio-team-plan.{language}.png"),
              "studio-team-memory-preview": ("src", f"studio-team-memory.{language}.png"),
+             "studio-agent-node-preview": ("src", f"studio-agent-node.{language}.png"),
              "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
              "cpu-model-sql-replay-source": ("src", cpu_replay + ".mp4"),
              "journal-write-video": ("poster", journal_write + ".png"),
@@ -289,6 +290,7 @@ def build(destination):
     image_files.update(f"studio-agent-schedule.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-team-plan.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-team-memory.{language}.png" for language in ("en", "ru"))
+    image_files.update(f"studio-agent-node.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"

@@ -402,6 +402,12 @@
       "receipts": [],
       "note": "A Vultr reader verified the stored note in 5.350 s. ZeroClaw applied its merge rule with the exact receipt in 46.704 s. See TEAM-MEMORY-RESULTS.json.",
       "note_ru": "Наблюдатель на Vultr сверил заметку за 5,350 с. ZeroClaw применил правило слияния и подтвердил точную запись за 46,704 с. Подробности в TEAM-MEMORY-RESULTS.json."
+    },
+    {
+      "tag": "v0.2.0-rc.20",
+      "receipts": [],
+      "note": "OpenCode Agent Node applied an approved note in 98.499 s through Main and Vultr. Three home and cloud review pairs finished in a median of 30.524 s in parallel versus 52.823 s sequentially.",
+      "note_ru": "Agent Node с OpenCode применил заметку через Main и Vultr за 98,499 с. В трёх парных прогонах медиана двух проверок составила 30,524 с параллельно и 52,823 с последовательно."
     }
   ]
 }

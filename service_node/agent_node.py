@@ -12,7 +12,7 @@ import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
 from model_server.cluster_enrollment import save_config
@@ -25,7 +25,7 @@ MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MODEL_ID = re.compile(r"[a-zA-Z0-9_.-]{1,128}")
 ROLE_TOKEN = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
 PROJECT = re.compile(r"robot-service-[a-f0-9]{12}")
-PROFILE_FIELDS = ("binary", "main_url", "model", "main_key", "team_url", "worker_token", "viewer_token", "context")
+PROFILE_FIELDS = ("binary", "main_url", "model", "main_key", "team_url", "worker_token", "viewer_token", "context", "dispatch")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -49,7 +49,7 @@ def response_json(request, *, failure, timeout=10):
         if error.code in (401, 403):
             raise ValueError("agentNodeCredential") from None
         raise ValueError(failure) from None
-    except (OSError, URLError, UnicodeError, StopIteration, ValueError):
+    except (OSError, UnicodeError, StopIteration, ValueError):
         raise ValueError(failure) from None
 
 
@@ -114,6 +114,13 @@ def opencode_version(binary):
     return version[1]
 
 
+def check_managed_policy(system=Path("/etc/opencode")):
+    # OpenCode's system-managed settings outrank the runtime's tool permissions.
+    candidates = ("opencode.json", "opencode.jsonc", "plugin", "plugins", "agent", "agents")
+    if any((system / part).exists() or (system / part).is_symlink() for part in candidates):
+        raise ValueError("agentNodeManagedPolicy")
+
+
 def ready_models(main_url, key):
     request = Request(main_url + "/models", headers={"Authorization": "Bearer " + key})
     result = response_json(request, failure="agentNodeMain")
@@ -175,12 +182,16 @@ def normalize_settings(settings, role, *, for_probe=False):
         raise ValueError("agentNodeModel")
     if type(context) is not int or not 2048 <= context <= 131072:
         raise ValueError("agentNodeContextInvalid")
+    dispatch = settings.get("dispatch") or "prepared"
+    if dispatch not in ("prepared", "tools"):
+        raise ValueError("agentNodeDispatchMode")
     return {"schema": 1, "project": project, "role": role, "binary": binary, "main_url": main_url,
             "main_key": main_key, "team_url": team_url, "worker_token": worker_token, "viewer_token": viewer_token,
-            "model": model or "", "context": context}
+            "model": model or "", "context": context, "dispatch": dispatch}
 
 
 def probe(settings):
+    check_managed_policy()
     version = opencode_version(settings["binary"])
     models = ready_models(settings["main_url"], settings["main_key"])
     if not {"items_read", "advance"} <= tool_names(settings["team_url"] + "/mcp/" + settings["role"], settings["worker_token"]):
@@ -269,7 +280,7 @@ class AgentNode:
         if not self.config.is_file():
             return None
         config = self.load()
-        return {key: config[key] for key in ("binary", "model", "main_url", "team_url", "project", "context")}
+        return {key: config[key] for key in ("binary", "model", "main_url", "team_url", "project", "context", "dispatch")}
 
     def worker(self, timeout=600):
         return TaskWorker(self, self.role, self.runner, run_timeout=timeout)

@@ -394,6 +394,15 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .team-memory-tests { display: grid; gap: .5rem; margin: 1rem 0; }
 .team-memory-tests > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .team-memory-tests dd { margin: 0; min-width: max-content; font-variant-numeric: tabular-nums; font-weight: 700; }
+.team-productivity-chart { min-width: 0; margin: 0; padding: clamp(.85rem, 3vw, 1.3rem); border-radius: .85rem; border: 1px solid var(--line); background: #101e27; }
+.mcp-node-showcase .team-productivity-chart figcaption { margin: 0 0 .8rem; }
+.team-productivity-chart dl { display: grid; gap: .9rem; margin: 0; }
+.team-productivity-chart dl > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .4rem .75rem; align-items: baseline; }
+.team-productivity-chart dt { color: var(--paper); }
+.team-productivity-chart dd { display: contents; font: 700 .95rem var(--mono); }
+.team-productivity-chart dd span { grid-column: 1 / -1; display: block; height: .65rem; background: #263944; border-radius: 1rem; }
+.team-productivity-chart dd i { display: block; height: 100%; width: var(--duration); border-radius: inherit; background: var(--amber); }
+.team-productivity-chart dd i.parallel { background: var(--cyan); }
 .mcp-node-actions { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }
 .mcp-node-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .mcp-node-actions a:first-child {

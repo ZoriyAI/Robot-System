@@ -234,6 +234,12 @@
             <details>
               <summary data-copy="agentNodeAdvanced">Model limits</summary>
               <label><span data-copy="agentNodeContext">Context size in tokens</span><input name="context" type="number" min="2048" max="131072" step="1" value="8192" required></label>
+              <label><span data-copy="agentNodeDispatch">How OpenCode gets task context</span>
+                <select name="dispatch">
+                  <option value="prepared" data-copy="agentNodeDispatchPrepared">Give OpenCode the verified notes and skills</option>
+                  <option value="tools" data-copy="agentNodeDispatchTools">Let OpenCode use read-only MCP tools</option>
+                </select>
+              </label>
             </details>
             <div class="actions">
               <button type="submit" id="agent-node-save" data-copy="scheduleSave" disabled>Save and start</button>

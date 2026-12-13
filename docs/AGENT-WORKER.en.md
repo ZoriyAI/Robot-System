@@ -4,6 +4,8 @@
 
 Use this when you want an agent to pick up work while you are away and leave the result for you to review. The Service Node maintains the queue. A small worker checks it on schedule and starts the adapter you selected only after receiving a task claim.
 
+For a worker that runs OpenCode on a model from Main, use the guided [Agent Node setup](AGENT-NODE.en.md). This guide also covers attaching your own adapter.
+
 ## Try one task
 
 1. In Viewfinder Studio, select **Setup → Service Node for team tasks and memory**. Start the service and create a small test task. Give it a concrete result, such as a summary of the test case the agent will inspect.

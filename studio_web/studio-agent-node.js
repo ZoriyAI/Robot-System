@@ -10,6 +10,7 @@
   const keys = ["main_key", "worker_token", "viewer_token"];
   const connections = ["binary", "main_url", "team_url", ...keys];
   let busy = false;
+  let profileLoaded = false;
   let checked = null;
   let schedule = null;
   let activity = [];
@@ -22,13 +23,13 @@
   }
 
   function render() {
-    const status = busy ? "scheduleBusy" : message || (schedule?.pending ? "schedulePending"
+    const status = busy || !profileLoaded ? "scheduleBusy" : message || (schedule?.pending ? "schedulePending"
       : schedule?.active ? "scheduleActive" : schedule?.settings ? "scheduleInactive" : "scheduleUnconfigured");
     const memory = checked && !checked.memory && message === "agentNodeChecked" ? " " + t("agentNodeMemoryOff") : "";
     contents.textContent = failure || t(status, { version: checked?.version, model: fields.model.value }) + memory;
     contents.classList.toggle("error", Boolean(failure));
-    for (const input of fields) input.disabled = busy;
-    save.disabled = busy || !checked?.models.includes(fields.model.value);
+    for (const input of fields) input.disabled = busy || !profileLoaded;
+    save.disabled = busy || !profileLoaded || !checked?.models.includes(fields.model.value);
     control.hidden = !schedule?.settings;
     control.textContent = t(schedule?.active && !schedule?.pending ? "schedulePause" : "scheduleResume");
     byId("agent-node-attempt-empty").hidden = !schedule?.settings || Boolean(activity.length);
@@ -43,13 +44,17 @@
       for (const name of [...connections, "model"]) data[name] = fields[name].value.trim();
       data.context = fields.context.valueAsNumber;
       data.interval = fields.interval.valueAsNumber;
+      data.dispatch = fields.dispatch.value;
     }
     return data;
   }
 
   async function update(action, { fill = false, announce = false } = {}) {
     if (busy) return;
-    if ((action === "probe" || action === "configure") && !form.reportValidity()) return;
+    if (action === "probe" || action === "configure") {
+      if (!fields.context.validity.valid) fields.context.closest("details").open = true;
+      if (!form.reportValidity()) return;
+    }
     const data = requestData(action);
     busy = true;
     failure = "";
@@ -65,6 +70,7 @@
         for (const name of connections) fields[name].value = profile?.[name] ?? "";
         fields.context.value = profile?.context ?? 8192;
         fields.interval.value = schedule?.settings?.interval ?? 300;
+        fields.dispatch.value = profile?.dispatch ?? "prepared";
         checked = null;
         setModels(profile?.model ? [profile.model] : []);
       }
@@ -81,14 +87,16 @@
     } catch (error) {
       failure = error.message;
     } finally {
+      if (action === "status") profileLoaded = true;
       busy = false;
       render();
       if (announce) contents.focus();
     }
   }
 
-  panel.addEventListener("toggle", () => { if (panel.open) update("status", { fill: true }); });
+  panel.addEventListener("toggle", () => { if (panel.open && !profileLoaded) update("status", { fill: true }); });
   fields.role.addEventListener("change", () => {
+    profileLoaded = false;
     schedule = null;
     activity = [];
     checked = null;
