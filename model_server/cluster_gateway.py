@@ -18,6 +18,7 @@ from time import monotonic, sleep
 from urllib.parse import parse_qs
 
 from .cluster_batch import BatchQueue
+from .cluster_capacity import model_capacity
 from .cluster_diagnostics import PROBE_STATES, export_report, probe_worker
 from .cluster_enrollment import NodePanel, node_location
 from .cluster_plan import digest
@@ -138,6 +139,12 @@ class RoutingPool:
         with self.lock:
             return sorted({entry["replica"].model for entry in self.replicas.values() if self.routable(entry)})
 
+    def capacity(self, name):
+        with self.lock:
+            entries = self.routable_entries(name)
+            return model_capacity(name, len(entries), sum(not entry["active"] for entry in entries),
+                                  name in self.waiting)
+
     def status(self):
         with self.lock:
             nodes = []
@@ -172,8 +179,11 @@ class RoutingPool:
             return "queued" if waiting else "busy"
         return "ready"
 
+    def routable_entries(self, name):
+        return [entry for entry in self.replicas.values() if entry["replica"].model == name and self.routable(entry)]
+
     def claim(self, name):
-        ready = [entry for entry in self.replicas.values() if entry["replica"].model == name and self.routable(entry)]
+        ready = self.routable_entries(name)
         if not ready:
             return None, "no_ready_replica"
         free = [entry for entry in ready if not entry["active"]]
@@ -389,10 +399,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, self.server.pool.status())
         if not self.authorized():
             return self.reply(401,{"error":{"message":"Gateway credential required."}})
+        if self.path.partition("?")[0] == "/v1/model-capacity":
+            return self.model_capacity()
         if self.path!="/v1/models":
             return self.reply(404,{"error":{"message":"Unknown route."}})
         return self.reply(200,{"object":"list","data":[
             {"id":name,"object":"model","owned_by":"robot-system"} for name in self.server.pool.models()]})
+
+    def model_capacity(self):
+        try:
+            fields = parse_qs(self.path.partition("?")[2], strict_parsing=True, max_num_fields=1)
+            if set(fields) != {"model"}:
+                raise ValueError
+            name = model_id(fields["model"][0])
+        except ValueError:
+            return self.reply(400, {"error": {"message": "Provide one valid model ID."}})
+        return self.reply(200, self.server.pool.capacity(name))
 
     def do_POST(self):
         if self.path == "/manage/panel-handoff":

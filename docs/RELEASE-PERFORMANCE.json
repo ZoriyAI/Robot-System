@@ -420,6 +420,12 @@
       "receipts": [],
       "note": "A scoped GitHub check took 3.718 s and returned 1,025 JSON bytes. ZeroClaw on Vultr returned the exact commit and four successful jobs in 59.613 s.",
       "note_ru": "Проверка GitHub через MCP заняла 3,718 с и вернула 1 025 байт JSON. ZeroClaw на Vultr за 59,613 с сверил точный коммит и четыре пройденных задания."
+    },
+    {
+      "tag": "v0.2.0-rc.23",
+      "receipts": [],
+      "note": "The busy home slot was reported in 9.473 s with zero adapter attempts. A second worker on Vultr submitted the same task for review after 105.706 s of adapter work.",
+      "note_ru": "Занятый домашний слот определён за 9,473 с, адаптер не запускался. Второй исполнитель на Vultr вернул ту же задачу на проверку после 105,706 с работы адаптера."
     }
   ]
 }

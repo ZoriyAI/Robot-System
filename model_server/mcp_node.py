@@ -19,7 +19,7 @@ GATEWAY_DOWNLOAD = (
 )
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE_TOOLS = ("cluster_instructions", "skills_list", "skills_read")
-MAIN_TOOLS = ("cluster_status", "check_context")
+MAIN_TOOLS = ("cluster_status", "check_context", "model_availability")
 
 
 def port_number(port):

@@ -90,6 +90,29 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual([node.calls for node in self.peers],
                          [[("cpu-model","Bearer worker-alpha")],[("cpu-model","Bearer worker-beta")]])
 
+    def test_capacity_read_reports_matching_free_and_busy_slots_without_starting_inference(self):
+        target = "/v1/model-capacity?model=cpu-model"
+        available = json.loads(self.query(target))
+        self.assertEqual((available["state"], available["ready_replicas"], available["available_replicas"]),
+                         ("ready", 2, 2))
+        leases = [self.pool.take("cpu-model")[0] for _ in self.peers]
+        busy = json.loads(self.query(target))
+        self.assertEqual((busy["state"], busy["available_replicas"]), ("busy", 0))
+        self.gateway.status_key = b"Bearer status-test-key"
+        main = MainStatus(self.gateway.server_port, "status-test-key")
+        self.assertEqual(main.capacity("cpu-model")["state"], "busy")
+        self.pool.finish(leases[0])
+        self.assertEqual(json.loads(self.query(target))["available_replicas"], 1)
+        self.pool.finish(leases[1])
+        self.time += 31
+        self.assertEqual(json.loads(self.query(target))["state"], "unavailable")
+        for route, token, code in ((target, "wrong", 401), (target + "&other=1", "client-key", 400)):
+            with self.subTest(route=route), self.assertRaises(HTTPError) as error:
+                self.query(route, token=token)
+            self.assertEqual(error.exception.code, code)
+            error.exception.close()
+        self.assertEqual([peer.calls for peer in self.peers], [[], []])
+
     def test_paused_replica_finishes_its_work_while_other_replica_serves_new_requests(self):
         active = self.pool.take_bot("alpha")
         saved = []

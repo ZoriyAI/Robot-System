@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
 
+from .cluster_capacity import model_capacity
 from .cluster_plan import evaluate
 from .common import model_id, read_json
 from .mcp_profile import MCPProfile
@@ -22,6 +23,13 @@ class MainStatus:
     def status(self):
         with self.http.open(Request(self.url, headers=self.headers), timeout=5) as source:
             return json.load(source)
+
+    def capacity(self, name):
+        model_id(name)
+        nodes = [node for node in self.status()["nodes"] if node["model"] == name]
+        ready = [node for node in nodes if node["ready"]]
+        return model_capacity(name, len(ready), sum(not node["active"] for node in ready),
+                              any(node.get("has_waiting_request") for node in nodes))
 
     def context_fit(self, name, prompt_tokens, output_tokens):
         model_id(name)
@@ -46,6 +54,11 @@ def serve(main, placement_inventory, public_research=False, profile=None):
     def cluster_status() -> dict:
         """Read Main's current attached Nodes, ready models, and queue status."""
         return main.status()
+
+    @server.tool()
+    def model_availability(model: str) -> dict:
+        """Check whether this Main model can currently accept new work and show its queue state."""
+        return main.capacity(model)
 
     @server.tool()
     def check_context(model: str, prompt_tokens: int, output_tokens: int) -> dict:

@@ -100,6 +100,8 @@ const teamStatusImages = await localizedCapture("studio-team-status");
 const teamStatus = JSON.parse(await read("../docs/TEAM-STATUS-RESULTS.json"));
 const githubEvidenceImages = await localizedCapture("studio-github-evidence");
 const githubEvidence = JSON.parse(await read("../docs/GITHUB-EVIDENCE-RESULTS.json"));
+const agentCapacityImages = await localizedCapture("studio-agent-capacity");
+const agentCapacity = JSON.parse(await read("../docs/MODEL-ADMISSION-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -939,6 +941,33 @@ function studioGithubEvidenceCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Connect a GitHub repository", "Подключить репозиторий GitHub")}</a>` +
     `<a href="../docs/GITHUB-EVIDENCE-RESULTS.json">${copy("Read the live test results", "Результаты живого теста")}</a></div></div>` +
     `<figure class="bench"><img id="studio-github-evidence-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioAgentCapacityCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = agentCapacityImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 3 });
+  const title = copy("Keep a task available when its model is busy", "Передайте задачу исполнителю со свободной моделью");
+  const caption = copy("The last Agent Node check shows an occupied home model.", "Последняя проверка Agent Node показала занятый домашний слот.");
+  const guide = copy("AGENT-NODE.en.md#let-the-queue-wait-for-an-available-model", "AGENT-NODE.md#как-очередь-ждёт-свободную-модель");
+  const time = copy("s", "с");
+  const data = agentCapacity;
+  const metrics = [
+    [copy("Detect the busy slot during the test", "Обнаружение занятого слота в тесте"), number.format(data.home.seconds_to_observe) + " " + time],
+    [copy("Attempts started by the busy worker", "Попытки занятого исполнителя"), number.format(data.home.runner_attempts)],
+    [copy("Vultr review adapter time", "Работа адаптера проверки на Vultr"), number.format(data.vultr.elapsed_s) + " " + time],
+  ];
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-agent-capacity" aria-labelledby="studio-agent-capacity-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-agent-capacity-heading">${title}</h3>` +
+    `<p>${copy("Agent Node checks Main before taking work. In an Ubuntu guest, we occupied the home slot. The task stayed available and a second worker on Vultr returned the same ID for review.",
+      "Agent Node проверяет Main до захвата задачи. В гостевой Ubuntu мы заняли домашний слот. Задача осталась в очереди, и исполнитель на Vultr вернул тот же ID на проверку.")}</p>` +
+    `<dl class="team-memory-tests">${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up a worker", "Настроить исполнителя")}</a>` +
+    `<a href="../docs/MODEL-ADMISSION-RESULTS.json">${copy("Read the live test", "Открыть отчёт теста")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-agent-capacity-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
@@ -1955,6 +1984,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-team-productivity></div>', () => teamProductivityCase(russian))
     .replace('<div data-studio-team-status></div>', () => studioTeamStatusCase(russian))
     .replace('<div data-studio-github-evidence></div>', () => studioGithubEvidenceCase(russian))
+    .replace('<div data-studio-agent-capacity></div>', () => studioAgentCapacityCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

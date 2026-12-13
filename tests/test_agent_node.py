@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import sys
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -11,6 +12,7 @@ from service_node.agent_node import AgentNode, agent_action, check_managed_polic
 from service_node.opencode_runner import read_approved_context, read_assigned_skills, read_model_answer, session_config, task_receipt
 from service_node.schedule import render_units
 from service_node.team_memory import note_content
+from service_node.worker import main as scheduled_worker
 
 
 PROJECT = "robot-service-1234567890ab"
@@ -132,6 +134,50 @@ class AgentNodeTests(TestCase):
         peer = AgentNode(self.node.root, "worker-two")
         self.assertEqual([item["attempt_id"] for item in self.node.recent_attempts()], ["0" * 24])
         self.assertEqual([int(item["attempt_id"], 16) for item in peer.recent_attempts()], list(range(12, 6, -1)))
+
+    @patch("service_node.agent_node.team_call")
+    @patch("service_node.agent_node.response_json")
+    def test_busy_and_unavailable_leave_work_unclaimed_and_record_observation(self, response, queue_call):
+        config = normalize_settings(self.inputs, "worker-one")
+        with self.node.locked(create=True):
+            self.node.prepare(config)
+        worker = self.node.worker()
+        for state in ("busy", "unavailable"):
+            with self.subTest(state=state):
+                response.return_value = {"model": "local-gguf", "state": state}
+                self.assertEqual(worker.tick(), {"status": "waiting_for_model", "reason": state, "runner_started": False})
+                observation = self.node.last_capacity(config)
+                self.assertEqual(observation["state"], state)
+                self.assertEqual(observation["model"], "local-gguf")
+                self.assertIsNone(self.node.last_capacity({**config, "model": "other-model"}))
+                self.assertNotIn(config["main_key"], self.node.capacity_file.read_text())
+        self.assertEqual(response.call_args.args[0].full_url, "http://127.0.0.1:41305/v1/model-capacity?model=local-gguf")
+        self.assertTrue(response.call_args.kwargs["allow_missing"])
+        queue_call.assert_not_called()
+        self.assertEqual(self.node.recent_attempts(), [])
+
+    @patch("service_node.agent_node.team_call")
+    @patch("service_node.agent_node.response_json")
+    def test_older_main_preserves_standard_queue_behavior(self, response, queue_call):
+        config = normalize_settings(self.inputs, "worker-one")
+        with self.node.locked(create=True):
+            self.node.prepare(config)
+        response.return_value = None
+        queue_call.return_value = {"ok": True, "data": {"results": [{"ok": True, "claimed": False}]}}
+        outcome = self.node.worker().tick()
+        self.assertEqual(outcome, {"status": "idle", "reason": "empty_queue", "runner_started": False})
+        self.assertEqual(self.node.last_capacity(config)["state"], "legacy")
+        self.assertEqual(queue_call.call_args.args[2], "advance")
+
+    @patch("service_node.agent_node.AgentNode.worker")
+    def test_scheduled_process_uses_agent_node_admission_path(self, worker):
+        worker.return_value.tick.return_value = {"status": "waiting_for_model", "runner_started": False}
+        args = ["worker", "--agent-node", "--state", str(self.node.root), "--role", "worker-one",
+                "--timeout", "75", "--runner", str(self.root / "runner")]
+        with patch.object(sys, "argv", args), patch("builtins.print"):
+            scheduled_worker()
+        worker.assert_called_once_with(75, runner=self.root / "runner")
+        worker.return_value.tick.assert_called_once()
 
     def test_opencode_uses_only_the_selected_main_and_read_tools(self):
         profile = normalize_settings({**self.inputs, "dispatch": "tools"}, "worker-one")

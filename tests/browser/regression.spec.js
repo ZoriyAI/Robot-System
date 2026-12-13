@@ -764,7 +764,8 @@ test("Agent Node finds a Main model, starts one role and localizes the work rece
     if (data.action === "pause") {
       return route.fulfill({ json: { schedule: { ...schedule, active: false } } });
     }
-    return route.fulfill({ json: { profile: running ? profile : null, schedule, attempts: running ? [work] : [] } });
+    return route.fulfill({ json: { profile: running ? profile : null, schedule, attempts: running ? [work] : [],
+      capacity: running ? {state: "busy", model: profile.model, observed_at: "2026-12-14T08:19:00Z"} : null } });
   });
   await page.goto(studio + "/#setup");
   const panel = page.locator("#agent-node-panel");
@@ -788,6 +789,7 @@ test("Agent Node finds a Main model, starts one role and localizes the work rece
   await expect(panel.getByLabel("Viewer role token for OpenCode")).toHaveValue("");
   await page.getByRole("button", { name: "RU", exact: true }).click();
   await panel.getByRole("button", { name: "Обновить результаты" }).click();
+  await expect(panel.locator("#agent-node-capacity")).toContainText("Все слоты local-gguf были заняты");
   await expect(panel.getByText(work.result.summary)).toBeVisible();
   await panel.getByText("ID задачи и подтверждения", { exact: false }).click();
   await expect(panel.getByText(work.task_id)).toBeVisible();
@@ -1742,6 +1744,21 @@ test("GitHub evidence showcase shows the localized live payload comparison", asy
     await expect(panel).toContainText(language === "ru" ? "3,718 с" : "3.718 s");
     await expect(panel.getByRole("link").first()).toHaveAttribute("href",
       language === "ru" ? /GITHUB-EVIDENCE\.md$/ : /GITHUB-EVIDENCE\.en\.md$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});
+
+test("Model availability showcase shows the localized busy-worker handoff", async ({ page }) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(url + "#studio-agent-capacity");
+    const panel = page.locator("#studio-agent-capacity");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-agent-capacity[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText(language === "ru" ? "105,706 с" : "105.706 s");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href", /MODEL-ADMISSION-RESULTS\.json$/);
     expect(await pageSize(page)).toEqual([width, width]);
   }
 });

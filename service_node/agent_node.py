@@ -2,6 +2,7 @@
 
 import argparse
 from base64 import urlsafe_b64decode
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import os
@@ -13,6 +14,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory, mkstemp
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
 from model_server.cluster_enrollment import save_config
@@ -25,6 +27,7 @@ MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MODEL_ID = re.compile(r"[a-zA-Z0-9_.-]{1,128}")
 ROLE_TOKEN = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
 PROJECT = re.compile(r"robot-service-[a-f0-9]{12}")
+CAPACITY_STATES = ("ready", "busy", "unavailable", "legacy", "access_denied", "unknown")
 PROFILE_FIELDS = ("binary", "main_url", "model", "main_key", "team_url", "worker_token", "viewer_token", "context", "dispatch")
 
 
@@ -33,7 +36,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def response_json(request, *, failure, timeout=10):
+def response_json(request, *, failure, timeout=10, allow_missing=False):
     try:
         with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=timeout) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
@@ -46,6 +49,8 @@ def response_json(request, *, failure, timeout=10):
                 raise ValueError
             return result
     except HTTPError as error:
+        if error.code == 404 and allow_missing:
+            return None
         if error.code in (401, 403):
             raise ValueError("agentNodeCredential") from None
         raise ValueError(failure) from None
@@ -233,6 +238,7 @@ class AgentNode:
         self.state = ServiceNode(root)
         self.root, self.role = self.state.root, role
         self.config = self.root / (role + ".agent.json")
+        self.capacity_file = self.root / (role + ".capacity.json")
         runtime_id = sha256((str(ROOT) + "\n" + sys.executable).encode()).hexdigest()[:12]
         self.runner = self.root / (role + "-opencode-" + runtime_id)
         self.unit_id = "robot-agent-" + sha256(str(self.root).encode()).hexdigest()[:12]
@@ -289,6 +295,46 @@ class AgentNode:
             raise ValueError("agentNodeTeam")
         return envelope["data"]
 
+    @staticmethod
+    def capacity_identity(config):
+        return sha256((config["main_url"] + "\n" + config["model"]).encode()).hexdigest()
+
+    def check_capacity(self, config):
+        trusted_binary(config["binary"])
+        query = urlencode({"model": config["model"]})
+        request = Request(config["main_url"] + "/model-capacity?" + query,
+                          headers={"Authorization": "Bearer " + config["main_key"]})
+        try:
+            observed = response_json(request, failure="agentNodeMain", timeout=4, allow_missing=True)
+            if observed is None:
+                state = "legacy"
+            elif observed.get("model") == config["model"] and observed.get("state") in ("ready", "busy", "unavailable"):
+                state = observed["state"]
+            else:
+                state = "unknown"
+        except ValueError as error:
+            state = "access_denied" if str(error) == "agentNodeCredential" else "unknown"
+        stamp = {"identity": self.capacity_identity(config), "state": state,
+                 "observed_at": datetime.now(timezone.utc).isoformat(), "model": config["model"]}
+        save_config(self.capacity_file, stamp)
+        return state
+
+    def last_capacity(self, config):
+        if config is None or not self.capacity_file.is_file() or self.capacity_file.is_symlink():
+            return None
+        try:
+            info = self.capacity_file.stat()
+            if info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > 4096:
+                return None
+            value = json.loads(self.capacity_file.read_text())
+            stamp = datetime.fromisoformat(value["observed_at"])
+            if (stamp.tzinfo is None or value["state"] not in CAPACITY_STATES or value["model"] != config["model"]
+                    or value["identity"] != self.capacity_identity(config)):
+                return None
+            return {key: value[key] for key in ("state", "observed_at", "model")}
+        except (OSError, TypeError, KeyError, ValueError):
+            return None
+
     def recent_attempts(self):
         return self.state.recent_attempts(role=self.role)
 
@@ -298,8 +344,9 @@ class AgentNode:
         config = self.load()
         return {key: config[key] for key in ("binary", "model", "main_url", "team_url", "project", "context", "dispatch")}
 
-    def worker(self, timeout=600):
-        return TaskWorker(self, self.role, self.runner, run_timeout=timeout)
+    def worker(self, timeout=600, *, runner=None):
+        return TaskWorker(self, self.role, self.runner if runner is None else runner,
+                          run_timeout=timeout, check_capacity=self.check_capacity)
 
 
 def agent_action(root, data):
@@ -309,7 +356,9 @@ def agent_action(root, data):
     node = AgentNode(root, role)
     schedule = WorkerSchedule(node, agent_node=True)
     if action == "status":
-        return {"profile": node.view(), "schedule": schedule.status(role), "attempts": node.recent_attempts()}
+        profile = node.view()
+        return {"profile": profile, "schedule": schedule.status(role), "attempts": node.recent_attempts(),
+                "capacity": node.last_capacity(profile)}
     if action == "pause":
         return {"schedule": schedule.pause(role)}
     if action == "resume":
