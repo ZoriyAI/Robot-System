@@ -4,7 +4,7 @@
 
 Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM. Use **Training VM** to adapt a compatible model on CPUs and check its results. Test commands against simulated robot devices, or boot **Robot X** and recover its checklist and notes from disk. **Viewfinder Studio** provides browser-based setup for Linux x86-64. Each workflow runs in its own VM.
 
-[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.9/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
+[Download Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.10/Viewfinder-Studio-linux-x86_64.zip) · [Guided tour](https://zoriyai.github.io/Robot-System/tour/) · [Watch the demo](https://zoriyai.github.io/Robot-System/#workflow) · [Quick start](#start-with-viewfinder-studio) · [Documentation](docs/README.md) · [Русская версия](README.ru.md) · [Noncommercial license](LICENSE)
 
 [![Source checks](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml/badge.svg?branch=main)](https://github.com/ZoriyAI/Robot-System/actions/workflows/source-check.yml)
 
@@ -25,7 +25,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 ## Start with Viewfinder Studio
 
-[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.9/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
+[Download the release ZIP](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.10/Viewfinder-Studio-linux-x86_64.zip), extract it and run this from the unpacked folder.
 
 ~~~bash
 ./start-studio.sh
@@ -33,7 +33,7 @@ Use **Model Server** to connect your OpenCode client to a model on an Ubuntu VM.
 
 Open **Workspace** and start a Robot X session. Add a checklist item, close the session, then reopen that same disk. Use **Setup** to install the ISO or prepare an Ubuntu training VM.
 
-[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.9/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
+[Studio instructions](docs/STUDIO.en.md) · [Download the ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.10/Robot-X-x86_64.iso) · [Join the discussion](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## What you can run
 
@@ -61,6 +61,8 @@ Codex Luna and OpenCode with a resident local GPU model each received the same c
 **Service a Node while a reply is running.** Main lets an active request finish and routes new requests to ready replicas. The home model kept responding while the cloud Node was paused. [How to pause a Node](docs/MODEL-CLUSTER.en.md#pause-a-node-for-maintenance) · [Live test](docs/CLUSTER-NODE-MAINTENANCE-RESULTS.json)
 
 **Queue work and come back for the result.** A background request to the Vultr Node survived closing the browser and restarting Main. Its saved receipt showed the correct answer after the Node resumed. The history keeps earlier receipts available. [Background jobs](docs/MODEL-CLUSTER.en.md#queue-a-background-inference-job) · [Live test](docs/CLUSTER-BACKGROUND-JOBS-RESULTS.json)
+
+**Find out why a Node stopped taking requests.** Main shows the latest health check and routing reason. Save a diagnostic report with aliases and compare the verified and planned [cluster workflows](docs/CLUSTER-NODE-MODES.en.md). [Diagnostic test](docs/CLUSTER-DIAGNOSTICS-RESULTS.json)
 
 Reinstalling the published Bot Node on Vultr kept all three instruction files byte for byte. The operator used the same Main pairing and the bot reported both model IDs through MCP. [Published cloud verification](docs/MAIN-PANEL-BOT-NODE-RESULTS.json)
 

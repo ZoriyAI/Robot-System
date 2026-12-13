@@ -27,7 +27,10 @@
       <ul id="node-list"></ul>
       <p id="empty" class="empty" data-text="empty" hidden>Add a Node to start serving a model through Main.</p>
       <p id="fleet-status" role="status" class="message"></p>
-      <button type="button" id="open-jobs" data-text="jobs" hidden>Background jobs</button>
+      <div class="fleet-actions">
+        <button type="button" id="open-jobs" data-text="jobs" hidden>Background jobs</button>
+        <button type="button" id="download-diagnostics" data-text="diagnostics" hidden>Download diagnostic report</button>
+      </div>
     </section>
   </main>
   <dialog id="enrollment" aria-labelledby="enrollment-title">

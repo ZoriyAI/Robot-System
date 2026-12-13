@@ -12,6 +12,8 @@ Main can pause a Node for maintenance while it finishes active work. We verified
 
 Main stores queued inference and job receipts locally. In the live test, a queued request survived a client close and Main restart. [Background jobs](MODEL-CLUSTER.en.md#queue-a-background-inference-job)
 
+Main shows probe reasons and can export redacted diagnostics. [Compare cluster workflows](CLUSTER-NODE-MODES.en.md).
+
 | Feature | Verified so far | Next check |
 | --- | --- | --- |
 | UEFI, own kernel, ring 3, UART and VirtIO | Verified in x86‑64 QEMU/KVM | Cold boot and state restore write on a specific board |

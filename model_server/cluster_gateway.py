@@ -18,6 +18,7 @@ from time import monotonic, sleep
 from urllib.parse import parse_qs
 
 from .cluster_batch import BatchQueue
+from .cluster_diagnostics import PROBE_STATES, export_report, probe_worker
 from .cluster_enrollment import NodePanel
 from .cluster_plan import digest
 from .cluster_ssh import ManagedTunnel, SSHWorker, UnixWorkerConnection
@@ -67,7 +68,7 @@ class RoutingPool:
         self.waiting = set()
         self.last_turn = 0
 
-    def report(self, replica, *, ready=True, context_window=None, maintenance=False):
+    def report(self, replica, *, ready=True, context_window=None, maintenance=False, probe=None, transport="loopback"):
         model_id(replica.node)
         model_id(replica.model)
         digest(replica.revision)
@@ -77,6 +78,8 @@ class RoutingPool:
             raise ValueError("A separate worker credential is required.")
         if type(ready) is not bool or type(maintenance) is not bool:
             raise ValueError("Worker readiness and maintenance must be booleans.")
+        if probe is not None and (probe[0] not in PROBE_STATES or ready != (probe[0] == "ready")):
+            raise ValueError("The probe result must agree with worker readiness.")
         with self.lock:
             current = self.replicas.get(replica.node)
             if current and current["replica"] != replica and current["active"]:
@@ -85,12 +88,14 @@ class RoutingPool:
                 peer = entry["replica"]
                 if peer.node != replica.node and peer.model == replica.model and peer.revision != replica.revision:
                     raise ValueError("One public model ID requires identical deployment revisions.")
+            now = self.clock()
+            observed = {"ready": ready, "valid_until": now + REPORT_TTL, "context_window": context_window,
+                        "probe": (*probe, now) if probe is not None else None, "transport": transport}
             if current and current["replica"] == replica:
-                current.update(ready=ready, valid_until=self.clock() + REPORT_TTL, context_window=context_window)
+                current.update(observed)
             else:
-                self.replicas[replica.node] = {"replica":replica, "ready":ready, "valid_until":self.clock()+REPORT_TTL,
-                                               "active":False, "turn":0, "context_window":context_window,
-                                               "maintenance":maintenance}
+                self.replicas[replica.node] = {"replica": replica, "active": False, "turn": 0,
+                                               "maintenance": maintenance, **observed}
             self.lock.notify_all()
 
     def connected(self, entry):
@@ -122,16 +127,35 @@ class RoutingPool:
     def status(self):
         with self.lock:
             nodes = []
+            now = self.clock()
             for entry in self.replicas.values():
                 replica = entry["replica"]
-                connected = self.connected(entry)
+                fresh = now < entry["valid_until"]
+                connected = entry["ready"] and fresh
                 ready = connected and not entry["maintenance"]
+                probe = entry["probe"]
+                waiting = replica.model in self.waiting
+                reason = self.routing_reason(entry, fresh, waiting)
                 nodes.append({"id": replica.node, "model": replica.model, "deployment_revision": replica.revision,
                               "ready": ready, "active": entry["active"],
                               "maintenance": entry["maintenance"], "connected": connected,
                               "context_window": entry["context_window"] if connected else None,
-                              "has_waiting_request": replica.model in self.waiting})
+                              "has_waiting_request": waiting, "routing_reason": reason,
+                              "transport": entry["transport"], "last_probe_duration_ms": probe[1] if probe else None,
+                              "last_probe_age_ms": max(0, round((now - probe[2]) * 1000)) if probe else None})
             return {"nodes": nodes}
+
+    @staticmethod
+    def routing_reason(entry, fresh, waiting):
+        if entry["maintenance"]:
+            return "maintenance"
+        if not fresh:
+            return "stale"
+        if not entry["ready"]:
+            return entry["probe"][0] if entry["probe"] else "checking"
+        if entry["active"]:
+            return "queued" if waiting else "busy"
+        return "ready"
 
     def claim(self, name):
         ready = [entry for entry in self.replicas.values() if entry["replica"].model == name and self.routable(entry)]
@@ -270,6 +294,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.command == "GET" and self.path == "/manage/nodes":
                 return self.reply(200, {**panel.describe(), "background_jobs": self.server.batch is not None})
+            if self.command == "GET" and self.path == "/manage/diagnostics":
+                return self.reply(200, export_report(self.server.pool.status()))
             if self.path.startswith("/manage/jobs") and self.server.batch is None:
                 return self.reply(404, {"error": {"message": "Background jobs are not enabled on Main."}})
             route, _, parameters = self.path.partition("?")
@@ -317,7 +343,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in PANEL_ASSETS:
             return self.panel_asset()
-        if self.path in ("/manage/nodes", "/manage/jobs") or self.path.startswith(("/manage/jobs/", "/manage/jobs?")):
+        if self.path in ("/manage/nodes", "/manage/jobs", "/manage/diagnostics") or self.path.startswith(
+                ("/manage/jobs/", "/manage/jobs?")):
             return self.panel_api()
         if self.path == "/manage/cluster-status":
             supplied = self.headers.get("Authorization", "").encode("latin-1")
@@ -394,25 +421,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def worker_ready(replica, connect=local_worker):
-    peer = connect(replica, 2)
-    try:
-        peer.request("GET", "/v1/models", headers={"Authorization": "Bearer " + replica.token})
-        with peer.getresponse() as reply:
-            if reply.status != 200:
-                return False, None
-            body = reply.read(CHUNK + 1)
-            if len(body) > CHUNK:
-                return False, None
-            for item in json.loads(body)["data"]:
-                if item["id"] == replica.model:
-                    observed = item.get("context_window")
-                    context = observed if type(observed) is int and 0 < observed <= 10_000_000 else None
-                    return True, context
-            return False, None
-    except (OSError, HTTPException, ValueError, KeyError, TypeError, RecursionError):
-        return False, None
-    finally:
-        peer.close()
+    result, context = probe_worker(replica, connect)
+    return result == "ready", context
 
 
 def serve(config, port):
@@ -450,7 +460,8 @@ def serve(config, port):
         raise ValueError("Use a distinct Main panel operator credential.")
     pool = RoutingPool()
     for replica, item in zip(replicas, settings["replicas"], strict=True):
-        pool.report(replica, ready=False, maintenance=item.get("maintenance", False))
+        pool.report(replica, ready=False, maintenance=item.get("maintenance", False),
+                    transport="ssh" if replica.node in ssh_workers else "loopback")
     stop = Event()
     tunnels = {}
     workers_lock = Lock()
@@ -463,10 +474,14 @@ def serve(config, port):
         tunnel = tunnels.get(replica.node)
         if tunnel:
             tunnel.refresh()
-        ready, context = worker_ready(replica, connect)
+        started = monotonic()
+        result, context = probe_worker(replica, connect)
+        duration = round(1000 * (monotonic() - started))
+        ready = result == "ready"
         if tunnel and ready:
             tunnel.verified()
-        pool.report(replica, ready=ready, context_window=context)
+        pool.report(replica, ready=ready, context_window=context, probe=(result, duration),
+                    transport="ssh" if tunnel else "loopback")
 
     def refresh():
         with ThreadPoolExecutor(max_workers=16) as probes:
@@ -519,7 +534,7 @@ def serve(config, port):
                     tunnels[replica.node] = tunnel
                     cleanup.callback(tunnel.close)
                     replicas.append(replica)
-                    pool.report(replica, ready=False, context_window=context)
+                    pool.report(replica, ready=False, context_window=context, transport="ssh")
 
             def bot_request(record, key, message):
                 with workers_lock:

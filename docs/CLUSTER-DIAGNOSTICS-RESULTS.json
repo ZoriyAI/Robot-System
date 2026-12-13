@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "observed_at": "2026-12-13",
+  "issue": "https://github.com/ZoriyAI/Robot-System/issues/133",
+  "browser": "Chromium at 390 CSS px",
+  "observed": {
+    "real_ssh_node": "Vultr CPU 16 GiB",
+    "unreachable_detected": true,
+    "detect_seconds": 4.243,
+    "home_ready": true,
+    "exported_schema": 1,
+    "sensitive_values_absent": true,
+    "browser_nonlocal_requests": 0,
+    "native_status_reason": true,
+    "recovered_ssh": true,
+    "locales": [
+      "en",
+      "ru"
+    ]
+  },
+  "scope": {
+    "exposure": "The downloaded JSON used report-local aliases, measured times, and enumerated states. Browser outbound requests were intercepted and the app made zero external requests during the live check.",
+    "timing": "One observed outage. Detection time includes probe and test polling intervals."
+  }
+}

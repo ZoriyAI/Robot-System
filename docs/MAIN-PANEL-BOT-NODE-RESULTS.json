@@ -113,5 +113,16 @@
     "native_tool_started_and_completed": true,
     "returned_both_live_models": true,
     "first_attempt_recovered": "The installer inherited a restrictive file creation mask; the previous Bot Node profile was restored. Running the published installer with its expected file creation mask succeeded."
+  },
+  "strict_parent_permissions_retest": {
+    "release": "v0.2.0-rc.8",
+    "archive_sha256": "d2ec930ea89c834d8d83f1b6a756960015b059587490c096122c7c2e3add3802",
+    "parent_umask": "0077",
+    "installer_seconds": 2.156,
+    "chat_seconds": 33.958,
+    "same_instruction_bytes": true,
+    "instruction_file_count": 3,
+    "same_pairing": true,
+    "native_mcp_completed": true
   }
 }

@@ -27,6 +27,7 @@ const strings = {
     worker_refused: "The Node refused the request. Check the selected model and its limits.",
     response_too_large: "The Node's response exceeded the saved receipt limit.",
     invalid_worker_response: "Main could not read the Node's response.", empty_worker_answer: "The model returned an empty answer.",
+    diagnostics: "Download diagnostic report", probeMs: "Last health check", reportSaved: "Diagnostic report prepared.",
   },
   ru: {
     title: "Ноды кластера", description: "Подключите Model Server или бота на другой машине.",
@@ -55,6 +56,20 @@ const strings = {
     worker_refused: "Нода отклонила запрос. Проверьте выбранную модель и её ограничения.",
     response_too_large: "Ответ ноды превысил допустимый размер записи.",
     invalid_worker_response: "Main не смог прочитать ответ ноды.", empty_worker_answer: "Модель вернула пустой ответ.",
+    diagnostics: "Скачать отчёт диагностики", probeMs: "Последняя проверка", reportSaved: "Отчёт диагностики готов.",
+  },
+};
+
+const routingReasons = {
+  en: {
+    checking: "Checking Node", stale: "Health check expired", unreachable: "Node unreachable",
+    credential_denied: "Node refused its key", worker_unavailable: "Model Server unavailable",
+    model_missing: "Selected model unavailable", invalid_response: "Invalid Node response", queued: "Serving and queued",
+  },
+  ru: {
+    checking: "Проверка ноды", stale: "Проверка устарела", unreachable: "Нода недоступна по сети",
+    credential_denied: "Нода отклонила ключ", worker_unavailable: "Model Server недоступен",
+    model_missing: "Выбранная модель недоступна", invalid_response: "Некорректный ответ ноды", queued: "Выполняет запрос, есть очередь",
   },
 };
 
@@ -117,10 +132,18 @@ function renderNodes(nodes) {
     model.textContent = (node.mode === "bot" ? "Bot Node" : "Model Server") + " · " + node.model + size +
       (compute ? " · " + compute.toUpperCase() : "") + (role ? " · " + role : "");
     who.append(title, model);
+    if (typeof node.last_probe_duration_ms === "number") {
+      const probe = document.createElement("small");
+      probe.className = "node-probe";
+      probe.textContent = text.probeMs + " · " + node.last_probe_duration_ms.toLocaleString(language) +
+        (language === "ru" ? " мс" : " ms");
+      who.append(probe);
+    }
     const state = document.createElement("span");
     state.className = "node-status";
     state.textContent = node.maintenance ? (node.active ? text.finishing : text.paused)
-      : node.ready ? (node.active ? text.busy : text.connected) : text.pending;
+      : routingReasons[language][node.routing_reason] ??
+        (node.ready ? (node.active ? text.busy : text.connected) : text.pending);
     const controls = document.createElement("div");
     controls.className = "node-controls";
     controls.append(state);
@@ -214,6 +237,7 @@ element("unlock").addEventListener("submit", async event => {
     element("fleet").hidden = false;
     element("open-add").hidden = false;
     element("open-jobs").hidden = !jobs;
+    element("download-diagnostics").hidden = false;
     element("open-add").focus();
     element("operator-key").value = "";
   } catch (error) {
@@ -284,6 +308,25 @@ form.addEventListener("submit", async event => {
   }
 });
 element("chat-close").addEventListener("click", () => element("chat").close());
+element("download-diagnostics").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const report = await manage("/manage/diagnostics");
+    const data = new Blob([JSON.stringify(report, null, 2) + "\n"], {type: "application/json"});
+    const url = URL.createObjectURL(data);
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = "robot-system-cluster-diagnostics.json";
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    element("fleet-status").textContent = strings[language].reportSaved;
+  } catch (error) {
+    element("fleet-status").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 async function refreshJobs() {
   if (!element("jobs").open) return;
   try {
