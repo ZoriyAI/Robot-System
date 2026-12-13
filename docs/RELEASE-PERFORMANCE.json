@@ -384,6 +384,12 @@
       "receipts": [],
       "note": "Studio created two real user-level schedules. There were zero adapter starts during four empty polls. The running adapter finished after its schedule paused. See AGENT-SCHEDULE-RESULTS.json.",
       "note_ru": "Studio настроила два пользовательских таймера. Четыре опроса пустой очереди прошли без запуска исполнителей. Текущая задача завершилась после паузы расписания. Подробности в AGENT-SCHEDULE-RESULTS.json."
+    },
+    {
+      "tag": "v0.2.0-rc.17",
+      "receipts": [],
+      "note": "A Vultr Team MCP viewer verified a task and skill over SSH in 6.257 s. A separate native ZeroClaw task using Qwen3-4B took 35.009 s. See TEAM-MCP-RESULTS.json.",
+      "note_ru": "Наблюдатель Team MCP на Vultr проверил задачу и навык по SSH за 6,257 с. Отдельный прогон ZeroClaw с Qwen3‑4B занял 35,009 с. Подробности в TEAM-MCP-RESULTS.json."
     }
   ]
 }

@@ -1376,3 +1376,23 @@ test("Studio waits for the saved worker profile before accepting schedule edits"
     { action: "pause", role: "worker-one" }
   ]);
 });
+
+test("Team MCP shows the same verified roles and controls in both showcase languages", async ({ page }) => {
+  for (const [language, base, width, role] of [
+    ["en", defaultSite, 1280, "Worker 2"], ["ru", site, 390, "Агент 2"]
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(base + "#team-mcp");
+    const panel = page.locator("#team-mcp");
+    const expandable = panel.locator("summary").filter({ hasText: role });
+    await expect(panel.locator("details")).toHaveCount(3);
+    await expandable.focus();
+    await expandable.press("Enter");
+    await expect(expandable.locator("..")).toHaveAttribute("open", "");
+    await expect(panel).toContainText(language === "ru" ? "35,009 с" : "35.009 s");
+    await expect(panel.getByRole("link").first()).toHaveAttribute("href",
+      language === "ru" ? /TEAM-MCP\.md$/ : /TEAM-MCP\.en\.md$/);
+    await expect(panel.getByRole("link").nth(1)).toHaveAttribute("href", /TEAM-MCP-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});
