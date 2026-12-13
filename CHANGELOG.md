@@ -33,7 +33,7 @@
 ## 0.2.0-rc.13 · 2026-12-13
 
 - Start a local MCP Node in Viewfinder Studio. Its readiness check reads the approved role instructions and skill bytes, then asks Main for current nodes. Share an expiring access key with a compatible client. A separate run saw two ready Nodes and matched the result of a context check. A mismatched project had an empty catalog. [Guide](docs/CLUSTER-MCP.en.md#mcp-node) · [Test record](docs/CLUSTER-MCP-NODE-RESULTS.json)
-- Corrected a Studio state update that left the old language on the MCP card. The card now refreshes after translation and restores its address after tab reload. Chromium verified start, connection check, language switch, reload, and stop at 390 and 1280 px. The MCP doctor uses the SDK's Streamable HTTP transport and accepts the text result format used by the gateway. [Test record](docs/CLUSTER-MCP-NODE-RESULTS.json)
+- Corrected a Studio state update that left the old language on the MCP card. The card now refreshes after translation and restores its address after tab reload. Chromium verified start, connection check, language switch, reload, and stop at 390 and 1280 px. The MCP doctor uses the SDK's Streamable HTTP transport and accepts the text result format used by the gateway. The showcase's direct link now leaves the title below the mobile navigation. [Test record](docs/CLUSTER-MCP-NODE-RESULTS.json)
 - Documented how a team assigns work, reserves changed paths, prepares independent Git branches and reviews an exact commit. [Team workflow](docs/TEAM-WORKFLOW.en.md)
 
 ## 0.2.0-rc.12 · 2026-12-13

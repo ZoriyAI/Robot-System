@@ -1295,6 +1295,11 @@ for (const [language, base, width] of [["en", defaultSite, 1440], ["ru", site, 3
     await page.goto(base + "#studio-mcp-node");
     const section = page.locator("#studio-mcp-node");
     await expect(section.getByRole("heading")).toBeVisible();
+    await expect.poll(() => section.evaluate(card => {
+      const heading = card.querySelector("h3").getBoundingClientRect();
+      const header = document.querySelector("header").getBoundingClientRect();
+      return heading.top >= header.bottom && heading.top < innerHeight;
+    })).toBe(true);
     const image = section.getByRole("img");
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveAttribute("src", new RegExp(`studio-mcp-node[.]${language}[.]png$`));

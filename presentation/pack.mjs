@@ -647,14 +647,14 @@ function studioMCPNodeCase(russian) {
   const result = russian
     ? "В отдельной проверке живой Main показал две готовые ноды. Доступ к сведениям о них проверили для двух профилей с разными правами."
     : "In a separate live check, Main reported two ready Nodes. We checked fleet visibility for two profiles with different permissions.";
-  const caption = russian ? "Экран проверки подключения в Viewfinder Studio" : "Connection check in Viewfinder Studio";
+  const caption = russian ? "Viewfinder Studio сразу после запуска, до подключения моделей" : "Viewfinder Studio before any models are attached";
   const guideLabel = russian ? "Подключить агента" : "Connect an agent";
   const testLabel = russian ? "Результаты проверки" : "Verification results";
-  return `<section class="feature-measurements" id="studio-mcp-node" aria-labelledby="studio-mcp-node-heading">` +
-    `<h3 id="studio-mcp-node-heading">${heading}</h3><div class="fixes-update"><div><p>${description}</p><p>${result}</p>` +
-    `<p><a href="../docs/${guide}#mcp-node">${guideLabel}</a> · <a href="../docs/CLUSTER-MCP-NODE-RESULTS.json">${testLabel}</a></p></div>` +
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-mcp-node" aria-labelledby="studio-mcp-node-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-mcp-node-heading">${heading}</h3><p>${description}</p><p>${result}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}#mcp-node">${guideLabel}</a><a href="../docs/CLUSTER-MCP-NODE-RESULTS.json">${testLabel}</a></div></div>` +
     `<figure class="bench"><img id="studio-mcp-node-preview" width="370" height="${russian ? 536 : 404}" loading="lazy" decoding="async" ` +
-    `src="data:image/png;base64,${studioMCPNodeImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></div></section>`;
+    `src="data:image/png;base64,${studioMCPNodeImages[language]}" alt="${caption}"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
 function mainBotNodeCase(russian) {
