@@ -2,12 +2,12 @@
   "build": "r6",
   "public_standalone_builds": {
     "en": {
-      "bytes": 1191038,
-      "sha256": "a41e5f70dec3206a436be1d3a014acbbecc8349241e05c0e9841657e1bbaffa5"
+      "bytes": 1191218,
+      "sha256": "45f3b0bd4698199ec0dffe306a3c679ed5b66ac753329ee41ac2e631e9a8b8e9"
     },
     "ru": {
-      "bytes": 1191859,
-      "sha256": "2738b8aa7e3f0ff08656c9a51def951bc710df05e293e7b6f909db656a375a54"
+      "bytes": 1192039,
+      "sha256": "77dea7f6ce67a3fac1833bd9fba745e0154720466e2c0b1a3eb2a8b4883c2d1c"
     }
   },
   "standalone_budget_bytes": 4400000,

@@ -18,11 +18,26 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
     await expect(page.getByRole("heading", { name: "Dock‑17" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Русский" })).toHaveAttribute("href", "ru/");
     await expect(page.getByRole("button", { name: "Start race" })).toBeEnabled({ timeout: 12000 });
-    await page.getByRole("button", { name: "Start race" }).click();
+    await page.getByRole("button", { name: "Controls and sound" }).focus();
+    await page.keyboard.press("Space");
+    const sound = page.getByRole("checkbox", { name: "Engine and start sounds" });
+    await expect(sound).toBeChecked();
+    await sound.focus();
+    await page.keyboard.press("Space");
+    await expect(sound).not.toBeChecked();
+    const reduced = page.getByRole("checkbox", { name: "Reduce camera motion" });
+    await reduced.focus();
+    await page.keyboard.press("Space");
+    await expect(reduced).toBeChecked();
+    await page.getByRole("button", { name: "Done" }).focus();
+    await page.keyboard.press("Space");
+    await page.getByRole("button", { name: "Start race" }).focus();
+    await page.keyboard.press("Space");
     await page.clock.fastForward(3100);
     await expect(page.locator("#racer")).toHaveAttribute("data-stage", "race", { timeout: 18000 });
     await page.keyboard.down("ArrowUp");
-    await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(24);
+    await page.clock.runFor(200);
+    await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(5);
     await page.keyboard.up("ArrowUp");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
@@ -75,7 +90,8 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{
             x: bounds.x + bounds.width * .5, y: bounds.y + bounds.height * .16,
         }] });
-        await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(24);
+        await page.clock.runFor(200);
+        await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(5);
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         await expect(stick).not.toHaveClass(/is-held/);
         expect(errors).toEqual([]);

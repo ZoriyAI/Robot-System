@@ -4,6 +4,8 @@
 
 ## Unreleased showcase changes
 
+- Restored Space activation for Dock‑17 buttons, sound and reduced-motion settings. Game shortcuts now apply during the race and countdown while native controls keep their keyboard behavior.
+
 - Fixed Dock‑17 immediately pausing again when Escape resumed a race. One listener now handles the key, and the browser regression verifies both transitions.
 
 - Published Dock‑17, the original browser race used to exercise Main and its model nodes. Separate touch buttons were replaced by a two-axis circular stick with larger Brake and Boost controls. Tilt setup reports the HTTPS requirement, permission denial and missing readings separately, and accepts sparse valid input during calibration. Settings, pause and results keep the last rendered frame to reduce graphics work while dialogs are open. Tested with Node and Chromium touch emulation. [Game](https://zoriyai.github.io/Robot-System/play/dock17/) · [Evidence and source](examples/dock17/).

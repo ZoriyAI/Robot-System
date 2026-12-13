@@ -52,6 +52,7 @@ function stopDriving(reason) {
 const controls = createControls({
     onMessage: (message) => { id("input-message").textContent = message; },
     onPause: (reason) => stopDriving(reason),
+    acceptsGameInput: () => stage === "race" || stage === "countdown",
     copy,
     onTiltState: (state) => {
         const button = id("enable-tilt");

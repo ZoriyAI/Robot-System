@@ -20,6 +20,7 @@ const INPUT_TIMEOUT_MS = 4500;
 
 export function createControls({
   root = document, onMessage = () => {}, onPause = () => {}, onTiltState = () => {}, copy = runtimeText.ru,
+  acceptsGameInput = () => true,
 } = {}) {
   const doc = root.ownerDocument || root;
   const win = doc.defaultView || globalThis.window;
@@ -65,12 +66,14 @@ export function createControls({
     if (hadTilt) onMessage(reason + ' ' + copy.tiltResume);
     onPause(reason);
   }
-  const editing = (target) => target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || '');
+  const nativeControl = (target) => target?.isContentEditable || /^(A|BUTTON|INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || '');
   win.addEventListener('keydown', (e) => {
-    if (editing(e.target)) return;
-    if (codes[e.code]) { e.preventDefault(); keys.add(e.code); }
+    if (!acceptsGameInput() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || nativeControl(e.target)) return;
+    if (!Object.hasOwn(codes, e.code)) return;
+    e.preventDefault();
+    keys.add(e.code);
   });
-  win.addEventListener('keyup', (e) => { if (codes[e.code]) { keys.delete(e.code); e.preventDefault(); } });
+  win.addEventListener('keyup', (e) => { keys.delete(e.code); });
   root.addEventListener('pointerdown', (e) => {
     const element = e.target.closest?.('[data-control], [data-virtual-stick]');
     const action = element?.dataset.control;
