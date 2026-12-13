@@ -318,6 +318,12 @@
       "receipts": [],
       "note": "Verified Model Server connections through offline CPU inference, authenticated SSH and a separate public GGUF import.",
       "note_ru": "Проверили сетевые подключения Model Server при CPU-инференсе без интернета, подключении по SSH с ключом и отдельном публичном импорте GGUF."
+    },
+    {
+      "tag": "v0.2.0-rc.6",
+      "receipts": [],
+      "note": "Connected a 16 GiB rented CPU Node to Main with automatic SSH recovery and measured home and cloud assistant workflows.",
+      "note_ru": "Подключили арендованную CPU-ноду с 16 ГиБ к Main с восстановлением SSH и измерили работу домашнего и облачного помощников."
     }
   ]
 }

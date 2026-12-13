@@ -4,6 +4,10 @@
 
 [CPU measurements](CPU-TRAINING.en.md) · [Release process](RELEASING.en.md) · [Propose a task](https://github.com/ZoriyAI/Robot-System/issues/new/choose)
 
+## First priority for the next release
+
+Add **Add Node** to the Main panel. Enter the Node's IP and SSH details, verify its host key against a trusted fingerprint, then let Main maintain the outbound connection. Show verification, connectivity, retries and actionable errors in the same screen. Verify the full flow from a fresh Main and a rented Node with no inbound access to Main or terminal commands for the operator.
+
 | Feature | Verified so far | Next check |
 | --- | --- | --- |
 | UEFI, own kernel, ring 3, UART and VirtIO | Verified in x86‑64 QEMU/KVM | Cold boot and state restore write on a specific board |
