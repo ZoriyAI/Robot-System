@@ -65,7 +65,7 @@ class RoutingPool:
         self.waiting = set()
         self.last_turn = 0
 
-    def report(self, replica, *, ready=True, context_window=None):
+    def report(self, replica, *, ready=True, context_window=None, maintenance=False):
         model_id(replica.node)
         model_id(replica.model)
         digest(replica.revision)
@@ -73,8 +73,8 @@ class RoutingPool:
             raise ValueError("A loopback worker port is required.")
         if not isinstance(replica.token,str) or not replica.token or not replica.token.isascii():
             raise ValueError("A separate worker credential is required.")
-        if type(ready) is not bool:
-            raise ValueError("Worker readiness must be explicit.")
+        if type(ready) is not bool or type(maintenance) is not bool:
+            raise ValueError("Worker readiness and maintenance must be booleans.")
         with self.lock:
             current = self.replicas.get(replica.node)
             if current and current["replica"] != replica and current["active"]:
@@ -87,11 +87,31 @@ class RoutingPool:
                 current.update(ready=ready, valid_until=self.clock() + REPORT_TTL, context_window=context_window)
             else:
                 self.replicas[replica.node] = {"replica":replica, "ready":ready, "valid_until":self.clock()+REPORT_TTL,
-                                               "active":False, "turn":0, "context_window":context_window}
+                                               "active":False, "turn":0, "context_window":context_window,
+                                               "maintenance":maintenance}
             self.lock.notify_all()
 
-    def routable(self, entry):
+    def connected(self, entry):
         return entry["ready"] and self.clock() < entry["valid_until"]
+
+    def routable(self, entry):
+        return self.connected(entry) and not entry["maintenance"]
+
+    def set_maintenance(self, node, enabled, allow_outage, persist):
+        with self.lock:
+            entry = self.replicas.get(node)
+            if entry is None:
+                raise ValueError("Choose a configured Node.")
+            replica = entry["replica"]
+            if entry["maintenance"] != enabled:
+                other = any(peer["replica"].node != node and peer["replica"].model == replica.model
+                            and self.routable(peer) for peer in self.replicas.values())
+                if enabled and not allow_outage and not other:
+                    raise Conflict("Confirm that this model can be unavailable in Main during maintenance.")
+                persist()
+                entry["maintenance"] = enabled
+                self.lock.notify_all()
+            return {"id": node, "maintenance": enabled, "active": entry["active"]}
 
     def models(self):
         with self.lock:
@@ -102,10 +122,12 @@ class RoutingPool:
             nodes = []
             for entry in self.replicas.values():
                 replica = entry["replica"]
-                ready = self.routable(entry)
+                connected = self.connected(entry)
+                ready = connected and not entry["maintenance"]
                 nodes.append({"id": replica.node, "model": replica.model, "deployment_revision": replica.revision,
                               "ready": ready, "active": entry["active"],
-                              "context_window": entry["context_window"] if ready else None,
+                              "maintenance": entry["maintenance"], "connected": connected,
+                              "context_window": entry["context_window"] if connected else None,
                               "has_waiting_request": replica.model in self.waiting})
             return {"nodes": nodes}
 
@@ -147,6 +169,16 @@ class RoutingPool:
         with self.lock:
             self.replicas[replica.node]["active"] = False
             self.lock.notify_all()
+
+    def take_bot(self, node):
+        with self.lock:
+            entry = self.replicas[node]
+            if not self.routable(entry):
+                raise Conflict("The Bot Node is paused or reconnecting. Wait until Main shows it is ready.")
+            if entry["active"]:
+                raise Conflict("The Bot Node is busy. Retry after its current turn finishes.")
+            entry["active"] = True
+            return entry["replica"]
 
 
 class Gateway(ThreadingHTTPServer):
@@ -240,6 +272,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(201, panel.add(body))
             if self.path == "/manage/nodes/chat":
                 return self.reply(200, panel.chat(body))
+            if self.path == "/manage/nodes/maintenance":
+                return self.reply(200, panel.maintenance(body))
             return self.reply(404, {"error": {"message": "Unknown Main management route."}})
         except Conflict as error:
             return self.reply(409, {"error": {"message": str(error)}})
@@ -266,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
             {"id":name,"object":"model","owned_by":"robot-system"} for name in self.server.pool.models()]})
 
     def do_POST(self):
-        if self.path in ("/manage/nodes", "/manage/nodes/scan", "/manage/nodes/chat"):
+        if self.path in ("/manage/nodes", "/manage/nodes/scan", "/manage/nodes/chat", "/manage/nodes/maintenance"):
             return self.panel_api()
         if not self.authorized():
             return self.reply(401,{"error":{"message":"Gateway credential required."}})
@@ -379,8 +413,8 @@ def serve(config, port):
     if operator is not None and (not re.fullmatch(r"[A-Za-z0-9_-]{24,96}", operator) or operator in credentials):
         raise ValueError("Use a distinct Main panel operator credential.")
     pool = RoutingPool()
-    for item in replicas:
-        pool.report(item, ready=False)
+    for replica, item in zip(replicas, settings["replicas"], strict=True):
+        pool.report(replica, ready=False, maintenance=item.get("maintenance", False))
     stop = Event()
     tunnels = {}
     workers_lock = Lock()
@@ -451,7 +485,7 @@ def serve(config, port):
                     replicas.append(replica)
                     pool.report(replica, ready=False, context_window=context)
 
-            def send_to_bot(record, key, message):
+            def bot_request(record, key, message):
                 with workers_lock:
                     tunnel = tunnels.get(record["node"])
                     path = tunnel.path if tunnel else None
@@ -478,8 +512,15 @@ def serve(config, port):
                     raise ValueError("ZeroClaw returned an empty response.")
                 return {"node": record["node"], "answer": answer, "model": record["model"]}
 
+            def send_to_bot(record, key, message):
+                replica = pool.take_bot(record["node"])
+                try:
+                    return bot_request(record, key, message)
+                finally:
+                    pool.finish(replica)
+
             gateway.panel = NodePanel(config, settings, panel_options, operator, credentials, status_key, pool.status,
-                                      prepare_candidate, commit_worker, send_to_bot)
+                                      prepare_candidate, commit_worker, send_to_bot, pool.set_maintenance)
         monitor = Thread(target=refresh, name="cluster-readiness", daemon=True)
         monitor.start()
         print(f"Cluster gateway: http://127.0.0.1:{gateway.server_port}/v1", flush=True)

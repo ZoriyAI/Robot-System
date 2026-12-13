@@ -68,5 +68,16 @@
       <div class="dialog-foot"><p id="chat-status" role="status" class="message"></p><button type="submit" class="primary" id="chat-submit" data-text="send">Send to bot</button></div>
     </form>
   </dialog>
+  <dialog id="maintenance" aria-labelledby="maintenance-title" aria-describedby="maintenance-description">
+    <form id="maintenance-form">
+      <div class="dialog-head"><h2 id="maintenance-title"></h2><button type="button" id="maintenance-close" data-text="close">Close</button></div>
+      <p id="maintenance-node" class="maintenance-node"></p>
+      <p id="maintenance-description"></p>
+      <label id="outage-choice" class="option" hidden>
+        <input id="allow-outage" type="checkbox"><span data-text="allowOutage">I can pause access to this model through Main.</span>
+      </label>
+      <div class="dialog-foot"><p id="maintenance-status" role="status" class="message"></p><button type="submit" class="primary" id="maintenance-submit"></button></div>
+    </form>
+  </dialog>
 </body>
 </html>

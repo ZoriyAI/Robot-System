@@ -14,6 +14,10 @@ const strings = {
     working: "Checking the Node…", connected: "Ready", busy: "Serving a request", pending: "Checking or reconnecting",
     unavailable: "Main could not complete this request.", observed: "Observed key", tokens: "context tokens",
     chat: "Talk to bot", prompt: "Message", send: "Send to bot", thinking: "Waiting for the bot…",
+    pause: "Pause for maintenance", resume: "Resume service", paused: "Paused", finishing: "Finishing active work",
+    pauseNote: "New Main requests will go to an available replica. Active requests can finish here.",
+    resumeNote: "Main will send requests to this node once its health check passes.",
+    allowOutage: "I can pause access to this model through Main.", lastNode: "No other ready node serves this model.",
   },
   ru: {
     title: "Ноды кластера", description: "Подключите Model Server или бота на другой машине.",
@@ -29,6 +33,10 @@ const strings = {
     working: "Проверяем ноду…", connected: "Готова", busy: "Выполняет запрос", pending: "Проверка или переподключение",
     unavailable: "Main не смог завершить запрос.", observed: "Полученный отпечаток", tokens: "токенов контекста",
     chat: "Открыть чат", prompt: "Сообщение", send: "Отправить боту", thinking: "Ждём ответ бота…",
+    pause: "Приостановить для обслуживания", resume: "Вернуть в работу", paused: "Приостановлена", finishing: "Завершает текущую работу",
+    pauseNote: "Main направит новые запросы на доступную реплику. Текущие запросы завершатся на этой ноде.",
+    resumeNote: "Main снова будет направлять запросы на эту ноду, когда она пройдёт проверку.",
+    allowOutage: "Я согласен временно приостановить доступ к этой модели через Main.", lastNode: "Других готовых нод с этой моделью нет.",
   },
 };
 
@@ -40,6 +48,7 @@ let operatorKey = "";
 let lastFleet = [];
 let observedKey = "";
 let currentBot = "";
+let maintenanceChoice = null;
 
 function translate(next) {
   language = next;
@@ -66,12 +75,14 @@ async function manage(path, body) {
 }
 
 function renderNodes(nodes) {
+  const previousFocus = document.activeElement?.dataset.nodeControl;
   lastFleet = nodes;
   const text = strings[language];
   const rows = nodes.map(node => {
     const row = document.createElement("li");
     row.className = "node";
     row.dataset.ready = node.ready;
+    row.dataset.maintenance = node.maintenance;
     const who = document.createElement("div");
     const title = document.createElement("strong");
     const model = document.createElement("small");
@@ -85,23 +96,32 @@ function renderNodes(nodes) {
     who.append(title, model);
     const state = document.createElement("span");
     state.className = "node-status";
-    state.textContent = node.ready ? (node.active ? text.busy : text.connected) : text.pending;
+    state.textContent = node.maintenance ? (node.active ? text.finishing : text.paused)
+      : node.ready ? (node.active ? text.busy : text.connected) : text.pending;
     const controls = document.createElement("div");
     controls.className = "node-controls";
     controls.append(state);
     if (node.assistant) {
       const chatButton = document.createElement("button");
       chatButton.type = "button";
+      chatButton.dataset.nodeControl = node.id + "-chat";
       chatButton.textContent = text.chat;
       chatButton.disabled = !node.ready;
       chatButton.addEventListener("click", () => openChat(node.id));
       controls.append(chatButton);
     }
+    const maintenanceButton = document.createElement("button");
+    maintenanceButton.type = "button";
+    maintenanceButton.dataset.nodeControl = node.id + "-maintenance";
+    maintenanceButton.textContent = node.maintenance ? text.resume : text.pause;
+    maintenanceButton.addEventListener("click", () => openMaintenance(node));
+    controls.append(maintenanceButton);
     row.append(who, controls);
     return row;
   });
   element("node-list").replaceChildren(...rows);
   element("empty").hidden = rows.length > 0;
+  if (previousFocus) document.querySelector(`[data-node-control="${CSS.escape(previousFocus)}"]`)?.focus();
 }
 
 function renderKey() {
@@ -122,6 +142,23 @@ function openChat(node) {
   element("chat-answer").textContent = "";
   element("chat").showModal();
   element("chat-message").focus();
+}
+
+function openMaintenance(node) {
+  const text = strings[language];
+  const enabled = !node.maintenance;
+  const outage = enabled && !lastFleet.some(peer => peer.id !== node.id && peer.model === node.model && peer.ready);
+  maintenanceChoice = { node: node.id, enabled };
+  element("maintenance-title").textContent = enabled ? text.pause : text.resume;
+  element("maintenance-submit").textContent = enabled ? text.pause : text.resume;
+  element("maintenance-node").textContent = node.id + " · " + node.model;
+  element("maintenance-description").textContent = enabled ? (outage ? text.lastNode + " " + text.pauseNote : text.pauseNote)
+    : text.resumeNote;
+  element("outage-choice").hidden = !outage;
+  element("allow-outage").checked = false;
+  element("allow-outage").required = outage;
+  element("maintenance-status").textContent = "";
+  element("maintenance").showModal();
 }
 
 async function refresh() {
@@ -223,6 +260,34 @@ form.addEventListener("submit", async event => {
   }
 });
 element("chat-close").addEventListener("click", () => element("chat").close());
+element("maintenance-close").addEventListener("click", () => element("maintenance").close());
+element("maintenance").addEventListener("cancel", event => {
+  if (element("maintenance-submit").disabled) event.preventDefault();
+});
+element("maintenance-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const { node, enabled } = maintenanceChoice;
+  const button = element("maintenance-submit");
+  button.disabled = true;
+  element("maintenance-close").disabled = true;
+  try {
+    await manage("/manage/nodes/maintenance", { node, enabled, allow_outage: element("allow-outage").checked });
+    element("maintenance").close();
+    await refresh();
+    document.querySelector(`[data-node-control="${CSS.escape(node + "-maintenance")}"]`)?.focus();
+  } catch (error) {
+    element("maintenance-status").textContent = error.message;
+    const fleet = await refresh();
+    if (enabled && fleet && !fleet.nodes.some(peer => peer.id !== node &&
+        peer.model === lastFleet.find(current => current.id === node)?.model && peer.ready)) {
+      element("outage-choice").hidden = false;
+      element("allow-outage").required = true;
+    }
+  } finally {
+    button.disabled = false;
+    element("maintenance-close").disabled = false;
+  }
+});
 element("chat-form").addEventListener("submit", async event => {
   event.preventDefault();
   const button = element("chat-submit");

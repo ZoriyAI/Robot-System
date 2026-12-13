@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 
 from model_server.cluster_gateway import Gateway, Replica, RoutingPool
 from model_server.cluster_mcp import MainStatus
+from model_server.common import Conflict
 
 
 class WorkerHandler(BaseHTTPRequestHandler):
@@ -88,6 +89,27 @@ class GatewayTest(unittest.TestCase):
         self.assertTrue(first.endswith(b"data: [DONE]\n\n") and second.endswith(b"data: [DONE]\n\n"))
         self.assertEqual([node.calls for node in self.peers],
                          [[("cpu-model","Bearer worker-alpha")],[("cpu-model","Bearer worker-beta")]])
+
+    def test_paused_replica_finishes_its_work_while_other_replica_serves_new_requests(self):
+        active = self.pool.take_bot("alpha")
+        saved = []
+        receipt = self.pool.set_maintenance("alpha", True, False, lambda: saved.append(True))
+        self.assertTrue(receipt["active"])
+        self.pool.report(active, context_window=8192)
+        state = self.pool.status()["nodes"][0]
+        self.assertTrue(state["maintenance"] and state["connected"] and state["active"])
+        self.assertFalse(state["ready"])
+        with self.assertRaisesRegex(Conflict, "paused"):
+            self.pool.take_bot("alpha")
+        second = self.query("/v1/chat/completions", {"model": "cpu-model", "stream": True})
+        self.assertIn(b"beta", second)
+        self.assertTrue(second.endswith(b"data: [DONE]\n\n"))
+        self.pool.finish(active)
+        self.assertFalse(self.pool.status()["nodes"][0]["active"])
+        self.pool.set_maintenance("alpha", False, False, lambda: saved.append(False))
+        third = self.query("/v1/chat/completions", {"model": "cpu-model", "stream": True})
+        self.assertIn(b"alpha", third)
+        self.assertEqual(saved, [True, False])
 
     def test_authenticated_capacity_and_stale_state_are_distinct(self):
         with self.assertRaises(HTTPError) as denied:

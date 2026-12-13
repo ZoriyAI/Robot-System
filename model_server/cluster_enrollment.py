@@ -79,7 +79,7 @@ def save_config(path, document):
 
 class NodePanel:
     def __init__(self, config, settings, options, operator, credentials, status_key, status, prepare, commit_worker,
-                 send_to_bot):
+                 send_to_bot, set_maintenance):
         self.config = config
         self.settings = settings
         self.operator = ("Bearer " + operator).encode("ascii")
@@ -89,6 +89,7 @@ class NodePanel:
         self.prepare = prepare
         self.commit_worker = commit_worker
         self.send_to_bot = send_to_bot
+        self.set_maintenance = set_maintenance
         self.lock = Lock()
         self.identities = {model_id(alias): (config.parent / path).resolve(strict=True)
                            for alias, path in options["identities"].items()}
@@ -122,6 +123,22 @@ class NodePanel:
             raise ValueError("Choose a configured Bot Node.")
         key = (self.config.parent / record["assistant_key_file"]).read_text(encoding="ascii").strip()
         return self.send_to_bot(record, key, message.strip())
+
+    def maintenance(self, value):
+        node = model_id(value.get("node"))
+        enabled = value.get("enabled")
+        allow_outage = value.get("allow_outage", False)
+        if type(enabled) is not bool or type(allow_outage) is not bool:
+            raise ValueError("Supply a maintenance choice and a model availability choice as booleans.")
+        with self.lock:
+            def persist():
+                rows = [{**row, "maintenance": enabled} if row["node"] == node else row
+                        for row in self.settings["replicas"]]
+                settings = {**self.settings, "replicas": rows}
+                save_config(self.config, settings)
+                self.settings = settings
+
+            return self.set_maintenance(node, enabled, allow_outage, persist)
 
     def provision(self, request, worker):
         identity = self.provisioners.get(request.identity)

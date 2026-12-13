@@ -330,6 +330,12 @@
       "receipts": [],
       "note": "Main panel enrollment, ZeroClaw Bot Node setup and operator chat passed a real test on rented stock Ubuntu.",
       "note_ru": "Добавление ноды через панель Main, установка ZeroClaw и чат прошли живой тест на арендованной штатной Ubuntu."
+    },
+    {
+      "tag": "v0.2.0-rc.8",
+      "receipts": [],
+      "note": "Verified node maintenance on a running cloud stream and a separate home model. No new comparable CPU LoRA observation.",
+      "note_ru": "Проверили обслуживание ноды на активном облачном потоке и отдельной домашней модели. Сопоставимого замера LoRA на CPU нет."
     }
   ]
 }

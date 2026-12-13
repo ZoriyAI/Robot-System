@@ -132,6 +132,12 @@ Main checks the active model, installs the pinned ZeroClaw build and creates a w
 
 A managed reinstall carries the active role and skill files byte for byte and verifies that the existing Main pairing can still authenticate. It retains the previous Bot Node profile for recovery. After the upgrade, open the same Node in Main and ask for the ready model IDs again.
 
+### Pause a Node for maintenance
+
+In Main, choose **Pause for maintenance** on the Node's card. If it is the last ready copy of its model, confirm that you can pause access to that model. A response or Bot Node chat that has already started can finish. Wait until the card reads **Paused** before restarting or servicing the worker. Main continues routing to ready replicas and serving other models.
+
+The pause remains active after a Main restart or an SSH reconnect. Choose **Resume service** after maintenance. Main adds the Node back to routing when its health check passes. The panel and the read-only Main MCP status distinguish an online worker from a worker accepting new requests. The pause covers traffic through this Main.
+
 ## Repeat this preview
 
 The planner fixture uses exact model identities and simulated node resource reports. The storage test uses deterministic synthetic files. Results did not exercise a deployed central Server, network routing, or a mounted Workstation disk.

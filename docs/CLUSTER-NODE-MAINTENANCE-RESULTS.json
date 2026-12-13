@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "observed_at": "2026-12-13",
+  "issue": "https://github.com/ZoriyAI/Robot-System/issues/126",
+  "environment": {
+    "main": "staged Main on Linux with a separate configuration",
+    "browser": "Chromium at 390 CSS px",
+    "home_node": {
+      "hypervisor": "QEMU/KVM",
+      "ram_gib": 32,
+      "model": "Qwen3.8-27B Q4_K_M"
+    },
+    "cloud_node": {
+      "provider": "Vultr",
+      "os": "Ubuntu 24.04",
+      "ram_gib": 16,
+      "vcpus": 6,
+      "model": "Qwen3-4B Q4_K_M",
+      "transport": "managed outbound SSH"
+    }
+  },
+  "observed": {
+    "pause_visible_seconds": 0.061,
+    "started_stream_completed": true,
+    "finished_stream_sse_marker": true,
+    "last_replica_consent": true,
+    "new_cloud_http": 503,
+    "managed_bot_denied": 409,
+    "home_success": true,
+    "status_and_client_write_denied": [
+      401,
+      401
+    ],
+    "persisted_after_main_restart": true,
+    "resumed_cloud_inference": true,
+    "locales": [
+      "en",
+      "ru"
+    ],
+    "finished_to_verified_resume_seconds": 7.944
+  },
+  "scope": {
+    "measurements": "Single observed correctness run. The time to resume includes restarting Main, observing the paused state and resuming from the panel. It is not a throughput measurement.",
+    "fallback": "A separate loopback regression covers two replicas of the same deployment. The live home and cloud Nodes served different models.",
+    "confidence": "This verifies requests routed through Main."
+  }
+}
