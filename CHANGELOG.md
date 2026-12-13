@@ -36,6 +36,7 @@
 - The default queue schema completed tasks without the requested review. An operator-only approval item now gates overlapping work. Studio reads the native approval history. Opening a saved plan also required decoding the JSON string returned in the native properties field. [Regression checks](tests/test_team_workflow.py)
 - Verify exact base and head commits against the approved plan's SHA‑256 and the task's paths. A detached Git worktree accepted an assigned edit and refused a rename from outside the assignment. [Git instructions](docs/TEAM-PLAN.en.md#verify-an-agents-git-change)
 - The first desktop capture stretched the showcase wider than the screen. Its explicit dimensions and responsive frame now keep both editions within the viewport after lazy loading. [Browser test](tests/browser/regression.spec.js)
+- Keep downloaded plans within the same size limit as submitted plans. Large valid drafts could exceed the verifier limit after indentation. Git scope checks now include committed submodule pointer changes even when the repository ignores them. [Git and browser regressions](tests/test_team_workflow.py)
 - Qwen3.8‑27B through Main and ZeroClaw with Qwen3‑4B on Vultr completed two concurrent review tasks in 47.372 seconds combined, with four verified facts from each. [Measured case](docs/TEAM-PLAN-RESULTS.json)
 
 ## 0.2.0-rc.17 · 2026-12-13

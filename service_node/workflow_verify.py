@@ -28,7 +28,8 @@ def verify_changes(repo, base, head, paths):
     if ancestor.returncode == 1:
         raise ValueError("The head commit must descend from the approved base.")
     ancestor.check_returncode()
-    diff = subprocess.run([*git, "diff", "--name-only", "--no-ext-diff", "--no-textconv", "--no-renames", "-z", base, head, "--"],
+    diff = subprocess.run([*git, "diff", "--name-only", "--no-ext-diff", "--no-textconv", "--no-renames",
+                           "--ignore-submodules=none", "-z", base, head, "--"],
                           env=env, check=True, capture_output=True, timeout=15).stdout
     changed = [os.fsdecode(name) for name in diff.split(b"\x00") if name]
     roots = [PurePosixPath(path) for path in paths]

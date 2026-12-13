@@ -232,7 +232,7 @@
   });
   download.addEventListener("click", () => {
     if (!preview || preview.signature !== JSON.stringify(draftValue())) return;
-    const file = new Blob([JSON.stringify(preview.payload, null, 2) + "\n"], { type: "application/json" });
+    const file = new Blob([JSON.stringify(preview.payload) + "\n"], { type: "application/json" });
     const link = document.createElement("a");
     link.download = "robot-system-team-plan.json";
     link.href = URL.createObjectURL(file);

@@ -74,7 +74,7 @@ class TeamPlanTests(unittest.TestCase):
         self.assertEqual(receipt["approvals"][0]["evidence"], "Verified the exact commit and tests.")
         self.assertEqual(receipt["dependencies"][0]["approval_id"], gate)
 
-    def test_git_verification_checks_both_ends_of_renamed_file(self):
+    def test_git_verification_checks_renames_and_hidden_gitlinks(self):
         with TemporaryDirectory() as directory:
             repo = Path(directory)
 
@@ -106,6 +106,18 @@ class TeamPlanTests(unittest.TestCase):
                 verify_changes(repo, renamed, base, ["docs"])
             with self.assertRaises(ValueError):
                 verify_changes(repo, base[:8], selected, ["docs"])
+            (repo / ".gitmodules").write_text('[submodule "vendor"]\n\tpath = vendor\n'
+                                               '\turl = ../existing\n\tignore = all\n')
+            git("add", ".gitmodules")
+            git("update-index", "--add", "--cacheinfo", f"160000,{base},vendor")
+            git("commit", "-m", "Add ignored submodule fixture")
+            module_base = git("rev-parse", "HEAD")
+            git("update-index", "--cacheinfo", f"160000,{selected},vendor")
+            git("commit", "-m", "Update ignored submodule fixture")
+            module_head = git("rev-parse", "HEAD")
+            changed_link = verify_changes(repo, module_base, module_head, [])
+            self.assertEqual(changed_link["outside_paths"], ["vendor"])
+            self.assertFalse(changed_link["accepted"])
 
 
 if __name__ == "__main__":

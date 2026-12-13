@@ -1452,3 +1452,36 @@ test("Studio shows a dependency cleared only after an authenticated approval res
   expect(requests.at(-1)).toEqual({ action: "approve", id: planId, task_id: before, approval_id: approval,
     evidence: "Checked the path and the successful test." });
 });
+
+test("a large bilingual Team Plan download stays within the Git verifier input limit", async ({ page }) => {
+  let previewed;
+  await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
+  await page.route("**/api/service-node/team-plan", route => {
+    previewed = route.request().postDataJSON().plan;
+    return route.fulfill({ json: { dependencies: [], sha256: "f".repeat(64) } });
+  });
+  await page.goto(studio + "/#setup");
+  const panel = page.locator("#service-team-plan");
+  await panel.locator(":scope > summary").click();
+  const form = panel.locator("#team-plan-draft");
+  await form.locator('[name="title"]').fill("Full plan");
+  await form.locator('[name="outcome"]').fill("Review eight parts");
+  const add = panel.getByRole("button", { name: "Add a task" });
+  for (let index = 0; index < 6; index++) await add.click();
+  const members = panel.locator("#team-plan-members > fieldset");
+  for (let index = 0; index < 8; index++) {
+    const row = members.nth(index);
+    await row.locator('[name="task-title"]').fill(`Task ${index}`);
+    await row.locator('[name="task-outcome"]').fill("ю".repeat(1864));
+    await row.locator('[name="task-paths"]').fill(Array.from({ length: 16 }, (_, path) => `d/${index}/${path}`).join("\n"));
+  }
+  await panel.getByRole("button", { name: "Preview the plan" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download plan JSON" }).click(),
+  ]);
+  const file = readFileSync(await download.path());
+  expect(Buffer.byteLength(JSON.stringify(previewed, null, 2))).toBeGreaterThan(32768);
+  expect(file.byteLength).toBeLessThan(32768);
+  expect(JSON.parse(file)).toEqual(previewed);
+});
