@@ -16,10 +16,11 @@ from urllib.parse import urlencode
 from urllib.request import Request
 from uuid import UUID
 
-from .agent_node import check_managed_policy, isolated_environment, load_profile, response_json, team_call
+from .agent_node import check_managed_policy, isolated_environment, load_profile, response_json, team_call, trusted_binary
+from .team_memory import NOTE_PATH, verify_approved_note
 
 
-REFERENCE = re.compile(r"\bapproved/[a-f0-9]{64}\.md\b")
+REFERENCE = re.compile(r"\b" + NOTE_PATH.pattern + r"\b")
 SKILL = re.compile(r"\bskill:([a-z][a-z0-9-]{0,63})@([1-9][0-9]{0,3})\b")
 READ_TOOLS = ("cluster_instructions", "skills_list", "skills_read", "bm_list", "bm_read", "bm_search")
 PROVIDER = "robot-main"
@@ -36,11 +37,8 @@ def read_approved_context(profile, description):
     for path in paths:
         note = team_call(endpoint, profile["viewer_token"], "bm_read",
                          {"identifier": path, "project": "team", "output_format": "json"})
-        body = note.get("content")
-        if (note.get("file_path") != path or not isinstance(body, str)
-                or sha256(body.encode("utf-8")).hexdigest() != note.get("checksum")):
-            raise ValueError("Team Memory could not verify the note included in this task.")
-        notes.append({"reference": path, "sha256": note["checksum"], "markdown": body})
+        verified = verify_approved_note(path, note)
+        notes.append({"reference": path, "sha256": verified["checksum"], "markdown": note["content"]})
     if sum(len(note["markdown"].encode("utf-8")) for note in notes) > min(24_000, profile["context"] * 2):
         raise ValueError("The approved notes exceed this Agent Node's context budget.")
     return notes
@@ -236,6 +234,7 @@ def main():
     try:
         path, role = Path(sys.argv[1]), sys.argv[2]
         profile = load_profile(path, role)
+        profile["binary"] = trusted_binary(profile["binary"])
         task = json.load(sys.stdin)
         if (str(UUID(task["task_id"])) != task["task_id"] or task["project"] != profile["project"]
                 or not re.fullmatch(r"[a-f0-9]{24}", task["attempt_id"])):

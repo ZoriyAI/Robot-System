@@ -38,6 +38,8 @@
 - Loading a saved role could clear a field typed just as the setup opened. Studio now waits for the role settings before enabling the form and keeps its draft when the section is closed and reopened. [Browser regression](tests/browser/regression.spec.js)
 - Both tool-led trials reached their deadlines. In prepared mode, a one-step limit added OpenCode's final-step summary instruction too early. The runner now gives that mode room to finish a normal answer, checks the final event, and ignores intermediate text from tool steps. Vultr returned a verified review receipt in 98.499 s. [Attempt results](docs/AGENT-NODE-RESULTS.json)
 - A timer update could fail after the worker settings were saved. Agent Node now holds the polling lock across the change and restores the previous settings if the timer update fails. [Recovery regression](tests/test_agent_node.py)
+- A busy worker's newer receipts could hide another worker's history. Studio now applies the receipt limit per worker. A valid replacement OpenCode executable can also be selected with the saved credentials after the old path disappears. [Activity and recovery tests](tests/test_agent_node.py)
+- The prepared runner previously checked the stored-byte checksum only. It now also verifies the approved Markdown against the hash in the requested path. A regression rejects changed Markdown even if it has a matching new stored-byte checksum. [Note identity test](tests/test_agent_node.py)
 - Paired tests on the same home and Vultr models measured a 42.21% reduction in median completion time for two independent reviews. All 12 answers matched the expected facts. [Method and measured timings](docs/TEAM-PRODUCTIVITY.en.md)
 
 ## 0.2.0-rc.19 · 2026-12-14

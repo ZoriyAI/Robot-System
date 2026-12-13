@@ -30,6 +30,23 @@ def note_content(title, body):
     return text, digest, f"approved/{digest}.md"
 
 
+def verify_approved_note(path, record):
+    """Verify both the stored-byte checksum and the approved Markdown identity."""
+    if not isinstance(path, str) or not NOTE_PATH.fullmatch(path):
+        raise ValueError("teamMemoryReferenceInvalid")
+    content = record.get("content") if isinstance(record, dict) else None
+    if (not isinstance(content, str) or not content.startswith("---\n")
+            or record.get("file_path") != path or not isinstance(record.get("title"), str)):
+        raise ValueError("Team Memory did not return this approved note.")
+    _, separator, markdown = content.partition("\n---\n\n")
+    digest = sha256(markdown.encode("utf-8")).hexdigest()
+    checksum = sha256(content.encode("utf-8")).hexdigest()
+    if not separator or path != f"approved/{digest}.md" or record.get("checksum") != checksum:
+        raise ValueError("Team Memory could not verify the note's stored bytes.")
+    return {"reference": path, "title": record["title"], "body_sha256": digest, "checksum": checksum,
+            "content": markdown}
+
+
 class TeamMemory:
     def __init__(self, node):
         self.node = node
@@ -102,17 +119,7 @@ class TeamMemory:
                      "--project", "team", "--local", "--json"], limit=30,
         )
         record = json.loads(result)
-        content = record.get("content") if isinstance(record, dict) else None
-        if (not isinstance(content, str) or not content.startswith("---\n")
-                or record.get("file_path") != path or not isinstance(record.get("title"), str)):
-            raise ValueError("Team Memory did not return this approved note.")
-        _, separator, markdown = content.partition("\n---\n\n")
-        digest = sha256(markdown.encode("utf-8")).hexdigest()
-        checksum = sha256(content.encode("utf-8")).hexdigest()
-        if not separator or path != f"approved/{digest}.md" or record.get("checksum") != checksum:
-            raise ValueError("Team Memory could not verify the note's stored bytes.")
-        return {"reference": path, "title": record["title"], "body_sha256": digest, "checksum": checksum,
-                "content": markdown}
+        return verify_approved_note(path, record)
 
     def read(self, path):
         with self.node.locked():

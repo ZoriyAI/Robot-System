@@ -851,7 +851,8 @@ function studioAgentNodeCase(russian) {
   return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-agent-node" aria-labelledby="studio-agent-node-heading">` +
     `<div class="mcp-node-copy"><h3 id="studio-agent-node-heading">${copy("Connect an OpenCode worker to Main", "Подключите исполнителя OpenCode к Main")}</h3>` +
     `<p>${copy("Choose a model in Studio and set how often to check for work. The worker uses its own Team MCP identity and leaves a receipt with the exact task ID.", "Выберите модель в Studio и задайте интервал опроса. У исполнителя своя роль Team MCP. Результат сохраняется с точным ID задачи.")}</p>` +
-    `<p>${proof}</p><div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up Agent Node", "Настроить Agent Node")}</a>` +
+    `<p>${proof}</p><p>${copy("Each worker has separate activity. Replace a moved OpenCode binary in the same form. Prepared reviews verify the approved Markdown hash in the note path.", "У каждого исполнителя своя история. Новый путь к OpenCode можно указать в той же форме. Подготовленный режим сверяет SHA‑256 утверждённого Markdown в пути заметки.")}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up Agent Node", "Настроить Agent Node")}</a>` +
     `<a href="../docs/AGENT-NODE-RESULTS.json">${copy("Live test results", "Результаты живого теста")}</a></div></div>` +
     `<figure class="bench"><img id="studio-agent-node-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${visual}" loading="lazy" decoding="async"><figcaption>${visual}</figcaption></figure></section>`;

@@ -19,13 +19,13 @@ The timer runs under the same Linux account as Studio. Choose a longer interval 
 
 ## Give it a task and review the receipt
 
-Submit a small review in [Service Node](SERVICE-NODE.en.md). Define what to check and the evidence you expect. If the decision depends on a rule, add the exact `approved/…​.md` path from [Team Memory](TEAM-MEMORY.en.md). The runner verifies the stored note before sending the task to OpenCode. It requires the returned note path, SHA‑256 and an explanation of how the rule affected the result. Review the explanation before approving the task.
+Submit a small review in [Service Node](SERVICE-NODE.en.md). Define what to check and the evidence you expect. If the decision depends on a rule, add the exact `approved/…​.md` path from [Team Memory](TEAM-MEMORY.en.md). The runner verifies the stored bytes and the approved Markdown hash in the note's path before sending the task to OpenCode. It requires the returned note path, SHA‑256 and an explanation of how the rule affected the result. Review the explanation before approving the task.
 
 For an approved skill, put its name and revision in the task as `skill:team-memory@1`. The worker reads that skill through Team MCP and checks the exact Markdown hash. In **Model limits**, the default mode gives OpenCode the verified context in one model turn. Choose **Let OpenCode use read-only MCP tools** when the model needs to find information during the task. This mode allows up to four model steps.
 
 In the Agent Node's Studio panel, select the worker and click **Refresh activity**. Open **Task ID and evidence** to match the exact ID. **Pause checks** stops future queue checks. Work already accepted can finish and leave a receipt. Use **Resume checks** to restart the same schedule.
 
-An empty queue can be checked without opening a model session. If the connection is down or a credential has expired, check the addresses and replace the affected key or token in the same form. Keep the private state folder to retain the worker's configuration and receipts.
+An empty queue can be checked without opening a model session. If the connection is down or a credential has expired, check the addresses and replace the affected key or token in the same form. If the OpenCode executable moved, enter the new path and run the same connection check. Saved credentials are reused when their fields are empty. Keep the private state folder to retain settings and receipts.
 
 Use a dedicated Agent Node when the machine has a system-managed OpenCode policy under `/etc/opencode`. System policy takes precedence over the model tool permissions selected by Studio. [OpenCode configuration precedence](https://opencode.ai/docs/config/#locations)
 

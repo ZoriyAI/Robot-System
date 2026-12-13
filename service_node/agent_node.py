@@ -78,9 +78,14 @@ def role_project(token, role):
     return project
 
 
-def trusted_binary(path):
+def binary_location(path):
     if not isinstance(path, str) or not re.fullmatch(r"/[^\x00-\x1f\x7f]{1,1023}", path):
         raise ValueError("agentNodeBinary")
+    return path
+
+
+def trusted_binary(path):
+    path = binary_location(path)
     try:
         executable = Path(path).resolve(strict=True)
         info = executable.stat()
@@ -163,8 +168,9 @@ def tool_names(endpoint, token):
     return {row["name"] for row in tools if isinstance(row, dict) and isinstance(row.get("name"), str)}
 
 
-def normalize_settings(settings, role, *, for_probe=False):
-    binary = trusted_binary(settings.get("binary"))
+def normalize_settings(settings, role, *, for_probe=False, verify_executable=True):
+    resolve_binary = trusted_binary if verify_executable else binary_location
+    binary = resolve_binary(settings.get("binary"))
     main_url = local_endpoint(settings.get("main_url"), "/v1")
     team_value = settings.get("team_url")
     if isinstance(team_value, str):
@@ -210,7 +216,7 @@ def load_profile(path, role):
         value = json.loads(path.read_text(encoding="utf-8"))
         if value.get("schema") != 1 or value.get("role") != role:
             raise ValueError
-        profile = normalize_settings(value, role)
+        profile = normalize_settings(value, role, verify_executable=False)
         if value.get("project") != profile["project"]:
             raise ValueError
         return profile
@@ -276,13 +282,15 @@ class AgentNode:
     def task_operation(self, config, role, tool, arguments):
         if role != self.role or tool not in ("items_read", "advance"):
             raise ValueError("agentNodeTeam")
+        if tool == "advance" and any(operation.get("op") == "claim" for operation in arguments.get("ops", ())):
+            trusted_binary(config["binary"])
         envelope = team_call(config["team_url"] + "/mcp/" + role, config["worker_token"], tool, arguments)
         if envelope.get("ok") is not True or not isinstance(envelope.get("data"), dict):
             raise ValueError("agentNodeTeam")
         return envelope["data"]
 
     def recent_attempts(self):
-        return [row for row in self.state.recent_attempts(12) if row["role"] == self.role][:6]
+        return self.state.recent_attempts(role=self.role)
 
     def view(self):
         if not self.config.is_file():
@@ -305,6 +313,7 @@ def agent_action(root, data):
     if action == "pause":
         return {"schedule": schedule.pause(role)}
     if action == "resume":
+        trusted_binary(node.load()["binary"])
         return {"schedule": schedule.activate(role)}
     if action not in ("probe", "configure"):
         raise ValueError("agentNodeAction")

@@ -3,7 +3,6 @@
 from contextlib import contextmanager
 import fcntl
 from hashlib import sha256
-from heapq import nlargest
 import json
 import os
 from pathlib import Path
@@ -187,7 +186,7 @@ class ServiceNode:
             return {"url": f"http://127.0.0.1:{config['task_port']}/mcp",
                     "project": config["project"], "token": self.read_key(role)}
 
-    def recent_attempts(self, limit=6):
+    def recent_attempts(self, limit=6, *, role=None):
         attempts = self.root / "attempts"
         if self.root.is_symlink() or attempts.is_symlink() or not attempts.is_dir():
             return []
@@ -202,7 +201,9 @@ class ServiceNode:
             except (OSError, RuntimeError):
                 continue
         results = []
-        for _, path in nlargest(limit, candidates):
+        for _, path in sorted(candidates, reverse=True):
+            if len(results) >= limit:
+                break
             try:
                 fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
                 with os.fdopen(fd, "rb") as file:
@@ -214,6 +215,7 @@ class ServiceNode:
                 value = json.loads(raw)
                 if (value["task_id"] != path.parent.parent.name or value["attempt_id"] != path.parent.name
                         or value["role"] not in ("worker-one", "worker-two")
+                        or (role is not None and value["role"] != role)
                         or value["status"] not in ("awaiting_review", "lease_lost", "runner_failed", "runner_timeout", "invalid_result")):
                     continue
                 results.append({key: value[key] for key in ("task_id", "attempt_id", "role", "status", "elapsed_s", "recorded_at", "result")})

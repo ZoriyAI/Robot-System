@@ -1,6 +1,7 @@
 from base64 import urlsafe_b64encode
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -9,13 +10,16 @@ from unittest.mock import patch
 from service_node.agent_node import AgentNode, agent_action, check_managed_policy, normalize_settings, opencode_version
 from service_node.opencode_runner import read_approved_context, read_assigned_skills, read_model_answer, session_config, task_receipt
 from service_node.schedule import render_units
+from service_node.team_memory import note_content
 
 
 PROJECT = "robot-service-1234567890ab"
 TASK_ID = "00000000-0000-4000-8000-000000000001"
-REFERENCE = "approved/" + "4" * 64 + ".md"
 SAMPLE = "Assign a task owner before merging."
 DIGEST = sha256(SAMPLE.encode()).hexdigest()
+NOTE_MARKDOWN, _, REFERENCE = note_content("Release approval", SAMPLE)
+STORED_NOTE = "---\ntitle: Release approval\n---\n\n" + NOTE_MARKDOWN
+STORED_DIGEST = sha256(STORED_NOTE.encode()).hexdigest()
 
 
 def jwt_shape(role, project=PROJECT):
@@ -91,6 +95,44 @@ class AgentNodeTests(TestCase):
             agent_action(self.node.root, {**requested, "model": "other-model"})
         self.assertEqual(self.node.load()["model"], "local-gguf")
 
+    @patch("service_node.schedule.WorkerSchedule.update", return_value={})
+    @patch("service_node.agent_node.probe")
+    def test_replace_a_moved_executable_without_reentering_role_keys(self, probe, _update):
+        probe.return_value = {"models": [self.inputs["model"]]}
+        original = normalize_settings(self.inputs, "worker-one")
+        with self.node.locked(create=True):
+            self.node.prepare(original)
+        replacement = Path(original["binary"]).with_name("opencode-updated")
+        Path(original["binary"]).rename(replacement)
+        self.assertEqual(self.node.view()["binary"], original["binary"])
+        with self.assertRaisesRegex(ValueError, "agentNodeBinary"):
+            self.node.worker().tick()
+        with self.assertRaisesRegex(ValueError, "agentNodeBinary"):
+            agent_action(self.node.root, {"action": "resume", "role": "worker-one"})
+        requested = {key: value for key, value in self.inputs.items()
+                     if key not in ("main_key", "worker_token", "viewer_token")}
+        requested.update(binary=str(replacement), role="worker-one")
+        agent_action(self.node.root, {**requested, "action": "probe"})
+        agent_action(self.node.root, {**requested, "action": "configure"})
+        self.assertEqual(self.node.load(), {**original, "binary": str(replacement)})
+        self.assertEqual(opencode_version(self.node.load()["binary"]), "2.5.1")
+
+    def test_activity_limit_applies_separately_to_each_worker(self):
+        for index in range(13):
+            attempt_id = f"{index:024x}"
+            path = self.node.root / "attempts" / TASK_ID / attempt_id / "receipt.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({
+                "task_id": TASK_ID, "attempt_id": attempt_id,
+                "role": "worker-two" if index else "worker-one",
+                "status": "awaiting_review", "elapsed_s": 1.5, "recorded_at": "2026-12-14T00:00:00Z",
+                "result": {"summary": "Verified review"},
+            }))
+            os.utime(path, (100 + index, 100 + index))
+        peer = AgentNode(self.node.root, "worker-two")
+        self.assertEqual([item["attempt_id"] for item in self.node.recent_attempts()], ["0" * 24])
+        self.assertEqual([int(item["attempt_id"], 16) for item in peer.recent_attempts()], list(range(12, 6, -1)))
+
     def test_opencode_uses_only_the_selected_main_and_read_tools(self):
         profile = normalize_settings({**self.inputs, "dispatch": "tools"}, "worker-one")
         config = session_config(profile)
@@ -120,22 +162,24 @@ class AgentNodeTests(TestCase):
     @patch("service_node.opencode_runner.team_call")
     def test_confirm_attached_notes_before_accepting_model_output(self, call):
         profile = normalize_settings(self.inputs, "worker-one")
-        call.return_value = {"file_path": REFERENCE, "content": SAMPLE, "checksum": DIGEST}
+        call.return_value = {"file_path": REFERENCE, "content": STORED_NOTE, "title": "Release approval", "checksum": STORED_DIGEST}
         notes = read_approved_context(profile, "Review this release using " + REFERENCE)
         self.assertEqual(call.call_args.args[:3], (profile["team_url"] + "/mcp/viewer", profile["viewer_token"], "bm_read"))
-        self.assertEqual(notes, [{"reference": REFERENCE, "sha256": DIGEST, "markdown": SAMPLE}])
+        self.assertEqual(notes, [{"reference": REFERENCE, "sha256": STORED_DIGEST, "markdown": STORED_NOTE}])
         answer = {"summary": "Hold this change until it has an owner.", "evidence": []}
         for used in ([], [{"reference": REFERENCE, "sha256": "wrong", "applied": "Requires an owner."}]):
             with self.assertRaises(ValueError):
                 task_receipt({"task_id": TASK_ID}, {**answer, "notes": used}, notes)
         accepted = task_receipt({"task_id": TASK_ID}, {**answer, "notes": [
-            {"reference": REFERENCE, "sha256": DIGEST, "applied": "Requires an owner."},
+            {"reference": REFERENCE, "sha256": STORED_DIGEST, "applied": "Requires an owner."},
         ]}, notes)
         self.assertEqual(accepted["task_id"], TASK_ID)
-        self.assertIn(DIGEST, accepted["evidence"][0])
-        call.return_value["checksum"] = "invalid"
-        with self.assertRaises(ValueError):
-            read_approved_context(profile, REFERENCE)
+        self.assertIn(STORED_DIGEST, accepted["evidence"][0])
+        changed = STORED_NOTE.replace(SAMPLE, "Merge without an owner.")
+        for body, checksum in ((STORED_NOTE, "invalid"), (changed, sha256(changed.encode()).hexdigest())):
+            with self.subTest(checksum=checksum), self.assertRaisesRegex(ValueError, "could not verify"):
+                call.return_value.update(content=body, checksum=checksum)
+                read_approved_context(profile, REFERENCE)
 
     def test_agent_schedule_uses_distinct_units_and_the_remote_queue_mode(self):
         settings = {"python": "/usr/bin/python3", "root": "/opt/robot-code", "runner": "/opt/agent tool",
