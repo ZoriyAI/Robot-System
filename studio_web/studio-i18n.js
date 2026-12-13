@@ -4,7 +4,7 @@
 const studioCopy = {
   skip: ["Skip to content", "К содержимому"],
   local: ["Local application", "Локальное приложение"],
-  intro: ["Open a Robot X workspace, prepare a CPU training VM, or run a local Model Server.", "Откройте рабочее место Robot X или подготовьте виртуальную машину для дообучения моделей на CPU."],
+  intro: ["Open a Robot X workspace, prepare CPU training, or set up models in the Robot-System control panel.", "Откройте рабочее место Robot X, подготовьте дообучение на CPU или настройте запуск моделей в панели Robot-System."],
   workspace: ["Workspace", "Рабочее место"],
   workspaceSummary: ["Robot X checklist and memory", "Чек-лист и память Robot X"],
   setup: ["Setup", "Установка"],
@@ -89,6 +89,7 @@ const studioCopy = {
   main_ssh_key_unavailable: ["The SSH key generator needs to be installed. Open the setup requirements to check it.", "Не найден генератор SSH-ключей. Откройте требования к установке."],
   main_other_studio: ["Main is running in another Studio window. Use that window to open its panel.", "Main запущен в другом окне Studio. Откройте панель оттуда."],
   main_start_failed: ["The cluster panel did not start. Try opening it again.", "Панель кластера не запустилась. Откройте её ещё раз."],
+  main_saved_port_busy: ["The saved local cluster address is in use. Close the app using it and reopen the cluster panel.", "Локальный адрес кластера занят. Закройте приложение, которое его использует, и откройте панель ещё раз."],
   isoHeading: ["Install Robot X from ISO", "Установить Robot X из ISO"],
   isoSummary: ["Create two virtual disks in a new folder. The VM boots from disk after import and preserves workspace state.", "Готовит два виртуальных диска в новой папке. После импорта виртуальная машина запускается с диска и сохраняет состояние."],
   isoPath: ["Robot X ISO path", "Путь к Robot X ISO"],

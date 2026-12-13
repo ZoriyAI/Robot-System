@@ -1,6 +1,7 @@
 from http.client import HTTPConnection
 import json
 from pathlib import Path
+import socket
 from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import parse_qs, urlsplit
@@ -44,16 +45,28 @@ class StudioMainTest(unittest.TestCase):
         self.assertEqual(self.request(fresh)[0], 403)
 
     def test_restart_keeps_project_settings_and_keys(self):
-        self.cluster.open()
+        previous_url = self.cluster.open()["url"]
         keys = [(self.path / name).read_bytes() for name in ("operator.key", "client.key", "status.key", "node-ed25519")]
         config = self.path / "main.json"
         original = config.read_bytes()
         proc = self.cluster.process
         self.cluster.shutdown()
         self.assertIsNotNone(proc.poll())
-        self.cluster.open()
+        current_url = self.cluster.open()["url"]
+        self.assertEqual(urlsplit(previous_url).netloc, urlsplit(current_url).netloc)
         self.assertEqual(config.read_bytes(), original)
         self.assertEqual(keys, [(self.path / name).read_bytes()
                                for name in ("operator.key", "client.key", "status.key", "node-ed25519")])
         self.assertEqual(config.stat().st_mode & 0o777, 0o600)
         self.assertEqual(len(set(keys)), len(keys))
+
+    def test_other_listener_keeps_the_existing_mains_address(self):
+        port = urlsplit(self.cluster.open()["url"]).port
+        self.cluster.shutdown()
+        with socket.socket() as occupied:
+            occupied.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            occupied.bind(("127.0.0.1", port))
+            occupied.listen()
+            with self.assertRaisesRegex(ValueError, "main_saved_port_busy"):
+                self.cluster.open()
+        self.assertEqual(urlsplit(self.cluster.open()["url"]).port, port)

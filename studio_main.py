@@ -1,6 +1,7 @@
 """Run the project-scoped Main controller alongside other Studio workflows."""
 
 import argparse
+import errno
 import fcntl
 from hashlib import sha256
 import json
@@ -19,6 +20,7 @@ from model_server.cluster_gateway import serve
 
 READY = re.compile(r"^Cluster gateway: http://127\.0\.0\.1:([1-9][0-9]{0,4})/v1$")
 TICKET_SECONDS = 30
+PORT_BUSY = "main_saved_port_busy"
 
 
 class StudioMain:
@@ -80,24 +82,47 @@ class StudioMain:
                 raise ValueError("main_other_studio") from error
             config = self.configure()
             source = Path(__file__).resolve().parent
-            process = subprocess.Popen([sys.executable, "-u", "-B", str(source / "studio_main.py"), str(config)],
+            port_file = self.root / "loopback-port"
+            requested_port = 0
+            if port_file.exists():
+                if port_file.is_symlink() or not port_file.is_file() or port_file.stat().st_size > 6:
+                    raise ValueError("main_private_workspace")
+                value = port_file.read_text(encoding="ascii").strip()
+                if not re.fullmatch(r"[1-9][0-9]{0,4}", value) or not 1024 <= int(value) <= 65535:
+                    raise ValueError("main_private_workspace")
+                requested_port = int(value)
+            process = subprocess.Popen([sys.executable, "-u", "-B", str(source / "studio_main.py"), str(config),
+                                        str(requested_port)],
                                        cwd=source, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, text=True)
             self.process = process
             signal_ready = Event()
+            startup = {}
 
             def read_startup():
                 with process.stdout:
                     for line in process.stdout:
-                        matched = READY.fullmatch(line.strip())
+                        notice = line.strip()
+                        matched = READY.fullmatch(notice)
                         if matched:
-                            self.port = int(matched[1])
+                            startup["port"] = int(matched[1])
+                            signal_ready.set()
+                        elif notice == PORT_BUSY:
+                            startup["error"] = PORT_BUSY
                             signal_ready.set()
                 signal_ready.set()
 
             Thread(target=read_startup, daemon=True, name="studio-main-ready").start()
-            if not signal_ready.wait(5) or self.port is None or process.poll() is not None:
+            if not signal_ready.wait(5):
                 raise ValueError("main_start_failed")
+            if "error" in startup:
+                raise ValueError(startup["error"])
+            port = startup.get("port")
+            if port is None or process.poll() is not None or (requested_port and port != requested_port):
+                raise ValueError("main_start_failed")
+            if requested_port == 0:
+                private_file(port_file, f"{port}\n")
+            self.port = port
         except (ValueError, OSError):
             self.close()
             raise
@@ -128,7 +153,8 @@ class StudioMain:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
-    config = parser.parse_args().config
+    parser.add_argument("port", type=int)
+    args = parser.parse_args()
 
     def stop(_number, _frame):
         raise KeyboardInterrupt
@@ -140,9 +166,14 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     Thread(target=wait_for_parent, name="studio-parent", daemon=True).start()
     try:
-        serve(config, 0)
+        serve(args.config, args.port)
     except KeyboardInterrupt:
         pass
+    except OSError as error:
+        if args.port == 0 or error.errno != errno.EADDRINUSE:
+            raise
+        print(PORT_BUSY, flush=True)
+        raise SystemExit(1) from error
 
 
 if __name__ == "__main__":
