@@ -10,7 +10,7 @@ Use **Team work now** in Viewfinder Studio when several agents share a queue. Th
 2. Select a listed task, or paste the ID from a work receipt. Studio resolves the short queue ID and shows the full ID, current role, worker lease and any reported reason the task cannot advance.
 3. For a dependency, open its task from the same panel. For a required note or a resource lease, check the indicated condition before handing work to another agent.
 
-The time shown is the most recent confirmed read. If the service cannot answer, Studio reports that state as unavailable and leaves the affected view empty until a refreshed read succeeds.
+The queue overview and selected task show their own last confirmed read times. If the service cannot answer, Studio reports that state as unavailable and leaves the affected view empty until a refreshed read succeeds.
 
 In the Ubuntu guest test, one worker held the lease and the other received a refusal. The status tool reported expiry and the dependency on an operator's review. After stopping and restarting the test queue, the same task ID and dependency returned. The stop, outage check and restart took 19.476 seconds. [Live screen](assets/studio-team-status.en.png) · [Test results](TEAM-STATUS-RESULTS.json)
 

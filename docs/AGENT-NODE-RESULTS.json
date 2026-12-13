@@ -99,6 +99,17 @@
       "status": "runner_failed",
       "input_tokens": 1298,
       "cause": "OpenCode started on its final-step instruction; the terminal reply summarized remaining work instead of following the review receipt format."
+    },
+    {
+      "mode": "Prepared reviewed RC20 source, home Qwen3.8-27B CPU Node",
+      "software_head": "8b959c2a092cbeeda0466de38377bdb314e835b8",
+      "duration_s": 386.025,
+      "status": "runner_failed",
+      "input_tokens": 1172,
+      "output_tokens": 340,
+      "terminal_event": "stop",
+      "completed_mcp_tools": 0,
+      "cause": "The model's final message contained prose and textual tool-call markup without a JSON review. The worker rejected it. No shell call executed."
     }
   ]
 }

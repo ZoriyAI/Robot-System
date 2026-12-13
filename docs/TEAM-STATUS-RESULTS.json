@@ -14,18 +14,21 @@
   "browser": {
     "en": {
       "width_px": 1280,
-      "matched_task_and_dependency": true
+      "matched_task_and_dependency": true,
+      "independent_observation_times": true
     },
     "ru": {
       "width_px": 390,
-      "matched_task_and_dependency": true
+      "matched_task_and_dependency": true,
+      "independent_observation_times": true
     }
   },
   "team_mcp": {
     "team_status_wall_s": 1.854,
     "scope_rejections": {
       "missing": 401,
-      "another_project": 403
+      "another_project": 403,
+      "same_project_wrong_role": 403
     },
     "ready": 0,
     "active": 3,

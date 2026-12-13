@@ -13,7 +13,6 @@
   let task = null;
   let busy = false;
   let errorText = "";
-  let observation = null;
 
   function element(name, content = "") {
     const node = document.createElement(name);
@@ -23,6 +22,13 @@
 
   function localTime(value) {
     return new Intl.DateTimeFormat(studioLanguage, { dateStyle: "short", timeStyle: "medium" }).format(new Date(value));
+  }
+
+  function observation(value) {
+    const time = element("time", t("teamStatusObserved", { time: localTime(value) }));
+    time.dateTime = value;
+    time.className = "team-status-observed";
+    return time;
   }
 
   function inspectButton(title, id) {
@@ -62,6 +68,7 @@
       if (name === "active") card.append(element("small", t("teamStatusClaimCounts", snapshot.claim_counts)));
       overview.append(card);
     }
+    overview.append(observation(snapshot.observed_at));
   }
 
   function showTask() {
@@ -91,6 +98,7 @@
       }
       detail.append(links);
     }
+    detail.append(observation(task.observed_at));
   }
 
   function render({ cards = false, item = false } = {}) {
@@ -99,8 +107,7 @@
     for (const button of panel.querySelectorAll("article button, #team-status-detail button")) button.disabled = busy;
     if (cards) showOverview();
     if (item) showTask();
-    message.textContent = errorText || (busy ? t("scheduleBusy") :
-      observation ? t("teamStatusObserved", { time: localTime(observation) }) : "");
+    message.textContent = errorText || (busy ? t("scheduleBusy") : "");
     message.classList.toggle("error", Boolean(errorText));
   }
 
@@ -112,18 +119,17 @@
     render();
     try {
       const value = await api("/api/service-node/team-status", inspecting ? { task_id: taskId } : {});
-      observation = value.observed_at;
       if (inspecting) task = value;
       else snapshot = value;
     } catch (error) {
       errorText = error.message;
-      observation = null;
       if (inspecting) task = null;
       else snapshot = null;
     } finally {
       busy = false;
       render({ cards: !inspecting, item: inspecting });
-      if (announce) message.focus();
+      if (announce && errorText) message.focus();
+      else if (announce && inspecting) detail.focus();
     }
   }
 

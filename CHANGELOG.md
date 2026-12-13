@@ -33,8 +33,10 @@
 ## 0.2.0-rc.21 · 2026-12-14
 
 - See ready, active and blocked team tasks from Studio or `team_status_read`. Select an ID to inspect its worker lease and dependency or gate. The Ubuntu test confirmed one worker acquired the task, the other was denied and an expired lease stayed visible. [Guide](docs/TEAM-STATUS.en.md) · [Results](docs/TEAM-STATUS-RESULTS.json)
-- An unreachable task service now appears as unavailable. The same task ID and reason returned after the test queue restarted. [Recovery and browser checks](docs/TEAM-STATUS-RESULTS.json)
+- The queue overview and task details now keep separate read timestamps. Refreshing the queue leaves a previously inspected worker lease with its original observation time. An unreachable task service now appears as unavailable. The same task ID and reason returned after the test queue restarted. [Recovery and browser checks](docs/TEAM-STATUS-RESULTS.json)
 - Agentgateway can publish local MCP call metrics. The test found one successful tool and one failed tool in successful HTTP exchanges. [Metrics setup](docs/TEAM-STATUS.en.md#observe-mcp-call-outcomes)
+
+- A supplementary Agent Node test on the home 27B model returned prose with tool-call markup after 386.025 s. The existing receipt validator rejected the output and no tool ran. [Agent Node evidence](docs/AGENT-NODE-RESULTS.json)
 
 ## 0.2.0-rc.20 · 2026-12-14
 

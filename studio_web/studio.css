@@ -91,6 +91,8 @@ nav small { font-size: .82rem; }
 .team-status-cards small{display:block;margin-top:.5rem}
 #team-status-task-form{margin-block:.6rem}
 #team-status-detail p{margin-block:.45rem}
+.team-status-observed{display:block;grid-column:1/-1;color:var(--muted);font-size:.85rem}
+#team-status-detail .team-status-observed{margin-top:.6rem}
 #service-schedule form{display:grid;gap:.65rem;min-width:0}
 #service-schedule form p{margin:.1rem 0 .3rem}
 #service-team-plan summary{cursor:pointer;padding:.55rem 0;min-height:44px;font-weight:650}

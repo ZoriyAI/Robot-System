@@ -678,7 +678,8 @@ test("Team status explains a waiting task and distinguishes an unreachable queue
   await page.setViewportSize({ width: 390, height: 844 });
   const id = "12345678-0000-4000-8000-000000000001";
   const blocker = "87654321-0000-4000-8000-000000000010";
-  const observed_at = "2026-12-14T09:10:41.000Z";
+  const inspected_at = "2026-12-14T09:10:41.000Z";
+  let observed_at = "2026-12-14T09:08:18.000Z";
   const item = { id: id.slice(0, 8), title: "Check release evidence", role: "queue", block_type: "dependency" };
   let offline = false;
   await page.route("**/api/service-node/status", route => route.fulfill({ json: { configured: true, node: null } }));
@@ -687,7 +688,7 @@ test("Team status explains a waiting task and distinguishes an unreachable queue
     if (offline) return route.fulfill({ status: 400, json: { error: "teamStatusUnavailable" } });
     if (input.task_id) {
       expect(input.task_id).toBe(id.slice(0, 8));
-      return route.fulfill({ json: { observed_at, item: { ...item, id }, lease: { state: "unclaimed" },
+      return route.fulfill({ json: { observed_at: inspected_at, item: { ...item, id }, lease: { state: "unclaimed" },
         gate: { can_advance: false, reason: "dependency", missing_note_count: 0, dependency_count: 1,
           dependency_ids: [blocker] } } });
     }
@@ -705,6 +706,12 @@ test("Team status explains a waiting task and distinguishes an unreachable queue
   await expect(panel.getByRole("button", { name: blocker })).toBeVisible();
   await page.getByRole("button", { name: "RU", exact: true }).click();
   await expect(panel.getByText("Ждёт предыдущие задачи (1).")).toBeVisible();
+  const detail = panel.locator("#team-status-detail");
+  await expect(detail.locator("time")).toHaveAttribute("datetime", inspected_at);
+  observed_at = "2026-12-14T09:12:00.000Z";
+  await panel.getByRole("button", { name: "Обновить состояние очереди" }).click();
+  await expect(panel.locator("#team-status-overview time")).toHaveAttribute("datetime", observed_at);
+  await expect(detail.locator("time")).toHaveAttribute("datetime", inspected_at);
   offline = true;
   await panel.getByRole("button", { name: "Обновить состояние очереди" }).click();
   await expect(panel.getByRole("status")).toContainText("Очередь не подтвердила состояние");
