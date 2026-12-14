@@ -29,6 +29,12 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 
 **Measured workload · Dock‑17.** Race an orbital bike in the browser with a circular touch stick or a keyboard. Qwen 27B behind Main implemented race mechanics, a cloud Bot Node contributed the braking cue, and local Huihui ran a test tool. Read the input tests and play the integrated build. [Play Dock‑17](https://zoriyai.github.io/Robot-System/play/dock17/) · [Source and test guide](examples/dock17/)
 
+The updated Dock‑17 source includes a Blender-built Iskra R2, analog gamepad support, a personal ghost with three time comparisons and first-turn practice with a rolling start. [Changes and verification](examples/dock17/README.md)
+
+The campaign includes an original four-film story, three different 3D courses, and a garage that converts race earnings into permanent bikes and upgrades. The tests exercise campaign objectives and saved equipment in the browser. [Dock‑17 campaign and verification](examples/dock17/README.md).
+
+Dock‑17 keeps manual input available while a driving pedal has focus and limits in-flight steering assistance to the same authority as direct input. [Controls and verification](examples/dock17/README.md#play).
+
 **Give your agents the same instructions.** In Viewfinder Studio, open **Setup → MCP Node**. The connection check reads the operating profile and skill revision and confirms that Main responds. A separate live check saw two ready Nodes and confirmed that a restricted profile could read skills without reading the fleet. [Connect an agent](docs/CLUSTER-MCP.en.md#mcp-node) · [Verification](docs/CLUSTER-MCP-NODE-RESULTS.json)
 
 **Put one task in front of the whole team.** Start **Service Node** in Studio, create a task, and hand each worker its own queue key. Verify the shared task ID and recover project notes after restarting the services. [Setup and examples](docs/SERVICE-NODE.en.md) · [Test record](docs/SERVICE-NODE-RESULTS.json)

@@ -3,9 +3,16 @@ import { site } from "./playwright.config.js";
 
 // Verify the controls on CI's software renderer without treating its frame time as a performance result.
 test.use({
-    viewport: { width: 960, height: 540 },
+    viewport: { width: 640, height: 360 },
     launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
 });
+
+async function finishCountdown(page) {
+    await expect(page.locator("#racer")).toHaveAttribute("data-stage", "countdown");
+    // The race deliberately discards long frame gaps during the countdown.
+    for (let step = 0; step < 16; step++) await page.clock.fastForward(250);
+    await expect(page.locator("#racer")).toHaveAttribute("data-stage", "race");
+}
 
 test("Dock-17 ships an English race with keyboard controls and a Russian edition", async ({ page }) => {
     test.setTimeout(50000);
@@ -17,7 +24,7 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { name: "Dock‑17" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Русский" })).toHaveAttribute("href", "ru/");
-    await expect(page.getByRole("button", { name: "Start race" })).toBeEnabled({ timeout: 12000 });
+    await expect(page.getByRole("button", { name: "Race rivals" })).toBeEnabled({ timeout: 12000 });
     await page.getByRole("button", { name: "Controls and sound" }).focus();
     await page.keyboard.press("Space");
     const sound = page.getByRole("checkbox", { name: "Engine and start sounds" });
@@ -29,12 +36,18 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
     await reduced.focus();
     await page.keyboard.press("Space");
     await expect(reduced).toBeChecked();
+    await page.locator("#quality").selectOption("low");
     await page.getByRole("button", { name: "Done" }).focus();
     await page.keyboard.press("Space");
-    await page.getByRole("button", { name: "Start race" }).focus();
+    await page.getByRole("button", { name: "Race rivals" }).focus();
     await page.keyboard.press("Space");
-    await page.clock.fastForward(3100);
-    await expect(page.locator("#racer")).toHaveAttribute("data-stage", "race", { timeout: 18000 });
+    await expect(page.locator("#starting-grid")).toBeVisible();
+    await page.locator("#rivals").selectOption("5");
+    await page.locator("#start-rival-race").focus();
+    await page.keyboard.press("Space");
+    await finishCountdown(page);
+    await expect(page.locator("#position")).toHaveText(/^[1-6] \/ 6$/);
+    await expect(page.locator("#race-target")).toHaveText(/^(Leader · .+|You are leading)$/);
     await page.keyboard.down("ArrowUp");
     await page.clock.runFor(200);
     await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(5);
@@ -43,6 +56,14 @@ test("Dock-17 ships an English race with keyboard controls and a Russian edition
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#racer")).toHaveAttribute("data-stage", "race");
+    await page.keyboard.press("Escape");
+    await page.locator("#exit-race").click();
+    await page.locator("#open-campaign").click();
+    const campaign = page.locator("#campaign-panel");
+    await expect(campaign.locator("video track")).toHaveAttribute("srclang", "en");
+    await campaign.getByRole("button", { name: "Chapters" }).click();
+    await expect(campaign.locator('[data-chapter="signal"]')).toBeEnabled();
+    await expect(campaign.locator('[data-chapter="relay"]')).toBeDisabled();
     expect(await page.evaluate(() => window.dock17QA)).toBeUndefined();
     expect(errors).toEqual([]);
 });
@@ -68,6 +89,8 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
         await expect(page.locator("html")).toHaveAttribute("lang", "ru");
         await expect(page.getByRole("link", { name: "English" })).toHaveAttribute("href", "../");
         await page.locator("#open-settings").tap();
+        await page.locator("#touch-layout").selectOption("stick");
+        await page.locator("#quality").selectOption("low");
         await page.getByRole("button", { name: "Включить наклон" }).tap();
         await expect(page.locator("#input-message")).toContainText("Калибровка завершится автоматически.");
         await page.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent("deviceorientation",
@@ -76,7 +99,7 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
         await expect(page.locator("#input-message")).toContainText("Наклон готов.", { timeout: 10000 });
         await page.getByRole("button", { name: "Готово" }).tap();
         await page.getByRole("button", { name: "Заезд на время" }).tap();
-        await page.clock.fastForward(3100);
+        await finishCountdown(page);
         const stick = page.locator("[data-virtual-stick]");
         await expect(stick).toBeVisible({ timeout: 18000 });
         const bounds = await stick.boundingBox();
@@ -87,8 +110,13 @@ test("Dock-17 calibrates one injected reading and drives with the circular stick
             expect(button.height).toBeGreaterThanOrEqual(66);
         }
         const cdp = await context.newCDPSession(page);
+        const x = bounds.x + bounds.width * .5;
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{
-            x: bounds.x + bounds.width * .5, y: bounds.y + bounds.height * .16,
+            x, y: bounds.y + bounds.height * .5,
+        }] });
+        await expect(stick).toHaveClass(/is-held/);
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{
+            x, y: bounds.y + bounds.height * .12,
         }] });
         await page.clock.runFor(200);
         await expect.poll(async () => Number(await page.locator("#speed").textContent()), { timeout: 10000 }).toBeGreaterThan(5);

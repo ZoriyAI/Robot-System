@@ -4,6 +4,40 @@
 
 ## Unreleased showcase changes
 
+- Dock‑17 shows the current rival-race leader and the gap in metres of track progress. A lead under one metre is shown as alongside. Both languages passed overtaking and lap-boundary checks at 568×320 in Chromium. [Race guide](examples/dock17/README.md#race-ai-rivals)
+
+- Dock‑17 requires a descending crossing onto supported deck to clear a jump. An off-deck or below-deck arrival previously could snap the rider onto the far side. Course tests exercise edge, inside and below-deck arrivals. Chromium verified that a held key clears when pausing during the countdown and that narrow mobile gauges stay clear of the Brake control in seven layouts. Race launch now waits for the exact profile bike and modules registered for the attempt. Two browser tabs, a failed model load and a delayed load cancelled by navigation passed separate checks. [Course checks](examples/dock17/tests/course-catalog-check.mjs) · [Game guide](examples/dock17/README.md)
+
+- Dock‑17 retries a missed jump from a stopped position with 64 metres to build speed. The HUD explains the shortfall. In the previous build a second attempt could fail under full throttle. Actual Chromium keyboard testing passed the failed-then-landed sequence, and the course tests passed recovery on all three routes. [Course verification](examples/dock17/tests/course-catalog-check.mjs)
+
+- Dock‑17 stops AI turn look-ahead at the first qualifying bend. Matched two-lap traces remained identical on all three courses. The paired Node simulation benchmark ran 1.56–1.64 times as fast on the host. [Dock‑17 documentation](examples/dock17/README.md)
+
+- Dock‑17 preserves analog touch throttle when Boost is pressed. An active controller brake now takes priority over a simultaneously pressed touch or keyboard throttle. Low graphics retain a faint peripheral speed cue while driving. Matched Chromium captures verified the route centre and controls stayed readable. [Source and checks](examples/dock17/README.md)
+
+- Dock‑17 had two control faults. A focused driving button blocked the keyboard while tilt was active, and neutral steering had its full ground authority in flight. Driving keys now override tilt on those buttons. Neutral assistance follows the existing airborne steering limit. Chromium verified trusted WASD and Space over synthetic tilt. Simulated flight tests verify the quarter-strength limit. [Control checks](examples/dock17/tests/controls-check.mjs) · [Handling checks](examples/dock17/tests/simulation-check.mjs)
+
+- Dock‑17 scales ring guidance with speed and prioritizes braking before a turn. In the first campaign chapter, the display now asks the rider to finish once the required ring is collected. [Dock‑17 campaign and controls](examples/dock17/README.md)
+
+- Dock‑17 racers cast and receive track shadows in Standard. The gate, service arches and supports cast real shadows, and both graphics modes use a Blender contact shadow. [Dock‑17 lighting](examples/dock17/README.md)
+
+- Dock‑17 opens a starting grid before the AI race and lists standings on the results screen. Blender-baked deck relief and short light shafts near the service arches improve the track’s material and lighting response. [Dock‑17 source and controls](examples/dock17/README.md)
+
+- Dock‑17 adds Blender service arches and locally baked lighting, with warm and cool practicals on the rider, peripheral star streaks and twin boost wakes. The rival race supports three or five AI riders, passing lines and three difficulties. [Dock‑17 source and controls](examples/dock17/README.md)
+
+- Dock‑17 keeps the racing view in a landscape layout while phones rotate and maps both touch and motion input into that view. The orbital background adds original Blender nebula layers, stars and an animated planet. SSAO, expanded bloom, depth of field and colour controls are available under Cinematic effects. [Dock‑17 setup](examples/dock17/README.md)
+
+- Dock‑17 adds independently adjustable steering and pedal tilt sensitivity, softer small inputs and neutral steering stabilisation. Starting a race requests fullscreen where supported. The iPhone Home Screen web app includes original Blender icons and offline copies of both languages. Standard graphics add baked runway light pools, a lower speed-dependent chase camera and a lightweight HDR grade. [Dock‑17 source and checks](examples/dock17/README.md)
+
+- Dock‑17 now calibrates tilt when the browser exposes motion readings alone. The complementary filter combines an accelerometer with any available rotation rates, and loss of the active stream pauses the race for manual recovery. The boost and cooling platforms use new Blender assets with the existing gameplay footprints. [Input and Blender sources](examples/dock17/README.md)
+
+- Dock‑17 now uses original Blender Cycles albedos for the graphite deck and ceramic surfaces. The underlying material response is still evaluated by Three.js. [Blender source and provenance](examples/dock17/ASSETS.md#blender-production)
+
+- Dock‑17 adds a first-turn exercise with a repeatable rolling start, distance to the apex, exit speed and a contact indicator. Practice uses the same vehicle physics and keeps the race and time-trial records separate. [Turn practice checks](examples/dock17/tests/corner-practice-check.mjs)
+
+- Dock‑17 time trials record a personal ghost, show three timed comparisons and teach the basic controls during the first attempt. Old time records remain readable. Standard defers the detailed repair berth to the countdown, and Low skips its decode. Input and replay tests run with `npm test`. [Dock‑17 source and checks](examples/dock17/README.md)
+
+- Dock‑17 gains the original Blender Iskra R2, revised shipyard lighting and clearer track boundaries. The game accepts analog input from standard gamepads. Steering takes time to reach full travel and cannot yaw a stationary bike. Braking takes priority over thrust. Race and time trial keep separate personal bests. Node checks cover the new input and physics, and the two-lap replay completes without wall contact. [Source and checks](examples/dock17/README.md)
+
 - Restored Space activation for Dock‑17 buttons, sound and reduced-motion settings. Game shortcuts now apply during the race and countdown while native controls keep their keyboard behavior.
 
 - Fixed Dock‑17 immediately pausing again when Escape resumed a race. One listener now handles the key, and the browser regression verifies both transitions.

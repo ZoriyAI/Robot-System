@@ -1,0 +1,161 @@
+.garage-screen {
+    position: absolute; inset: 0; z-index: 12; display: block;
+    color: #edf7f9; background: #080f17; padding: 0;
+    --garage-line: #394c57; --garage-soft: #b6cbd3; --garage-accent: #95eef4;
+    --garage-success: #ace2bf; --garage-warning: #ffb995;
+    scrollbar-color: #607c86 #10202b;
+}
+.garage-screen ::selection { color: #080f17; background: #95eef4; }
+.garage-shell { width: min(100%, 1440px); height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+.garage-header {
+    display: flex; align-items: center; gap: 20px; flex-shrink: 0;
+    min-height: 76px; padding: max(12px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 12px max(24px, env(safe-area-inset-left));
+    border-bottom: 1px solid var(--garage-line); background: #080f17;
+}
+.garage-header h2 { font-size: clamp(1.2rem, 2.4cqw, 1.6rem); line-height: 1.15; letter-spacing: -.02em; margin: 0; }
+.garage-screen button { min-height: 48px; border: 1px solid var(--garage-line); border-radius: 7px; text-shadow: none; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+.garage-screen button:disabled { opacity: .65; filter: none; cursor: default; }
+.garage-screen button:focus-visible { outline: 3px solid #ffb67e; outline-offset: 3px; }
+.garage-screen button:hover:not(:disabled) { background: #263e4b; border-color: #95eef4; }
+.garage-screen button:active:not(:disabled) { background: #344f5d; }
+.garage-back { padding-inline: 16px; background: transparent; border-color: var(--garage-line); }
+.garage-wallet { margin-left: auto; display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
+.garage-wallet>span { font-size: .78rem; color: var(--garage-soft); }
+.garage-wallet strong { font-size: 1.25rem; font-weight: 700; }
+.garage-wallet small, .garage-price small { font-size: .68em; font-weight: 500; color: var(--garage-soft); }
+.garage-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, .85fr); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.garage-showroom { min-width: 0; padding: 24px 32px; }
+.garage-bikes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.garage-bikes button { text-align: left; padding: 12px 14px; background: transparent; border-color: var(--garage-line); min-width: 0; }
+.garage-bikes button strong { display: block; font-size: .95rem; font-weight: 700; }
+.garage-bikes button span { display: block; margin-top: 5px; color: var(--garage-soft); font-size: .7rem; font-weight: 500; }
+.garage-bikes button[aria-selected=true] { background: #1a343f; border-color: var(--garage-accent); }
+.garage-bike-panel { margin-top: 27px; }
+.garage-bike-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.garage-bike-title h3 { font-size: clamp(2rem, 4.5cqw, 3.4rem); line-height: 1; letter-spacing: -.03em; font-weight: 650; margin: 0; }
+.garage-bike-title p { color: var(--garage-soft); margin: 9px 0 0; font-size: .85rem; }
+.garage-state { font-size: .73rem; color: var(--garage-soft); padding-block: 5px; white-space: nowrap; }
+.garage-state.is-equipped { color: var(--garage-success); }
+.garage-bike-art { position: relative; margin: 0 -16px; aspect-ratio: 16 / 8.5; display: grid; place-items: center; overflow: hidden; }
+.garage-bike-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.garage-bike-art>p { color: var(--garage-soft); font-size: .85rem; }
+.garage-bike-decision { display: flex; align-items: center; gap: 24px; justify-content: space-between; margin-top: -5px; }
+.garage-bike-decision>p { color: var(--garage-soft); line-height: 1.5; font-size: .84rem; max-width: 42ch; margin: 0; }
+.garage-bike-purchase { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; min-width: 150px; }
+.garage-price { white-space: nowrap; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.garage-screen .garage-primary { background: #95eef4; color: #101e28; border-color: #95eef4; }
+.garage-screen .garage-primary:hover:not(:disabled) { background: #c3f9fc; color: #101e28; }
+.garage-reason { font-size: .72rem; color: #ffbd9f; line-height: 1.4; text-align: right; }
+.garage-performance { margin-top: 28px; }
+.garage-performance h3, .garage-tuning>h3 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 650; letter-spacing: -.01em; }
+.garage-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; margin: 0; }
+.garage-stat { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 1px solid #2b3e49; padding: 10px 0; }
+.garage-stat dt { color: var(--garage-soft); font-size: .78rem; }
+.garage-stat dd { display: flex; align-items: baseline; gap: 8px; margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.garage-stat strong { font-size: .95rem; font-weight: 650; }
+.garage-delta { width: 4.5ch; text-align: right; color: var(--garage-success); font-size: .7rem; }
+.garage-stat-help { font-size: .72rem; line-height: 1.5; color: var(--garage-soft); margin: 12px 0 0; max-width: 68ch; }
+.garage-tuning { border-left: 1px solid var(--garage-line); padding: 27px 28px 16px; min-width: 0; background: #0d1821; }
+.garage-tuning-help { font-size: .78rem; line-height: 1.5; color: var(--garage-soft); margin: 0 0 8px; max-width: 55ch; }
+.garage-upgrade { display: flex; gap: 18px; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--garage-line); }
+.garage-upgrade:last-child { border-bottom: 0; }
+.garage-part-copy { min-width: 0; }
+.garage-part-copy h4 { font-size: .91rem; margin: 0 0 5px; font-weight: 650; }
+.garage-part-copy>p { font-size: .75rem; line-height: 1.45; margin: 0; color: var(--garage-soft); }
+.garage-part-copy .garage-level { margin-top: 9px; color: #dceef2; display: flex; gap: 20px; justify-content: space-between; max-width: 220px; font-variant-numeric: tabular-nums; }
+.garage-part-deltas { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .72rem; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.garage-part-copy .garage-tradeoff { font-size: .69rem; margin-top: 7px; }
+.garage-part-action { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 8px; flex-shrink: 0; width: 132px; }
+.garage-part-action button { font-size: .75rem; padding: 8px 12px; width: 100%; }
+.garage-part-action .garage-price { font-size: .94rem; }
+.garage-screen .is-positive { color: var(--garage-success); }
+.garage-screen .is-negative { color: var(--garage-warning); }
+.garage-notice { min-height: 24px; margin: 0; padding: 4px 24px max(4px, env(safe-area-inset-bottom)); font-size: .75rem; color: var(--garage-success); background: #080f17; }
+.garage-notice:empty { min-height: max(4px, env(safe-area-inset-bottom)); padding-block: 0; }
+.garage-confirm { width: min(440px, calc(100vw - 36px)); border: 1px solid #607982; border-radius: 12px; padding: 26px; color: #edf7f9; background: #10212c; box-shadow: 0 20px 80px #0009; }
+.garage-confirm::backdrop { background: #02080dd9; }
+.garage-confirm h3 { font-size: 1.3rem; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 18px; }
+.garage-confirm p { font-size: .92rem; line-height: 1.5; margin: 10px 0; }
+.garage-confirm .garage-confirm-balance { font-size: .82rem; color: #ace2bf; font-variant-numeric: tabular-nums; }
+.garage-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.garage-confirm-actions button { font-size: .82rem; }
+.course-shell { max-width: 1200px; }
+.course-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; padding: 32px 24px; overflow-y: auto; }
+.garage-screen .course-choice { text-align: left; padding: 0; border-color: #445d68; background: #0e202a; overflow: hidden; align-self: start; }
+.course-choice img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.course-choice-copy { padding: 22px; display: grid; gap: 12px; }
+.course-choice-copy>strong { font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.1; }
+.course-choice-copy>span { font-size: .85rem; color: var(--garage-soft); font-weight: 500; line-height: 1.5; }
+.course-choice-copy .course-choice-state { color: #95eef4; font-size: .76rem; margin-top: 8px; }
+.garage-screen .course-choice.is-selected { border-color: #95eef4; background: #1a343f; }
+@media (max-width: 900px) {
+    .garage-body { grid-template-columns: minmax(0, 1fr) minmax(300px, .95fr); }
+    .garage-showroom { padding: 20px; }
+    .garage-tuning { padding: 23px 20px; }
+    .garage-bike-decision { gap: 14px; align-items: flex-start; }
+    .garage-bike-purchase { min-width: 125px; }
+    .garage-part-action { width: 115px; }
+    .garage-upgrade { gap: 12px; }
+    .garage-bikes button { padding: 11px 10px; }
+    .garage-stats { column-gap: 16px; }
+    .garage-stat { gap: 6px; }
+    .garage-stat dd { gap: 4px; }
+    .garage-stat dt { font-size: .72rem; }
+    .garage-stat strong { font-size: .82rem; }
+}
+@media (max-width: 680px) {
+    .garage-header { gap: 13px; min-height: 68px; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
+    .garage-back { min-height: 44px !important; font-size: .8rem; padding: 9px 12px; }
+    .garage-header h2 { font-size: 1.15rem; }
+    .garage-wallet { flex-direction: column; gap: 2px; align-items: flex-end; }
+    .garage-wallet>span { font-size: .65rem; }
+    .garage-wallet strong { font-size: 1rem; }
+    .garage-body { display: block; }
+    .garage-showroom { padding: 16px; }
+    .garage-bikes { gap: 6px; }
+    .garage-bikes button { min-height: 60px; padding: 10px 9px; }
+    .garage-bikes button strong { font-size: .86rem; }
+    .garage-bikes button span { font-size: .61rem; line-height: 1.3; }
+    .garage-bike-panel { margin-top: 20px; }
+    .garage-bike-title h3 { font-size: 2.2rem; }
+    .garage-bike-title p { font-size: .77rem; margin-top: 6px; }
+    .garage-bike-art { aspect-ratio: 16 / 7.5; margin-block: 0; }
+    .garage-bike-decision { align-items: center; gap: 16px; margin-top: 0; }
+    .garage-bike-decision>p { font-size: .75rem; }
+    .garage-bike-purchase { min-width: 125px; }
+    .garage-bike-purchase button { font-size: .8rem; padding-inline: 13px; }
+    .garage-performance { margin-top: 24px; }
+    .garage-performance h3 { font-size: .95rem; margin-bottom: 5px; }
+    .garage-stat { padding-block: 9px; }
+    .garage-stat dt { font-size: .74rem; }
+    .garage-stat-help { font-size: .67rem; }
+    .garage-tuning { border-left: 0; border-top: 1px solid var(--garage-line); margin-top: 6px; padding: 22px 16px 24px; }
+    .garage-tuning>h3 { font-size: 1.15rem; }
+    .garage-upgrade { padding-block: 18px; gap: 16px; }
+    .garage-part-action { width: 126px; }
+    .garage-notice { padding-inline: 16px; }
+    .course-choices { grid-template-columns: 1fr; gap: 16px; padding: 20px 16px max(24px, env(safe-area-inset-bottom)); }
+    .garage-screen .course-choice { display: flex; align-items: stretch; min-height: 140px; }
+    .course-choice img { width: 36%; height: auto; object-fit: cover; aspect-ratio: auto; }
+    .course-choice-copy { gap: 8px; padding: 18px; }
+    .course-choice-copy>strong { font-size: 1.3rem; }
+    .course-choice-copy>span { font-size: .77rem; }
+    .course-choice-copy .course-choice-state { margin-top: 3px; }
+}
+@media (max-height: 540px) and (min-width: 681px) {
+    .garage-header { min-height: 58px; padding-block: 7px; }
+    .garage-header h2 { font-size: 1.1rem; }
+    .garage-bikes button { min-height: 48px; padding-block: 8px; }
+    .garage-bike-panel { margin-top: 18px; }
+    .garage-bike-art { aspect-ratio: 16 / 6.8; }
+    .garage-bike-title h3 { font-size: 2.1rem; }
+    .garage-tuning { padding-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .garage-screen button { transition: none; }
+}
+
+.garage-screen button.garage-primary, .garage-screen button.garage-primary:hover:not(:disabled) {
+    background: var(--art-face-primary) center / 100% 100% no-repeat;
+}
+.garage-screen button.garage-primary:active:not(:disabled) { filter: brightness(.92); }

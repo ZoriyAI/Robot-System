@@ -1,0 +1,63 @@
+[
+  {
+    "asset": "jump-ring",
+    "blender": "5.3.1",
+    "bytes": 178292,
+    "sha256": "289a9f44b802aa63ac1f0b12eaa26be6d8600a1e70839688fba593657bb6535c",
+    "meshNodes": 5,
+    "primitives": 5,
+    "triangles": 3860,
+    "materials": [
+      "Gate_Carbon",
+      "Gate_Ceramic",
+      "Gate_Emission",
+      "Gate_IndexAmber",
+      "Gate_Titanium"
+    ],
+    "boundsGLTF": {
+      "min": [
+        -2.8973193168640137,
+        -2.8973193168640137,
+        -0.22499999403953552
+      ],
+      "max": [
+        2.8973193168640137,
+        2.8973193168640137,
+        0.22499999403953552
+      ]
+    },
+    "nativeReimport": true,
+    "noTexturesRequired": true,
+    "clearInnerDiameter": 4.699999760000927
+  },
+  {
+    "asset": "split-ramp",
+    "blender": "5.3.1",
+    "bytes": 152792,
+    "sha256": "2311e326771314b76facfb9e88a6b59771ad4f62621acb790355fd1de910e500",
+    "meshNodes": 5,
+    "primitives": 5,
+    "triangles": 2736,
+    "materials": [
+      "Ramp_Amber",
+      "Ramp_Carbon",
+      "Ramp_Deck",
+      "Ramp_EdgeCeramic",
+      "Ramp_Emission"
+    ],
+    "boundsGLTF": {
+      "min": [
+        -2.930000066757202,
+        0.0,
+        -2.0999999046325684
+      ],
+      "max": [
+        2.930000066757202,
+        1.1109999418258667,
+        2.2100000381469727
+      ]
+    },
+    "nativeReimport": true,
+    "noTexturesRequired": true
+  }
+]

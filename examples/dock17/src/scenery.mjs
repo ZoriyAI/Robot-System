@@ -1,14 +1,17 @@
 import * as THREE from 'three';
+import { trackPoint, trackQuaternion } from './course-visuals.mjs';
 
 /** Dock-17: instanced industrial set dressing. Road, sky, and racers belong to the caller. */
-export function createScenery({ sampleTrack, length }) {
+export function createScenery({ sampleTrack, length, courseId="orbital", loader=null, assetUrl=null }) {
   const group = new THREE.Group();
   group.name = 'Dock-17 orbital repair yards';
   const probeCount = Math.max(256, Math.ceil(length / 2));
   const road = Array.from({ length: probeCount }, (_, i) => sampleTrack(i * length / probeCount));
   const batches = { steel: [], cyan: [], amber: [], cylinders: [], rings: [], carrier: [], engines: [] };
   const dummy = new THREE.Object3D();
-  const graphite = 0x26333f, steel = 0x536572, bronze = 0x987351;
+  const graphite = courseId==='relay' ? 0x14394b : courseId==='eclipse' ? 0x342c2c : 0x26333f,
+    steel = courseId==='relay' ? 0x819ba8 : courseId==='eclipse' ? 0x7f6752 : 0x536572,
+    bronze = courseId==='relay' ? 0x365b76 : courseId==='eclipse' ? 0x9f6942 : 0x987351;
   const box = (key, x, y, z, sx, sy, sz, color = graphite, yaw = 0, roll = 0) => {
     batches[key].push({ x, y, z, sx, sy, sz, color, yaw, roll });
   };
@@ -104,8 +107,8 @@ export function createScenery({ sampleTrack, length }) {
   }
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   const opaque = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .72, roughness: .47 });
-  const cyan = new THREE.MeshBasicMaterial({ color: 0x57e5e9, toneMapped: false });
-  const amber = new THREE.MeshBasicMaterial({ color: 0xffb25c, toneMapped: false });
+  const cyan = new THREE.MeshBasicMaterial({ color: courseId==='eclipse' ? 0xffb665 : 0x57e5e9, toneMapped: false });
+  const amber = new THREE.MeshBasicMaterial({ color: courseId==='relay' ? 0xe3f7ff : 0xffb25c, toneMapped: false });
   const flying = new THREE.Group(); flying.name = 'slow logistics carrier'; group.add(flying);
   const specs = [
     ['steel', geometry, opaque], ['cyan', geometry, cyan], ['amber', geometry, amber],
@@ -118,6 +121,8 @@ export function createScenery({ sampleTrack, length }) {
     if (!entries.length) continue;
     const mesh = new THREE.InstancedMesh(geom, material, entries.length);
     mesh.name = `Dock-17 ${name}`;
+    mesh.castShadow = name === 'steel' || name === 'carrier';
+    mesh.receiveShadow = material === opaque;
     entries.forEach((e, index) => {
       if (e.position) {
         dummy.position.copy(e.position); dummy.quaternion.copy(e.quaternion); dummy.scale.copy(e.scale);
@@ -139,5 +144,53 @@ export function createScenery({ sampleTrack, length }) {
   };
   update(0);
   group.userData.scenery = { drawBatches: specs.filter(([name]) => batches[name].length).length, instances: Object.fromEntries(Object.entries(batches).map(([key, list]) => [key, list.length])), clearance: 'Whole-loop sampled horizontal clearance for all tall near-field pylons and gantry cores; deep repair assets below the road.' };
-  return { group, update };
+  let status=courseId==='orbital' ? 'original' : 'unconfigured',placed=0,assetParts=0,assetTriangles=0;
+  const authored=new THREE.Group();authored.name=courseId+' Blender environment';group.add(authored);
+  if(courseId!=='orbital' && loader && assetUrl) {
+    status='loading';
+    loader.loadAsync(assetUrl).then(asset=>{
+      asset.scene.updateMatrixWorld(true);
+      const bounds=new THREE.Box3().setFromObject(asset.scene,true);
+      const radius=Math.hypot(Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x)),Math.max(Math.abs(bounds.min.z),Math.abs(bounds.max.z)));
+      const placements=[];
+      if(courseId==='relay') {
+        // Authored clear portal frames follow straight sections, never span a gap or its landing.
+        for(let s=24;s<length;s+=12){
+          const p=sampleTrack(s);
+          if(p.deckGap||Math.abs(p.ty)>.03||Math.abs(p.curvature)>.001)continue;
+          if([-12,-6,6,12].some(delta=>{const q=sampleTrack(s+delta);return q.deckGap||Math.abs(q.ty)>.03||Math.abs(q.curvature)>.001;}))continue;
+          const mount=new THREE.Object3D();mount.position.copy(trackPoint(p));mount.quaternion.copy(trackQuaternion(p));
+          mount.updateMatrix();placements.push(mount.matrix.clone());
+        }
+      }else {
+        for(let i=0;i<72;i++){
+          const p=sampleTrack(length*(i+.27)/72),side=i%2?-1:1,scale=.7+(i%5)*.35;
+          const across=side*(p.halfWidth+radius*scale+13+(i%3)*8);
+          const position=trackPoint(p,across,-8-(i%4)*5);
+          if(road.some(q=>Math.hypot(position.x-q.x,position.z-q.z)<q.halfWidth+radius*scale+5))continue;
+          const mount=new THREE.Object3D();mount.position.copy(position);mount.rotation.set(.12*(i%3),i*2.399,.09*(i%2));mount.scale.setScalar(scale);
+          mount.updateMatrix();placements.push(mount.matrix.clone());
+        }
+      }
+      if(!placements.length)throw new Error('No valid authored scenery placements for '+courseId);
+      const matrix=new THREE.Matrix4();
+      asset.scene.traverse(part=>{
+        if(!part.isMesh)return;
+        const material=part.material.clone();
+        if(courseId==='eclipse' && material.color){material.color.lerp(new THREE.Color('#a96b45'),.42);material.roughness=.94;material.metalness=.06;}
+        if(courseId==='relay' && !material.emissive?.getHex()){material.metalness=.88;material.roughness=.24;}
+        const mesh=new THREE.InstancedMesh(part.geometry,material,placements.length);
+        mesh.name=courseId+' '+part.name;mesh.castShadow=!material.emissive?.getHex();mesh.receiveShadow=true;
+        placements.forEach((placement,i)=>mesh.setMatrixAt(i,matrix.multiplyMatrices(placement,part.matrixWorld)));
+        mesh.computeBoundingSphere();authored.add(mesh);assetParts++;
+        assetTriangles+=(part.geometry.index?.count ?? part.geometry.attributes.position.count)/3*placements.length;
+      });
+      placed=placements.length;
+      // Replace the generic yard only after the requested authored environment is fully ready.
+      for(const child of group.children)if(child!==authored)child.visible=false;
+      group.name=courseId==='relay' ? 'Relay mirrored transfer tunnel' : 'Eclipse amber rock field';status='ready';
+    }).catch(error=>{status='failed';console.warn('Dock-17 authored course environment unavailable; retained yard',{courseId,error:String(error)});});
+  }
+  return { group, update, read:()=>({id:courseId,status,placed,assetParts,assetTriangles,drawBatches:status==='ready'?assetParts:group.userData.scenery.drawBatches}) };
+
 }

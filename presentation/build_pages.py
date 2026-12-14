@@ -276,8 +276,11 @@ def build(destination):
     dock17 = ROOT / "examples" / "dock17" / "public"
     dock17_page = destination / "play" / "dock17"
     (dock17_page / "ru").mkdir(parents=True, exist_ok=True)
-    for filename in ("index.html", "ru/index.html", "evidence.json"):
+    for filename in ("index.html", "ru/index.html", "evidence.json", "app.webmanifest",
+                     "ru/app.webmanifest", "sw.js", "icon-180.png", "icon-192.png", "icon-512.png"):
         shutil.copyfile(dock17 / filename, dock17_page / filename)
+    if (dock17 / "assets").is_dir():
+        shutil.copytree(dock17 / "assets", dock17_page / "assets", dirs_exist_ok=True)
     shutil.copyfile(ROOT / "docs/assets/robot-system.png", destination / "robot-system.png")
     shutil.copyfile(ROOT / "docs/assets/studio-update.png", destination / "studio-update.png")
     prototype = destination / "model-server"
