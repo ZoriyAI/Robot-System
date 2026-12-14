@@ -84,8 +84,7 @@
     detail.append(element("h4", item.title), element("code", item.id));
     if (roleLabels[item.role]) detail.append(element("p", t("teamStatusCurrentPhase", {phase: t(roleLabels[item.role])})));
     if (lease.state === "held") {
-      const worker = lease.worker === "worker-one" ? t("serviceNodeWorkerOne") :
-        lease.worker === "worker-two" ? t("serviceNodeWorkerTwo") : t("teamStatusWorkerUnknown");
+      const worker = workerRoleLabel(lease.worker);
       detail.append(element("p", t("teamStatusLeaseHeld", { worker, time: localTime(lease.expires_at) })));
     } else {
       detail.append(element("p", t(lease.state === "expired" ? "teamStatusLeaseExpired" : "teamStatusLeaseUnclaimed")));
@@ -154,7 +153,7 @@
       const list = element("ul");
       for (const attempt of receipts.attempts) {
         const row = element("li");
-        const worker = t(attempt.worker === "worker-one" ? "serviceNodeWorkerOne" : "serviceNodeWorkerTwo");
+        const worker = workerRoleLabel(attempt.worker);
         row.append(element("strong", worker + " · " + attempt.model));
         const outcomes = {awaiting_review: "teamAttemptReview", runner_failed: "teamAttemptFailed",
           runner_timeout: "teamAttemptTimeout", invalid_result: "teamAttemptInvalid"};

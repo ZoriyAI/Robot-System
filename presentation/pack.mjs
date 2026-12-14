@@ -108,6 +108,8 @@ const attemptMetricsImages = await localizedCapture("studio-attempt-metrics");
 const attemptMetrics = JSON.parse(await read("../docs/TEAM-METRICS-RESULTS.json"));
 const leaseRecoveryImages = await localizedCapture("studio-lease-recovery");
 const leaseRecovery = JSON.parse(await read("../docs/WORKER-LEASE-RESULTS.json"));
+const namedWorkerImages = await localizedCapture("studio-named-worker");
+const namedWorkers = JSON.parse(await read("../docs/TEAM-WORKERS-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -1061,6 +1063,31 @@ function studioLeaseRecoveryCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Check an interrupted task", "Проверить прерванную задачу")}</a>` +
     `<a href="../docs/WORKER-LEASE-RESULTS.json">${copy("See the live test outcomes", "Открыть результаты тестов")}</a></div></div>` +
     `<figure class="bench"><img id="studio-lease-recovery-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioNamedWorkerCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = namedWorkerImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const seconds = new Intl.NumberFormat(lang, {minimumFractionDigits: 3, maximumFractionDigits: 3});
+  const title = copy("Give the next worker its own queue identity", "Дайте новому исполнителю отдельный ID");
+  const caption = copy("Studio displays the new worker next to the model on the shared result.",
+    "Studio показывает ID нового исполнителя и модель в общем отчёте.");
+  const guide = copy("TEAM-WORKERS.en.md", "TEAM-WORKERS.md");
+  const result = namedWorkers.named_worker;
+  const duration = seconds.format(result.adapter_s) + " " + copy("s", "с");
+  const ownership = namedWorkers.legacy_race_winners;
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-named-worker" aria-labelledby="studio-named-worker-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-named-worker-heading">${title}</h3>` +
+    `<p>${copy("Add worker-qa in Studio, give it a project role, and connect it to a model on Main. In Ubuntu this worker shared the original task’s Vultr review in",
+      "Добавьте worker-qa в Studio, выдайте роль проекта и выберите модель с Main. В Ubuntu этот исполнитель сохранил отчёт по исходной задаче на Vultr за")} <strong>${duration}</strong> ${copy("of adapter time", "работы адаптера")}.</p>` +
+    `<dl class="team-memory-tests"><div><dt>${copy("Authenticated worker IDs", "Роли исполнителей с подтверждённым доступом")}</dt><dd>${namedWorkers.independent_registered_workers.length}</dd></div>` +
+    `<div><dt>${copy("Claim winners when two workers applied", "Кто получил задачу при двух одновременных запросах")}</dt><dd>${ownership}</dd></div></dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up the next worker", "Настроить исполнителя")}</a>` +
+    `<a href="../docs/TEAM-WORKERS-RESULTS.json">${copy("Read the Ubuntu and Vultr results", "Открыть протокол Ubuntu и Vultr")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-named-worker-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
@@ -2081,6 +2108,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-shared-attempt></div>', () => studioSharedAttemptCase(russian))
     .replace('<div data-studio-attempt-metrics></div>', () => studioAttemptMetricsCase(russian))
     .replace('<div data-studio-lease-recovery></div>', () => studioLeaseRecoveryCase(russian))
+    .replace('<div data-studio-named-worker></div>', () => studioNamedWorkerCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

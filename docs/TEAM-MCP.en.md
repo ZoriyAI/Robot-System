@@ -12,6 +12,8 @@ Use Team MCP when a client on another machine needs the same instructions, skill
 
 An operator creates tasks in Studio. Team MCP exposes task notes from Task Orchestrator. Add the optional read-only [Team Memory library](TEAM-MEMORY.en.md) to share approved project decisions with those roles. The private Service Node vault has its own volume and stays on its local profile.
 
+Add more roles in [named worker setup](TEAM-WORKERS.en.md). Omit `roles` to serve the viewer and all registered workers, or list the exact roles for this gateway. Each added role needs its own project token and gateway key.
+
 ## Start the gateway
 
 1. Start Service Node and obtain an approved instructions and skills profile from MCP Node. Use the profile directory that contains `manifest.json`.

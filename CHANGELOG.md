@@ -30,6 +30,10 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.27 · 2026-12-14
+
+- Service Node registers a named worker in Studio after stopping the shared queue. Team MCP provides its own role route and Agent Node displays its stable identity. A native trial preserved the old credentials and verified one claim winner, refusal for a foreign project, and the third worker’s real OpenCode result from Vultr. [Operator guide](docs/TEAM-WORKERS.en.md) · [Live test](docs/TEAM-WORKERS-RESULTS.json)
+
 ## 0.2.0-rc.26 · 2026-12-14
 
 - A temporary queue timeout had stopped an adapter on its first failed claim renewal. The worker now retries a transient error once within its last confirmed lease, while keeping time for shutdown. A persistent outage leaves an unconfirmed receipt in Studio, and an explicit refusal ends the attempt. [Operator guide](docs/AGENT-WORKER.en.md#when-the-queue-stops-answering)

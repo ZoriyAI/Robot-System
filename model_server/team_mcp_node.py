@@ -8,16 +8,16 @@ import subprocess
 import sys
 
 from service_node.github_evidence import register_github_evidence
-from service_node.manager import GATEWAY_WORKERS, ServiceNode
+from service_node.manager import ServiceNode
 from service_node.overview import register_status
 from service_node.shared_attempts import register_attempts
 from .mcp_node import GATEWAY_VERSION, PROFILE_TOOLS, ROOT, checked_gateway, port_number, trusted_issuer
 from .mcp_profile import MCPProfile, read_bytes
+from .team_roles import gateway_worker, is_worker_role
 
 
-ROLES = ("viewer", "worker-one", "worker-two")
-CONFIG_FIELDS = {"gateway_binary", "service_state", "profile", "issuer", "audience", "jwks", "listen_port", "roles"}
-OPTIONAL_FIELDS = {"team_memory_port", "metrics_port"}
+CONFIG_FIELDS = {"gateway_binary", "service_state", "profile", "issuer", "audience", "jwks", "listen_port"}
+OPTIONAL_FIELDS = {"team_memory_port", "metrics_port", "roles"}
 QUEUE_READ = ("items_read", "notes_read")
 QUEUE_WRITE = ("advance",)
 TEAM_MEMORY_READ = ("bm_list", "bm_read", "bm_search")
@@ -39,9 +39,9 @@ def role_route(role, service, config, profile, auth, memory_port=None, share_att
     native_role = role
     if share_attempts:
         profile_tools = (*profile_tools, "team_attempt_read", "team_attempt_metrics_read")
-        if role in GATEWAY_WORKERS:
+        if is_worker_role(role):
             profile_tools = (*profile_tools, "team_attempt_submit")
-            native_role = GATEWAY_WORKERS[role]
+            native_role = gateway_worker(role)
     tools = [
         f'mcp.tool.target == "profile" && mcp.tool.name in {json.dumps(profile_tools)}',
         f'mcp.tool.target == "tasks" && mcp.tool.name in {json.dumps(queue_tools)}',
@@ -82,10 +82,6 @@ def load_settings(path):
     for field in ("gateway_binary", "service_state", "profile", "issuer", "audience", "jwks"):
         if not isinstance(info[field], str) or not 1 <= len(info[field]) <= 4096:
             raise ValueError(f"Invalid Team MCP setting: {field}.")
-    roles = info["roles"]
-    if (not isinstance(roles, list) or not roles or any(role not in ROLES for role in roles)
-            or len(set(roles)) != len(roles)):
-        raise ValueError("Choose distinct viewer, worker-one or worker-two roles.")
     issuer = trusted_issuer(info["issuer"])
     audience = info["audience"]
     if not 1 <= len(audience) <= 256:
@@ -95,9 +91,14 @@ def load_settings(path):
     if service.root.is_symlink() or not service.root.is_dir() or service.root.stat().st_mode & 0o077:
         raise ValueError("Use a private directory for the queue credentials.")
     config = service.load()
+    workers, share_attempts = service.worker_roster(config)
+    allowed = ["viewer", *workers]
+    roles = info.get("roles", allowed)
+    if (not isinstance(roles, list) or not roles or any(role not in allowed for role in roles)
+            or len(set(roles)) != len(roles)):
+        raise ValueError("Choose distinct roles registered on this Service Node.")
     if len({service.read_key(role) for role in roles}) != len(roles):
         raise ValueError("Give each route its own queue credential.")
-    share_attempts = service.attempt_sharing(config)
     listen_port = port_number(info["listen_port"])
     if listen_port == config["task_port"]:
         raise ValueError("Choose a separate Team MCP port.")
@@ -144,8 +145,10 @@ def serve_profile(path, state=None, role=None):
     MCPProfile.load(path).register(server)
     if state is not None and role is not None:
         service = ServiceNode(state)
-        share_attempts = service.attempt_sharing(service.load())
-        native_role = GATEWAY_WORKERS.get(role, role) if share_attempts else role
+        workers, share_attempts = service.worker_roster(service.load())
+        if role != "viewer" and role not in workers:
+            raise ValueError("Choose a role registered on this Service Node.")
+        native_role = gateway_worker(role) if share_attempts and is_worker_role(role) else role
         register_status(server, service, native_role)
         register_github_evidence(server, service)
         if share_attempts:
@@ -159,7 +162,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="Validate configuration and list role URLs")
     parser.add_argument("--profile-stdio", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--status-state", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--status-role", choices=ROLES, help=argparse.SUPPRESS)
+    parser.add_argument("--status-role", help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
         if args.profile_stdio is not None and args.settings is None:

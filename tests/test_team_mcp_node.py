@@ -7,8 +7,12 @@ import unittest
 from unittest.mock import patch
 
 from model_server.team_mcp_bot import note_reference, token_from, viewer_endpoint
-from model_server.team_mcp_node import ROLES, load_settings
+from model_server.team_mcp_node import load_settings
+from model_server.team_roles import DEFAULT_WORKERS
 from service_node.manager import ServiceNode
+
+
+ROLES = ("viewer", *DEFAULT_WORKERS)
 
 
 class TeamMCPSettingsTests(unittest.TestCase):
@@ -35,6 +39,31 @@ class TeamMCPSettingsTests(unittest.TestCase):
             profile.return_value.identity.return_value = {"role": "cluster-reviewer"}
             with patch("model_server.team_mcp_node.checked_gateway", side_effect=lambda found: found):
                 return load_settings(path)
+
+    def test_named_worker_keeps_existing_keys_and_gets_its_own_private_gateway_route(self):
+        old = self.service.read_key("worker-one")
+        with patch.object(self.service, "compose", return_value="running"):
+            with self.assertRaisesRegex(ValueError, "teamWorkersStopQueue"):
+                self.service.register_worker("worker-qa")
+        self.assertFalse((self.service.root / "worker-qa.key").exists())
+        with patch.object(self.service, "compose", return_value=""):
+            self.assertEqual(self.service.register_worker("worker-qa")["worker"], "worker-qa")
+            self.service.enable_attempt_sharing()
+        self.assertEqual(self.service.read_key("worker-one"), old)
+        self.assertNotEqual(self.service.read_key("worker-qa"), old)
+        self.assertNotEqual(self.service.read_key("gateway-worker-qa"), self.service.read_key("worker-qa"))
+        with self.assertRaisesRegex(ValueError, "serviceNodeRole"):
+            self.service.connection("gateway-worker-qa")
+        self.settings.pop("roles")
+        _, gateway, report = self.load()
+        route = next(item for item in gateway["routes"] if item["name"] == "worker-qa")
+        self.assertIn("worker-qa", report["endpoints"])
+        self.assertIn("team_attempt_submit", json.dumps(route))
+        self.assertIn("gateway-worker-qa.key", json.dumps(route))
+        self.assertNotIn("notes_write", json.dumps(route["policies"]["mcpAuthorization"]))
+        self.settings["roles"] = ["viewer", "worker-unknown"]
+        with self.assertRaisesRegex(ValueError, "registered"):
+            self.load()
 
     def test_each_route_has_its_own_listener_policy_and_credential_file(self):
         _, config, report = self.load()
@@ -66,7 +95,7 @@ class TeamMCPSettingsTests(unittest.TestCase):
         self.settings["roles"] = ["worker-one", "worker-two"]
         key = self.service.root / "worker-two.key"
         key.write_text(self.service.read_key("worker-one"))
-        with self.assertRaisesRegex(ValueError, "its own queue credential"):
+        with self.assertRaisesRegex(ValueError, "queue credential|authorization file differs"):
             self.load()
 
     def test_rejects_non_public_jwks_and_port_collision(self):

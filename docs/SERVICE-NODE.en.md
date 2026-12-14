@@ -18,6 +18,8 @@ In a fresh workspace with the OCI images cached, the first full Studio check too
 
 If the work needs multiple agents, use a [Team Plan with file assignments and operator review](TEAM-PLAN.en.md).
 
+To add a third or later executor, [register its own worker ID](TEAM-WORKERS.en.md). Studio checks that the queue has stopped before adding a role.
+
 Use [Team Memory](TEAM-MEMORY.en.md) to publish approved handoffs and project decisions to authenticated roles. It stores its notes in a separate Basic Memory volume.
 
 Open [shared Agent Node results](TEAM-ATTEMPTS.en.md) to see an attempt from another machine. The Service Node uses the same task queue to store the summary.

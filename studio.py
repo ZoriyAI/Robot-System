@@ -33,7 +33,7 @@ from service_node.overview import team_status
 from service_node.shared_attempts import read_attempts, task_attempt_metrics
 from service_node.schedule import WorkerSchedule
 from service_node.team_memory import TeamMemory
-from service_node.worker import WORKERS
+from model_server.team_roles import DEFAULT_WORKERS, is_worker_role
 from service_node.workflow import approve_plan_task, prepare_plan, read_plan, submit_plan
 from studio_preflight import (
     QEMU_RUN, ROBOT_BUILD, UBUNTU_IMAGES, PreflightBlocked, cached_image_integrity, diagnostics,
@@ -249,6 +249,8 @@ class Workspace:
             return node.connection(data.get("role"))
         if action == "task":
             return node.create_task(data.get("title"), data.get("description"), data.get("request_id"))
+        if action == "register-worker":
+            return node.register_worker(data.get("role"))
         if action == "enable-attempt-sharing":
             return node.enable_attempt_sharing()
         self.service_receipt = None
@@ -501,14 +503,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(403, {"error": "Open Studio using the printed local address"})
             try:
                 if self.path == "/api/service-node/schedules":
-                    return self.json(200, {"schedules": [workspace.worker_schedule.status(role) for role in WORKERS]})
+                    node = workspace.service_node
+                    workers = node.worker_roster(node.load())[0] if node.config.is_file() else DEFAULT_WORKERS
+                    return self.json(200, {"schedules": [workspace.worker_schedule.status(role) for role in workers]})
                 if self.path == "/api/service-node/results":
                     return self.json(200, {"attempts": workspace.service_node.recent_attempts()})
                 if self.path == "/api/service-node/status":
                     node = workspace.service_node
                     configured = node.config.is_file()
+                    workers, sharing = node.worker_roster(node.load()) if configured else (DEFAULT_WORKERS, False)
+                    names = {role for path in workspace.agent_state.glob("worker-*.agent.json") if not path.is_symlink()
+                             and is_worker_role(role := path.name.removesuffix(".agent.json"))}
                     return self.json(200, {"configured": configured, "node": workspace.service_receipt,
-                                           "attempt_sharing": configured and node.attempt_sharing(node.load())})
+                                           "attempt_sharing": sharing, "workers": list(workers), "agent_workers": sorted(names)})
                 if self.path == "/api/mcp-node/status":
                     return self.json(200, workspace.mcp_node.status())
                 if self.path == "/api/skills":
@@ -578,7 +585,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/mcp-node/stop":
                 return self.json(200, workspace.mcp_node.stop())
             if self.path in ("/api/service-node/start", "/api/service-node/check", "/api/service-node/stop",
-                             "/api/service-node/connection", "/api/service-node/task", "/api/service-node/enable-attempt-sharing"):
+                             "/api/service-node/connection", "/api/service-node/task", "/api/service-node/enable-attempt-sharing",
+                             "/api/service-node/register-worker"):
                 return self.json(200, workspace.service_action(self.path.rsplit("/", 1)[1], data))
             if self.path == "/api/service-node/schedules":
                 return self.json(200, workspace.schedule_action(data))

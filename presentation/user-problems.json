@@ -273,6 +273,27 @@
     }
   },
   {
+    "id": "cluster-named-workers",
+    "guide": "#studio-named-worker",
+    "proof": "TEAM-WORKERS-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "A third agent needs its own queue identity",
+      "action": "Add a named worker in Studio. Connect it to Team MCP with its own role token and choose a model from Main.",
+      "evidence": "A third Ubuntu worker ran one review on Vultr. An earlier worker retrieved its report by the original task ID.",
+      "guideLabel": "Add another worker",
+      "proofLabel": "Native claim and report results"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Третьему агенту нужны собственные права в очереди",
+      "action": "Добавьте исполнителя в Studio. Подключите его к Team MCP с токеном его роли и выберите модель с Main.",
+      "evidence": "Третий исполнитель в Ubuntu выполнил проверку на Vultr. Прежний исполнитель прочитал отчёт по тому же ID задачи.",
+      "guideLabel": "Добавить исполнителя",
+      "proofLabel": "Проверка захвата и отчёта"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

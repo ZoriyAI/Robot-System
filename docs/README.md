@@ -29,6 +29,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Plan nodes and move model files | [Cluster and datastore](MODEL-CLUSTER.en.md) |
 | Connect several agents to the same instructions and skills | [MCP Node](CLUSTER-MCP.en.md#mcp-node) · [Team workflow](TEAM-WORKFLOW.en.md) |
 | Give a remote agent a role address for the team queue and skills | [Team MCP](TEAM-MCP.en.md) · [Live connections and claims](TEAM-MCP-RESULTS.json) |
+| Add a separate identity for the third and later workers | [Named workers](TEAM-WORKERS.en.md) · [Live claims and receipts](TEAM-WORKERS-RESULTS.json) |
 | Configure a scheduled OpenCode worker with a Main model | [Agent Node](AGENT-NODE.en.md) · [Live setup and task results](AGENT-NODE-RESULTS.json) |
 | Compare sequential and parallel team task completion | [Team scheduling measurements](TEAM-PRODUCTIVITY.en.md) · [Raw observations](TEAM-PRODUCTIVITY-RESULTS.json) |
 | Inspect who owns a task and why it is waiting | [Team status](TEAM-STATUS.en.md) · [Native status and recovery evidence](TEAM-STATUS-RESULTS.json) |

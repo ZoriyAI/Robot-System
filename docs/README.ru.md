@@ -27,6 +27,7 @@
 | Проверить результат агента и повторить прогон OpenCode | [Запуск агента](AGENT-WORKER.md) · [Прогон OpenCode](AGENT-WORKER-RESULTS.json) |
 | Подключить агентов к общим инструкциям и навыкам | [MCP Node](CLUSTER-MCP.md#mcp-node) · [Совместная работа](TEAM-WORKFLOW.md) |
 | Дать удалённому агенту адрес его роли для работы с очередью и навыками | [Team MCP](TEAM-MCP.md) · [Подключения и проверка прав](TEAM-MCP-RESULTS.json) |
+| Подключить третьего и следующих исполнителей с отдельными ID | [Именованные исполнители](TEAM-WORKERS.md) · [Проверка очереди и отчётов](TEAM-WORKERS-RESULTS.json) |
 | Настроить исполнителя OpenCode с моделью от Main | [Agent Node](AGENT-NODE.md) · [Проверка настройки и задач](AGENT-NODE-RESULTS.json) |
 | Сравнить время последовательного и параллельного выполнения задач | [Замеры командной работы](TEAM-PRODUCTIVITY.md) · [Данные прогонов](TEAM-PRODUCTIVITY-RESULTS.json) |
 | Узнать, кто взял задачу и почему она ждёт | [Состояние команды](TEAM-STATUS.md) · [Проверка очереди и восстановления](TEAM-STATUS-RESULTS.json) |

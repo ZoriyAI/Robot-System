@@ -17,6 +17,8 @@ python3 -B install.py agent-node --state ./my-agent-state --open
 
 The timer runs under the same Linux account as Studio. Choose a longer interval for routine work. If each model check must continue after logout, use the [user service procedure](AGENT-WORKER.en.md#set-the-schedule-in-studio). The model can accept a task only while both Main and Team MCP are reachable.
 
+For a third and later worker, [register its ID on the Service Node](TEAM-WORKERS.en.md). On a separate Agent Node, choose **Use a worker from another Service Node** and enter the ID before checking the role token.
+
 ## Give it a task and review the receipt
 
 Submit a small review in [Service Node](SERVICE-NODE.en.md). Define what to check and the evidence you expect. If the decision depends on a rule, add the exact `approved/…​.md` path from [Team Memory](TEAM-MEMORY.en.md). The runner verifies the stored bytes and the approved Markdown hash in the note's path before sending the task to OpenCode. It requires the returned note path, SHA‑256 and an explanation of how the rule affected the result. Review the explanation before approving the task.

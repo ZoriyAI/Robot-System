@@ -20,6 +20,8 @@ def main():
     commands.add_parser("check", help="Read the task queue and the Basic Memory project")
     commands.add_parser("stop", help="Stop services and retain task and memory volumes")
     commands.add_parser("enable-attempt-sharing", help="Prepare a stopped queue to share Agent Node receipts")
+    add_worker = commands.add_parser("register-worker", help="Add a named worker to a stopped queue")
+    add_worker.add_argument("--role", required=True)
     team = commands.add_parser("team-memory", help="Operate the separate shared vault")
     actions = team.add_subparsers(dest="memory_action", required=True)
     start = actions.add_parser("start", help="Start the read-only Basic Memory service")
@@ -38,6 +40,8 @@ def main():
             result = node.initialize(args.task_port, share_attempts=args.share_attempts)
         elif args.command == "enable-attempt-sharing":
             result = node.enable_attempt_sharing()
+        elif args.command == "register-worker":
+            result = node.register_worker(args.role)
         elif args.command == "team-memory":
             memory = TeamMemory(node)
             if args.memory_action == "publish":
