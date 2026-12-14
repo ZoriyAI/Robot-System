@@ -81,6 +81,30 @@ The gateway applies the report claim to `cloud_review_submit`. The queue checks 
 
 In the private Vultr trial, the claim prepared in Studio authorized one report ID. A different ID was refused before and after submission, and the same ID gave the same SHA-256 on retry. Tokens with missing or malformed report IDs could still read the approved task, and their submission calls were refused. [Studio screen](assets/studio-signed-invitation.en.png) · [Native test record](CLOUD-SIGNED-INVITATION-RESULTS.json)
 
+## Use an invitation with a Bot Node
+
+Run the adapter on the same machine as the bot. Install the repository's pinned MCP dependencies and make its Python modules available to the client. Use the signed report invitation above, save the credential in an owner-only file with mode `0600`, and pass its path to the adapter. The credential belongs to the process running the adapter. The model sees the assigned task, its approved skill and the two review tools. Keep the private SSH forward open and start a fresh adapter process for each new invitation.
+
+In the ZeroClaw configuration add the server, bundle and assigned risk profile. Give a dedicated agent the bundle and risk profile and select your existing model provider. The agent's first instruction can be **Read your assigned review through MCP and return a concise report.**
+
+~~~toml
+[[mcp.servers]]
+name = "outside"
+command = "/path/to/robot-system-mcp-venv/bin/python"
+args = ["-B", "-m", "model_server.outside_review_bot", "--endpoint", "http://127.0.0.1:39367/mcp/cloud-reviewer", "--token-file", "/private/review.jwt"]
+
+[mcp_bundles.outside]
+servers = ["outside"]
+
+[risk_profiles.outside-review]
+level = "supervised"
+workspace_only = true
+allowed_tools = ["outside__read_outside_assignment", "outside__submit_outside_report"]
+auto_approve = ["outside__read_outside_assignment", "outside__submit_outside_report"]
+~~~
+
+In the live trial, ZeroClaw 0.9.0 with Qwen3-4B on Vultr reviewed a four-check release fixture in **79.844 s**. It held publication because the Ubuntu device API timed out, produced a native note and repeated its exact receipt digest in the final reply. Studio reopened it after withdrawing the invitation. [Live report](OUTSIDE-REVIEW-BOT-RESULTS.json) · [Studio screen](assets/studio-outside-review-bot.en.png) · [ZeroClaw MCP v0.9.0](https://github.com/zeroclaw-labs/zeroclaw/blob/v0.9.0/docs/book/src/tools/mcp.md)
+
 ## Hosted clients and the next verification
 
 Provider documentation describes browser connectors for Grok, Grok Bot custom remote connectors, Kimi Hosted Agents and Gemini Managed Agents. They use different setup and authentication paths. The private SSH experiment verifies the Robot-System role. Direct provider enrollment with the intended account, HTTPS, token lifecycle and background behavior is tracked separately. [Grok browser](https://docs.grok.com/grok/connectors#custom-mcp-connectors) · [Grok Bot](https://docs.grok.com/grok-bot/mcp) · [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Acceptance](https://github.com/ZoriyAI/Robot-System/issues/164)
