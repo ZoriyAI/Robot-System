@@ -45,6 +45,13 @@ def worker_permissions(workers, *, sharing):
     return permissions
 
 
+def authorization_entry(project, role, kind, capabilities, digest):
+    record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
+    if kind == "agent":
+        record["scope"] = {"tags_include": [project]}
+    return record
+
+
 class ServiceNode:
     def __init__(self, root):
         self.root = Path(root).expanduser().absolute()
@@ -91,10 +98,7 @@ class ServiceNode:
             if create and not path.exists() and not path.is_symlink():
                 private_file(path, secrets.token_urlsafe(32) + "\n")
             digest = sha256(self.read_key(role).encode("ascii")).hexdigest()
-            record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
-            if kind == "agent":
-                record["scope"] = {"tags_include": [config["project"]]}
-            entries.append(record)
+            entries.append(authorization_entry(config["project"], role, kind, capabilities, digest))
         return {"version": 1, "tokens": entries}
 
     def read_authorization(self):
@@ -103,24 +107,33 @@ class ServiceNode:
             raise ValueError("The task authorization file is invalid.")
         return json.loads(path.read_text())
 
-    def worker_roster(self, config):
+    def worker_roster(self, config, *, check_all_keys=True):
         manifest = self.read_authorization()
         rows = manifest.get("tokens") if isinstance(manifest, dict) else None
-        if not isinstance(rows, list) or any(not isinstance(row, dict) or not isinstance(row.get("id"), str)
-                or not isinstance(row.get("token_sha256"), str) for row in rows):
+        if (not isinstance(rows, list) or set(manifest) != {"version", "tokens"} or type(manifest["version"]) is not int
+                or manifest["version"] != 1 or any(not isinstance(row, dict) or not isinstance(row.get("id"), str)
+                or not isinstance(row.get("token_sha256"), str) for row in rows)):
             raise ValueError("The task authorization file is invalid.")
         if len({row["token_sha256"] for row in rows}) != len(rows):
             raise ValueError("Give each role its own queue credential.")
-        extras = [row["id"] for row in rows if is_worker_role(row.get("id")) and row["id"] not in DEFAULT_WORKERS]
+        extras = (row["id"] for row in rows if is_worker_role(row["id"]) and row["id"] not in DEFAULT_WORKERS)
         workers = (*DEFAULT_WORKERS, *dict.fromkeys(extras))
-        if manifest == self.authorization(config, worker_permissions(workers, sharing=False)):
-            return workers, False
-        if any(row["id"].startswith("gateway-") for row in rows) and manifest == self.authorization(config, worker_permissions(workers, sharing=True)):
-            return workers, True
-        raise ValueError("The task authorization file differs from this workspace's credentials.")
+        sharing = any(row["id"].startswith("gateway-") for row in rows)
+        permissions = worker_permissions(workers, sharing=sharing)
+        if len(rows) != len(permissions):
+            raise ValueError("The task authorization file differs from this workspace's roles.")
+        for row, (role, (kind, caps)) in zip(rows, permissions.items(), strict=True):
+            digest = row["token_sha256"]
+            if not re.fullmatch(r"[a-f0-9]{64}", digest) or row != authorization_entry(config["project"], role, kind, caps, digest):
+                raise ValueError("The task authorization file differs from this workspace's roles.")
+            path = self.root / (role + ".key")
+            if check_all_keys or path.exists() or path.is_symlink():
+                if sha256(self.read_key(role).encode("ascii")).hexdigest() != digest:
+                    raise ValueError("The task authorization file differs from this workspace's credentials.")
+        return workers, sharing
 
     def attempt_sharing(self, config):
-        return self.worker_roster(config)[1]
+        return self.worker_roster(config, check_all_keys=False)[1]
 
     def initialize(self, port, *, share_attempts=False):
         if not valid_port(port):

@@ -13,7 +13,7 @@ from service_node.overview import register_status
 from service_node.shared_attempts import register_attempts
 from .mcp_node import GATEWAY_VERSION, PROFILE_TOOLS, ROOT, checked_gateway, port_number, trusted_issuer
 from .mcp_profile import MCPProfile, read_bytes
-from .team_roles import gateway_worker, is_worker_role
+from .team_roles import DEFAULT_WORKERS, gateway_worker, is_worker_role
 
 
 CONFIG_FIELDS = {"gateway_binary", "service_state", "profile", "issuer", "audience", "jwks", "listen_port"}
@@ -27,6 +27,14 @@ PRIVATE_JWK_FIELDS = {"d", "k", "p", "q", "dp", "dq", "qi", "oth"}
 
 def role_path(role):
     return "/mcp/" + role
+
+
+def gateway_roster(service, config):
+    manifest = service.root / "api-tokens.json"
+    if manifest.exists() or manifest.is_symlink():
+        return service.worker_roster(config, check_all_keys=False)
+    # Older separate gateways received only the selected legacy queue keys.
+    return DEFAULT_WORKERS, False
 
 
 def role_route(role, service, config, profile, auth, memory_port=None, share_attempts=False):
@@ -91,13 +99,14 @@ def load_settings(path):
     if service.root.is_symlink() or not service.root.is_dir() or service.root.stat().st_mode & 0o077:
         raise ValueError("Use a private directory for the queue credentials.")
     config = service.load()
-    workers, share_attempts = service.worker_roster(config)
+    workers, share_attempts = gateway_roster(service, config)
     allowed = ["viewer", *workers]
     roles = info.get("roles", allowed)
     if (not isinstance(roles, list) or not roles or any(role not in allowed for role in roles)
             or len(set(roles)) != len(roles)):
         raise ValueError("Choose distinct roles registered on this Service Node.")
-    if len({service.read_key(role) for role in roles}) != len(roles):
+    native_roles = [gateway_worker(role) if share_attempts and is_worker_role(role) else role for role in roles]
+    if len({service.read_key(role) for role in native_roles}) != len(roles):
         raise ValueError("Give each route its own queue credential.")
     listen_port = port_number(info["listen_port"])
     if listen_port == config["task_port"]:
@@ -145,7 +154,7 @@ def serve_profile(path, state=None, role=None):
     MCPProfile.load(path).register(server)
     if state is not None and role is not None:
         service = ServiceNode(state)
-        workers, share_attempts = service.worker_roster(service.load())
+        workers, share_attempts = gateway_roster(service, service.load())
         if role != "viewer" and role not in workers:
             raise ValueError("Choose a role registered on this Service Node.")
         native_role = gateway_worker(role) if share_attempts and is_worker_role(role) else role

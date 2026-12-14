@@ -1084,7 +1084,7 @@ function studioNamedWorkerCase(russian) {
     `<p>${copy("Add worker-qa in Studio, give it a project role, and connect it to a model on Main. In Ubuntu this worker shared the original task’s Vultr review in",
       "Добавьте worker-qa в Studio, выдайте роль проекта и выберите модель с Main. В Ubuntu этот исполнитель сохранил отчёт по исходной задаче на Vultr за")} <strong>${duration}</strong> ${copy("of adapter time", "работы адаптера")}.</p>` +
     `<dl class="team-memory-tests"><div><dt>${copy("Authenticated worker IDs", "Роли исполнителей с подтверждённым доступом")}</dt><dd>${namedWorkers.independent_registered_workers.length}</dd></div>` +
-    `<div><dt>${copy("Claim winners when two workers applied", "Кто получил задачу при двух одновременных запросах")}</dt><dd>${ownership}</dd></div></dl>` +
+    `<div><dt>${copy("Workers who received the task after simultaneous requests", "Сколько исполнителей получили задачу при двух запросах")}</dt><dd>${ownership}</dd></div></dl>` +
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up the next worker", "Настроить исполнителя")}</a>` +
     `<a href="../docs/TEAM-WORKERS-RESULTS.json">${copy("Read the Ubuntu and Vultr results", "Открыть протокол Ubuntu и Vultr")}</a></div></div>` +
     `<figure class="bench"><img id="studio-named-worker-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +

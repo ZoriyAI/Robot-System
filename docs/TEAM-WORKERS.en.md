@@ -25,4 +25,6 @@ The Ubuntu QEMU queue kept the existing task and credentials when the third work
 
 After the original worker released the task, the scheduled `worker-qa` used OpenCode and Qwen3‑4B through Main on Vultr. The adapter ran for **28.617 s**. From setup to the shared receipt took **42.237 s**. The original worker then read the report by the original task ID, and the hash matched the private receipt. These timings describe one review on this configuration.
 
+A separate gateway read the same result using the two scoped queue keys for the viewer and worker route. A legacy viewer-only gateway still read the exact task using a single viewer key.
+
 [English Studio capture](assets/studio-named-worker.en.png) · [Verification record](TEAM-WORKERS-RESULTS.json)

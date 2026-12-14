@@ -33,6 +33,7 @@
 ## 0.2.0-rc.27 · 2026-12-14
 
 - Service Node registers a named worker in Studio after stopping the shared queue. Team MCP provides its own role route and Agent Node displays its stable identity. A native trial preserved the old credentials and verified one claim winner, refusal for a foreign project, and the third worker’s real OpenCode result from Vultr. [Operator guide](docs/TEAM-WORKERS.en.md) · [Live test](docs/TEAM-WORKERS-RESULTS.json)
+- A separate Team MCP gateway can use just the native keys needed by its selected routes. A legacy viewer-only gateway still opens the task with its one key. [Key placement](docs/TEAM-MCP.en.md#start-the-gateway)
 
 ## 0.2.0-rc.26 · 2026-12-14
 

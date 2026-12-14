@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from shutil import copy2
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -87,6 +88,36 @@ class TeamMCPSettingsTests(unittest.TestCase):
             self.assertIn("team_status_read", route["policies"]["mcpAuthorization"]["rules"][0])
             self.assertEqual(backend["targets"][0]["stdio"]["args"][-2:], ["--status-role", role])
         self.assertNotIn("operator.key", rendered)
+
+    def test_separate_legacy_gateway_needs_only_the_selected_role_key(self):
+        remote = self.root / "remote"
+        remote.mkdir(mode=0o700)
+        for name in ("service.json", "viewer.key"):
+            copy2(self.service.root / name, remote / name)
+        self.settings.update(service_state="remote", roles=["viewer"])
+        _, gateway, report = self.load()
+        self.assertEqual(list(report["endpoints"]), ["viewer"])
+        self.assertNotIn("attempt_sharing", report)
+        self.assertNotIn("operator.key", json.dumps(gateway))
+
+    def test_separate_gateway_accepts_a_named_worker_without_operator_or_direct_worker_key(self):
+        with patch.object(self.service, "compose", return_value=""):
+            self.service.register_worker("worker-qa")
+            self.service.enable_attempt_sharing()
+        remote = self.root / "remote"
+        remote.mkdir(mode=0o700)
+        for name in ("service.json", "api-tokens.json", "viewer.key", "gateway-worker-qa.key"):
+            copy2(self.service.root / name, remote / name)
+        self.settings.update(service_state="remote", roles=["viewer", "worker-qa"])
+        _, gateway, report = self.load()
+        self.assertEqual(list(report["endpoints"]), ["viewer", "worker-qa"])
+        self.assertTrue(ServiceNode(remote).attempt_sharing(self.queue))
+        self.assertIn("gateway-worker-qa.key", json.dumps(gateway["routes"][1]))
+        self.assertFalse((remote / "operator.key").exists())
+        key = remote / "gateway-worker-qa.key"
+        key.write_text("a" * 43 + "\n")
+        with self.assertRaisesRegex(ValueError, "authorization file differs"):
+            self.load()
 
     def test_cannot_enable_admin_or_share_two_role_credentials(self):
         self.settings["roles"] = ["operator"]
