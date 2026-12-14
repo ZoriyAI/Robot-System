@@ -19,7 +19,11 @@ from model_server.cluster_enrollment import private_file, save_config
 from model_server.team_roles import DEFAULT_WORKERS, gateway_worker, is_worker_role
 
 
+from .network import DOCKER, address_pool_exhausted, docker_network_settings, private_pool, verify_unused_pool
+
+
 COMPOSE = Path(__file__).with_name("compose.yaml")
+NETWORK_COMPOSE = Path(__file__).with_name("compose-network.yaml")
 MEMORY_PROBE = Path(__file__).with_name("memory_probe.py")
 EMBEDDING_SEED = Path(__file__).with_name("embedding_seed.py")
 TEAM_MEMORY_BOOTSTRAP = Path(__file__).with_name("team_memory_bootstrap.py")
@@ -37,6 +41,10 @@ MAX_AUTHORIZATION_BYTES = 16384
 CLOUD_REVIEW_ROLE = "cloud-reviewer"
 CLOUD_PROPOSAL_ROLE = "cloud-review-proposals"
 TASK_ID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
+
+
+class ComposeTimedOut(ValueError):
+    """Docker Compose exceeded the deadline for the requested operation."""
 
 
 class QueueUnavailable(ValueError):
@@ -106,6 +114,8 @@ class ServiceNode:
                 or not re.fullmatch(r"robot-service-[a-f0-9]{12}", str(value.get("project")))
                 or not valid_port(value.get("task_port"))):
             raise ValueError("The saved Service Node configuration is invalid.")
+        if "network_pool" in value:
+            private_pool(value["network_pool"])
         return value
 
     def read_key(self, role):
@@ -172,16 +182,22 @@ class ServiceNode:
     def attempt_sharing(self, config):
         return self.worker_roster(config, check_all_keys=False)[1]
 
-    def initialize(self, port, *, share_attempts=False):
+    def initialize(self, port, *, share_attempts=False, network_pool=None):
         if not valid_port(port):
             raise ValueError("The local task port must be between 1024 and 65535.")
+        pool = private_pool(network_pool) if network_pool is not None else None
         with self.locked(create=True):
             if self.config.exists() or self.config.is_symlink():
                 config = self.load()
                 if port != config["task_port"]:
                     raise ValueError("This workspace already uses a different task port.")
+                if pool is not None and config.get("network_pool") != str(pool):
+                    raise ValueError("serviceNodeNetworkFixed")
             else:
                 config = {"schema": 1, "project": "robot-service-" + secrets.token_hex(6), "task_port": port}
+                if pool is not None:
+                    verify_unused_pool(pool)
+                    config["network_pool"] = str(pool)
                 save_config(self.config, config)
             tokens = self.root / "api-tokens.json"
             if tokens.exists() or tokens.is_symlink():
@@ -255,34 +271,42 @@ class ServiceNode:
         env["ROBOT_SERVICE_EMBEDDING_SEED"] = str(EMBEDDING_SEED)
         env["ROBOT_SERVICE_TEAM_MEMORY_BOOTSTRAP"] = str(TEAM_MEMORY_BOOTSTRAP)
         env["ROBOT_SERVICE_TEAM_MEMORY_PORT"] = str(config.get("team_memory_port", 0))
-        command = ["docker", "--host", "unix:///var/run/docker.sock", "compose", "--ansi", "never",
-                   "--project-directory", str(self.root), "--project-name", config["project"], "-f", str(COMPOSE),
-                   *args]
+        command = [*DOCKER, "compose", "--ansi", "never", "--project-directory", str(self.root),
+                   "--project-name", config["project"], "-f", str(COMPOSE)]
+        if "network_pool" in config:
+            env.update(docker_network_settings(private_pool(config["network_pool"])))
+            command.extend(["-f", str(NETWORK_COMPOSE)])
         try:
-            return subprocess.run(command, env=env, text=True, timeout=limit, input=stdin, check=True,
+            return subprocess.run([*command, *args], env=env, text=True, timeout=limit, input=stdin, check=True,
                                   capture_output=True).stdout
         except subprocess.TimeoutExpired as error:
-            raise ValueError("Docker Compose is taking longer than expected. Check the services and try again.") from error
+            raise ComposeTimedOut("Docker Compose is taking longer than expected. Check the services and try again.") from error
         except subprocess.CalledProcessError as error:
-            detail = (error.stderr or error.stdout).strip().splitlines()
+            output = (error.stderr or error.stdout or "").strip()
+            if address_pool_exhausted(output):
+                raise ValueError("serviceNodeAddressPoolEmpty") from None
+            detail = output.splitlines()
             raise ValueError(detail[-1][:240] if detail else "Docker Compose could not run this operation.") from error
 
     def start(self):
         with self.locked():
             config = self.load()
             self.compose(config, ["up", "--detach", "--wait", "--wait-timeout", "180", "--pull", "missing"], limit=360)
-            return self.check_services(config)
+            return self.check_services(config, memory_timeout=45)
 
     def check(self):
         with self.locked():
             return self.check_services(self.load())
 
-    def check_services(self, config):
+    def check_services(self, config, *, memory_timeout=15):
         queue = self.task_operation(config, "viewer", "items_read", {"select": "list", "limit": 1})
         if not isinstance(queue.get("items"), list):
             raise ValueError("The task service did not return a queue.")
-        response = self.compose(config, ["exec", "-T", "memory", "python", "-"],
-                                limit=15, stdin=MEMORY_PROBE.read_text())
+        try:
+            response = self.compose(config, ["exec", "-T", "memory", "python", "-"],
+                                    limit=memory_timeout, stdin=MEMORY_PROBE.read_text())
+        except ComposeTimedOut:
+            raise ValueError("serviceNodeMemoryCheckPending") from None
         memory = json.loads(response)
         if memory.get("project") != "main" or memory.get("read") is not True:
             raise ValueError("Basic Memory did not read the shared project.")

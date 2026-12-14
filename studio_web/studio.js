@@ -42,7 +42,7 @@ async function api(path, value) {
   });
   const data = await response.json();
   const problem = data.preflight?.problems?.[0];
-  if (!response.ok) throw new Error(problem ? preflightMessage(problem) : serverMessage(data.error || "requestError"));
+  if (!response.ok) throw new Error(problem ? preflightMessage(problem) : serverMessage(data.error || "requestError"), {cause:data.error});
   return data;
 }
 
@@ -579,10 +579,17 @@ serviceTaskForm.addEventListener("submit", async event => {
     renderServiceTask();
   }
 });
+let serviceNodeNetworkPool = "";
+const serviceNetworkFailures = ["teamAttemptsStopQueue", "serviceNodeNetworkInvalid", "serviceNodeNetworkOverlap",
+  "serviceNodeNetworkInspect", "serviceNodeNetworkFixed", "serviceNodeAddressPoolEmpty", "serviceNodeMemoryCheckPending"];
+
 function renderServiceNode() {
   byId("team-status-panel").hidden = !serviceNodeConfigured;
   byId("github-evidence-panel").hidden = !serviceNodeConfigured;
   text("service-node-status", t(serviceNodeMessage));
+  byId("service-node-network-options").hidden = serviceNodeConfigured;
+  byId("service-node-network-active").hidden = !serviceNodeNetworkPool;
+  text("service-node-network-active", serviceNodeNetworkPool ? t("serviceNodeNetworkCurrent", {range:serviceNodeNetworkPool}) : "");
   renderServiceTask();
   byId("service-node-check").hidden = !serviceNodeConfigured;
   byId("service-node-stop").hidden = !serviceNodeConfigured;
@@ -744,7 +751,14 @@ async function serviceNodeAction(action, message, execute) {
   try {
     await execute(action);
   } catch (error) {
-    serviceNodeMessage = error.message === t("teamAttemptsStopQueue") ? "teamAttemptsStopQueue" : "serviceNodeUnavailable";
+    serviceNodeMessage = serviceNetworkFailures.includes(error.cause) ? error.cause : "serviceNodeUnavailable";
+    if (action === "start" && ["serviceNodeAddressPoolEmpty","serviceNodeMemoryCheckPending"].includes(error.cause)) {
+      const status = await api("/api/service-node/status").catch(() => null);
+      if (status) {
+        serviceNodeConfigured = status.configured;
+        serviceNodeNetworkPool = status.network_pool || "";
+      }
+    }
     if (action === "enable-cloud-review" || action === "enable-cloud-proposals") cloudReviewError = error.message;
     if (action === "start" || action === "check") serviceNodeState = null;
   } finally {
@@ -757,8 +771,11 @@ async function serviceNodeAction(action, message, execute) {
 }
 for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "serviceNodeChecking"], ["stop", "serviceNodeStopping"]]) {
   byId("service-node-" + action).addEventListener("click", () => serviceNodeAction(action, message, async operation => {
-    const result = await api("/api/service-node/" + operation, {});
+    const pool = byId("service-node-network-pool").value.trim();
+    const request = operation === "start" && !serviceNodeConfigured && pool ? {network_pool:pool} : {};
+    const result = await api("/api/service-node/" + operation, request);
     serviceNodeConfigured = true;
+    if (typeof result.network_pool === "string") serviceNodeNetworkPool = result.network_pool;
     if (typeof result.attempt_sharing === "boolean") serviceAttemptSharing = result.attempt_sharing;
     if (typeof result.cloud_review === "boolean") serviceCloudReview = result.cloud_review;
     if (typeof result.cloud_proposals === "boolean") serviceCloudProposals = result.cloud_proposals;
@@ -1004,6 +1021,7 @@ async function restoreServiceNode() {
   try {
     const result = await api("/api/service-node/status");
     serviceNodeConfigured = result.configured;
+    serviceNodeNetworkPool = result.network_pool || "";
     serviceAttemptSharing = result.attempt_sharing === true;
     serviceCloudReview = result.cloud_review === true;
     serviceCloudProposals = result.cloud_proposals === true;

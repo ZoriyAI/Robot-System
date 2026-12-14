@@ -26,6 +26,21 @@ Use [Team Memory](TEAM-MEMORY.en.md) to publish approved handoffs and project de
 
 Open [shared Agent Node results](TEAM-ATTEMPTS.en.md) to see an attempt from another machine. The Service Node uses the same task queue to store the summary.
 
+## Choose a private range for a new Service Node
+
+Leave **Private network settings** blank to use Docker's automatic allocation. For a separate new Service Node, you can supply an unused private IPv4 /26 before starting. Ask the network administrator for the range when the VM shares an organization's infrastructure. Studio checks local routes and Docker networks before writing the new workspace settings. Preserve the state directory when you restart.
+
+If Docker has used all its default address pools, open Studio with a separate Service Node state directory. Choose **Private network settings**, enter the network address of the allocated /26 and start the service. The repair is local to the new Compose project. Existing queues keep their original addresses and data.
+
+~~~sh
+./start-studio.sh --service-state /path/to/separate-service-workspace
+python3 -B -m service_node --state /path/to/separate-service-workspace init --network-pool 10.42.200.0/26
+~~~
+
+The command uses an example range. In a real deployment use one that does not overlap a host route, VPN or Docker bridge. Compose gives the task queue, downloads, Basic Memory and Team Memory separate subnets. The task endpoint binds to loopback and Basic Memory keeps its internal network.
+
+Use **Check services** after a first startup. A Basic Memory message means that the task queue already responded and Studio is waiting for readable project notes. In the live guest an overlapping second setup was refused, and the original task remained readable after Basic Memory started with its internal subnet. [Studio screen](assets/studio-service-network.en.png) · [Native verification](SERVICE-NODE-NETWORK-RESULTS.json) · [Docker network allocation](https://docs.docker.com/reference/cli/docker/network/create/#specify-advanced-options)
+
 ## Connect a local OpenCode client
 
 Use the address shown in Studio in the OpenCode 2 project configuration. This example uses port 31301.

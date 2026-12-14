@@ -1,0 +1,62 @@
+{
+  "environment": "Two Ubuntu QEMU guests; native Service Node and extra OpenCode Agent Node with private forwards",
+  "native": {
+    "separate_overlap_refused": true,
+    "range_validated_before_state_write": true,
+    "task_loopback": true,
+    "memory_internal": true,
+    "four_subnets_configured": true,
+    "three_subnets_inspected": true,
+    "existing_task_retained": true,
+    "native_queue_read": true,
+    "basic_memory_read": true,
+    "memory_start_to_verified_read_s": 164.689,
+    "task_content_sha256": "a9c2d886303d20e7acea11735799a2020eb244ca9163f518c99ed3d3e18b2afd"
+  },
+  "source_sha256": {
+    "service_node/network.py": "e68e2f9baeb7caf52349deda89dba66d481a921447068d92b01e247fc4ffdfaf",
+    "service_node/manager.py": "5def2ff7150299b4531e929c91cd7e1d2060529b58cad0aca57ba12e40ea86c7",
+    "service_node/compose-network.yaml": "906c73f6533cbf4cc424b450d33b84caf1f7aea48175a9e5b9b0dd4f5305023d",
+    "studio.py": "444d103bb94548ca5b4ccb7ff45bd38043a1ada1b9033e55b66534651378cc2a",
+    "studio_web/index.html": "5399dbdfb01bbf5066f2deb1372220b904b414475ff7c7a8a2ead2b096b535b1",
+    "studio_web/studio.js": "fc0b3c632c815d4988ed8bdbe17ad48f9bc99c610bb6cd098b271ab112e1f6da",
+    "studio_web/studio-i18n.js": "f29cf13910e7d944d42a5c48b3eea582323b8586e4872df88015edcab02466a2"
+  },
+  "schema": 1,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "showed_configured_range": true,
+      "task_and_memory_read": true,
+      "overflow": false,
+      "capture": "assets/studio-service-network.en.png",
+      "capture_sha256": "028928f1ab9c56568709f4e7c36ef11c1f25d3fdfbf93a44b8ebe1cf59214ac1"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "showed_configured_range": true,
+      "task_and_memory_read": true,
+      "overflow": false,
+      "capture": "assets/studio-service-network.ru.png",
+      "capture_sha256": "650bd7d391eb2ba466364fbe3309f72839deb1aeba9935653f318bdfe6013e2d"
+    }
+  ],
+  "new_agent": {
+    "role": "worker-extra",
+    "model": "qwen3-4b-q4-k-m",
+    "opencode": "2.5.1",
+    "ram_mib": 4096,
+    "vcpus": 2,
+    "timer_enabled": true,
+    "task_id": "2396c001-f2b3-4802-8f3a-aeffcc7569ef",
+    "receipt_sha256": "0ef0d41d052da797bbe720bc86282697409efaafd5ad92596592ac6f5c69d79e",
+    "adapter_s": 58.526,
+    "quality": {
+      "hold": true,
+      "named_gate": true,
+      "pending_state": true
+    }
+  }
+}

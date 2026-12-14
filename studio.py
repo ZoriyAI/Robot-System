@@ -271,7 +271,7 @@ class Workspace:
         if action == "start":
             existing = node.config.exists()
             port = node.load()["task_port"] if existing else free_loopback_port()
-            node.initialize(port, share_attempts=not existing)
+            node.initialize(port, share_attempts=not existing, network_pool=data.get("network_pool"))
         self.service_receipt = node.start() if action == "start" else node.check()
         return self.service_receipt
 
@@ -523,10 +523,12 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path == "/api/service-node/status":
                     node = workspace.service_node
                     configured = node.config.is_file()
-                    grants = node.queue_grants(node.load()) if configured else QueueGrants()
+                    config = node.load() if configured else {}
+                    grants = node.queue_grants(config) if configured else QueueGrants()
                     names = {role for path in workspace.agent_state.glob("worker-*.agent.json") if not path.is_symlink()
                              and is_worker_role(role := path.name.removesuffix(".agent.json"))}
                     return self.json(200, {"configured": configured, "node": workspace.service_receipt,
+                                           "network_pool": config.get("network_pool"),
                                            "attempt_sharing": grants.sharing, "workers": list(grants.workers), "agent_workers": sorted(names),
                                            "cloud_review": grants.cloud_review, "cloud_proposals": grants.cloud_proposals})
                 if self.path == "/api/mcp-node/status":
