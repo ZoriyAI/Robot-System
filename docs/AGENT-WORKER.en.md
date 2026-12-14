@@ -79,7 +79,7 @@ The Studio scheduling test used real systemd user units and the native queue in 
 
 ## When the queue stops answering
 
-The worker periodically renews the task claim during its attempt. A temporary transport failure allows one retry if the last confirmed lease still leaves time to stop the adapter. An explicit refusal ends the attempt immediately. The worker measures available time using its monotonic clock. After slow setup, it can confirm a shorter claim before starting the adapter. Once the adapter runs, the worker keeps time for both a heartbeat and shutdown.
+The worker periodically renews the task claim during its attempt. A temporary transport failure allows one retry if the last confirmed lease still leaves time to stop the adapter. An explicit refusal ends the attempt immediately. The worker measures available time using its monotonic clock. After slow setup, it can confirm a shorter claim before starting the adapter. Once the adapter runs, the worker keeps time for both a heartbeat and shutdown. After shutdown, it confirms ownership within the remaining lease before saving a result.
 
 In **Agent work receipts**, an unconfirmed renewal is visible as a separate result. Its private report stays on the worker for inspection. In **Team work now**, open the task to see its current claim and gate before deciding whether to reassign it.
 

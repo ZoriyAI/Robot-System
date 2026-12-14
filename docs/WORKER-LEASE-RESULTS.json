@@ -4,7 +4,7 @@
   "source_sha256": {
     "service_node/agent_node.py": "2ae5cae7449568ad0172fae1c590b36252735d7ee86444281e18048af50d55dc",
     "service_node/manager.py": "a3f42d5b76d21aff476e08e567650a2fce5138315588ef5c4850a9355e6487d8",
-    "service_node/worker.py": "7eaabe9ce5d5e46bc763f37882ad60773d1b02575ba6b8d575a8be6b84901d6a"
+    "service_node/worker.py": "816490443fe58cbed79a16c86aebc7eb3a962ebd24a7dc95e11158a4c0b89265"
   },
   "trials": [
     {
@@ -33,7 +33,7 @@
       "status": "awaiting_review",
       "publication": "stored",
       "released": true,
-      "elapsed_s": 11.939,
+      "elapsed_s": 11.612,
       "case": "recovered_transient",
       "shared_result": true
     },
@@ -48,7 +48,7 @@
       "status": "lease_unconfirmed",
       "publication": "unconfirmed",
       "released": true,
-      "elapsed_s": 7.928,
+      "elapsed_s": 7.58,
       "case": "persistent_unconfirmed",
       "shared_result": false
     },
@@ -63,7 +63,7 @@
       "status": "lease_lost",
       "publication": "unconfirmed",
       "released": false,
-      "elapsed_s": 9.207,
+      "elapsed_s": 9.411,
       "case": "explicit_denial",
       "shared_result": false
     },
@@ -96,7 +96,7 @@
       "status": "awaiting_review",
       "publication": "stored",
       "released": true,
-      "elapsed_s": 12.706,
+      "elapsed_s": 13.143,
       "lease_seconds": 15,
       "case": "short_lease_after_review_fix",
       "shared_result": true
@@ -113,7 +113,7 @@
     "status": "awaiting_review",
     "publication": "stored",
     "released": true,
-    "elapsed_s": 32.921,
+    "elapsed_s": 32.332,
     "exact_private_hash": true,
     "owner_rule_applied": true,
     "case": "real_model_transient",

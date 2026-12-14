@@ -180,6 +180,26 @@ class TaskWorkerTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "awaiting_review")
         self.assertEqual(advance.call_count, 2)
 
+    def test_worker_confirms_ownership_after_adapter_cleanup_uses_its_grace(self):
+        worker = TaskWorker(self.node, "worker-one", self.runner, lease_seconds=15)
+        now = 100.0
+        lease = WorkerLease(now + 12)
+
+        def finish_cleanup(process):
+            nonlocal now
+            now += 3
+
+        with patch("service_node.worker.monotonic", side_effect=lambda: now), \
+                patch("service_node.worker.subprocess.Popen") as popen, \
+                patch("service_node.worker.stop_adapter", side_effect=finish_cleanup), \
+                patch("service_node.worker.load_result", return_value={"summary": "verified", "evidence": []}), \
+                patch.object(worker, "advance", return_value={"claimed": True}) as advance:
+            popen.return_value.returncode = 0
+            receipt = worker.execute(self.node.load(), ITEM, "fixture", {"title": "Check ownership after cleanup"}, lease)
+        self.assertEqual(receipt["status"], "awaiting_review")
+        advance.assert_called_once()
+        self.assertEqual(receipt["elapsed_s"], 3)
+
     def test_unconfirmed_lease_preserves_a_distinct_private_attempt(self):
         attempt = "5" * 24
         with patch.object(self.worker, "renew", side_effect=LeaseUnconfirmed("timeout")):

@@ -1864,7 +1864,7 @@ test("Worker lease recovery shows the tested QEMU outcomes on both showcases", a
     await capture.scrollIntoViewIfNeeded();
     await expect(capture).toHaveAttribute("src", new RegExp(`studio-lease-recovery[.]${language}[.]png$`));
     await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-    await expect(panel).toContainText(language === "ru" ? "32,921 с" : "32.921 s");
+    await expect(panel).toContainText(language === "ru" ? "32,332 с" : "32.332 s");
     await expect(panel.getByRole("link").last()).toHaveAttribute("href", /WORKER-LEASE-RESULTS\.json$/);
     expect(await pageSize(page)).toEqual([width, width]);
   }

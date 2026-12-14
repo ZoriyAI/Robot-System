@@ -216,7 +216,7 @@ class TaskWorker:
             if process.returncode != 0:
                 return "runner_failed", None
         try:
-            self.renew(config, item_id, lease)
+            self.renew(config, item_id, lease, shutdown_reserve=0)
         except LeaseUnconfirmed:
             return "lease_unconfirmed", None
         except ValueError:
