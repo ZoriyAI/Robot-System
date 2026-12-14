@@ -2086,3 +2086,53 @@ test("Studio reads an outside report after withdrawal and displays agent content
   await expect(results.getByText(digest,{exact:true})).toBeVisible();
   expect(await pageSize(page)).toEqual([320,320]);
 });
+
+test("Studio prepares a single signed report ID on a phone without altering the task ID", async ({page}) => {
+  const taskId = "483a56ac-75ce-4a2b-b539-9db20f1a4eb9";
+  const reportId = "e7788dbd-110b-4761-8980-30cd82f91acf";
+  const claims = {project:"robot-service-aabbccddeeff",role:"cloud-reviewer",sub:"cloud-reviewer",task_id:taskId};
+  await page.route("**/api/service-node/status", route => route.fulfill({json: {
+    configured:true, node:{task_mcp:"http://127.0.0.1:31492/mcp",project:claims.project},
+    workers:["worker-one","worker-two"],cloud_review:true,cloud_proposals:true,
+  }}));
+  await page.route("**/api/service-node/cloud-visibility", route => route.fulfill({
+    json:{id:taskId,cloud_review:true,token_claims:claims},
+  }));
+  await page.route("**/api/service-node/prepare-cloud-submission", route => {
+    expect(route.request().postDataJSON()).toEqual({task_id:taskId});
+    return route.fulfill({json:{id:taskId,cloud_review:true,token_claims:{...claims,submission_id:reportId}}});
+  });
+  await page.setViewportSize({width:320,height:844});
+  await page.goto(studio+"/#setup");
+  const parent=page.locator("#service-node-cloud-review");
+  await parent.locator(":scope > summary").press("Enter");
+  await parent.locator("input[name=task_id]").fill(taskId);
+  await parent.getByRole("button",{name:"Check outside access"}).click();
+  await expect(parent.locator("#cloud-review-status")).toHaveText("The outside reviewer can read this task.");
+  const claimPanel=parent.locator("#cloud-review-claims");
+  await claimPanel.locator(":scope > summary").press("Enter");
+  await expect(claimPanel).toHaveAttribute("open", "");
+  await expect(claimPanel.locator("#cloud-submission-value")).toBeHidden();
+  await claimPanel.getByRole("button",{name:"Prepare one report ID"}).click();
+  await expect(claimPanel.locator("#cloud-submission-id")).toHaveValue(reportId);
+  await expect(claimPanel.locator("#cloud-submission-status")).toBeFocused();
+  const actual=JSON.parse(await claimPanel.locator("textarea").inputValue());
+  expect(actual).toEqual({...claims,submission_id:reportId});
+  await parent.locator("input[name=task_id]").fill("d5acfacb-5ded-412d-822a-b45573d65abc");
+  await expect(claimPanel).toBeHidden();
+  expect(await pageSize(page)).toEqual([320,320]);
+});
+
+test("The signed invitation evidence and captures fit the localized showcase", async ({page}) => {
+  for (const [language,url,width] of [["en",defaultSite,1280],["ru",site,390]]) {
+    await page.setViewportSize({width,height:844});
+    await page.goto(url+"#studio-signed-invitation");
+    const panel=page.locator("#studio-signed-invitation");
+    const image=panel.getByRole("img");
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveAttribute("src",new RegExp("studio-signed-invitation[.]"+language+"[.]png$"));
+    await expect.poll(()=>image.evaluate(element=>element.complete && element.naturalWidth>0)).toBe(true);
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href",/CLOUD-SIGNED-INVITATION-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width,width]);
+  }
+});

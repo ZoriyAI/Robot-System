@@ -123,8 +123,15 @@
           <details id="cloud-review-claims" hidden>
             <summary data-copy="cloudReviewClaims">Claims for a one-task token</summary>
             <p data-copy="cloudReviewClaimsHelp">Use these fields with your trusted token issuer. The issuer supplies the audience, expiration and signature.</p>
-            <textarea id="cloud-review-claims-text" data-copy-label="cloudReviewClaims" rows="7" readonly spellcheck="false"></textarea>
-            <button type="button" class="secondary" id="cloud-review-copy-claims" data-copy="cloudReviewCopyClaims">Copy claims</button>
+            <label id="cloud-submission-value" hidden><span data-copy="cloudSubmissionId">Report ID</span>
+              <input id="cloud-submission-id" readonly spellcheck="false">
+            </label>
+            <textarea id="cloud-review-claims-text" data-copy-label="cloudReviewClaims" rows="9" readonly spellcheck="false"></textarea>
+            <div class="actions">
+              <button type="button" class="secondary" id="cloud-review-copy-claims" data-copy="cloudReviewCopyClaims">Copy claims</button>
+              <button type="button" class="secondary" id="cloud-prepare-submission" data-copy="cloudPrepareSubmission" hidden>Prepare one report ID</button>
+            </div>
+            <p id="cloud-submission-status" tabindex="-1" role="status" hidden></p>
           </details>
           <section id="cloud-proposal-results" hidden>
             <p id="cloud-proposal-status" role="status" tabindex="-1"></p>

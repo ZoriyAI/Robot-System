@@ -71,6 +71,16 @@ The native grant is scoped to the outside-review tag and allows notes. The gatew
 
 In the private QEMU and Vultr trial, the first submission and an identical retry returned the same receipt. A conflicting retry, stale task text, wrong task and expired token were refused. The same signed token could no longer submit after withdrawal in Studio. The operator reopened the one saved report with its original SHA-256 after restarting the native queue. [Studio screen](assets/studio-cloud-proposals.en.png) · [Native test record](CLOUD-PROPOSALS-RESULTS.json)
 
+## Issue a token for one report ID
+
+For individual invitations, add `"require_cloud_submission_claim": true` alongside `"require_cloud_task_claim": true` and `"allow_cloud_review_proposals": true`. Check the settings with the Team MCP `--check` command, then restart the private gateway. The check reports `cloud_submission_claim_required: true`.
+
+In Studio select the task, check outside access, open **Claims for a one-task token** and select **Prepare one report ID**. Copy the fields to your trusted issuer, which adds audience, expiration and signature. Give the reviewer the assigned task ID and the exact report ID so it can use the approved `signed-outside-review` skill. Keep the same ID and evidence when retrying the same report. Provide read-only invitations without the report claim when the reviewer just needs the task.
+
+The gateway applies the report claim to `cloud_review_submit`. The queue checks current task approval at the time it writes the note. Withdrawing access in Studio closes submissions for that task. Saved reports are available to the operator.
+
+In the private Vultr trial, the claim prepared in Studio authorized one report ID. A different ID was refused before and after submission, and the same ID gave the same SHA-256 on retry. Tokens with missing or malformed report IDs could still read the approved task, and their submission calls were refused. [Studio screen](assets/studio-signed-invitation.en.png) · [Native test record](CLOUD-SIGNED-INVITATION-RESULTS.json)
+
 ## Hosted clients and the next verification
 
 Provider documentation describes browser connectors for Grok, Grok Bot custom remote connectors, Kimi Hosted Agents and Gemini Managed Agents. They use different setup and authentication paths. The private SSH experiment verifies the Robot-System role. Direct provider enrollment with the intended account, HTTPS, token lifecycle and background behavior is tracked separately. [Grok browser](https://docs.grok.com/grok/connectors#custom-mcp-connectors) · [Grok Bot](https://docs.grok.com/grok-bot/mcp) · [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Acceptance](https://github.com/ZoriyAI/Robot-System/issues/164)

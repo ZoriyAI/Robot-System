@@ -1,0 +1,86 @@
+{
+  "environment": "Ubuntu QEMU native queue, pinned agentgateway, remote MCP client on existing Vultr over outbound SSH with loopback listeners",
+  "before": {
+    "receipt": {
+      "task_id": "8720467c-24a6-4076-89cf-1616214dd785",
+      "receipt_id": "outside-review-96448abe651cfc7780fa1459ff594619",
+      "receipt_sha256": "93b1c6f463b9772a94cda91c3909b970d44ed3d121e753b2100009b9cdb4ccd1",
+      "disposition": "stored"
+    },
+    "verified_task_sha256": "8b22ad8276748003ea34b40297acd39f0baeeff4c61d1a799dbb7542865c8997",
+    "summary": "The checked sources do not show the public date.",
+    "approved_skill_sha256": "d64bddb1d80727e25873fc39ca0f60d5f2ca8a24b4475eba25ff697dd490d10d",
+    "same_receipt_on_retry": true,
+    "different_id_denied_before_and_after": true,
+    "read_only_token_still_reads": true,
+    "missing_and_malformed_submission_denied_for_writes": true,
+    "expired_denied": true,
+    "catalog": [
+      "cloud_review_submit",
+      "cloud_task_read",
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "elapsed_s": 16.139
+  },
+  "after": {
+    "withdrawn_submit_denied": true,
+    "other_bound_task_remained_readable": true,
+    "catalog": [
+      "cloud_review_submit",
+      "cloud_task_read",
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "elapsed_s": 6.177
+  },
+  "same_gateway_token": true,
+  "native_scope_filters": true,
+  "local_tasks_remained": true,
+  "keys_on_gateway": [
+    "cloud-reviewer",
+    "cloud-review-proposals"
+  ],
+  "reports_after_restart": 1,
+  "fixture_network": "Explicit unused private IPv4 subnets inside the test guest; loopback bindings retained",
+  "studio_claims_verified": true,
+  "signed_submission_policy": true,
+  "queue_stage_remained": true,
+  "receipt_sha256": "93b1c6f463b9772a94cda91c3909b970d44ed3d121e753b2100009b9cdb4ccd1",
+  "restart_readback_s": 7.929,
+  "source_sha256": {
+    "service_node/manager.py": "8b39c195bb4960a75664d24cce9ff6cb442ec0d048a0e79a58a295e1770a8759",
+    "service_node/cloud_review.py": "4d4b6913a1707b0e024beaad5fbcfe227efd45805eecf6f73b18f81c5cda99e3",
+    "service_node/cloud_proposals.py": "1b19f00b8dd849fde3f144f3402af9cfdacd5f7a570264ec3015d52d43c9a30a",
+    "model_server/team_mcp_node.py": "c8a3946c2d3594bebfa550ec3bba729241aa5a05ae3e47d5a8771272e3121c46",
+    "studio.py": "31a460311a861628e7f3f5eb07e15eba449a7eafa4afff6f5b1e118beaea042f",
+    "studio_web/studio.js": "74762c65b7c956e5f25b169d9098c9882fd2c9ced991494e6610b9a86fd2419d",
+    "examples/cloud-review-profile/manifest.json": "6f088cdc5371c23115cccd506924901656d8ef216d1e7db291f67e051ee64bb0",
+    "studio_web/index.html": "90d015e60f9f1cad2724e69131e4b1fe002e0169cc700ee4944dbcd65ea9e662",
+    "studio_web/studio-i18n.js": "b55ae633ac75b05c7bad08318efe75d6870e5b283fa0121e37b186fc6c612da6",
+    "examples/cloud-review-profile/skills/signed-outside-review/SKILL.md": "d64bddb1d80727e25873fc39ca0f60d5f2ca8a24b4475eba25ff697dd490d10d"
+  },
+  "schema": 1,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "claims_match": true,
+      "operator_focus_verified": true,
+      "overflow": false,
+      "capture": "assets/studio-signed-invitation.en.png",
+      "capture_sha256": "5c9ba0fa4624b7b21136ad322108f920453604e7fc8991d89454a74fd05f3c50"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "claims_match": true,
+      "operator_focus_verified": true,
+      "overflow": false,
+      "capture": "assets/studio-signed-invitation.ru.png",
+      "capture_sha256": "accc16e631565f5ffe37250983c38e6a75ab4e282f615a90a7821310f6debdab"
+    }
+  ]
+}

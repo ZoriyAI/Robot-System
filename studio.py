@@ -258,8 +258,9 @@ class Workspace:
             from service_node.cloud_proposals import list_proposals
 
             return list_proposals(node, data.get("task_id"))
-        if action in ("cloud-visibility", "withdraw-cloud-review"):
-            return node.cloud_visibility(data.get("task_id"), withdraw=action == "withdraw-cloud-review")
+        if action in ("cloud-visibility", "withdraw-cloud-review", "prepare-cloud-submission"):
+            return node.cloud_visibility(data.get("task_id"), withdraw=action == "withdraw-cloud-review",
+                                         prepare_submission=action == "prepare-cloud-submission")
         if action == "register-worker":
             return node.register_worker(data.get("role"))
         if action == "enable-attempt-sharing":
@@ -600,7 +601,8 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/service-node/connection", "/api/service-node/task", "/api/service-node/enable-attempt-sharing",
                              "/api/service-node/register-worker", "/api/service-node/enable-cloud-review",
                              "/api/service-node/cloud-visibility", "/api/service-node/withdraw-cloud-review",
-                             "/api/service-node/enable-cloud-proposals", "/api/service-node/cloud-proposals"):
+                             "/api/service-node/enable-cloud-proposals", "/api/service-node/cloud-proposals",
+                             "/api/service-node/prepare-cloud-submission"):
                 return self.json(200, workspace.service_action(self.path.rsplit("/", 1)[1], data))
             if self.path == "/api/service-node/schedules":
                 return self.json(200, workspace.schedule_action(data))

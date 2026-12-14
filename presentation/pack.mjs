@@ -116,6 +116,8 @@ const cloudReviewImages = await localizedCapture("studio-cloud-review");
 const cloudReview = JSON.parse(await read("../docs/CLOUD-REVIEW-RESULTS.json"));
 const cloudTaskTokenImages = await localizedCapture("studio-cloud-task-token");
 const cloudTaskTokens = JSON.parse(await read("../docs/CLOUD-TASK-TOKENS-RESULTS.json"));
+const signedInvitationImages = await localizedCapture("studio-signed-invitation");
+const signedInvitation = JSON.parse(await read("../docs/CLOUD-SIGNED-INVITATION-RESULTS.json"));
 const cloudProposalImages = await localizedCapture("studio-cloud-proposals");
 const cloudProposals = JSON.parse(await read("../docs/CLOUD-PROPOSALS-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
@@ -1203,6 +1205,28 @@ function studioCloudProposalCase(russian) {
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
+function studioSignedInvitationCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = signedInvitationImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const time = new Intl.NumberFormat(lang, {minimumFractionDigits: 3, maximumFractionDigits: 3});
+  const title = copy("Issue an invitation for one report", "Пригласите наблюдателя сдать один отчёт");
+  const caption = copy("Studio prepares the report ID and the claims for the trusted issuer.",
+    "Studio готовит ID отчёта и поля для доверенного издателя токена.");
+  const guide = copy("CLOUD-REVIEW.en.md#issue-a-token-for-one-report-id", "CLOUD-REVIEW.md#выдайте-токен-на-один-id-отчёта");
+  const elapsed = time.format(signedInvitation.before.elapsed_s) + " " + copy("s", "с");
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-signed-invitation" aria-labelledby="studio-signed-invitation-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-signed-invitation-heading">${title}</h3>` +
+    `<p>${copy("A client on Vultr used the Studio report ID for an exact retry. A different ID was refused. The connection checks took",
+      "Клиент на Vultr повторил отправку с ID из Studio и получил отказ по другому ID. Проверки заняли")} <strong>${elapsed}</strong>.</p>` +
+    `<p>${copy("A credential for reading could still open its assigned task.", "Токен просмотра по-прежнему открывал назначенную задачу.")}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Prepare a report invitation", "Подготовить приглашение")}</a>` +
+    `<a href="../docs/CLOUD-SIGNED-INVITATION-RESULTS.json">${copy("Read the signed ID checks", "Открыть проверки подписанного ID")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-signed-invitation-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
 function mainBotNodeCase(russian) {
   const word = (en, ru) => russian ? ru : en;
   const number = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
@@ -2224,6 +2248,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-team-connection></div>', () => studioTeamConnectionCase(russian))
     .replace('<div data-studio-cloud-review></div>', () => studioCloudReviewCase(russian))
     .replace('<div data-studio-cloud-task-token></div>', () => studioCloudTaskTokenCase(russian))
+    .replace('<div data-studio-signed-invitation></div>', () => studioSignedInvitationCase(russian))
     .replace('<div data-studio-cloud-proposals></div>', () => studioCloudProposalCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
