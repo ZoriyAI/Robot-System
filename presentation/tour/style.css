@@ -159,6 +159,8 @@ figcaption { padding: .55rem .8rem; font-size: .86rem; }
 .cluster-steps details p { margin-bottom: .65rem; color: var(--muted); }
 .cluster-proof { margin-top: 1rem; }
 .cluster-proof img { max-height: 27rem; object-fit: contain; }
+.agent-paths { grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); }
+.agent-paths .cluster { margin-top: 0; align-content: start; }
 footer { padding: 1rem; border-top: 1px solid var(--border); text-align: center; color: var(--muted); }
 footer .reading { justify-content: center; }
 

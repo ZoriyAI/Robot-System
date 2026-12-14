@@ -39,6 +39,13 @@ for (const [language, prefix, alternate, image] of [
     expect(images.some(url => url.endsWith(".gif"))).toBe(false);
     await page.locator("nav a[href='#cluster']").click();
     await expect(page.locator("[data-language-switch]")).toHaveAttribute("href", site + alternate + "#cluster");
+    await page.locator("#cluster a[href='#agent-team']").click();
+    const team = page.locator("#agent-team");
+    await expect(team.getByRole("heading", { level: 3 })).toHaveCount(2);
+    await expect(team.locator("a[href='../#shared-model-workers']")).toBeVisible();
+    await expect(team.locator("a[href*='CLOUD-REVIEW']")).toBeVisible();
+    await expect(page.locator("[data-language-switch]")).toHaveAttribute("href", site + alternate + "#agent-team");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 }
 

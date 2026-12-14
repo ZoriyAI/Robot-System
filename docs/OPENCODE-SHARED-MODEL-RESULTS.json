@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "environment": "Two Ubuntu QEMU Agent Nodes with OpenCode 2.5.1 and the same Qwen3-4B endpoint on existing Vultr",
+  "request_mix": "Two equivalent release gate cases with fresh task IDs on the same native queue in each run.",
+  "uses_current_private_gateway": true,
+  "protected_agent_slots": 1,
+  "blocked_before_claim_seconds": 1.465,
+  "legacy": {
+    "phase": "legacy",
+    "model": "qwen3-4b-q4-k-m",
+    "opencode": "2.5.1",
+    "same_queue": true,
+    "workers": [
+      "worker-extra",
+      "worker-one"
+    ],
+    "work_attempts": [
+      {
+        "role": "worker-extra",
+        "start_s": 0.0,
+        "elapsed_s": 0.251,
+        "result": {
+          "status": "busy",
+          "task_id": null,
+          "runner_started": false,
+          "reason": null,
+          "claim_released": null
+        }
+      },
+      {
+        "role": "worker-one",
+        "start_s": 0.001,
+        "elapsed_s": 79.021,
+        "result": {
+          "status": "awaiting_review",
+          "task_id": "d07caa35-63aa-49cb-b9af-866a9620c56f",
+          "runner_started": true,
+          "reason": null,
+          "claim_released": true
+        }
+      }
+    ],
+    "claim_intervals_overlapped": true,
+    "two_task_results": [
+      {
+        "id": "463b7d42-2fee-46d3-8f80-f7bfa6340366",
+        "decision": "HOLD",
+        "iso_evidence": "FAIL",
+        "attempt_count": 1,
+        "worker": "worker-extra",
+        "outcome": "awaiting_review",
+        "receipt_id": "agent-attempt-9689add49a1ca1ba10240512430648e9",
+        "receipt_sha256": "95acbaee31ab55e41f63ba9a2f14acd0d280006297a94c3418063d11d6e09214",
+        "summary": "HOLD",
+        "evidence": [
+          "Robot X ISO cold recovery = FAIL",
+          "Verified Team MCP skill robot-system-agent revision 1 (SHA-256 65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc)."
+        ],
+        "correct": true,
+        "adapter_s": 49.838
+      },
+      {
+        "id": "d07caa35-63aa-49cb-b9af-866a9620c56f",
+        "decision": "READY",
+        "iso_evidence": "PASS",
+        "attempt_count": 1,
+        "worker": "worker-one",
+        "outcome": "awaiting_review",
+        "receipt_id": "agent-attempt-865e3608a1f397c910af74e4b4d8c840",
+        "receipt_sha256": "29163c2f121b1c230464948d1bb653c9e70e2c528e0f2d419b7b53a0a1f99dd2",
+        "summary": "READY",
+        "evidence": [
+          "Robot X ISO cold recovery = PASS",
+          "Verified Team MCP skill robot-system-agent revision 1 (SHA-256 65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc)."
+        ],
+        "correct": true,
+        "adapter_s": 72.599
+      }
+    ],
+    "wall_s": 83.995,
+    "lease_sample_counts": {
+      "463b7d42-2fee-46d3-8f80-f7bfa6340366": 18,
+      "d07caa35-63aa-49cb-b9af-866a9620c56f": 26
+    }
+  },
+  "guarded": {
+    "phase": "guarded",
+    "model": "qwen3-4b-q4-k-m",
+    "opencode": "2.5.1",
+    "same_queue": true,
+    "workers": [
+      "worker-extra",
+      "worker-one"
+    ],
+    "work_attempts": [
+      {
+        "role": "worker-one",
+        "start_s": 0.001,
+        "elapsed_s": 1.465,
+        "result": {
+          "status": "waiting_for_model",
+          "task_id": null,
+          "runner_started": false,
+          "reason": "busy",
+          "claim_released": null
+        }
+      },
+      {
+        "role": "worker-extra",
+        "start_s": 0.0,
+        "elapsed_s": 59.724,
+        "result": {
+          "status": "awaiting_review",
+          "task_id": "cdf045af-8577-4935-9d83-e128febedc8f",
+          "runner_started": true,
+          "reason": null,
+          "claim_released": true
+        }
+      },
+      {
+        "role": "worker-one",
+        "retry_after_slot": true,
+        "start_s": 64.776,
+        "elapsed_s": 60.055,
+        "result": {
+          "status": "awaiting_review",
+          "task_id": "815399a7-3e7e-4471-93ac-81fd9b635502",
+          "runner_started": true,
+          "reason": null,
+          "claim_released": true
+        }
+      }
+    ],
+    "claim_intervals_overlapped": false,
+    "two_task_results": [
+      {
+        "id": "cdf045af-8577-4935-9d83-e128febedc8f",
+        "decision": "HOLD",
+        "iso_evidence": "FAIL",
+        "attempt_count": 1,
+        "worker": "worker-extra",
+        "outcome": "awaiting_review",
+        "receipt_id": "agent-attempt-cca2660bc7f46f7de66f84f79d5660bd",
+        "receipt_sha256": "d51ecba6e3147710718d957e5d80cc688b1f21b62bb0e032afe22ec4ee4f23f1",
+        "summary": "HOLD",
+        "evidence": [
+          "Robot X ISO cold recovery = FAIL",
+          "Verified Team MCP skill robot-system-agent revision 1 (SHA-256 65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc)."
+        ],
+        "correct": true,
+        "adapter_s": 50.63
+      },
+      {
+        "id": "815399a7-3e7e-4471-93ac-81fd9b635502",
+        "decision": "READY",
+        "iso_evidence": "PASS",
+        "attempt_count": 1,
+        "worker": "worker-one",
+        "outcome": "awaiting_review",
+        "receipt_id": "agent-attempt-e41182e0ffb3e3f29d26cd3ed3e36205",
+        "receipt_sha256": "a5789ee72611ebca7c69afc58254fd61e23fe3ca563300727f91d22274def4ce",
+        "summary": "READY",
+        "evidence": [
+          "Robot X ISO cold recovery = PASS",
+          "Verified Team MCP skill robot-system-agent revision 1 (SHA-256 65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc)."
+        ],
+        "correct": true,
+        "adapter_s": 50.95
+      }
+    ],
+    "wall_s": 127.403,
+    "retained_in_queue_without_attempt": [
+      "815399a7-3e7e-4471-93ac-81fd9b635502"
+    ],
+    "lease_sample_counts": {
+      "cdf045af-8577-4935-9d83-e128febedc8f": 18,
+      "815399a7-3e7e-4471-93ac-81fd9b635502": 0
+    }
+  },
+  "source_sha256": {
+    "model_server/cluster_gateway.py": "0958cd1bb72d63ba380c53363bad25b55b766c7696b19fa9aae6be101df1e5de",
+    "model_server/cluster_capacity.py": "529a94de08f21cf3319885930732f5d2d03766eaa1cd114b80265f166b412fbd",
+    "service_node/worker.py": "382d7221fad6052e11dfbb519a1f61204228d85a47210be183bd7910c1d11128",
+    "service_node/agent_node.py": "cd83a9e5bb8d5eb7dabc5a8c375c7d725a36dec7d1ea3a765e70785b35cea103"
+  }
+}

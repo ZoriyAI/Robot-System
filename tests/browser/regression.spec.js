@@ -945,7 +945,7 @@ test("the phone showcase keeps download, demo, and language access in the first 
   await expect(page.getByRole("heading", { name: "Keep a robot's task result across a restart" })).toBeInViewport();
 });
 
-test("each phone showcase explains all four workflows and links to their practical guides", async ({ page }) => {
+test("each phone showcase explains all six scenarios and links to their practical guides", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [url, locale] of [[defaultSite + "/", "en"], [site, "ru"]]) {
@@ -953,11 +953,15 @@ test("each phone showcase explains all four workflows and links to their practic
     await page.locator('.hero-links a[href="#use-cases"]').click();
     const choices = page.locator("#use-cases");
     await expect(choices.locator("h2")).toBeInViewport();
-    await expect(choices.locator(".use-case h3")).toHaveCount(4);
+    await expect(choices.locator(".use-case h3")).toHaveCount(6);
     for (const [index, id] of ["model-server", "workflow", "training", "kernel"].entries()) {
       await choices.locator(".use-case").nth(index).locator("a").click();
       await expect(page.locator(`#${id} h2`).first()).toBeInViewport();
       await expect(page.locator(`#${id} .mode-explainer h3`)).toHaveCount(3);
+    }
+    for (const [index, id] of [[4, "shared-model-workers"], [5, "cluster-readiness"]]) {
+      await choices.locator(".use-case").nth(index).locator("a").click();
+      await expect(page.locator(`#${id}`).getByRole("heading").first()).toBeInViewport();
     }
     const glossary = choices.locator(".use-case-glossary").first();
     await glossary.locator("summary").focus();
@@ -2182,4 +2186,23 @@ test("A custom Service Node range stays editable after an overlap and is shown a
   await expect(page.locator("#service-node-network-active")).toContainText(second);
   expect(requests).toEqual([first,second]);
   expect(await pageSize(page)).toEqual([320,320]);
+});
+
+test("The showcase explains private coverage and the one-slot result in both languages", async ({page}) => {
+  for (const [language,url,width] of [["en",defaultSite,1280],["ru",site,390]]) {
+    await page.setViewportSize({width,height:844});
+    await page.goto(url + "#cluster-readiness");
+    const status=page.locator("#cluster-readiness");
+    await expect(status).toContainText(/Vultr/);
+    await expect(status).toContainText(/VMware Workstation/);
+    await expect(status).toContainText(/Grok Deep/);
+    await expect(status.locator("a[href$='GROK-MCP-PHONE-RESULTS.json']")).toBeVisible();
+    await expect(status.getByRole("link").last()).toHaveAttribute("href",
+      language==="en"?/CLUSTER-READINESS\.en\.md$/:/CLUSTER-READINESS\.md$/);
+    const pair=page.locator("#shared-model-workers");
+    await expect(pair).toContainText(language==="en"?"1.465 s":"1,465 с");
+    await expect(pair).toContainText(language==="en"?"127.403 s":"127,403 с");
+    await expect(pair.getByRole("link").last()).toHaveAttribute("href",/OPENCODE-SHARED-MODEL-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width,width]);
+  }
 });

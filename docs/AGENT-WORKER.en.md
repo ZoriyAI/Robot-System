@@ -88,3 +88,13 @@ The live Ubuntu trial sent one HTTP 503 at the heartbeat boundary. The previous 
 ~~~sh
 python3 -B -m unittest discover -s tests -p 'test_service_node_worker.py'
 ~~~
+
+## Share a model between OpenCode workers
+
+Register a distinct Team MCP role for each Agent Node. In Studio give each role its own connection and choose the model from Main. Start with independent tasks, for example a code review and a documentation check. For work in one repository, use [separate file assignments and explicit dependencies](TEAM-PLAN.en.md).
+
+With current Main, a worker obtains a model permit before it reserves any task. Main counts live permits independently by model and caps them by ready replicas. The permit is released when the attempt ends and expires if the worker disappears. Older gateways fall back to reading capacity, when available, and then to their established queue behavior. Interactive chat and background jobs use Main's normal inference routing.
+
+With one model slot, the second OpenCode worker waits without starting an adapter. Give independent tasks different models on different inference resources, or add a matching ready replica under Main's same model ID and deployment revision. Two Agent Nodes alone share the model's capacity.
+
+The private test used two Ubuntu QEMU guests and the same Vultr Qwen3-4B. With the earlier connection both task leases overlapped, and the pair took **83.995 s**. With the private gateway configured for one protected Agent Node slot, the second worker returned **waiting for model** in **1.465 s**. Its task remained queued with zero attempts and later completed under the same ID. Both decisions passed the expected outcome check in each run. The protected pair took **127.403 s**, including the controlled wait and retry. [Run IDs, digests and timings](OPENCODE-SHARED-MODEL-RESULTS.json)

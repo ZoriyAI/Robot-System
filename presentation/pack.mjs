@@ -116,6 +116,7 @@ const cloudReviewImages = await localizedCapture("studio-cloud-review");
 const cloudReview = JSON.parse(await read("../docs/CLOUD-REVIEW-RESULTS.json"));
 const cloudTaskTokenImages = await localizedCapture("studio-cloud-task-token");
 const cloudTaskTokens = JSON.parse(await read("../docs/CLOUD-TASK-TOKENS-RESULTS.json"));
+const modelSharing = JSON.parse(await read("../docs/OPENCODE-SHARED-MODEL-RESULTS.json"));
 const serviceNetworkImages = await localizedCapture("studio-service-network");
 const serviceNetwork = JSON.parse(await read("../docs/SERVICE-NODE-NETWORK-RESULTS.json"));
 const outsideReviewBotImages = await localizedCapture("studio-outside-review-bot");
@@ -1278,6 +1279,52 @@ function studioServiceNetwork(russian) {
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
+function clusterReadinessCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const title = copy("What is verified on the cluster", "Что уже проверено в кластере");
+  const guide = copy("CLUSTER-READINESS.en.md", "CLUSTER-READINESS.md");
+  const cards = [
+    [copy("Add another worker", "Добавить исполнителя"),
+      copy("Give every Agent Node its own role and assign independent work. On separate home and Vultr models, the median for two verified tasks fell from 52.823 to 30.524 seconds in three matched pairs.",
+        "Выдайте каждой Agent Node свою роль и назначайте независимые задачи. На разных моделях дома и на Vultr медиана двух проверенных задач снизилась с 52,823 до 30,524 с в трёх парных сравнениях."),
+      "#team-productivity",copy("See the paired timing", "Сравнить три пары замеров")],
+    [copy("Share a review and collect its result", "Поделиться задачей и получить отчёт"),
+      copy("Private Vultr tests cover signed invitations, revocation and exact readback. A real ZeroClaw bot sent a result under its assigned task ID.",
+        "В приватных тестах на Vultr проверили подписанное приглашение, отзыв доступа и сохранённый отчёт. ZeroClaw отправил результат по исходному ID задачи."),
+      "#studio-outside-review-bot",copy("Open the verified report", "Открыть проверенный отчёт")],
+    [copy("Check before moving to a new environment", "Сверить готовность перед переносом"),
+      copy("Grok on a phone read a task through MCP and saved a review with a matching hash in the native queue. Background routines, other hosted clients, VMware Workstation and physical hardware have separate checks.",
+        "Grok с телефона прочитал задачу через MCP и сдал отчёт. Хеш совпал с записью в очереди. Фоновые запуски, другие облачные клиенты, VMware Workstation и физическое оборудование проверяются отдельно."),
+      "../docs/GROK-MCP-PHONE-RESULTS.json",copy("See the mobile Grok receipt", "Открыть протокол Grok с телефона")],
+  ];
+  return `<section class="block light" id="cluster-readiness" aria-labelledby="cluster-readiness-title"><div class="wrap">` +
+    `<div class="section-head"><h2 id="cluster-readiness-title">${title}</h2><p>${copy("The home cluster and a rented Ubuntu node on Vultr exchange tasks and model requests over private connections. Research by Grok Deep, Gemini and Kimi helped shape scoped roles, task-bound invitations and verified review results.",
+      "Домашний кластер и Ubuntu-нода на Vultr обмениваются задачами и запросами по приватным каналам. Исследования Grok Deep, Gemini и Kimi помогли определить раздельные роли, приглашения на одну задачу и проверку отчёта.")}</p></div>` +
+    `<div class="scope-grid">${cards.map(([heading,text,href,label]) => `<article><h3>${heading}</h3><p>${text}</p><a href="${href}">${label}</a></article>`).join("")}</div><p class="caption"><a href="../docs/${guide}">${copy("Open the full readiness guide", "Открыть полную карту готовности")}</a></p></div></section>`;
+}
+
+function sharedModelWorkers(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const n = new Intl.NumberFormat(copy("en","ru"), {minimumFractionDigits:3,maximumFractionDigits:3});
+  const seconds = (value) => n.format(value) + " " + copy("s", "с");
+  const guide = copy("AGENT-WORKER.en.md#share-a-model-between-opencode-workers", "AGENT-WORKER.md#используйте-одну-модель-с-несколькими-opencode");
+  const plot = featurePlot(copy("Time for two reviewed tasks", "Время двух проверенных задач"),
+    copy("Two Ubuntu QEMU guests · OpenCode 2.5.1 · one Qwen3-4B on Vultr", "Две Ubuntu VM в QEMU · OpenCode 2.5.1 · один Qwen3-4B на Vultr"),
+    [[copy("Earlier connection", "Прежнее подключение"),modelSharing.legacy.wall_s,seconds(modelSharing.legacy.wall_s)],
+     [copy("One managed slot", "Один защищённый слот"),modelSharing.guarded.wall_s,seconds(modelSharing.guarded.wall_s)]],
+    Math.max(modelSharing.legacy.wall_s, modelSharing.guarded.wall_s));
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="shared-model-workers" aria-labelledby="shared-model-workers-heading">` +
+    `<div class="mcp-node-copy"><h3 id="shared-model-workers-heading">${copy("Two OpenCode workers and one model slot", "Два OpenCode-исполнителя и один модельный слот")}</h3>` +
+    `<p>${copy("Main asks a worker to wait before it claims a task. On the protected route the second worker received that status in",
+      "Main сообщает о занятом слоте до захвата задачи. В защищённом прогоне второй исполнитель получил этот статус за")} <strong>${seconds(modelSharing.blocked_before_claim_seconds)}</strong>. ` +
+    `${copy("The task waited with zero attempts and later returned a verified report under the same ID.",
+      "Задача дождалась слота без попыток и вернула проверенный отчёт по тому же ID.")}</p>` +
+    `<p>${copy("Both decisions matched the expected results in each run. Use separate models or matching live replicas when you need concurrent inference.",
+      "Оба решения совпали с ожидаемыми в каждом прогоне. Для параллельного инференса используйте отдельные модели или готовые одинаковые реплики.")}</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Configure the workers", "Настроить исполнителей")}</a>` +
+    `<a href="../docs/OPENCODE-SHARED-MODEL-RESULTS.json">${copy("Open the real two-worker runs", "Открыть протокол двух исполнителей")}</a></div></div>${plot}</section>`;
+}
+
 function mainBotNodeCase(russian) {
   const word = (en, ru) => russian ? ru : en;
   const number = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
@@ -2299,6 +2346,8 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-team-connection></div>', () => studioTeamConnectionCase(russian))
     .replace('<div data-studio-cloud-review></div>', () => studioCloudReviewCase(russian))
     .replace('<div data-studio-cloud-task-token></div>', () => studioCloudTaskTokenCase(russian))
+    .replace('<div data-cluster-readiness></div>', () => clusterReadinessCase(russian))
+    .replace('<div data-shared-model-workers></div>', () => sharedModelWorkers(russian))
     .replace('<div data-studio-service-network></div>', () => studioServiceNetwork(russian))
     .replace('<div data-studio-outside-review-bot></div>', () => studioOutsideReviewBot(russian))
     .replace('<div data-studio-signed-invitation></div>', () => studioSignedInvitationCase(russian))

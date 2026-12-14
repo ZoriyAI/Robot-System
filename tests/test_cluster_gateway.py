@@ -1,5 +1,6 @@
 """Exercise the limited cluster gateway against two real loopback HTTP peers."""
 
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from threading import Thread
@@ -78,6 +79,38 @@ class GatewayTest(unittest.TestCase):
             head["Content-Type"]="application/json"
         with urlopen(Request(self.address+route,data=data,headers=head),timeout=5) as response:
             return response.read()
+
+    def test_model_permits_match_replica_count_and_expire(self):
+        target="/v1/agent-permit"
+        payload={"model":"cpu-model","ttl_seconds":20}
+        with ThreadPoolExecutor(max_workers=3) as agents:
+            results=list(agents.map(lambda _:json.loads(self.query(target,payload)),range(3)))
+        permits=[row["permit"] for row in results if row["state"]=="ready"]
+        self.assertEqual(len(set(permits)),2)
+        self.assertEqual([row["state"] for row in results].count("busy"),1)
+        freed=json.loads(self.query("/v1/agent-permit-release",{"permit":permits[0]}))
+        self.assertTrue(freed["released"])
+        self.assertEqual(json.loads(self.query(target,payload))["state"],"ready")
+        self.time += 21
+        self.assertEqual(json.loads(self.query(target,payload))["state"],"ready")
+        expired=json.loads(self.query("/v1/agent-permit-release",{"permit":permits[1]}))
+        self.assertFalse(expired["released"])
+        self.assertEqual(json.loads(self.query(target,payload))["state"],"ready")
+        self.assertFalse(any(node.calls for node in self.peers))
+
+    def test_permits_wait_for_a_real_model_slot_and_require_the_client_key(self):
+        active=[self.pool.take("cpu-model")[0] for _ in self.peers]
+        payload={"model":"cpu-model","ttl_seconds":40}
+        self.assertEqual(json.loads(self.query("/v1/agent-permit",payload))["state"],"busy")
+        self.pool.finish(active[0])
+        self.assertEqual(json.loads(self.query("/v1/agent-permit",payload))["state"],"ready")
+        self.pool.finish(active[1])
+        with self.assertRaises(HTTPError) as denied:
+            self.query("/v1/agent-permit",payload,token="wrong")
+        self.assertEqual(denied.exception.code,401)
+        with self.assertRaises(HTTPError) as rejected:
+            self.query("/v1/agent-permit",{"model":"cpu-model","ttl_seconds":True})
+        self.assertEqual(rejected.exception.code,400)
 
     def test_one_catalog_and_alternating_worker_streams(self):
         catalog=json.loads(self.query("/v1/models"))

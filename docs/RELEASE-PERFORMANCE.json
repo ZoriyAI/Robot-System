@@ -492,6 +492,12 @@
       "receipts": [],
       "note": "The native private-network run reached verified queue and Basic Memory reads in 164.689 s for the memory startup step. The extra OpenCode node returned the expected decision in 58.526 adapter seconds.",
       "note_ru": "Этап запуска памяти до её проверенного чтения занял 164,689 с. Дополнительная OpenCode-нода вернула верное решение за 58,526 с работы адаптера."
+    },
+    {
+      "tag": "v0.2.0-rc.35",
+      "receipts": [],
+      "note": "Two OpenCode workers completed two tasks per run. A single managed Main permit kept the waiting task in the queue with zero attempts; it later ran with the same ID.",
+      "note_ru": "Два OpenCode-исполнителя вернули по два отчёта за каждый прогон. При одном разрешении Main ожидающая задача осталась в очереди без попыток и затем запустилась с тем же ID."
     }
   ]
 }
