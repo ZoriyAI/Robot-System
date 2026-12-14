@@ -47,6 +47,18 @@ Use `team_attempt_read` for [results from a scheduled Agent Node](TEAM-ATTEMPTS.
 
 Use `team_attempt_metrics_read` to [read measured adapter times and token coverage](TEAM-METRICS.en.md). You can query an exact receipt with the same viewer token.
 
+## Tools on the Service Node
+
+| Tools | What they do for the team |
+| --- | --- |
+| `items_read`, `notes_read`, `advance` | Task Orchestrator reads assignments and dependencies. The worker route claims, renews, releases and advances work with its scoped credential. |
+| `bm_list`, `bm_search`, `bm_read` | The Team Memory vault lets agents retrieve approved decisions and verify the exact note when joining an assignment. |
+| `cluster_instructions`, `skills_list`, `skills_read` | The project profile provides role instructions and the exact version of a shared skill. Agents can follow the same procedure from different machines. |
+| `team_status_read` | Shows the owner of a current lease and why an item is waiting. The operator sees the same queue in Studio. |
+| `github_checks_read` | Returns a compact view of checks from one selected public repository and its exact review commit. |
+| `team_attempt_read`, `team_attempt_submit` | A scheduled worker saves bounded result metadata while it holds the task. Another agent opens the same receipt and digest by ID. |
+| `team_attempt_metrics_read` | Reports elapsed adapter work time, outcomes and the coverage of OpenCode token counts for a task or exact receipt. |
+
 ## Add the connection in OpenCode 2
 
 To create a scheduled OpenCode worker and pick a model from Main, follow the [Agent Node guide](AGENT-NODE.en.md). The steps below connect an interactive OpenCode project to a role.

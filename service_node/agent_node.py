@@ -13,12 +13,12 @@ import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, mkstemp
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
 from model_server.cluster_enrollment import save_config
-from .manager import ServiceNode
+from .manager import QueueUnavailable, ServiceNode, TRANSIENT_QUEUE_HTTP
 from .shared_attempts import OUTCOMES, receipt_key, timestamp
 from .worker import TaskWorker, WORKERS, worker_lock
 
@@ -37,7 +37,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def response_json(request, *, failure, timeout=10, allow_missing=False):
+def response_json(request, *, failure, timeout=10, allow_missing=False, queue=False):
     try:
         with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=timeout) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
@@ -54,6 +54,12 @@ def response_json(request, *, failure, timeout=10, allow_missing=False):
             return None
         if error.code in (401, 403):
             raise ValueError("agentNodeCredential") from None
+        if queue and error.code in TRANSIENT_QUEUE_HTTP:
+            raise QueueUnavailable(failure) from None
+        raise ValueError(failure) from None
+    except (URLError, TimeoutError, ConnectionError):
+        if queue:
+            raise QueueUnavailable(failure) from None
         raise ValueError(failure) from None
     except (OSError, UnicodeError, StopIteration, ValueError):
         raise ValueError(failure) from None
@@ -146,7 +152,7 @@ def team_request(endpoint, token, method, params, *, timeout=20):
     request = Request(endpoint, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),
                       headers={"Authorization": "Bearer " + token, "Content-Type": "application/json",
                                "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25"})
-    envelope = response_json(request, failure="agentNodeTeam", timeout=timeout)
+    envelope = response_json(request, failure="agentNodeTeam", timeout=timeout, queue=True)
     value = envelope.get("result")
     if envelope.get("id") != 1 or not isinstance(value, dict) or value.get("isError") is True:
         raise ValueError("agentNodeTeam")
@@ -290,12 +296,12 @@ class AgentNode:
         os.close(descriptor)
         os.replace(self.config, location)
 
-    def task_operation(self, config, role, tool, arguments):
+    def task_operation(self, config, role, tool, arguments, **options):
         if role != self.role or tool not in ("items_read", "advance"):
             raise ValueError("agentNodeTeam")
         if tool == "advance" and any(operation.get("op") == "claim" for operation in arguments.get("ops", ())):
             trusted_binary(config["binary"])
-        envelope = team_call(config["team_url"] + "/mcp/" + role, config["worker_token"], tool, arguments)
+        envelope = team_call(config["team_url"] + "/mcp/" + role, config["worker_token"], tool, arguments, **options)
         if envelope.get("ok") is not True or not isinstance(envelope.get("data"), dict):
             raise ValueError("agentNodeTeam")
         return envelope["data"]

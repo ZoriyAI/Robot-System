@@ -10,8 +10,8 @@ from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
 
-from service_node.manager import ServiceNode
-from service_node.worker import AdapterCleanupError, TaskWorker, load_result, running_group, signal_group, stop_adapter
+from service_node.manager import QueueUnavailable, ServiceNode
+from service_node.worker import AdapterCleanupError, LeaseUnconfirmed, TaskWorker, WorkerLease, load_result, running_group, signal_group, stop_adapter
 
 
 ITEM = "93a85e9b-1d32-4b99-888f-5966848e92e6"
@@ -48,7 +48,7 @@ class TaskWorkerTests(unittest.TestCase):
     def test_real_adapter_returns_validated_result_without_operator_env(self):
         with patch.dict("os.environ", {"OPERATOR_SECRET": "must not reach adapter"}):
             with patch.object(self.worker, "renew") as renew:
-                receipt = self.worker.execute(self.node.load(), ITEM, "fixture", {"title": "Check the result"})
+                receipt = self.worker.execute(self.node.load(), ITEM, "fixture", {"title": "Check the result"}, WorkerLease(monotonic() + 120))
         renew.assert_called_once()
         self.assertEqual(receipt["status"], "awaiting_review")
         self.assertEqual(receipt["result"]["evidence"], ["test result"])
@@ -57,14 +57,14 @@ class TaskWorkerTests(unittest.TestCase):
 
     def test_finished_adapter_cannot_publish_result_after_losing_claim(self):
         with patch.object(self.worker, "renew", side_effect=ValueError("not held")):
-            receipt = self.worker.execute(self.node.load(), ITEM, "fixture", {"title": "Verify fencing"})
+            receipt = self.worker.execute(self.node.load(), ITEM, "fixture", {"title": "Verify fencing"}, WorkerLease(monotonic() + 120))
         self.assertEqual(receipt["status"], "lease_lost")
         self.assertIsNone(receipt["result"])
 
     def test_activity_reads_a_valid_receipt_and_skips_an_outside_link(self):
         attempt = "0123456789abcdef01234567"
         with patch.object(self.worker, "renew"):
-            receipt = self.worker.execute(self.node.load(), ITEM, attempt, {"title": "One readback"})
+            receipt = self.worker.execute(self.node.load(), ITEM, attempt, {"title": "One readback"}, WorkerLease(monotonic() + 120))
         outside = self.root / "outside"
         outside.mkdir()
         (outside / "receipt.json").write_text((self.node.root / receipt["receipt_path"]).read_text())
@@ -85,7 +85,7 @@ class TaskWorkerTests(unittest.TestCase):
         result = {"summary": "Проверено", "evidence": evidence}
         attempt = "0123456789abcdef01234567"
         with patch.object(self.worker, "run_adapter", return_value=("awaiting_review", result)):
-            receipt = self.worker.execute(self.node.load(), ITEM, attempt, {"title": "Multilingual proof"})
+            receipt = self.worker.execute(self.node.load(), ITEM, attempt, {"title": "Multilingual proof"}, WorkerLease(monotonic() + 120))
         self.assertGreater((self.node.root / receipt["receipt_path"]).stat().st_size, 32768)
         self.assertEqual(self.node.recent_attempts()[0]["result"], result)
 
@@ -117,6 +117,96 @@ class TaskWorkerTests(unittest.TestCase):
                 finally:
                     signal_group(process.pid, signal.SIGKILL)
                     process.wait(timeout=3)
+
+    def test_only_transient_renewal_error_retries_and_uses_the_confirmed_deadline(self):
+        lease = WorkerLease(140)
+        with patch("service_node.worker.monotonic", side_effect=[100, 100, 102, 102]):
+            with patch.object(self.worker, "advance", side_effect=[QueueUnavailable("temporarily unavailable"), {"claimed": True}]) as advance:
+                self.worker.renew(self.node.load(), ITEM, lease)
+        self.assertEqual(advance.call_count, 2)
+        self.assertEqual([call.kwargs["timeout"] for call in advance.call_args_list], [4, 4])
+        self.assertEqual(lease.confirmed_until, 102 + self.worker.lease_seconds)
+
+    def test_explicit_renewal_refusal_tries_once_and_does_not_extend_the_deadline(self):
+        lease = WorkerLease(140)
+        with patch("service_node.worker.monotonic", return_value=100):
+            with patch.object(self.worker, "advance", return_value={"claimed": False}) as advance:
+                with self.assertRaisesRegex(ValueError, "no longer owns"):
+                    self.worker.renew(self.node.load(), ITEM, lease)
+        advance.assert_called_once()
+        self.assertEqual(lease.confirmed_until, 140)
+
+    def test_worker_does_not_retry_renewal_inside_shutdown_margin(self):
+        lease = WorkerLease(112)
+        with patch("service_node.worker.monotonic", side_effect=[100, 100, 104]):
+            with patch.object(self.worker, "advance", side_effect=QueueUnavailable("timeout")) as advance:
+                with self.assertRaises(LeaseUnconfirmed):
+                    self.worker.renew(self.node.load(), ITEM, lease)
+        advance.assert_called_once()
+        self.assertLess(advance.call_args.kwargs["timeout"], 4)
+        self.assertEqual(lease.confirmed_until, 112)
+
+    def test_short_claim_reserves_time_for_renewal_before_shutdown_margin(self):
+        worker = TaskWorker(self.node, "worker-one", self.runner, run_timeout=15, lease_seconds=15)
+        now = 100.0
+        lease = WorkerLease(now + 10.25)
+
+        def wait_once(*, input, timeout):
+            nonlocal now
+            if input is not None:
+                now += timeout
+                raise subprocess.TimeoutExpired(str(self.runner), timeout)
+            return None, None
+
+        with patch("service_node.worker.monotonic", side_effect=lambda: now), \
+                patch("service_node.worker.subprocess.Popen") as popen, \
+                patch("service_node.worker.stop_adapter"), \
+                patch("service_node.worker.load_result", return_value={"summary": "verified", "evidence": []}), \
+                patch.object(worker, "advance", return_value={"claimed": True}) as advance:
+            popen.return_value.returncode = 0
+            popen.return_value.communicate.side_effect = wait_once
+            receipt = worker.execute(self.node.load(), ITEM, "fixture", {"title": "Verify a short lease"}, lease)
+        self.assertEqual(receipt["status"], "awaiting_review")
+        self.assertEqual(advance.call_count, 2)
+        self.assertGreater(advance.call_args_list[0].kwargs["timeout"], 0.1)
+
+    def test_worker_can_renew_after_slow_setup_before_starting_an_adapter(self):
+        worker = TaskWorker(self.node, "worker-one", self.runner, lease_seconds=15)
+        lease = WorkerLease(108)
+        with patch("service_node.worker.monotonic", return_value=100), \
+                patch.object(worker, "advance", return_value={"claimed": True}) as advance:
+            receipt = worker.execute(self.node.load(), ITEM, "fixture", {"title": "Renew before starting"}, lease)
+        self.assertTrue(receipt["runner_started"])
+        self.assertEqual(receipt["status"], "awaiting_review")
+        self.assertEqual(advance.call_count, 2)
+
+    def test_worker_confirms_ownership_after_adapter_cleanup_uses_its_grace(self):
+        worker = TaskWorker(self.node, "worker-one", self.runner, lease_seconds=15)
+        now = 100.0
+        lease = WorkerLease(now + 12)
+
+        def finish_cleanup(process):
+            nonlocal now
+            now += 3
+
+        with patch("service_node.worker.monotonic", side_effect=lambda: now), \
+                patch("service_node.worker.subprocess.Popen") as popen, \
+                patch("service_node.worker.stop_adapter", side_effect=finish_cleanup), \
+                patch("service_node.worker.load_result", return_value={"summary": "verified", "evidence": []}), \
+                patch.object(worker, "advance", return_value={"claimed": True}) as advance:
+            popen.return_value.returncode = 0
+            receipt = worker.execute(self.node.load(), ITEM, "fixture", {"title": "Check ownership after cleanup"}, lease)
+        self.assertEqual(receipt["status"], "awaiting_review")
+        advance.assert_called_once()
+        self.assertEqual(receipt["elapsed_s"], 3)
+
+    def test_unconfirmed_lease_preserves_a_distinct_private_attempt(self):
+        attempt = "5" * 24
+        with patch.object(self.worker, "renew", side_effect=LeaseUnconfirmed("timeout")):
+            receipt = self.worker.execute(self.node.load(), ITEM, attempt, {"title": "Verify shutdown"}, WorkerLease(monotonic() + 120))
+        self.assertEqual(receipt["status"], "lease_unconfirmed")
+        self.assertIsNone(receipt["result"])
+        self.assertEqual(self.node.recent_attempts()[0]["status"], "lease_unconfirmed")
 
     def test_worker_keeps_claim_if_it_cannot_confirm_adapter_shutdown(self):
         with patch.object(self.worker, "advance", return_value={"claimed": True, "itemId": ITEM}):

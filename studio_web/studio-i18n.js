@@ -242,6 +242,7 @@ const studioCopy = {
   serviceWorkerTime: ["Worker time {duration} s","Агент работал {duration} с"],
   serviceWorkerAwaiting: ["Awaiting review","Ожидает проверки"],
   serviceWorkerLost: ["Task claim expired or was lost","Агент утратил право выполнить задачу"],
+  serviceWorkerLeaseUnconfirmed: ["The queue did not confirm the claim renewal. The worker stopped the attempt.", "Очередь не подтвердила продление захвата. Исполнитель прервал попытку."],
   serviceWorkerFailed: ["Adapter failed","Сбой исполнителя"],
   serviceWorkerTimedOut: ["Adapter timed out","Истекло время работы"],
   serviceWorkerInvalid: ["Result could not be verified","Результат не прошёл проверку"],
