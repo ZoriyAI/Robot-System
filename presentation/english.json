@@ -453,7 +453,7 @@
   "Как работает кластер": "How the cluster works",
   "Все GIF": "All GIFs",
   "Открыть GIF первого запуска": "Watch the first launch GIF",
-  "Подключите домашние и облачные машины. Запускайте модели, распределяйте задачи между агентами и дообучайте модели на CPU.": "Connect home and cloud machines. Run models, share tasks across agents and fine-tune on CPUs.",
+  "Запускайте модели и команды агентов дома и в облаке.": "Run models and agent teams on home and cloud machines.",
   "Проверены виртуальные устройства, домашние Ubuntu VM и работа с арендованной нодой Vultr по приватному SSH. В дорожной карте отдельно отмечены независимый повтор, VMware Workstation, физические роботы и подключения через аккаунты облачных ассистентов.": "We verified virtual devices, home Ubuntu VMs and a rented Vultr node over private SSH. The roadmap tracks an independent rerun, VMware Workstation, physical robots and hosted assistant accounts separately.",
   "На Vultr команда проверила Model Server, OpenCode и ZeroClaw. Для самостоятельного запуска есть инструкция. Приёмка на другом провайдере, в VMware Workstation и на физическом роботе открыта.": "The team tested Model Server, OpenCode and ZeroClaw on Vultr. The setup guide supports an independent rerun. Acceptance on another provider, VMware Workstation and physical hardware remains open.",
   "Как режимы работают вместе": "How the modes work together",
@@ -463,7 +463,7 @@
   "Посмотреть две ноды в работе": "See two nodes working",
   "Пригласить внешнего наблюдателя на одну задачу": "Invite an outside reviewer to one task",
   "Выберите задачу, задайте права в Studio и получите отчёт по исходному ID. Доступ можно закрыть из той же панели.": "Choose a task, set access in Studio and receive the report on the original ID. Close the invitation from the same panel.",
-  "Приватный сценарий проверен с нодой Vultr и ботом ZeroClaw. Для аккаунтов Grok, Kimi и Gemini есть отдельный план проверки.": "The private workflow was tested with a Vultr node and a ZeroClaw bot. Grok, Kimi and Gemini accounts have a separate validation plan.",
+  "ZeroClaw на Vultr и Grok с телефона вернули проверяемые отчёты. Фоновые запуски проверяются отдельно.": "ZeroClaw on Vultr and Grok on a phone returned verifiable reports. Background runs have separate acceptance.",
   "Открыть результаты и границы доступа": "View tested access and next checks",
   "Начните с модели из каталога, активируйте её и проверьте ответ на своей задаче. Хранить можно несколько моделей. Активной будет одна, чтобы избежать одновременной загрузки весов. Сравнивайте время до первого ответа, токены в секунду и качество. В арендованной VM учитывайте цену часа и диска. У каждого замера указаны конфигурация и место проведения.": "Activate a model from the catalog and test it on your own task. The library holds several models and serves one at a time. Compare time to first response, tokens per second, and answer quality. For a rented VM, include hourly compute and disk costs. Each measurement lists its configuration and environment."
 }

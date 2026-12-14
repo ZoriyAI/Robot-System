@@ -37,6 +37,8 @@
 - Scheduled OpenCode workers can obtain an atomic Main permit per model before claiming a task. With one slot, the second worker stayed out of the adapter and later ran the original task. [Operator guide](docs/AGENT-WORKER.en.md#share-a-model-between-opencode-workers) · [Two live Ubuntu guests](docs/OPENCODE-SHARED-MODEL-RESULTS.json)
 - The bilingual showcase explains team work, private outside reviews and the difference between a cloud VM test and verified provider-account enrollment.
 
+- Verified that a mobile Grok MCP connector can read one synthetic release task and return the exact review receipt through a temporary HTTPS connection. [Run evidence](docs/GROK-MCP-PHONE-RESULTS.json)
+
 ## 0.2.0-rc.34 · 2026-12-14
 
 - Service Node can start with a private IPv4 /26 range checked against existing Docker subnets and local routes. Studio distinguishes a full Docker address pool from a slow first Basic Memory read. The live Ubuntu guest kept the earlier task accessible while opening project memory on its internal network. [Setup](docs/SERVICE-NODE.en.md#choose-a-private-range-for-a-new-service-node) · [Native test](docs/SERVICE-NODE-NETWORK-RESULTS.json)

@@ -69,6 +69,8 @@ Read the [first regular release checklist](docs/FIRST-REGULAR-RELEASE.en.md) and
 
 **Issue one report ID with an invitation.** Studio prepares the signed claim for your issuer. A reviewer can submit again with the same report ID after a network interruption. [Setup](docs/CLOUD-REVIEW.en.md#issue-a-token-for-one-report-id) · [Showcase](https://zoriyai.github.io/Robot-System/#studio-signed-invitation)
 
+**Review one task from Grok on a phone.** A live mobile MCP connector read an approved task and returned a report with the same hash as the native queue. [Setup and verified scope](docs/CLOUD-REVIEW.en.md#hosted-clients-and-the-next-verification)
+
 **Give a Bot Node a signed review invitation.** A real ZeroClaw agent on Vultr read its assignment, correctly identified a failed release check and returned a receipt that Studio could verify. [Bot setup](docs/CLOUD-REVIEW.en.md#use-an-invitation-with-a-bot-node) · [Showcase](https://zoriyai.github.io/Robot-System/#studio-outside-review-bot)
 
 **Set a private range for a separate Service Node.** Studio can check an unused range against existing Docker networks and Ubuntu routes before creating the workspace. Tasks and project notes keep their local access boundaries. [Network setup](docs/SERVICE-NODE.en.md#choose-a-private-range-for-a-new-service-node) · [Showcase](https://zoriyai.github.io/Robot-System/#studio-service-network)

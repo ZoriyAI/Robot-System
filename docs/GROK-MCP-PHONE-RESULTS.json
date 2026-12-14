@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "client": "Grok mobile custom connector",
+  "invocation": "manual",
+  "transport": "Streamable HTTP over temporary HTTPS on a Vultr relay to a private Ubuntu QEMU Service Node",
+  "scope": "one synthetic release review and one report ID",
+  "discovered_tools": 5,
+  "decision": "HOLD",
+  "blocking_check": "Ubuntu device API timed out",
+  "read_to_submission_observed_seconds": 24,
+  "native_receipt_id": "outside-review-df8d878c1d314a7dfe82271c545d6e21",
+  "native_receipt_sha256": "68202747e50554edd8b31aa16eae1f92bf202ea10d8a54a9e406ea8be3d680f9",
+  "client_and_native_receipt_match": true,
+  "wrong_task_and_report_denied_in_external_probe": true,
+  "routine_acceptance": "separate",
+  "production_access": "separate"
+}

@@ -1293,14 +1293,14 @@ function clusterReadinessCase(russian) {
         "В приватных тестах на Vultr проверили подписанное приглашение, отзыв доступа и сохранённый отчёт. ZeroClaw отправил результат по исходному ID задачи."),
       "#studio-outside-review-bot",copy("Open the verified report", "Открыть проверенный отчёт")],
     [copy("Check before moving to a new environment", "Сверить готовность перед переносом"),
-      copy("Direct hosted Grok, Kimi and Gemini accounts, VMware Workstation and physical hardware have separate acceptance checks.",
-        "Для аккаунтов Grok, Kimi и Gemini, VMware Workstation и физического оборудования предусмотрены отдельные проверки."),
-      "../docs/"+guide,copy("Open the readiness guide", "Открыть карту готовности")],
+      copy("Grok on a phone read a task through MCP and saved a review with a matching hash in the native queue. Background routines, other hosted clients, VMware Workstation and physical hardware have separate checks.",
+        "Grok с телефона прочитал задачу через MCP и сдал отчёт. Хеш совпал с записью в очереди. Фоновые запуски, другие облачные клиенты, VMware Workstation и физическое оборудование проверяются отдельно."),
+      "../docs/GROK-MCP-PHONE-RESULTS.json",copy("See the mobile Grok receipt", "Открыть протокол Grok с телефона")],
   ];
   return `<section class="block light" id="cluster-readiness" aria-labelledby="cluster-readiness-title"><div class="wrap">` +
     `<div class="section-head"><h2 id="cluster-readiness-title">${title}</h2><p>${copy("The home cluster and a rented Ubuntu node on Vultr exchange tasks and model requests over private connections. Research by Grok Deep, Gemini and Kimi helped shape scoped roles, task-bound invitations and verified review results.",
       "Домашний кластер и Ubuntu-нода на Vultr обмениваются задачами и запросами по приватным каналам. Исследования Grok Deep, Gemini и Kimi помогли определить раздельные роли, приглашения на одну задачу и проверку отчёта.")}</p></div>` +
-    `<div class="scope-grid">${cards.map(([heading,text,href,label]) => `<article><h3>${heading}</h3><p>${text}</p><a href="${href}">${label}</a></article>`).join("")}</div></div></section>`;
+    `<div class="scope-grid">${cards.map(([heading,text,href,label]) => `<article><h3>${heading}</h3><p>${text}</p><a href="${href}">${label}</a></article>`).join("")}</div><p class="caption"><a href="../docs/${guide}">${copy("Open the full readiness guide", "Открыть полную карту готовности")}</a></p></div></section>`;
 }
 
 function sharedModelWorkers(russian) {
