@@ -91,6 +91,24 @@ class CloudReviewTests(unittest.TestCase):
             self.assertEqual(self.node.cloud_visibility(TASK_ID)["token_claims"],
                              {"project": self.project, "role": CLOUD_REVIEW_ROLE, "sub": CLOUD_REVIEW_ROLE, "task_id": TASK_ID})
 
+    def test_review_proposals_need_a_native_scoped_key_and_task_bound_route(self):
+        self.enable()
+        self.settings["allow_cloud_review_proposals"] = True
+        self.settings["require_cloud_task_claim"] = True
+        with self.assertRaisesRegex(ValueError, "scoped Service Node grant"):
+            self.load_gateway()
+        with patch.object(self.node, "compose", return_value=""):
+            self.node.enable_cloud_proposals()
+        config, report = self.load_gateway()
+        self.assertTrue(report["cloud_review_proposals"])
+        rules = config["routes"][0]["policies"]
+        self.assertIn('"cloud_review_submit"', rules["authorization"]["rules"][0])
+        self.assertIn('"cloud_review_submit"', rules["mcpAuthorization"]["rules"][0])
+        self.assertNotIn("notes_write", str(rules))
+        self.settings["require_cloud_task_claim"] = False
+        with self.assertRaisesRegex(ValueError, "task-bound route"):
+            self.load_gateway()
+
     def test_projection_excludes_internal_data_and_refuses_unmarked_tasks(self):
         with patch.object(self.node, "task_operation", return_value=self.item) as invoke:
             preview = read_cloud_task(self.node, TASK_ID)

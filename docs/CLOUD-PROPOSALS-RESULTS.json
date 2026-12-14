@@ -1,0 +1,85 @@
+{
+  "environment": "Ubuntu QEMU native queue, pinned agentgateway, remote MCP client on existing Vultr over outbound SSH with loopback listeners",
+  "before": {
+    "receipt": {
+      "task_id": "1e905bb5-fdce-4955-926e-ec009df0412d",
+      "receipt_id": "outside-review-f03e5e74203771329fa5d9412b9255e4",
+      "receipt_sha256": "9c737f74d6984cd0e35f50363c0ec282068d90c582c4b371decf008a879dcfcb",
+      "disposition": "stored"
+    },
+    "verified_task_sha256": "3e8f8010b7d702fcbaeaef8834b69e52e6c608e213efa1a0e262f77a873d4962",
+    "summary": "The submitted evidence does not list a public release date.",
+    "stored_and_exact_replay": true,
+    "conflict_and_stale_denied": true,
+    "other_task_and_expired_denied": true,
+    "skill_sha256": "3f4a33df4d247353b7b7fe670b0bb8c04f4ed06d3d6b5ef103fe2155c9a2dafc",
+    "catalog": [
+      "cloud_review_submit",
+      "cloud_task_read",
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "elapsed_s": 14.886
+  },
+  "after": {
+    "withdrawn_submit_denied": true,
+    "other_bound_task_remained_readable": true,
+    "catalog": [
+      "cloud_review_submit",
+      "cloud_task_read",
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "elapsed_s": 6.073
+  },
+  "same_gateway_token": true,
+  "native_scope_filters": true,
+  "local_tasks_remained": true,
+  "keys_on_gateway": [
+    "cloud-reviewer",
+    "cloud-review-proposals"
+  ],
+  "reports_after_restart": 1,
+  "fixture_network": "Explicit unused private IPv4 subnets inside the test guest; loopback bindings retained",
+  "queue_stage_remained": true,
+  "receipt_sha256": "9c737f74d6984cd0e35f50363c0ec282068d90c582c4b371decf008a879dcfcb",
+  "restart_readback_s": 10.414,
+  "source_sha256": {
+    "service_node/manager.py": "00c473f941de5dcaf63e1d0832454953b288c20547fb6a9362347a197baf51fa",
+    "service_node/cloud_review.py": "4d4b6913a1707b0e024beaad5fbcfe227efd45805eecf6f73b18f81c5cda99e3",
+    "service_node/cloud_proposals.py": "1b19f00b8dd849fde3f144f3402af9cfdacd5f7a570264ec3015d52d43c9a30a",
+    "model_server/team_mcp_node.py": "7f1fd1bc216f91deabde6b7a702073edc107dbb8370926df2cf381a123ce31c3",
+    "studio.py": "a00fbc3238a0f3759190d5f40ddd5d10328c8488d2fba473595a826405af1bd5",
+    "studio_web/studio.js": "1e7fc968c1e09336e9500e02b3b47412a80aee1a3a446175d53a0fb8ea686703",
+    "examples/cloud-review-profile/manifest.json": "4f2ed172a7093dc01a67dbcd2214fe6920ea13a636043016b948d74260d2a9f7"
+  },
+  "schema": 1,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "ordinary_task_private": true,
+      "approved_visible": true,
+      "withdrawal_confirmed": false,
+      "focused_result": true,
+      "overflow": false,
+      "report_receipt_matches": true,
+      "capture": "assets/studio-cloud-proposals.en.png",
+      "capture_sha256": "9238b2c258d05887f50721fcd11e202eab0708bfa052adb1694066e32a8dc086"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "ordinary_task_private": true,
+      "approved_visible": true,
+      "withdrawal_confirmed": true,
+      "focused_result": true,
+      "overflow": false,
+      "report_receipt_matches": true,
+      "capture": "assets/studio-cloud-proposals.ru.png",
+      "capture_sha256": "f5b58037f225607609758b1835fabd04d96a62550ecb21f4ffa473e44dbd1b38"
+    }
+  ]
+}

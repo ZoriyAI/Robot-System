@@ -2037,3 +2037,52 @@ test("Studio registers a named Service Node worker and opens its role on a phone
   await expect(panel.locator("select[name=role]")).toHaveValue("worker-remote");
   expect(await pageSize(page)).toEqual([390,390]);
 });
+
+test("Outside reports display the native receipt and evidence on both showcase versions", async ({page}) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto(url + "#studio-cloud-proposals");
+    const panel = page.locator("#studio-cloud-proposals");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp("studio-cloud-proposals[.]" + language + "[.]png$"));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText(language === "ru" ? "В очереди один отчёт" : "One saved report");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href", /CLOUD-PROPOSALS-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});
+
+test("Studio reads an outside report after withdrawal and displays agent content as text", async ({page}) => {
+  const taskId = "483a56ac-75ce-4a2b-b539-9db20f1a4eb9";
+  const digest = "7319a2f6d0b3".repeat(5) + "7319";
+  const summary = "<strong>External, untrusted text</strong>";
+  await page.route("**/api/service-node/status", route => route.fulfill({json: {
+    configured:true, node:{task_mcp:"http://127.0.0.1:31492/mcp",project:"robot-service-aabbccddeeff"},
+    workers:["worker-one","worker-two"],cloud_review:true,cloud_proposals:true,
+  }}));
+  await page.route("**/api/service-node/cloud-visibility", route => route.fulfill({
+    json:{id:taskId,cloud_review:false},
+  }));
+  await page.route("**/api/service-node/cloud-proposals", route => {
+    expect(route.request().postDataJSON()).toEqual({task_id:taskId});
+    return route.fulfill({json:{task_id:taskId,truncated:false,
+      proposals:[{summary,evidence:["A public release reference"],receipt_sha256:digest,source_current:false}],
+    }});
+  });
+  await page.setViewportSize({width:320,height:844});
+  await page.goto(studio + "/#setup");
+  const parent = page.locator("#service-node-cloud-review");
+  await parent.locator(":scope > summary").press("Enter");
+  await parent.locator("[name=task_id]").fill(taskId);
+  await parent.getByRole("button",{name:"Check outside access"}).click();
+  await expect(parent.locator("#cloud-review-withdraw")).toBeHidden();
+  await parent.getByRole("button",{name:"Read outside reports"}).click();
+  const results = parent.locator("#cloud-proposal-results");
+  await expect(results.getByText(summary,{exact:true})).toBeVisible();
+  await expect(results.locator("strong")).toHaveCount(0);
+  await expect(results.getByText("The task text has changed since this report.")).toBeVisible();
+  await results.locator("details > summary").press("Enter");
+  await expect(results.getByText(digest,{exact:true})).toBeVisible();
+  expect(await pageSize(page)).toEqual([320,320]);
+});

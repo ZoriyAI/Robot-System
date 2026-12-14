@@ -21,6 +21,7 @@ def main():
     commands.add_parser("stop", help="Stop services and retain task and memory volumes")
     commands.add_parser("enable-attempt-sharing", help="Prepare a stopped queue to share Agent Node receipts")
     commands.add_parser("enable-cloud-review", help="Prepare a stopped queue for scoped outside task reads")
+    commands.add_parser("enable-cloud-proposals", help="Prepare scoped outside proposals on a stopped queue")
     add_worker = commands.add_parser("register-worker", help="Add a named worker to a stopped queue")
     add_worker.add_argument("--role", required=True)
     team = commands.add_parser("team-memory", help="Operate the separate shared vault")
@@ -43,6 +44,8 @@ def main():
             result = node.enable_attempt_sharing()
         elif args.command == "enable-cloud-review":
             result = node.enable_cloud_review()
+        elif args.command == "enable-cloud-proposals":
+            result = node.enable_cloud_proposals()
         elif args.command == "register-worker":
             result = node.register_worker(args.role)
         elif args.command == "team-memory":

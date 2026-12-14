@@ -2,13 +2,18 @@
   "schema_version": 1,
   "project": "robot-system",
   "role": "cloud-reviewer",
-  "revision": 1,
+  "revision": 2,
   "instructions_sha256": "3b80e9de02bd32ff3a224c5968af398b37655802c8d2ef8a7d9dd1398aac7c9f",
   "skills": [
     {
       "name": "outside-review",
       "revision": 1,
       "sha256": "391c53018782795bf1e4b674bb3391d5fc34cd6a3ba70fbe540a61d20ab244d3"
+    },
+    {
+      "name": "outside-review-proposal",
+      "revision": 1,
+      "sha256": "3f4a33df4d247353b7b7fe670b0bb8c04f4ed06d3d6b5ef103fe2155c9a2dafc"
     }
   ]
 }

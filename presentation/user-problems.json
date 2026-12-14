@@ -357,6 +357,27 @@
     }
   },
   {
+    "id": "outside-review-result",
+    "guide": "#studio-cloud-proposals",
+    "proof": "CLOUD-PROPOSALS-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "I need the outside review attached to the original task",
+      "action": "Give the reviewer the return tool and read the result in Studio by the same ID.",
+      "evidence": "The Vultr client retried its submission and the native queue kept one report. The operator reopened it after withdrawal and a queue restart.",
+      "guideLabel": "Open the review return workflow",
+      "proofLabel": "Read submission and recovery results"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Внешний отчёт нужен в исходной задаче",
+      "action": "Откройте отправку отчёта наблюдателю и прочитайте результат в Studio по тому же ID.",
+      "evidence": "Клиент на Vultr повторил отправку, а очередь сохранила один отчёт. Оператор прочитал его после закрытия доступа и перезапуска очереди.",
+      "guideLabel": "Открыть сценарий возврата отчёта",
+      "proofLabel": "Результаты отправки и восстановления"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

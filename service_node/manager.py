@@ -1,6 +1,7 @@
 """Manage only the Compose project and credentials owned by this Service Node."""
 
 from contextlib import contextmanager
+from dataclasses import dataclass, replace
 import fcntl
 from hashlib import sha256
 import json
@@ -33,6 +34,7 @@ ROLES = {
 TRANSIENT_QUEUE_HTTP = frozenset((429, 500, 502, 503, 504))
 MAX_AUTHORIZATION_BYTES = 16384
 CLOUD_REVIEW_ROLE = "cloud-reviewer"
+CLOUD_PROPOSAL_ROLE = "cloud-review-proposals"
 TASK_ID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 
 
@@ -44,21 +46,35 @@ def cloud_review_tag(project):
     return project + "-cloud-review"
 
 
-def worker_permissions(workers, *, sharing, cloud_review=False):
+def worker_permissions(workers, *, sharing, cloud_review=False, cloud_proposals=False):
     permissions = {**ROLES, **{role: ("agent", ["read", "advance"]) for role in workers}}
     if sharing:
         permissions.update({gateway_worker(role): ("agent", ["read", "advance", "write-notes"]) for role in workers})
     if cloud_review:
         permissions[CLOUD_REVIEW_ROLE] = ("agent", ["read"])
+    if cloud_proposals:
+        permissions[CLOUD_PROPOSAL_ROLE] = ("agent", ["read", "write-notes"])
     return permissions
 
 
 def authorization_entry(project, role, kind, capabilities, digest):
     record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
     if kind == "agent":
-        allowed_tag = cloud_review_tag(project) if role == CLOUD_REVIEW_ROLE else project
+        allowed_tag = cloud_review_tag(project) if role in (CLOUD_REVIEW_ROLE, CLOUD_PROPOSAL_ROLE) else project
         record["scope"] = {"tags_include": [allowed_tag]}
     return record
+
+
+@dataclass(frozen=True)
+class QueueGrants:
+    workers: tuple[str, ...] = DEFAULT_WORKERS
+    sharing: bool = False
+    cloud_review: bool = False
+    cloud_proposals: bool = False
+
+    def permissions(self):
+        return worker_permissions(self.workers, sharing=self.sharing,
+                                  cloud_review=self.cloud_review, cloud_proposals=self.cloud_proposals)
 
 
 class ServiceNode:
@@ -116,7 +132,7 @@ class ServiceNode:
             raise ValueError("The task authorization file is invalid.")
         return json.loads(path.read_text())
 
-    def authorization_roles(self, config, *, check_all_keys=True):
+    def queue_grants(self, config, *, check_all_keys=True):
         manifest = self.read_authorization()
         rows = manifest.get("tokens") if isinstance(manifest, dict) else None
         if (not isinstance(rows, list) or set(manifest) != {"version", "tokens"} or type(manifest["version"]) is not int
@@ -129,8 +145,10 @@ class ServiceNode:
         workers = (*DEFAULT_WORKERS, *dict.fromkeys(extras))
         sharing = any(row["id"].startswith("gateway-") for row in rows)
         cloud_review = any(row["id"] == CLOUD_REVIEW_ROLE for row in rows)
-        permissions = worker_permissions(workers, sharing=sharing, cloud_review=cloud_review)
-        if len(rows) != len(permissions):
+        cloud_proposals = any(row["id"] == CLOUD_PROPOSAL_ROLE for row in rows)
+        grants = QueueGrants(workers, sharing, cloud_review, cloud_proposals)
+        permissions = grants.permissions()
+        if len(rows) != len(permissions) or cloud_proposals and not cloud_review:
             raise ValueError("The task authorization file differs from this workspace's roles.")
         for row, (role, (kind, caps)) in zip(rows, permissions.items(), strict=True):
             digest = row["token_sha256"]
@@ -140,7 +158,11 @@ class ServiceNode:
             if check_all_keys or path.exists() or path.is_symlink():
                 if sha256(self.read_key(role).encode("ascii")).hexdigest() != digest:
                     raise ValueError("The task authorization file differs from this workspace's credentials.")
-        return workers, sharing, cloud_review
+        return grants
+
+    def authorization_roles(self, config, *, check_all_keys=True):
+        grants = self.queue_grants(config, check_all_keys=check_all_keys)
+        return grants.workers, grants.sharing, grants.cloud_review
 
     def worker_roster(self, config, *, check_all_keys=True):
         workers, sharing, _ = self.authorization_roles(config, check_all_keys=check_all_keys)
@@ -162,24 +184,22 @@ class ServiceNode:
                 save_config(self.config, config)
             tokens = self.root / "api-tokens.json"
             if tokens.exists() or tokens.is_symlink():
-                workers, sharing, cloud_review = self.authorization_roles(config)
-                if share_attempts and not sharing:
+                grants = self.queue_grants(config)
+                if share_attempts and not grants.sharing:
                     raise ValueError("Enable attempt sharing for the existing Service Node while its queue is stopped.")
             else:
-                workers = DEFAULT_WORKERS
-                cloud_review = False
-                manifest = self.authorization(config, worker_permissions(workers, sharing=share_attempts), create=True)
+                grants = QueueGrants(sharing=share_attempts)
+                manifest = self.authorization(config, grants.permissions(), create=True)
                 save_config(tokens, manifest)
             # The non-root container reads the hashes through a read-only bind mount.
             tokens.chmod(0o644)
-            return {**config, "roles": list(worker_permissions(workers, sharing=False, cloud_review=cloud_review)),
-                    "workers": list(workers), "cloud_review": cloud_review}
+            return {**config, "roles": list(replace(grants, sharing=False).permissions()),
+                    "workers": list(grants.workers), "cloud_review": grants.cloud_review, "cloud_proposals": grants.cloud_proposals}
 
-    def save_worker_roster(self, config, workers, *, sharing, cloud_review, stop_code="teamWorkersStopQueue"):
+    def save_worker_roster(self, config, grants, *, stop_code="teamWorkersStopQueue"):
         if self.compose(config, ["ps", "--status", "running", "--quiet", "tasks"], limit=12).strip():
             raise ValueError(stop_code)
-        permissions = worker_permissions(workers, sharing=sharing, cloud_review=cloud_review)
-        expected = self.authorization(config, permissions, create=True)
+        expected = self.authorization(config, grants.permissions(), create=True)
         if len(json.dumps(expected, indent=2).encode("ascii")) + 1 > MAX_AUTHORIZATION_BYTES:
             raise ValueError("teamWorkersLimit")
         path = self.root / "api-tokens.json"
@@ -191,30 +211,42 @@ class ServiceNode:
             raise ValueError("scheduleRole")
         with self.locked():
             config = self.load()
-            workers, sharing, cloud_review = self.authorization_roles(config)
-            if role not in workers:
-                self.save_worker_roster(config, (*workers, role), sharing=sharing, cloud_review=cloud_review)
+            grants = self.queue_grants(config)
+            if role not in grants.workers:
+                self.save_worker_roster(config, replace(grants, workers=(*grants.workers, role)))
             return {"worker": role, "workers": list(self.worker_roster(config)[0])}
 
     def enable_attempt_sharing(self):
         with self.locked():
             config = self.load()
             manifest = self.root / "api-tokens.json"
-            workers, sharing, cloud_review = self.authorization_roles(config)
-            if not sharing:
-                self.save_worker_roster(config, workers, sharing=True, cloud_review=cloud_review, stop_code="teamAttemptsStopQueue")
+            grants = self.queue_grants(config)
+            if not grants.sharing:
+                self.save_worker_roster(config, replace(grants, sharing=True), stop_code="teamAttemptsStopQueue")
             manifest.chmod(0o644)
             return {"project": config["project"], "attempt_sharing": self.attempt_sharing(config)}
 
     def enable_cloud_review(self):
         with self.locked():
             config = self.load()
-            workers, sharing, cloud_review = self.authorization_roles(config)
-            if not cloud_review:
-                self.save_worker_roster(config, workers, sharing=sharing, cloud_review=True, stop_code="cloudReviewStopQueue")
+            grants = self.queue_grants(config)
+            if not grants.cloud_review:
+                self.save_worker_roster(config, replace(grants, cloud_review=True), stop_code="cloudReviewStopQueue")
                 if not self.authorization_roles(config)[2]:
                     raise ValueError("cloudReviewUnavailable")
             return {"cloud_review": True, "role": CLOUD_REVIEW_ROLE}
+
+    def enable_cloud_proposals(self):
+        with self.locked():
+            config = self.load()
+            grants = self.queue_grants(config)
+            if not grants.cloud_review:
+                raise ValueError("cloudProposalEnableReview")
+            if not grants.cloud_proposals:
+                self.save_worker_roster(config, replace(grants, cloud_proposals=True), stop_code="cloudProposalStopQueue")
+            if not self.queue_grants(config).cloud_proposals:
+                raise ValueError("cloudProposalUnavailable")
+            return {"cloud_proposals": True}
 
     def compose(self, config, args, *, limit, stdin=None):
         env = {name: value for name, value in os.environ.items() if not name.startswith("COMPOSE_")}
@@ -253,8 +285,9 @@ class ServiceNode:
         memory = json.loads(response)
         if memory.get("project") != "main" or memory.get("read") is not True:
             raise ValueError("Basic Memory did not read the shared project.")
-        workers, sharing, cloud_review = self.authorization_roles(config)
-        return {**config, "tasks": True, "memory": True, "attempt_sharing": sharing, "workers": list(workers), "cloud_review": cloud_review,
+        grants = self.queue_grants(config)
+        return {**config, "tasks": True, "memory": True, "attempt_sharing": grants.sharing, "workers": list(grants.workers),
+                "cloud_review": grants.cloud_review, "cloud_proposals": grants.cloud_proposals,
                 "task_mcp": f"http://127.0.0.1:{config['task_port']}/mcp",
                 "memory_project": memory["project"]}
 
