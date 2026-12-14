@@ -456,6 +456,12 @@
       "receipts": [],
       "note": "One native test verified both role catalogs, exact task and approved skill in 6.414 s. Separate runs exercised an expired worker token and an unreadable ID.",
       "note_ru": "В живом тесте проверка двух ролей, точного ID и утверждённого навыка заняла 6,414 с. Отдельно проверены просроченный токен и недоступный ID."
+    },
+    {
+      "tag": "v0.2.0-rc.29",
+      "receipts": [],
+      "note": "The private Vultr suite checked the catalog and SHA-256 values and enforced task access in 10.737 s. The same token was refused after Studio withdrawal.",
+      "note_ru": "Приватная серия на Vultr проверила каталог, хеши и права за 10,737 с. После закрытия доступа в Studio тот же токен получил отказ."
     }
   ]
 }

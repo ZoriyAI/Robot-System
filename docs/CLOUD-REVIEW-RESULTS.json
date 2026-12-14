@@ -1,0 +1,70 @@
+{
+  "environment": "Ubuntu QEMU native queue, pinned agentgateway, remote MCP client on existing Vultr over outbound SSH with loopback listeners",
+  "before": {
+    "catalog": [
+      "cloud_task_read",
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "instruction_sha256": "3b80e9de02bd32ff3a224c5968af398b37655802c8d2ef8a7d9dd1398aac7c9f",
+    "skill_sha256": "391c53018782795bf1e4b674bb3391d5fc34cd6a3ba70fbe540a61d20ab244d3",
+    "accepted_id": "93455469-f119-4530-9769-9864dfb627e5",
+    "task_sha256": "58b4d18e9f9309588470e836d166005419ded8cf5b33ab2ec8d4b73293db8ed9",
+    "private_denied": true,
+    "missing_denied": true,
+    "foreign_project_denied": true,
+    "expired_token_denied": true,
+    "elapsed_s": 10.737
+  },
+  "after": {
+    "catalog": [
+      "cloud_task_read",
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "withdrawn_denied": true,
+    "private_denied": true,
+    "elapsed_s": 4.179
+  },
+  "same_gateway_token": true,
+  "native_scope_filters": true,
+  "local_tasks_remained": true,
+  "keys_on_gateway": [
+    "cloud-reviewer"
+  ],
+  "source_sha256": {
+    "service_node/manager.py": "71d16648d1aacb32f19b760388c2f9aa27c79840e0375f2c98a78ae3fc68d458",
+    "service_node/cloud_review.py": "593641f0335c764a1dc49e73de426967500d122fd00a849e33d85da714665b6d",
+    "model_server/team_mcp_node.py": "aca056354dd44da3f07e766e48a138e750c4c55e78438062f86bb7d9017e5400",
+    "studio.py": "bed28233274a13027b5f802be96423f6d7390c42de486cf95bd05add524cd6e5",
+    "studio_web/studio.js": "2608511bc477723173598eb4cd6b724b2321353d9b96a1611272bee203955fdc",
+    "examples/cloud-review-profile/manifest.json": "b6a08df74efad6cec648860624568db9f663914c7bd33e0c8c176d454e03668a"
+  },
+  "schema": 1,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "ordinary_task_private": true,
+      "approved_visible": true,
+      "withdrawal_confirmed": false,
+      "focused_result": true,
+      "overflow": false,
+      "capture": "assets/studio-cloud-review.en.png",
+      "capture_sha256": "f829d61fc06d687ab61c89049bfc29b22b2b5165dd3774ac4eef1e48fdade3c4"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "ordinary_task_private": true,
+      "approved_visible": true,
+      "withdrawal_confirmed": true,
+      "focused_result": true,
+      "overflow": false,
+      "capture": "assets/studio-cloud-review.ru.png",
+      "capture_sha256": "8cc1e52a2d50c96adb105f5b857a31bdc5564e20631e453a3c2c3260a6205d42"
+    }
+  ]
+}

@@ -1929,6 +1929,58 @@ test("Studio checks Team MCP on its own and clears stale results after an edit",
   expect(await pageSize(page)).toEqual([390,390]);
 });
 
+test("Outside task review shows the live scoped access outcomes in both showcase languages", async ({page}) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto(url + "#studio-cloud-review");
+    const panel = page.locator("#studio-cloud-review");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-cloud-review[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText(language === "ru" ? "10,737 с" : "10.737 s");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href", /CLOUD-REVIEW-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width,width]);
+  }
+});
+
+test("Studio makes outside review opt-in and confirms a withdrawn task on a phone", async ({page}) => {
+  const taskId = "483a56ac-75ce-4a2b-b539-9db20f1a4eb9";
+  await page.route("**/api/service-node/status", route => route.fulfill({json: {
+    configured:true, node:{task_mcp:"http://127.0.0.1:31492/mcp",project:"robot-service-aabbccddeeff"},
+    workers:["worker-one","worker-two"],cloud_review:true
+  }}));
+  await page.route("**/api/service-node/task", route => {
+    const data = route.request().postDataJSON();
+    expect(data.cloud_review).toBe(true);
+    return route.fulfill({json:{id:taskId,cloud_review:true}});
+  });
+  await page.route("**/api/service-node/cloud-visibility", route => route.fulfill({json:{id:taskId,cloud_review:true}}));
+  await page.route("**/api/service-node/withdraw-cloud-review", route => {
+    expect(route.request().postDataJSON()).toEqual({task_id:taskId});
+    return route.fulfill({json:{id:taskId,cloud_review:false}});
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio + "/#setup");
+  const task = page.locator("#service-node-task-form");
+  const share = task.getByRole("checkbox");
+  await expect(share).toBeVisible();
+  await expect(share).not.toBeChecked();
+  await task.locator("[name=title]").fill("Approved fixture");
+  await task.locator("[name=description]").fill("Compare a published date.");
+  await share.check();
+  await task.getByRole("button").click();
+  await expect(task.getByRole("status")).toContainText("available for outside review");
+  const review = page.locator("#service-node-cloud-review");
+  await review.locator(":scope > summary").press("Enter");
+  await review.getByRole("textbox").fill(taskId);
+  await review.getByRole("button",{name:"Check outside access"}).click();
+  await review.getByRole("button",{name:"Withdraw outside access"}).click();
+  await expect(review.getByRole("status")).toHaveText("Outside access withdrawn. The task is still in the team queue.");
+  await expect(review.getByRole("button",{name:"Withdraw outside access"})).toBeHidden();
+  expect(await pageSize(page)).toEqual([390,390]);
+});
+
 test("Studio registers a named Service Node worker and opens its role on a phone", async ({page}) => {
   await page.route("**/api/service-node/status", route => route.fulfill({
     json: {configured:true, node:null, attempt_sharing:true, workers:["worker-one","worker-two"], agent_workers:[]},

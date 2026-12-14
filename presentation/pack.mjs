@@ -112,6 +112,8 @@ const namedWorkerImages = await localizedCapture("studio-named-worker");
 const namedWorkers = JSON.parse(await read("../docs/TEAM-WORKERS-RESULTS.json"));
 const teamConnectionImages = await localizedCapture("studio-team-connection");
 const teamConnection = JSON.parse(await read("../docs/TEAM-CONNECTION-RESULTS.json"));
+const cloudReviewImages = await localizedCapture("studio-cloud-review");
+const cloudReview = JSON.parse(await read("../docs/CLOUD-REVIEW-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -1117,6 +1119,33 @@ function studioTeamConnectionCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Test your connection", "Проверить своё подключение")}</a>` +
     `<a href="../docs/TEAM-CONNECTION-RESULTS.json">${copy("Open the four live results", "Открыть четыре результата")}</a></div></div>` +
     `<figure class="bench"><img id="studio-team-connection-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioCloudReviewCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = cloudReviewImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const seconds = new Intl.NumberFormat(lang, {minimumFractionDigits: 3, maximumFractionDigits: 3});
+  const title = copy("Share only the task you chose", "Откройте доступ только к выбранной задаче");
+  const caption = copy("Studio checks whether the external reviewer can read the selected task.",
+    "Studio показывает, может ли внешний наблюдатель прочитать выбранную задачу.");
+  const guide = copy("CLOUD-REVIEW.en.md", "CLOUD-REVIEW.md");
+  const duration = seconds.format(cloudReview.before.elapsed_s) + " " + copy("s", "с");
+  const outcomes = [
+    [copy("Approved task on Vultr", "Одобренная задача с Vultr"), copy("Read by exact ID", "Прочитана по точному ID")],
+    [copy("Internal task", "Внутренняя задача"), copy("Access refused", "Доступ закрыт")],
+    [copy("After withdrawal in Studio", "После закрытия доступа в Studio"), copy("Same token refused", "Тот же токен получил отказ")],
+  ];
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-cloud-review" aria-labelledby="studio-cloud-review-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-cloud-review-heading">${title}</h3>` +
+    `<p>${copy("An MCP client on Vultr used an outbound SSH connection to verify its profile and task access. The first set of checks took",
+      "MCP-клиент на Vultr проверил профиль и доступ к задачам через исходящее SSH-подключение. Первая серия проверок заняла")} <strong>${duration}</strong>.</p>` +
+    `<dl class="team-memory-tests">${outcomes.map(([name, outcome]) => `<div><dt>${name}</dt><dd>${outcome}</dd></div>`).join("")}</dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up outside review", "Настроить внешний просмотр")}</a>` +
+    `<a href="../docs/CLOUD-REVIEW-RESULTS.json">${copy("Read the access and withdrawal tests", "Открыть проверки доступа")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-cloud-review-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
@@ -2139,6 +2168,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-lease-recovery></div>', () => studioLeaseRecoveryCase(russian))
     .replace('<div data-studio-named-worker></div>', () => studioNamedWorkerCase(russian))
     .replace('<div data-studio-team-connection></div>', () => studioTeamConnectionCase(russian))
+    .replace('<div data-studio-cloud-review></div>', () => studioCloudReviewCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

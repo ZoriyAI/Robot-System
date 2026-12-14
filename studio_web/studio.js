@@ -531,22 +531,30 @@ async function restoreMCPNode() {
 let serviceNodeState = null;
 let serviceNodeConfigured = false;
 let serviceAttemptSharing = false;
+let serviceCloudReview = false;
 let serviceWorkerRoles = ["worker-one", "worker-two"];
 const knownAgentRoles = new Set(serviceWorkerRoles);
 let serviceNodeMessage = "";
 let serviceTaskDraft = null;
 let serviceTaskResult = null;
+let cloudReviewResult = null;
+let cloudReviewMessage = "";
+let cloudReviewError = "";
+let cloudReviewBusy = false;
 function renderServiceTask() {
   text("service-node-task-result", serviceTaskResult ? t(serviceTaskResult.message, { id: serviceTaskResult.id }) : "");
 }
 const serviceTaskForm = byId("service-node-task-form");
+const cloudReviewForm = byId("cloud-review-task-form");
+const cloudReviewWithdraw = byId("cloud-review-withdraw");
 serviceTaskForm.addEventListener("submit", async event => {
   event.preventDefault();
   const button = byId("service-node-task");
   const title = serviceTaskForm.elements.title.value.trim();
   const description = serviceTaskForm.elements.description.value.trim();
   if (!title || !description) return;
-  const fingerprint = JSON.stringify([title, description]);
+  const share = serviceCloudReview && serviceTaskForm.elements.cloud_review.checked;
+  const fingerprint = JSON.stringify([title, description, share]);
   if (serviceTaskDraft?.fingerprint !== fingerprint) {
     serviceTaskDraft = { fingerprint, request_id: crypto.randomUUID() };
   }
@@ -554,8 +562,9 @@ serviceTaskForm.addEventListener("submit", async event => {
   serviceTaskResult = null;
   renderServiceTask();
   try {
-    const task = await api("/api/service-node/task", { title, description, request_id: serviceTaskDraft.request_id });
-    serviceTaskResult = { message: "serviceTaskCreated", id: task.id };
+    const task = await api("/api/service-node/task", { title, description, request_id: serviceTaskDraft.request_id,
+      ...(share ? {cloud_review: true} : {}) });
+    serviceTaskResult = { message: task.cloud_review ? "cloudReviewTaskCreated" : "serviceTaskCreated", id: task.id };
     serviceTaskDraft = null;
     serviceTaskForm.reset();
   } catch {
@@ -574,6 +583,7 @@ function renderServiceNode() {
   byId("service-node-stop").hidden = !serviceNodeConfigured;
   byId("service-node-share-settings").hidden = !serviceNodeConfigured || serviceAttemptSharing;
   byId("service-node-workers").hidden = !serviceNodeConfigured;
+  renderCloudReview();
   extendWorkerSelect(byId("service-node-role"), serviceWorkerRoles);
   extendWorkerSelect(byId("service-schedule-form").elements.role, serviceWorkerRoles);
   extendWorkerSelect(byId("agent-node-form").elements.role, new Set([...serviceWorkerRoles, ...knownAgentRoles]));
@@ -587,6 +597,49 @@ function renderServiceNode() {
     text("service-node-scope", t("serviceNodeScope", { project: serviceNodeState.project }));
   }
 }
+function renderCloudReview() {
+  byId("service-node-cloud-review").hidden = !serviceNodeConfigured;
+  byId("cloud-review-setup").hidden = serviceCloudReview;
+  byId("cloud-review-task-choice").hidden = !serviceCloudReview;
+  cloudReviewForm.hidden = !serviceCloudReview || !serviceNodeState;
+  for (const field of cloudReviewForm.elements) field.disabled = cloudReviewBusy;
+  cloudReviewWithdraw.hidden = cloudReviewResult?.cloud_review !== true;
+  text("cloud-review-status", cloudReviewError || t(cloudReviewMessage));
+  byId("cloud-review-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
+    (studioLanguage === "ru" ? "CLOUD-REVIEW.md" : "CLOUD-REVIEW.en.md");
+}
+async function inspectCloudReview(withdraw = false) {
+  if (cloudReviewBusy || !cloudReviewForm.reportValidity()) return;
+  const task_id = cloudReviewForm.elements.task_id.value;
+  if (withdraw && cloudReviewResult?.id !== task_id) return;
+  cloudReviewBusy = true;
+  cloudReviewMessage = "cloudReviewChecking";
+  cloudReviewError = "";
+  renderCloudReview();
+  try {
+    cloudReviewResult = await api("/api/service-node/" + (withdraw ? "withdraw-cloud-review" : "cloud-visibility"), {task_id});
+    cloudReviewMessage = cloudReviewResult.cloud_review ? "cloudReviewCurrentShared"
+      : withdraw ? "cloudReviewWithdrawn" : "cloudReviewCurrentPrivate";
+  } catch (error) {
+    cloudReviewResult = null;
+    cloudReviewError = error.message;
+  } finally {
+    cloudReviewBusy = false;
+    renderCloudReview();
+    byId("cloud-review-status").focus();
+  }
+}
+cloudReviewForm.addEventListener("submit", event => {
+  event.preventDefault();
+  inspectCloudReview();
+});
+cloudReviewForm.elements.task_id.addEventListener("input", () => {
+  cloudReviewResult = null;
+  cloudReviewMessage = "";
+  cloudReviewError = "";
+  renderCloudReview();
+});
+cloudReviewWithdraw.addEventListener("click", () => inspectCloudReview(true));
 function workerRoleLabel(role) {
   if (role === "worker-one") return t("serviceNodeWorkerOne");
   if (role === "worker-two") return t("serviceNodeWorkerTwo");
@@ -599,7 +652,7 @@ function extendWorkerSelect(select, roles) {
   }
 }
 async function serviceNodeAction(action, message, execute) {
-  const buttons = ["start", "check", "stop", "copy", "task", "share", "worker-add"].map(name => byId("service-node-" + name));
+  const buttons = ["start", "check", "stop", "copy", "task", "share", "worker-add", "cloud-enable"].map(name => byId("service-node-" + name));
   serviceNodeMessage = message;
   renderServiceNode();
   buttons.forEach(button => { button.disabled = true; });
@@ -607,6 +660,7 @@ async function serviceNodeAction(action, message, execute) {
     await execute(action);
   } catch (error) {
     serviceNodeMessage = error.message === t("teamAttemptsStopQueue") ? "teamAttemptsStopQueue" : "serviceNodeUnavailable";
+    if (action === "enable-cloud-review") cloudReviewError = error.message;
     if (action === "start" || action === "check") serviceNodeState = null;
   } finally {
     buttons.forEach(button => { button.disabled = false; });
@@ -621,6 +675,7 @@ for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "se
     const result = await api("/api/service-node/" + operation, {});
     serviceNodeConfigured = true;
     if (typeof result.attempt_sharing === "boolean") serviceAttemptSharing = result.attempt_sharing;
+    if (typeof result.cloud_review === "boolean") serviceCloudReview = result.cloud_review;
     if (Array.isArray(result.workers)) serviceWorkerRoles = result.workers;
     serviceNodeState = result.stopped ? null : result;
     serviceNodeMessage = result.stopped ? "serviceNodeStopped" : "serviceNodeReady";
@@ -635,12 +690,22 @@ byId("service-node-share").addEventListener("click", () =>
     serviceNodeMessage = "teamAttemptsEnabled";
     byId("service-node-start").focus();
   }));
+byId("service-node-cloud-enable").addEventListener("click", () => {
+  cloudReviewError = "";
+  serviceNodeAction("enable-cloud-review", "serviceNodeChecking", async operation => {
+    const result = await api("/api/service-node/" + operation, {});
+    serviceCloudReview = result.cloud_review === true;
+    cloudReviewMessage = "cloudReviewEnableDone";
+    serviceNodeMessage = "serviceNodeStopped";
+    byId("cloud-review-status").focus();
+  });
+});
 byId("service-node-worker-form").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const result = byId("service-node-worker-result");
   const role = form.elements.worker_id.value.trim();
-  const locked = ["start", "check", "stop", "share", "worker-add"].map(name => byId("service-node-" + name));
+  const locked = ["start", "check", "stop", "share", "worker-add", "cloud-enable"].map(name => byId("service-node-" + name));
   locked.forEach(button => { button.disabled = true; });
   result.textContent = t("teamWorkerRegistering");
   try {
@@ -844,6 +909,7 @@ async function restoreServiceNode() {
     const result = await api("/api/service-node/status");
     serviceNodeConfigured = result.configured;
     serviceAttemptSharing = result.attempt_sharing === true;
+    serviceCloudReview = result.cloud_review === true;
     if (Array.isArray(result.workers)) serviceWorkerRoles = result.workers;
     for (const role of result.agent_workers || []) knownAgentRoles.add(role);
     serviceNodeState = result.node;

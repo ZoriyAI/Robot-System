@@ -45,6 +45,8 @@ Use `team_status_read` to see ready and blocked tasks, inspect a worker lease by
 
 Use the [Team MCP connection check](TEAM-CONNECTION.en.md) to verify actual role access and the approved profile before starting a worker.
 
+Give a reviewer one approved assignment with the [outside review route](CLOUD-REVIEW.en.md). It has its own profile and a narrow task lookup.
+
 The managed GitHub review skill uses `github_checks_read` for one operator-selected public repository and an exact pull request head. [GitHub setup and read-only tool](GITHUB-EVIDENCE.en.md)
 
 Use `team_attempt_read` for [results from a scheduled Agent Node](TEAM-ATTEMPTS.en.md) when sharing is enabled. Viewer tokens can look up the exact receipt. The scheduled worker records it with its own role.

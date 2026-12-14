@@ -32,23 +32,32 @@ ROLES = {
 }
 TRANSIENT_QUEUE_HTTP = frozenset((429, 500, 502, 503, 504))
 MAX_AUTHORIZATION_BYTES = 16384
+CLOUD_REVIEW_ROLE = "cloud-reviewer"
+TASK_ID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 
 
 class QueueUnavailable(ValueError):
     """The queue transport did not confirm an operation."""
 
 
-def worker_permissions(workers, *, sharing):
+def cloud_review_tag(project):
+    return project + "-cloud-review"
+
+
+def worker_permissions(workers, *, sharing, cloud_review=False):
     permissions = {**ROLES, **{role: ("agent", ["read", "advance"]) for role in workers}}
     if sharing:
         permissions.update({gateway_worker(role): ("agent", ["read", "advance", "write-notes"]) for role in workers})
+    if cloud_review:
+        permissions[CLOUD_REVIEW_ROLE] = ("agent", ["read"])
     return permissions
 
 
 def authorization_entry(project, role, kind, capabilities, digest):
     record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
     if kind == "agent":
-        record["scope"] = {"tags_include": [project]}
+        allowed_tag = cloud_review_tag(project) if role == CLOUD_REVIEW_ROLE else project
+        record["scope"] = {"tags_include": [allowed_tag]}
     return record
 
 
@@ -107,7 +116,7 @@ class ServiceNode:
             raise ValueError("The task authorization file is invalid.")
         return json.loads(path.read_text())
 
-    def worker_roster(self, config, *, check_all_keys=True):
+    def authorization_roles(self, config, *, check_all_keys=True):
         manifest = self.read_authorization()
         rows = manifest.get("tokens") if isinstance(manifest, dict) else None
         if (not isinstance(rows, list) or set(manifest) != {"version", "tokens"} or type(manifest["version"]) is not int
@@ -119,7 +128,8 @@ class ServiceNode:
         extras = (row["id"] for row in rows if is_worker_role(row["id"]) and row["id"] not in DEFAULT_WORKERS)
         workers = (*DEFAULT_WORKERS, *dict.fromkeys(extras))
         sharing = any(row["id"].startswith("gateway-") for row in rows)
-        permissions = worker_permissions(workers, sharing=sharing)
+        cloud_review = any(row["id"] == CLOUD_REVIEW_ROLE for row in rows)
+        permissions = worker_permissions(workers, sharing=sharing, cloud_review=cloud_review)
         if len(rows) != len(permissions):
             raise ValueError("The task authorization file differs from this workspace's roles.")
         for row, (role, (kind, caps)) in zip(rows, permissions.items(), strict=True):
@@ -130,6 +140,10 @@ class ServiceNode:
             if check_all_keys or path.exists() or path.is_symlink():
                 if sha256(self.read_key(role).encode("ascii")).hexdigest() != digest:
                     raise ValueError("The task authorization file differs from this workspace's credentials.")
+        return workers, sharing, cloud_review
+
+    def worker_roster(self, config, *, check_all_keys=True):
+        workers, sharing, _ = self.authorization_roles(config, check_all_keys=check_all_keys)
         return workers, sharing
 
     def attempt_sharing(self, config):
@@ -148,21 +162,24 @@ class ServiceNode:
                 save_config(self.config, config)
             tokens = self.root / "api-tokens.json"
             if tokens.exists() or tokens.is_symlink():
-                workers, sharing = self.worker_roster(config)
+                workers, sharing, cloud_review = self.authorization_roles(config)
                 if share_attempts and not sharing:
                     raise ValueError("Enable attempt sharing for the existing Service Node while its queue is stopped.")
             else:
                 workers = DEFAULT_WORKERS
+                cloud_review = False
                 manifest = self.authorization(config, worker_permissions(workers, sharing=share_attempts), create=True)
                 save_config(tokens, manifest)
             # The non-root container reads the hashes through a read-only bind mount.
             tokens.chmod(0o644)
-            return {**config, "roles": list(worker_permissions(workers, sharing=False)), "workers": list(workers)}
+            return {**config, "roles": list(worker_permissions(workers, sharing=False, cloud_review=cloud_review)),
+                    "workers": list(workers), "cloud_review": cloud_review}
 
-    def save_worker_roster(self, config, workers, *, sharing, stop_code="teamWorkersStopQueue"):
+    def save_worker_roster(self, config, workers, *, sharing, cloud_review, stop_code="teamWorkersStopQueue"):
         if self.compose(config, ["ps", "--status", "running", "--quiet", "tasks"], limit=12).strip():
             raise ValueError(stop_code)
-        expected = self.authorization(config, worker_permissions(workers, sharing=sharing), create=True)
+        permissions = worker_permissions(workers, sharing=sharing, cloud_review=cloud_review)
+        expected = self.authorization(config, permissions, create=True)
         if len(json.dumps(expected, indent=2).encode("ascii")) + 1 > MAX_AUTHORIZATION_BYTES:
             raise ValueError("teamWorkersLimit")
         path = self.root / "api-tokens.json"
@@ -174,20 +191,30 @@ class ServiceNode:
             raise ValueError("scheduleRole")
         with self.locked():
             config = self.load()
-            workers, sharing = self.worker_roster(config)
+            workers, sharing, cloud_review = self.authorization_roles(config)
             if role not in workers:
-                self.save_worker_roster(config, (*workers, role), sharing=sharing)
+                self.save_worker_roster(config, (*workers, role), sharing=sharing, cloud_review=cloud_review)
             return {"worker": role, "workers": list(self.worker_roster(config)[0])}
 
     def enable_attempt_sharing(self):
         with self.locked():
             config = self.load()
             manifest = self.root / "api-tokens.json"
-            workers, sharing = self.worker_roster(config)
+            workers, sharing, cloud_review = self.authorization_roles(config)
             if not sharing:
-                self.save_worker_roster(config, workers, sharing=True, stop_code="teamAttemptsStopQueue")
+                self.save_worker_roster(config, workers, sharing=True, cloud_review=cloud_review, stop_code="teamAttemptsStopQueue")
             manifest.chmod(0o644)
             return {"project": config["project"], "attempt_sharing": self.attempt_sharing(config)}
+
+    def enable_cloud_review(self):
+        with self.locked():
+            config = self.load()
+            workers, sharing, cloud_review = self.authorization_roles(config)
+            if not cloud_review:
+                self.save_worker_roster(config, workers, sharing=sharing, cloud_review=True, stop_code="cloudReviewStopQueue")
+                if not self.authorization_roles(config)[2]:
+                    raise ValueError("cloudReviewUnavailable")
+            return {"cloud_review": True, "role": CLOUD_REVIEW_ROLE}
 
     def compose(self, config, args, *, limit, stdin=None):
         env = {name: value for name, value in os.environ.items() if not name.startswith("COMPOSE_")}
@@ -226,8 +253,8 @@ class ServiceNode:
         memory = json.loads(response)
         if memory.get("project") != "main" or memory.get("read") is not True:
             raise ValueError("Basic Memory did not read the shared project.")
-        workers, sharing = self.worker_roster(config)
-        return {**config, "tasks": True, "memory": True, "attempt_sharing": sharing, "workers": list(workers),
+        workers, sharing, cloud_review = self.authorization_roles(config)
+        return {**config, "tasks": True, "memory": True, "attempt_sharing": sharing, "workers": list(workers), "cloud_review": cloud_review,
                 "task_mcp": f"http://127.0.0.1:{config['task_port']}/mcp",
                 "memory_project": memory["project"]}
 
@@ -251,21 +278,60 @@ class ServiceNode:
             raise ValueError("The task service did not verify the operation.")
         return result["data"]
 
-    def create_task(self, title, description, request_id):
+    def create_task(self, title, description, request_id, *, cloud_review=False):
         if not isinstance(title, str) or not 1 <= len(title.strip()) <= 160:
             raise ValueError("A task title must be between 1 and 160 characters.")
         if not isinstance(description, str) or not 1 <= len(description.strip()) <= 3000:
             raise ValueError("Describe how to verify the task, up to 3,000 characters.")
         if not isinstance(request_id, str) or not re.fullmatch(r"[a-f0-9-]{36}", request_id):
             raise ValueError("A task submission must have a valid request ID.")
+        if type(cloud_review) is not bool:
+            raise ValueError("cloudReviewInput")
         with self.locked():
             config = self.load()
             tag = config["project"]
+            enabled = self.authorization_roles(config)[2]
+            if cloud_review and not enabled:
+                raise ValueError("cloudReviewUnavailable")
+            tags = [tag, cloud_review_tag(tag)] if cloud_review else [tag]
             root = self.create_item(config, {"type": "project", "title": "Robot-System team tasks",
                                            "tags": [tag], "idempotencyKey": tag + "-root-v1"})
             task = self.create_item(config, {"type": "task", "title": title.strip(), "description": description.strip(),
-                                           "tags": [tag], "parentId": root["id"], "idempotencyKey": request_id})
-            return {"id": task["id"], "parent_id": root["id"], "project": tag}
+                                           "tags": tags, "parentId": root["id"], "idempotencyKey": request_id})
+            if enabled:
+                observed = self.visibility_item(config, task["id"])
+                if (cloud_review_tag(tag) in observed["tags"]) != cloud_review:
+                    raise ValueError("cloudReviewConflict")
+            return {"id": task["id"], "parent_id": root["id"], "project": tag, "cloud_review": cloud_review}
+
+    def visibility_item(self, config, task_id):
+        if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id):
+            raise ValueError("cloudReviewInput")
+        item = self.task_operation(config, "operator", "items_read", {"select": "get", "itemId": task_id})
+        tags = item.get("tags")
+        if (item.get("id") != task_id or item.get("type") != "task" or not isinstance(tags, list)
+                or config["project"] not in tags or not all(isinstance(tag, str) for tag in tags)
+                or type(item.get("version")) is not int):
+            raise ValueError("cloudReviewInput")
+        return item
+
+    def cloud_visibility(self, task_id, *, withdraw=False):
+        with self.locked():
+            config = self.load()
+            item = self.visibility_item(config, task_id)
+            marker = cloud_review_tag(config["project"])
+            if withdraw and marker in item["tags"]:
+                change = {"op": "update", "id": task_id, "expectedVersion": item["version"],
+                          "tags": [tag for tag in item["tags"] if tag != marker]}
+                page = self.task_operation(config, "operator", "items_write", {"atomic": True, "ops": [change]})
+                results = page.get("results")
+                if (not isinstance(results, list) or len(results) != 1 or not isinstance(results[0], dict)
+                        or results[0].get("ok") is not True or results[0].get("id") != task_id):
+                    raise ValueError("cloudReviewConflict")
+                item = self.visibility_item(config, task_id)
+                if marker in item["tags"]:
+                    raise ValueError("cloudReviewConflict")
+            return {"id": task_id, "cloud_review": marker in item["tags"]}
 
     def create_item(self, config, fields):
         result = self.task_operation(config, "operator", "items_write", {"atomic": True, "ops": [{"op": "create", **fields}]})

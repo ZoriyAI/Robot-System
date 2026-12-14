@@ -248,7 +248,12 @@ class Workspace:
         if action == "connection":
             return node.connection(data.get("role"))
         if action == "task":
-            return node.create_task(data.get("title"), data.get("description"), data.get("request_id"))
+            return node.create_task(data.get("title"), data.get("description"), data.get("request_id"),
+                                    cloud_review=data.get("cloud_review", False))
+        if action == "enable-cloud-review":
+            return node.enable_cloud_review()
+        if action in ("cloud-visibility", "withdraw-cloud-review"):
+            return node.cloud_visibility(data.get("task_id"), withdraw=action == "withdraw-cloud-review")
         if action == "register-worker":
             return node.register_worker(data.get("role"))
         if action == "enable-attempt-sharing":
@@ -511,11 +516,12 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path == "/api/service-node/status":
                     node = workspace.service_node
                     configured = node.config.is_file()
-                    workers, sharing = node.worker_roster(node.load()) if configured else (DEFAULT_WORKERS, False)
+                    workers, sharing, cloud_review = node.authorization_roles(node.load()) if configured else (DEFAULT_WORKERS, False, False)
                     names = {role for path in workspace.agent_state.glob("worker-*.agent.json") if not path.is_symlink()
                              and is_worker_role(role := path.name.removesuffix(".agent.json"))}
                     return self.json(200, {"configured": configured, "node": workspace.service_receipt,
-                                           "attempt_sharing": sharing, "workers": list(workers), "agent_workers": sorted(names)})
+                                           "attempt_sharing": sharing, "workers": list(workers), "agent_workers": sorted(names),
+                                           "cloud_review": cloud_review})
                 if self.path == "/api/mcp-node/status":
                     return self.json(200, workspace.mcp_node.status())
                 if self.path == "/api/skills":
@@ -586,7 +592,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, workspace.mcp_node.stop())
             if self.path in ("/api/service-node/start", "/api/service-node/check", "/api/service-node/stop",
                              "/api/service-node/connection", "/api/service-node/task", "/api/service-node/enable-attempt-sharing",
-                             "/api/service-node/register-worker"):
+                             "/api/service-node/register-worker", "/api/service-node/enable-cloud-review",
+                             "/api/service-node/cloud-visibility", "/api/service-node/withdraw-cloud-review"):
                 return self.json(200, workspace.service_action(self.path.rsplit("/", 1)[1], data))
             if self.path == "/api/service-node/schedules":
                 return self.json(200, workspace.schedule_action(data))

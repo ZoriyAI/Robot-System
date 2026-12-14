@@ -97,6 +97,25 @@
             <p id="service-node-worker-result" role="status" tabindex="-1"></p>
           </form>
         </details>
+        <details id="service-node-cloud-review" class="mcp-details" hidden>
+          <summary data-copy="cloudReviewTitle">Share a task with an outside reviewer</summary>
+          <p data-copy="cloudReviewHelp">Choose what the reviewer may read when you submit a task. Use a separate approved profile for outside reviews.</p>
+          <div id="cloud-review-setup">
+            <p data-copy="cloudReviewSetup">Pause the workers and stop the queue before enabling this role. Start the queue again and configure its Team MCP address.</p>
+            <button type="button" id="service-node-cloud-enable" class="secondary" data-copy="cloudReviewEnable">Enable outside review</button>
+          </div>
+          <form id="cloud-review-task-form" hidden>
+            <label><span data-copy="teamStatusTaskLabel">Task ID</span>
+              <input name="task_id" maxlength="36" pattern="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" required autocomplete="off" spellcheck="false">
+            </label>
+            <div class="actions">
+              <button type="submit" class="secondary" data-copy="cloudReviewCheck">Check outside access</button>
+              <button type="button" id="cloud-review-withdraw" class="secondary" data-copy="cloudReviewWithdraw" hidden>Withdraw outside access</button>
+            </div>
+          </form>
+          <p id="cloud-review-status" role="status" tabindex="-1"></p>
+          <a id="cloud-review-guide" href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/CLOUD-REVIEW.en.md" target="_blank" rel="noopener" data-copy="cloudReviewGuide">Connect the review role ↗</a>
+        </details>
         <div id="service-node-details" class="mcp-details" hidden>
           <label><span data-copy="serviceNodeAddress">Task queue MCP address</span><input id="service-node-address" readonly spellcheck="false"></label>
           <p id="service-node-scope"></p>
@@ -115,6 +134,7 @@
             <h4 data-copy="serviceTaskHeading">Give the team its first task</h4>
             <label><span data-copy="serviceTaskTitle">Task title</span><input name="title" maxlength="160" required></label>
             <label><span data-copy="serviceTaskDescription">What result should the agent produce?</span><textarea name="description" rows="3" maxlength="3000" required></textarea></label>
+            <label id="cloud-review-task-choice" class="check" hidden><input name="cloud_review" type="checkbox"><span data-copy="cloudReviewTaskChoice">Allow an outside reviewer to read this title and description</span></label>
             <button type="submit" id="service-node-task" data-copy="serviceTaskSubmit">Add task to the queue</button>
             <small id="service-node-task-result" role="status"></small>
           </form>
