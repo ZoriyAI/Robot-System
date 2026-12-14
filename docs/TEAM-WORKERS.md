@@ -16,7 +16,7 @@
 Из терминала действует тот же порядок остановки и повторного запуска. Выполните команду в распакованной папке Robot-System и укажите прежний каталог состояния.
 
 ~~~sh
-python3 -B -m service_node --state ./service-workspace register-worker worker-qa
+python3 -B -m service_node --state ./service-workspace register-worker --role worker-qa
 ~~~
 
 ## Что проверили на Ubuntu и Vultr

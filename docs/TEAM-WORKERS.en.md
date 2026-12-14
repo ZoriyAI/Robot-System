@@ -16,7 +16,7 @@ Each worker has a stable ID, its own queue identity and a role address such as `
 Use the same stop and restart procedure from the terminal. Run the command from the unpacked Robot-System directory with your existing state path.
 
 ~~~sh
-python3 -B -m service_node --state ./service-workspace register-worker worker-qa
+python3 -B -m service_node --state ./service-workspace register-worker --role worker-qa
 ~~~
 
 ## Verified on Ubuntu and Vultr
