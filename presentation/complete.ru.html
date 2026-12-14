@@ -403,6 +403,11 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .team-memory-tests { display: grid; gap: .5rem; margin: 1rem 0; }
 .team-memory-tests > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .team-memory-tests dd { margin: 0; min-width: max-content; font-variant-numeric: tabular-nums; font-weight: 700; }
+#studio-lease-recovery .team-memory-tests > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#studio-lease-recovery .team-memory-tests dd { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width:480px) {
+  #studio-lease-recovery .team-memory-tests > div { grid-template-columns: 1fr; gap: .2rem; }
+}
 .team-productivity-chart { min-width: 0; margin: 0; padding: clamp(.85rem, 3vw, 1.3rem); border-radius: .85rem; border: 1px solid var(--line); background: #101e27; }
 .mcp-node-showcase .team-productivity-chart figcaption { margin: 0 0 .8rem; }
 .team-productivity-chart dl { display: grid; gap: .9rem; margin: 0; }
