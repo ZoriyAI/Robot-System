@@ -1106,6 +1106,19 @@ function studioNamedWorkerCase(russian) {
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
+function teamMailCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const guide = copy("TEAM-MAIL.en.md", "TEAM-MAIL.md");
+  return `<section class="feature-measurements fixes-update" id="team-mail" aria-labelledby="team-mail-heading">` +
+    `<h3 id="team-mail-heading">${copy("Get a private answer from another agent", "Получите личный ответ от другого агента")}</h3>` +
+    `<p>${copy("Send a handoff to a named mailbox. The recipient reads it, replies in the same thread, and the sender can confirm delivery.", "Передайте работу в ящик конкретного агента. Он прочитает письмо и ответит в той же ветке. Отправитель сможет проверить доставку.")}</p>` +
+    `<ol><li>${copy("Send a letter with the task ID or a short question.", "Отправьте письмо с ID задачи или коротким вопросом.")}</li>` +
+    `<li>${copy("The recipient opens its inbox and replies to the incoming message ID.", "Получатель откроет входящие и укажет ID письма в ответе.")}</li>` +
+    `<li>${copy("Read the reply in the original thread, even after a mailbox restart.", "Откройте ответ в исходной ветке, в том числе после перезапуска почты.")}</li></ol>` +
+    `<p>${copy("A local model, OpenCode 2, and ZeroClaw on a Vultr CPU node each answered through MCP. Other members could not open a private letter or its receipt.", "Локальная модель, OpenCode 2 и ZeroClaw на CPU-ноде Vultr ответили через MCP. У остальных участников не было доступа к чужому письму и квитанции.")}</p>` +
+    `<p><a href="../docs/${guide}">${copy("Set up Team Mail", "Настроить Team Mail")}</a> · <a href="../docs/TEAM-MAIL-RESULTS.json">${copy("Live test record", "Протокол проверки")}</a></p></section>`;
+}
+
 function studioTeamConnectionCase(russian) {
   const copy = (en, ru) => russian ? ru : en;
   const lang = copy("en", "ru");
@@ -2352,6 +2365,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-lease-recovery></div>', () => studioLeaseRecoveryCase(russian))
     .replace('<div data-studio-named-worker></div>', () => studioNamedWorkerCase(russian))
     .replace('<div data-studio-team-connection></div>', () => studioTeamConnectionCase(russian))
+    .replace('<div data-team-mail></div>', () => teamMailCase(russian))
     .replace('<div data-studio-cloud-review></div>', () => studioCloudReviewCase(russian))
     .replace('<div data-studio-cloud-task-token></div>', () => studioCloudTaskTokenCase(russian))
     .replace('<div data-cluster-readiness></div>', () => clusterReadinessCase(russian))

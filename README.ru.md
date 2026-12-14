@@ -4,7 +4,7 @@
 
 Домашние и облачные машины подключаются через центр управления **Main**. **Model Server** запускает модель и подключает её к OpenCode. **Training VM** дообучает совместимые модели на CPU. В симуляторе можно проверить команды на виртуальных устройствах. **Robot X** — отдельный загрузочный режим, который сохраняет чек-лист и заметки. **Viewfinder Studio** — браузерная панель Robot-System для Linux x86‑64.
 
-[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.36/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
+[Скачать Studio](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.37/Viewfinder-Studio-linux-x86_64.zip) · [Краткий тур](https://zoriyai.github.io/Robot-System/ru/tour/) · [Презентация](https://zoriyai.github.io/Robot-System/ru/) · [Быстрый старт](#первый-запуск-в-браузере) · [Документация](docs/README.ru.md) · [English](README.md) · [Некоммерческая лицензия](LICENSE)
 
 [Опубликованные ZIP и ISO с контрольными суммами](https://github.com/ZoriyAI/Robot-System/releases)
 
@@ -32,6 +32,8 @@
 **Пусть агенты проверяют задачи, пока вы заняты.** Выберите в Studio адаптер и интервал для каждого агента. В гостевой Ubuntu два расписания проверяли пустую очередь без запуска исполнителей. Пауза во время работы остановила новые опросы. Текущая задача завершилась и сохранила результат. В отдельном тесте по таймеру OpenCode 2 с Qwen3.8‑27B через Main подтвердил хеш навыка за 204,357 с. [Посмотреть управление](https://zoriyai.github.io/Robot-System/ru/#studio-agent-schedule) · [Настройка](docs/AGENT-WORKER.md) · [Проверка расписания](docs/AGENT-SCHEDULE-RESULTS.json) · [Прогон модели](docs/AGENT-WORKER-RESULTS.json)
 
 **OpenCode 2 с локальной моделью.** Qwen3.8‑27B вызвала три инструмента MCP через OpenCode 2 и вернула точный хеш навыка. Полный ответ в тесте на CPU занял 363,811 с. [Вызовы инструментов и число токенов](docs/OPENCODE2-MCP-RESULTS.json)
+
+**Получите ответ агента в той же переписке.** Team Mail даёт каждому участнику закрытый MCP-ящик и проверку доставки. Локальная модель и OpenCode 2 прочитали свои письма и ответили в исходных ветках. Письма и квитанции сохранились после перезапуска AgentsAgora. [Настройка](docs/TEAM-MAIL.md) · [Результаты проверки](docs/TEAM-MAIL-RESULTS.json)
 
 **Подключите агента с другой машины к общей работе.** Team MCP выдаёт наблюдателю и двум рабочим ролям отдельные адреса для одной очереди, инструкций и навыков. Два клиента запросили одну задачу, и она досталась одному. Наблюдатель на CPU-ноде Vultr через SSH прочитал ту же задачу и навык за 6,257 с. [Посмотреть роли](https://zoriyai.github.io/Robot-System/ru/#team-mcp) · [Настройка](docs/TEAM-MCP.md) · [Проверка](docs/TEAM-MCP-RESULTS.json)
 
@@ -79,7 +81,7 @@
 
 ## Первый запуск в браузере
 
-[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.36/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
+[Скачайте ZIP выпуска](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.37/Viewfinder-Studio-linux-x86_64.zip), распакуйте и выполните в этой папке.
 
 ~~~bash
 ./start-studio.sh
@@ -89,7 +91,7 @@
 
 Откройте **Рабочее место**, запустите Robot X, добавьте задачу и после завершения откройте ту же сессию. В разделе **Установка** можно импортировать ISO или подготовить учебную VM.
 
-[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.36/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
+[Инструкция Studio](docs/STUDIO.md) · [Готовый ISO](https://github.com/ZoriyAI/Robot-System/releases/download/v0.2.0-rc.37/Robot-X-x86_64.iso) · [Обсудить проект](https://github.com/ZoriyAI/Robot-System/discussions)
 
 ## Что можно запустить
 
