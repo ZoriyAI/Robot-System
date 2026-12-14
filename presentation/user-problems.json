@@ -294,6 +294,27 @@
     }
   },
   {
+    "id": "team-mcp-functional-check",
+    "guide": "#studio-team-connection",
+    "proof": "TEAM-CONNECTION-RESULTS.json",
+    "en": {
+      "workflow": "Agent Node",
+      "problem": "The gateway answers, but can the worker read the right task?",
+      "action": "Open the separate Team MCP check in Studio. Enter the task ID and verify both roles and the approved profile.",
+      "evidence": "Ubuntu read back the exact task and checked the skill hash. The expired role and unreadable ID produced separate outcomes.",
+      "guideLabel": "See the connection check",
+      "proofLabel": "Four native scenarios"
+    },
+    "ru": {
+      "workflow": "Agent Node",
+      "problem": "Шлюз отвечает, а видит ли агент нужную задачу?",
+      "action": "Откройте проверку Team MCP в Studio, введите ID задачи и проверьте обе роли и профиль.",
+      "evidence": "В Ubuntu подтвердили точный ID задачи и хеш навыка. Просроченный токен и недоступный ID отобразились отдельно.",
+      "guideLabel": "Посмотреть проверку",
+      "proofLabel": "Четыре сценария на Ubuntu"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

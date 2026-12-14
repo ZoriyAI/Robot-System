@@ -22,6 +22,8 @@ QUEUE_READ = ("items_read", "notes_read")
 QUEUE_WRITE = ("advance",)
 TEAM_MEMORY_READ = ("bm_list", "bm_read", "bm_search")
 TEAM_PROFILE_READ = (*PROFILE_TOOLS, "team_status_read", "github_checks_read")
+TEAM_RECEIPT_READ = ("team_attempt_read", "team_attempt_metrics_read")
+TEAM_RECEIPT_WRITE = ("team_attempt_submit",)
 PRIVATE_JWK_FIELDS = {"d", "k", "p", "q", "dp", "dq", "qi", "oth"}
 
 
@@ -46,9 +48,9 @@ def role_route(role, service, config, profile, auth, memory_port=None, share_att
     profile_tools = TEAM_PROFILE_READ
     native_role = role
     if share_attempts:
-        profile_tools = (*profile_tools, "team_attempt_read", "team_attempt_metrics_read")
+        profile_tools = (*profile_tools, *TEAM_RECEIPT_READ)
         if is_worker_role(role):
-            profile_tools = (*profile_tools, "team_attempt_submit")
+            profile_tools = (*profile_tools, *TEAM_RECEIPT_WRITE)
             native_role = gateway_worker(role)
     tools = [
         f'mcp.tool.target == "profile" && mcp.tool.name in {json.dumps(profile_tools)}',

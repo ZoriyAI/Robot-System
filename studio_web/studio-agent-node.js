@@ -7,6 +7,10 @@
   const save = byId("agent-node-save");
   const control = byId("agent-node-control");
   const contents = byId("agent-node-status");
+  const teamCheckForm = byId("agent-node-team-check-form");
+  const teamCheckStatus = byId("agent-node-team-check-status");
+  const teamCheckResults = byId("agent-node-team-check-results");
+  const teamFields = ["team_url", "worker_token", "viewer_token"];
   const keys = ["main_key", "worker_token", "viewer_token"];
   const connections = ["binary", "main_url", "team_url", ...keys];
   let busy = false;
@@ -18,6 +22,46 @@
   let shareAttempts = false;
   let message = "";
   let failure = "";
+  let teamCheck = null;
+  let teamCheckBusy = false;
+  let teamCheckFailure = "";
+
+  function renderTeamCheck() {
+    for (const input of teamCheckForm.elements) input.disabled = busy || teamCheckBusy || !profileLoaded;
+    teamCheckResults.hidden = !teamCheck;
+    teamCheckResults.replaceChildren();
+    if (teamCheckBusy || teamCheckFailure || !teamCheck) {
+      teamCheckStatus.textContent = teamCheckBusy ? t("teamCheckRunning") : teamCheckFailure;
+      return;
+    }
+    const duration = new Intl.NumberFormat(studioLanguage, {maximumFractionDigits: 2}).format(teamCheck.elapsed_ms / 1000);
+    teamCheckStatus.textContent = t(teamCheck.ready ? "teamCheckReady" : "teamCheckPartial", {time: duration});
+    const states = {verified:"teamCheckVerified", denied:"teamCheckDenied", wrong_scope:"teamCheckWrongScope",
+      unavailable:"teamCheckUnreachable", invalid:"teamCheckUnexpected", task_unverified:"teamCheckTaskMissing",
+      skipped:"teamCheckSkipped", empty:"teamCheckNoSkill"};
+    function row(label, value) {
+      const entry = teamCheckResults.appendChild(document.createElement("div"));
+      entry.appendChild(document.createElement("dt")).textContent = label;
+      entry.appendChild(document.createElement("dd")).textContent = value;
+    }
+    for (const role of teamCheck.roles) {
+      const label = role.role === "viewer" ? t("serviceNodeViewer") : role.role;
+      row(label, t("teamCheckCatalog") + " · " + t(states[role.catalog]) +
+        " · " + t("teamCheckQueue") + " · " + t(role.queue === "verified" && teamCheck.task_id ? "teamCheckExact" : states[role.queue]));
+    }
+    row(t("teamCheckInstructions"), t(states[teamCheck.profile.instructions]));
+    const skill = teamCheck.profile.verified_skill;
+    row(t("teamCheckSkill"), t(states[teamCheck.profile.skill]) + (skill ? " · " + skill.name + "@" + skill.revision : ""));
+    const optional = {memory:"teamCheckMemory", github:"teamCheckGitHub", receipts:"teamCheckReceipts", metrics:"teamCheckMetrics"};
+    const offered = Object.entries(optional).filter(([name]) => teamCheck.advertised?.[name]).map(([, key]) => t(key));
+    if (offered.length) row(t("teamCheckOffered"), offered.join(", "));
+  }
+
+  function resetTeamCheck() {
+    teamCheck = null;
+    teamCheckFailure = "";
+    renderTeamCheck();
+  }
 
   function setModels(models, selected = "") {
     fields.model.replaceChildren(...models.map(model => new Option(model, model, false, model === selected)));
@@ -41,14 +85,15 @@
         .format(new Date(capacity.observed_at));
       admission.textContent = t(label, {model: capacity.model}) + " " + t("teamStatusObserved", {time}) + ".";
     }
-    for (const input of fields) input.disabled = busy || !profileLoaded;
-    save.disabled = busy || !profileLoaded || !checked?.models.includes(fields.model.value);
+    for (const input of fields) input.disabled = busy || teamCheckBusy || !profileLoaded;
+    save.disabled = busy || teamCheckBusy || !profileLoaded || !checked?.models.includes(fields.model.value);
     control.hidden = !schedule?.settings;
     control.textContent = t(schedule?.active && !schedule?.pending ? "schedulePause" : "scheduleResume");
     byId("agent-node-attempt-empty").hidden = !schedule?.settings || Boolean(activity.length);
     byId("agent-node-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
       (studioLanguage === "ru" ? "AGENT-NODE.md" : "AGENT-NODE.en.md");
     renderWorkerReceipts(byId("agent-node-attempts"), activity);
+    renderTeamCheck();
   }
 
   function requestData(action) {
@@ -63,7 +108,7 @@
   }
 
   async function update(action, { fill = false, announce = false } = {}) {
-    if (busy) return;
+    if (busy || teamCheckBusy) return;
     if (action === "probe" || action === "configure") {
       if (!fields.context.validity.valid) fields.context.closest("details").open = true;
       if (!form.reportValidity()) return;
@@ -111,9 +156,30 @@
   }
 
   panel.addEventListener("toggle", () => { if (panel.open && !profileLoaded) update("status", { fill: true }); });
+  teamCheckForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy || teamCheckBusy || !teamCheckForm.reportValidity()) return;
+    const data = {action: "team-check", role: fields.role.value};
+    for (const name of teamFields) data[name] = fields[name].value.trim();
+    const task = teamCheckForm.elements.task_id.value.trim();
+    if (task) data.task_id = task;
+    teamCheckBusy = true;
+    resetTeamCheck();
+    render();
+    try {
+      teamCheck = await api("/api/agent-node", data);
+    } catch (error) {
+      teamCheckFailure = error.message;
+    } finally {
+      teamCheckBusy = false;
+      render();
+      teamCheckStatus.focus();
+    }
+  });
+  teamCheckForm.elements.task_id.addEventListener("input", resetTeamCheck);
   byId("agent-node-named-role").addEventListener("submit", event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || teamCheckBusy) return;
     const role = event.currentTarget.elements.worker_id.value.trim();
     knownAgentRoles.add(role);
     extendWorkerSelect(fields.role, knownAgentRoles);
@@ -129,6 +195,7 @@
     capacity = null;
     shareAttempts = false;
     checked = null;
+    resetTeamCheck();
     for (const name of connections) fields[name].value = "";
     setModels([]);
     update("status", { fill: true });
@@ -138,6 +205,7 @@
     setModels([]);
     message = "";
     failure = "";
+    if (teamFields.includes(name)) resetTeamCheck();
     render();
   });
   byId("agent-node-probe").addEventListener("click", () => update("probe", { announce: true }));

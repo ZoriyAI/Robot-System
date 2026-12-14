@@ -79,6 +79,10 @@ nav small { font-size: .82rem; }
 .agent-node-form{max-width:56rem;margin-block:.6rem}
 .agent-node-form .hint{color:var(--muted);line-height:1.5}
 .agent-node-form [role="status"]{overflow-wrap:anywhere}
+.team-check-results{display:grid;gap:.5rem;max-width:56rem;margin:.75rem 0}
+.team-check-results>div{display:grid;grid-template-columns:minmax(7rem,1fr) minmax(0,2fr);gap:.3rem .85rem;padding:.5rem 0;border-bottom:1px solid var(--line)}
+.team-check-results dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:32rem){.team-check-results>div{grid-template-columns:minmax(0,1fr)}}
 @media (min-width: 760px){
   .card .agent-node-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   .agent-node-form .hint,.agent-node-form .actions,.agent-node-form [role="status"]{grid-column:1/-1}

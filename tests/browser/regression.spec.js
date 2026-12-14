@@ -1886,6 +1886,49 @@ test("Named team worker results load in both showcase languages", async ({page})
   }
 });
 
+test("Team connection verification is presented in both showcase languages", async ({page}) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto(url + "#studio-team-connection");
+    const panel = page.locator("#studio-team-connection");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-team-connection[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText(language === "ru" ? "6,414 с" : "6.414 s");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href", /TEAM-CONNECTION-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width,width]);
+  }
+});
+
+test("Studio checks Team MCP on its own and clears stale results after an edit", async ({page}) => {
+  const role = "worker-one";
+  const task = "483a56ac-75ce-4a2b-b539-9db20f1a4eb9";
+  await page.route("**/api/agent-node", async route => {
+    const input = route.request().postDataJSON();
+    if (input.action === "status") return route.fulfill({json: {profile: null, schedule: {active: false}, attempts: []}});
+    expect(input).toEqual({ action:"team-check", role, team_url:"http://127.0.0.1:31492", worker_token:"", viewer_token:"", task_id:task });
+    return route.fulfill({json:{ready:false,roles:[{role,catalog:"denied",queue:"skipped"},
+      {role:"viewer",catalog:"verified",queue:"verified"}],profile:{instructions:"verified",skill:"verified",
+      verified_skill:{name:"robot-system-agent",revision:1}},advertised:{receipts:true},task_id:task,elapsed_ms:6211}});
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio + "/#setup");
+  const agent = page.locator("#agent-node-panel");
+  await agent.locator(":scope > summary").press("Enter");
+  await agent.locator("input[name=team_url]").fill("http://127.0.0.1:31492");
+  const check = agent.locator("#agent-node-team-check");
+  await check.locator(":scope > summary").press("Enter");
+  await check.locator("input").fill(task);
+  await check.locator("button").click();
+  await expect(check.getByRole("status")).toBeFocused();
+  await expect(check.getByText(/Token was refused/)).toBeVisible();
+  await expect(check.getByText(/robot-system-agent@1/)).toBeVisible();
+  await check.locator("input").fill("");
+  await expect(check.locator("dl")).toBeHidden();
+  expect(await pageSize(page)).toEqual([390,390]);
+});
+
 test("Studio registers a named Service Node worker and opens its role on a phone", async ({page}) => {
   await page.route("**/api/service-node/status", route => route.fulfill({
     json: {configured:true, node:null, attempt_sharing:true, workers:["worker-one","worker-two"], agent_workers:[]},

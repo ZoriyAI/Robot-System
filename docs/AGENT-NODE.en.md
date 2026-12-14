@@ -17,6 +17,8 @@ python3 -B install.py agent-node --state ./my-agent-state --open
 
 The timer runs under the same Linux account as Studio. Choose a longer interval for routine work. If each model check must continue after logout, use the [user service procedure](AGENT-WORKER.en.md#set-the-schedule-in-studio). The model can accept a task only while both Main and Team MCP are reachable.
 
+[Verify Team MCP separately](TEAM-CONNECTION.en.md) to check the queue and approved skill before setting up the model or timer.
+
 For a third and later worker, [register its ID on the Service Node](TEAM-WORKERS.en.md). On a separate Agent Node, choose **Use a worker from another Service Node** and enter the ID before checking the role token.
 
 ## Give it a task and review the receipt
