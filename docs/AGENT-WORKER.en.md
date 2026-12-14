@@ -76,3 +76,15 @@ The worker renews its claim while the adapter runs and checks ownership again be
 The first row uses the deterministic adapter. The second row uses the real CPU model in a separate run. The displayed times cover these specific workloads. [Full test record](AGENT-WORKER-RESULTS.json)
 
 The Studio scheduling test used real systemd user units and the native queue in a separate Ubuntu guest run. Both timers checked an empty queue. A task submitted while the schedules were active started one adapter. Pausing the timer during the run kept the result, and Studio showed the active settings after reopening the page. [Scheduling test](AGENT-SCHEDULE-RESULTS.json)
+
+## When the queue stops answering
+
+The worker periodically renews the task claim during its attempt. A temporary transport failure allows one retry if the last confirmed lease still leaves time to stop the adapter. An explicit refusal ends the attempt immediately. Available time is measured using the worker's monotonic clock, with a margin reserved for adapter shutdown.
+
+In **Agent work receipts**, an unconfirmed renewal is visible as a separate result. Its private report stays on the worker for inspection. In **Team work now**, open the task to see its current claim and gate before deciding whether to reassign it.
+
+The live Ubuntu trial sent one HTTP 503 at the heartbeat boundary. The previous worker stopped; the updated worker confirmed the renewal and produced a valid result. Two consecutive errors stopped the adapter without a shared result, and an explicit native refusal took one heartbeat call. A separate real Vultr model task also shared its exact receipt after one injected error. [All trials and timings](WORKER-LEASE-RESULTS.json)
+
+~~~sh
+python3 -B -m unittest discover -s tests -p 'test_service_node_worker.py'
+~~~

@@ -30,6 +30,11 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.26 · 2026-12-14
+
+- A temporary queue timeout had stopped an adapter on its first failed claim renewal. The worker now retries a transient error once within its last confirmed lease, while keeping time for shutdown. A persistent outage leaves an unconfirmed receipt in Studio, and an explicit refusal ends the attempt. [Operator guide](docs/AGENT-WORKER.en.md#when-the-queue-stops-answering)
+- Four live Ubuntu trials covered the previous behavior, recovery, persistent errors and native refusal. A separate Qwen3‑4B run on Vultr survived one injected HTTP 503 and submitted the exact report in 25.951 s of adapter time. [Test results](docs/WORKER-LEASE-RESULTS.json)
+
 ## 0.2.0-rc.25 · 2026-12-14
 
 - Open time, outcomes and recorded OpenCode tokens for a task in Studio or through `team_attempt_metrics_read`. Results show how many attempts have full input and output counts. An older receipt remains readable with unavailable usage. [Guide](docs/TEAM-METRICS.en.md)

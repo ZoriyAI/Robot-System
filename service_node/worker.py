@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import fcntl
 import json
@@ -15,15 +16,29 @@ from uuid import UUID
 
 from model_server.cluster_enrollment import save_config
 from .attempt_usage import validated_usage
-from .manager import ServiceNode
+from .manager import QueueUnavailable, ServiceNode
 
 
 WORKERS = ("worker-one", "worker-two")
 MAX_RESULT_BYTES = 65536
+STOP_RESERVE_SECONDS = 9.25
+HEARTBEAT_TIMEOUT = 4
 
 
 class AdapterCleanupError(ValueError):
     """The adapter did not stop. Retain its task state for operator review."""
+
+
+class LeaseUnconfirmed(ValueError):
+    """The worker did not regain certainty before its last confirmed lease deadline."""
+
+
+@dataclass
+class WorkerLease:
+    confirmed_until: float
+
+    def safe_seconds(self):
+        return self.confirmed_until - monotonic() - STOP_RESERVE_SECONDS
 
 
 @contextmanager
@@ -64,21 +79,38 @@ class TaskWorker:
     def locked(self):
         return worker_lock(self.node.root, self.role)
 
-    def advance(self, config, operation):
-        result = self.node.task_operation(config, self.role, "advance", {"atomic": True, "ops": [operation]})
-        record = result["results"][0]
-        if record.get("ok") is not True:
+    def advance(self, config, operation, **options):
+        result = self.node.task_operation(config, self.role, "advance", {"atomic": True, "ops": [operation]}, **options)
+        records = result.get("results")
+        record = records[0] if isinstance(records, list) and len(records) == 1 else None
+        if not isinstance(record, dict) or record.get("ok") is not True:
             raise ValueError("The task service did not confirm the requested action.")
         return record
 
-    def renew(self, config, item_id):
-        updated = self.advance(config, {"op": "heartbeat", "itemId": item_id, "ttlSeconds": self.lease_seconds})
-        if updated.get("claimed") is not True:
-            raise ValueError("The worker no longer owns the task.")
+    def renew(self, config, item_id, lease):
+        operation = {"op": "heartbeat", "itemId": item_id, "ttlSeconds": self.lease_seconds}
+        for _ in range(2):
+            remaining = lease.safe_seconds()
+            if remaining <= 0.1:
+                break
+            started = monotonic()
+            try:
+                updated = self.advance(config, operation, timeout=min(HEARTBEAT_TIMEOUT, remaining))
+            except QueueUnavailable:
+                continue
+            if updated.get("claimed") is not True:
+                raise ValueError("The worker no longer owns the task.")
+            # The native write cannot have happened before this request started.
+            lease.confirmed_until = started + self.lease_seconds
+            return
+        raise LeaseUnconfirmed("The task service did not confirm the worker's lease.")
 
-    def release(self, config, item_id):
+    def release(self, config, item_id, lease):
+        remaining = lease.confirmed_until - monotonic()
+        if remaining <= 0.1:
+            return False
         try:
-            return self.advance(config, {"op": "release", "itemId": item_id}).get("released") is True
+            return self.advance(config, {"op": "release", "itemId": item_id}, timeout=min(3, remaining)).get("released") is True
         except ValueError:
             return False
 
@@ -92,6 +124,7 @@ class TaskWorker:
                 if state not in ("ready", "legacy"):
                     return {"status": "waiting_for_model", "reason": state, "runner_started": False}
             attempt = secrets.token_hex(12)
+            lease = WorkerLease(monotonic() + self.lease_seconds)
             receipt = self.advance(config, {"op": "claim", "ttlSeconds": self.lease_seconds, "claimRef": attempt,
                 "select": {"role": "queue", "type": "task", "tags": [config["project"]], "orderBy": "oldest"}})
             if receipt.get("claimed") is not True:
@@ -102,15 +135,15 @@ class TaskWorker:
                 if item.get("id") != item_id or not isinstance(item.get("title"), str):
                     raise ValueError("The task returned after claim does not match the queue item.")
                 self.advance(config, {"op": "transition", "itemId": item_id, "trigger": "start"})
-                result = self.execute(config, item_id, attempt, item)
+                result = self.execute(config, item_id, attempt, item, lease)
                 if self.share_attempt is not None:
                     self.record_publication(config, receipt, result)
             except AdapterCleanupError:
                 raise
             except Exception:
-                self.release(config, item_id)
+                self.release(config, item_id, lease)
                 raise
-            result["claim_released"] = self.release(config, item_id)
+            result["claim_released"] = result["status"] != "lease_lost" and self.release(config, item_id, lease)
             return result
 
     def record_publication(self, config, claim, result):
@@ -127,21 +160,25 @@ class TaskWorker:
         except OSError:
             result["publication_recorded_locally"] = False
 
-    def execute(self, config, item_id, attempt, item):
+    def execute(self, config, item_id, attempt, item, lease):
         directory = self.node.root / "attempts" / item_id / attempt
         directory.mkdir(mode=0o700, parents=True, exist_ok=False)
         final = directory / "receipt.json"
         input_doc = {"task_id": item_id, "title": item["title"], "description": item.get("description"),
                      "project": config["project"], "attempt_id": attempt}
         started = monotonic()
-        status, runner_result = self.run_adapter(config, item_id, directory, input_doc)
+        may_start = lease.safe_seconds() > 0.1
+        if may_start:
+            status, runner_result = self.run_adapter(config, item_id, directory, input_doc, lease)
+        else:
+            status, runner_result = "lease_unconfirmed", None
         receipt = {"task_id": item_id, "attempt_id": attempt, "role": self.role, "status": status,
-                   "runner_started": True, "elapsed_s": round(monotonic() - started, 3),
+                   "runner_started": may_start, "elapsed_s": round(monotonic() - started, 3),
                    "recorded_at": datetime.now(timezone.utc).isoformat(), "result": runner_result}
         save_config(final, receipt)
         return {**receipt, "receipt_path": str(final.relative_to(self.node.root))}
 
-    def run_adapter(self, config, item_id, directory, input_doc):
+    def run_adapter(self, config, item_id, directory, input_doc, lease):
         env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "TZ") if key in os.environ}
         # The adapter receives the task as JSON, without queue or operator credentials.
         with (directory / "stdout.log").open("xb") as output, (directory / "stderr.log").open("xb") as errors:
@@ -153,14 +190,17 @@ class TaskWorker:
             try:
                 while True:
                     try:
-                        process.communicate(input=payload, timeout=max(0.1, min(interval, budget - monotonic())))
+                        wait_for = min(interval, budget - monotonic(), lease.safe_seconds())
+                        process.communicate(input=payload, timeout=max(0.05, wait_for))
                         break
                     except subprocess.TimeoutExpired:
                         payload = None
                         if monotonic() >= budget:
                             return "runner_timeout", None
                         try:
-                            self.renew(config, item_id)
+                            self.renew(config, item_id, lease)
+                        except LeaseUnconfirmed:
+                            return "lease_unconfirmed", None
                         except ValueError:
                             return "lease_lost", None
             finally:
@@ -168,7 +208,9 @@ class TaskWorker:
             if process.returncode != 0:
                 return "runner_failed", None
         try:
-            self.renew(config, item_id)
+            self.renew(config, item_id, lease)
+        except LeaseUnconfirmed:
+            return "lease_unconfirmed", None
         except ValueError:
             return "lease_lost", None
         result = load_result(directory / "stdout.log", item_id, read_usage=self.read_usage)

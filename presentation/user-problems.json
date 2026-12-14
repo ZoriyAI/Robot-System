@@ -252,6 +252,27 @@
     }
   },
   {
+    "id": "worker-queue-temporary-error",
+    "guide": "#studio-lease-recovery",
+    "proof": "WORKER-LEASE-RESULTS.json",
+    "en": {
+      "workflow": "Agent Node",
+      "problem": "A short queue interruption can cut off work already running",
+      "action": "Check the worker receipt in Studio. The worker can retry a temporary error once within the confirmed claim time.",
+      "evidence": "The same controlled adapter completed after one HTTP 503 with the updated worker. A real Vultr review also shared its result after the injected error.",
+      "guideLabel": "See all recovery cases",
+      "proofLabel": "Lease and live model tests"
+    },
+    "ru": {
+      "workflow": "Agent Node",
+      "problem": "Короткий сбой очереди прерывает уже начатую работу",
+      "action": "Проверьте отчёт агента в Studio. При временной ошибке запрос повторяется один раз в пределах подтверждённого захвата.",
+      "evidence": "После одного HTTP 503 обновлённый исполнитель завершил тестовую задачу. Реальная проверка на Vultr также сохранила свой отчёт после сбоя.",
+      "guideLabel": "Посмотреть сценарии восстановления",
+      "proofLabel": "Тесты захвата и реальной модели"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

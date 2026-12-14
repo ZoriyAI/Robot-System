@@ -637,6 +637,7 @@ let serviceWorkerAttempts = [];
 const serviceWorkerLabels = {
   awaiting_review: "serviceWorkerAwaiting",
   lease_lost: "serviceWorkerLost",
+  lease_unconfirmed: "serviceWorkerLeaseUnconfirmed",
   runner_failed: "serviceWorkerFailed",
   runner_timeout: "serviceWorkerTimedOut",
   invalid_result: "serviceWorkerInvalid",

@@ -438,6 +438,12 @@
       "receipts": [],
       "note": "Three matched Qwen3-4B reviews used 514–521 input and 88–100 output tokens. Median adapter time 29.932 s; time to shared readback 44.168 s.",
       "note_ru": "Три сопоставимые проверки Qwen3‑4B использовали 514–521 входной и 88–100 выходных токенов. Медиана адаптера 29,932 с; до чтения общего отчёта 44,168 с."
+    },
+    {
+      "tag": "v0.2.0-rc.26",
+      "receipts": [],
+      "note": "The worker recovered from one HTTP 503 during a real Vultr review and shared a receipt in 25.951 s of adapter time. Four controlled lease trials ran separately.",
+      "note_ru": "При одном HTTP 503 исполнитель сохранил отчёт реальной проверки на Vultr за 25,951 с работы адаптера. Отдельно проверены четыре сценария продления."
     }
   ]
 }

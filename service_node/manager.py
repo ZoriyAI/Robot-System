@@ -10,7 +10,7 @@ import re
 import secrets
 import stat
 import subprocess
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, ProxyHandler
 
 from model_server.cluster_enrollment import private_file, save_config
@@ -31,6 +31,11 @@ ROLES = {
 }
 GATEWAY_WORKERS = {role: "gateway-" + role for role in ("worker-one", "worker-two")}
 SHARING_ROLES = {role: ("agent", ["read", "advance", "write-notes"]) for role in GATEWAY_WORKERS.values()}
+TRANSIENT_QUEUE_HTTP = frozenset((429, 500, 502, 503, 504))
+
+
+class QueueUnavailable(ValueError):
+    """The queue transport did not confirm an operation."""
 
 
 class ServiceNode:
@@ -176,18 +181,22 @@ class ServiceNode:
                 "task_mcp": f"http://127.0.0.1:{config['task_port']}/mcp",
                 "memory_project": memory["project"]}
 
-    def task_operation(self, config, role, tool, arguments):
+    def task_operation(self, config, role, tool, arguments, *, timeout=5):
         endpoint = f"http://127.0.0.1:{config['task_port']}/api/v1/ops/{tool}"
         headers = {"Authorization": "Bearer " + self.read_key(role), "Content-Type": "application/json"}
         request = Request(endpoint, data=json.dumps(arguments).encode(), headers=headers)
         try:
-            with build_opener(ProxyHandler({})).open(request, timeout=5) as response:
+            with build_opener(ProxyHandler({})).open(request, timeout=timeout) as response:
                 raw = response.read(2 * 1024 * 1024 + 1)
                 if len(raw) > 2 * 1024 * 1024:
                     raise ValueError("The task service returned too much data.")
                 result = json.loads(raw)
-        except (URLError, TimeoutError) as error:
+        except HTTPError as error:
+            if error.code in TRANSIENT_QUEUE_HTTP:
+                raise QueueUnavailable("The task service did not answer in time.") from error
             raise ValueError("The task service rejected the operation.") from error
+        except (URLError, TimeoutError, ConnectionError) as error:
+            raise QueueUnavailable("The task service did not answer in time.") from error
         if not isinstance(result, dict) or result.get("ok") is not True or not isinstance(result.get("data"), dict):
             raise ValueError("The task service did not verify the operation.")
         return result["data"]
@@ -253,7 +262,8 @@ class ServiceNode:
                 if (value["task_id"] != path.parent.parent.name or value["attempt_id"] != path.parent.name
                         or value["role"] not in ("worker-one", "worker-two")
                         or (role is not None and value["role"] != role)
-                        or value["status"] not in ("awaiting_review", "lease_lost", "runner_failed", "runner_timeout", "invalid_result")):
+                        or value["status"] not in ("awaiting_review", "lease_lost", "lease_unconfirmed",
+                                                   "runner_failed", "runner_timeout", "invalid_result")):
                     continue
                 entry = {key: value[key] for key in ("task_id", "attempt_id", "role", "status", "elapsed_s", "recorded_at", "result")}
                 publication = attempt_publication(path.parent / "publication.json")

@@ -106,6 +106,8 @@ const sharedAttemptImages = await localizedCapture("studio-shared-attempt");
 const sharedAttempt = JSON.parse(await read("../docs/TEAM-ATTEMPTS-RESULTS.json"));
 const attemptMetricsImages = await localizedCapture("studio-attempt-metrics");
 const attemptMetrics = JSON.parse(await read("../docs/TEAM-METRICS-RESULTS.json"));
+const leaseRecoveryImages = await localizedCapture("studio-lease-recovery");
+const leaseRecovery = JSON.parse(await read("../docs/WORKER-LEASE-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -1030,6 +1032,34 @@ function studioAttemptMetricsCase(russian) {
     `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("How to read the measurements", "Как читать замеры")}</a>` +
     `<a href="../docs/TEAM-METRICS-RESULTS.json">${copy("Read the three test results", "Открыть результаты трёх прогонов")}</a></div></div>` +
     `<figure class="bench"><img id="studio-attempt-metrics-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
+function studioLeaseRecoveryCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = leaseRecoveryImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const number = new Intl.NumberFormat(lang,{minimumFractionDigits:3,maximumFractionDigits:3});
+  const title = copy("Keep a running task through a short queue interruption", "Сохраните задачу при кратком сбое очереди");
+  const caption = copy("Studio recorded a separate outcome when the queue could not confirm renewal.",
+    "Studio показывает отдельный результат, если очередь не подтвердила продление захвата.");
+  const guide = copy("AGENT-WORKER.en.md#when-the-queue-stops-answering", "AGENT-WORKER.md#если-очередь-перестала-отвечать");
+  const rows = [
+    [copy("Earlier worker with one HTTP 503", "Прежний исполнитель при одном HTTP 503"), copy("Attempt stopped", "Прервал попытку")],
+    [copy("Updated worker with one HTTP 503", "Обновлённый исполнитель при одном HTTP 503"), copy("Confirmed again and shared result", "Подтвердил захват и сохранил отчёт")],
+    [copy("Two transport errors", "Две ошибки связи"), copy("Stopped with renewal unconfirmed", "Остановился с неподтверждённым продлением")],
+    [copy("Native queue refused renewal", "Очередь отказала в продлении"), copy("Stopped after the first refusal", "Остановился после первого отказа")],
+  ];
+  const elapsed = number.format(leaseRecovery.real_model.elapsed_s) + " " + copy("s", "с");
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-lease-recovery" aria-labelledby="studio-lease-recovery-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-lease-recovery-heading">${title}</h3>` +
+    `<p>${copy("In a separate live trial we interrupted one heartbeat. Qwen3‑4B on Vultr still returned its exact report. The adapter ran for",
+      "В отдельном живом прогоне мы прервали один запрос продления. Qwen3‑4B на Vultr сохранил точный отчёт. Адаптер работал")} <strong>${elapsed}</strong>.</p>` +
+    `<dl class="team-memory-tests">${rows.map(([name, result]) => `<div><dt>${name}</dt><dd>${result}</dd></div>`).join("")}</dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Check an interrupted task", "Проверить прерванную задачу")}</a>` +
+    `<a href="../docs/WORKER-LEASE-RESULTS.json">${copy("See the live test outcomes", "Открыть результаты тестов")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-lease-recovery-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
@@ -2049,6 +2079,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-agent-capacity></div>', () => studioAgentCapacityCase(russian))
     .replace('<div data-studio-shared-attempt></div>', () => studioSharedAttemptCase(russian))
     .replace('<div data-studio-attempt-metrics></div>', () => studioAttemptMetricsCase(russian))
+    .replace('<div data-studio-lease-recovery></div>', () => studioLeaseRecoveryCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

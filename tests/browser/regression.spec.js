@@ -1854,3 +1854,18 @@ test("Attempt metrics showcase charts three measured reviews at desktop and phon
     expect(await pageSize(page)).toEqual([width, width]);
   }
 });
+
+test("Worker lease recovery shows the tested QEMU outcomes on both showcases", async ({ page }) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto(url + "#studio-lease-recovery");
+    const panel = page.locator("#studio-lease-recovery");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-lease-recovery[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText(language === "ru" ? "25,951 с" : "25.951 s");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href", /WORKER-LEASE-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});

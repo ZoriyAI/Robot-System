@@ -1,0 +1,103 @@
+{
+  "environment": "Native QEMU Task Orchestrator and authenticated Team MCP; controlled HTTP 503 limited to one test task's heartbeat",
+  "adapter": "Same controlled 10.6 s adapter in every trial",
+  "source_sha256": {
+    "service_node/agent_node.py": "2ae5cae7449568ad0172fae1c590b36252735d7ee86444281e18048af50d55dc",
+    "service_node/manager.py": "a3f42d5b76d21aff476e08e567650a2fce5138315588ef5c4850a9355e6487d8",
+    "service_node/worker.py": "a854c8f15efc30745acf85c463cef7370ec62b435a046f230211d0325ac57101"
+  },
+  "trials": [
+    {
+      "scope": {
+        "heartbeats": 1,
+        "simulated_503": 1,
+        "native_release": false
+      },
+      "adapter_finished": false,
+      "status": "lease_lost",
+      "publication": "unconfirmed",
+      "released": true,
+      "elapsed_s": 8.022,
+      "case": "previous_transient",
+      "shared_result": false
+    },
+    {
+      "scope": {
+        "heartbeats": 3,
+        "simulated_503": 1,
+        "native_release": false
+      },
+      "adapter_finished": true,
+      "status": "awaiting_review",
+      "publication": "stored",
+      "released": true,
+      "elapsed_s": 11.553,
+      "case": "recovered_transient",
+      "shared_result": true
+    },
+    {
+      "scope": {
+        "heartbeats": 2,
+        "simulated_503": 2,
+        "native_release": false
+      },
+      "adapter_finished": false,
+      "status": "lease_unconfirmed",
+      "publication": "unconfirmed",
+      "released": true,
+      "elapsed_s": 8.034,
+      "case": "persistent_unconfirmed",
+      "shared_result": false
+    },
+    {
+      "scope": {
+        "heartbeats": 1,
+        "simulated_503": 0,
+        "native_release": true
+      },
+      "adapter_finished": false,
+      "status": "lease_lost",
+      "publication": "unconfirmed",
+      "released": false,
+      "elapsed_s": 9.879,
+      "case": "explicit_denial",
+      "shared_result": false
+    }
+  ],
+  "schema": 1,
+  "real_model": {
+    "scope": {
+      "heartbeats": 2,
+      "simulated_503": 1,
+      "native_release": false
+    },
+    "adapter_finished": true,
+    "status": "awaiting_review",
+    "publication": "stored",
+    "released": true,
+    "elapsed_s": 25.951,
+    "exact_private_hash": true,
+    "owner_rule_applied": true,
+    "case": "real_model_transient",
+    "shared_result": true
+  },
+  "real_model_environment": "OpenCode 2.5.1 with Qwen3-4B Q4_K_M on Vultr",
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "exact_unconfirmed_attempt": true,
+      "overflow": false,
+      "capture": "assets/studio-lease-recovery.en.png",
+      "capture_sha256": "1de7b45ab3d807e44a34d6e1faa8a7ca2bc4fa693170b3b2e0b1ab34fc9a88a9"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "exact_unconfirmed_attempt": true,
+      "overflow": false,
+      "capture": "assets/studio-lease-recovery.ru.png",
+      "capture_sha256": "f5549c7c988c9d0c601dcd722cd01a1a421dab41857802f88d7e85e23d0bd1ef"
+    }
+  ]
+}
