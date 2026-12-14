@@ -547,6 +547,8 @@ function renderServiceTask() {
 const serviceTaskForm = byId("service-node-task-form");
 const cloudReviewForm = byId("cloud-review-task-form");
 const cloudReviewWithdraw = byId("cloud-review-withdraw");
+const cloudReviewClaims = byId("cloud-review-claims");
+const cloudReviewClaimsText = byId("cloud-review-claims-text");
 serviceTaskForm.addEventListener("submit", async event => {
   event.preventDefault();
   const button = byId("service-node-task");
@@ -604,6 +606,8 @@ function renderCloudReview() {
   cloudReviewForm.hidden = !serviceCloudReview || !serviceNodeState;
   for (const field of cloudReviewForm.elements) field.disabled = cloudReviewBusy;
   cloudReviewWithdraw.hidden = cloudReviewResult?.cloud_review !== true;
+  cloudReviewClaims.hidden = !cloudReviewResult?.token_claims;
+  cloudReviewClaimsText.value = cloudReviewResult?.token_claims ? JSON.stringify(cloudReviewResult.token_claims, null, 2) : "";
   text("cloud-review-status", cloudReviewError || t(cloudReviewMessage));
   byId("cloud-review-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
     (studioLanguage === "ru" ? "CLOUD-REVIEW.md" : "CLOUD-REVIEW.en.md");
@@ -640,6 +644,17 @@ cloudReviewForm.elements.task_id.addEventListener("input", () => {
   renderCloudReview();
 });
 cloudReviewWithdraw.addEventListener("click", () => inspectCloudReview(true));
+byId("cloud-review-copy-claims").addEventListener("click", async () => {
+  if (cloudReviewClaims.hidden) return;
+  try {
+    await navigator.clipboard.writeText(cloudReviewClaimsText.value);
+    cloudReviewMessage = "cloudReviewClaimsCopied";
+    renderCloudReview();
+  } catch {
+    cloudReviewClaimsText.focus();
+    cloudReviewClaimsText.select();
+  }
+});
 function workerRoleLabel(role) {
   if (role === "worker-one") return t("serviceNodeWorkerOne");
   if (role === "worker-two") return t("serviceNodeWorkerTwo");

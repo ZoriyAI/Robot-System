@@ -462,6 +462,12 @@
       "receipts": [],
       "note": "The private Vultr suite checked the catalog and SHA-256 values and enforced task access in 10.737 s. The same token was refused after Studio withdrawal.",
       "note_ru": "Приватная серия на Vultr проверила каталог, хеши и права за 10,737 с. После закрытия доступа в Studio тот же токен получил отказ."
+    },
+    {
+      "tag": "v0.2.0-rc.30",
+      "receipts": [],
+      "note": "Two outside-review tokens were independently limited to their approved task IDs on the existing Vultr node. The first positive and negative suite took 10.267 s.",
+      "note_ru": "На Vultr два токена внешнего наблюдателя прочитали каждый свой одобренный ID. Первая серия проверок доступа и отказов заняла 10,267 с."
     }
   ]
 }

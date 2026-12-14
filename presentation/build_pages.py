@@ -192,6 +192,7 @@ def build_language(destination, language):
              "studio-named-worker-preview": ("src", f"studio-named-worker.{language}.png"),
              "studio-team-connection-preview": ("src", f"studio-team-connection.{language}.png"),
              "studio-cloud-review-preview": ("src", f"studio-cloud-review.{language}.png"),
+             "studio-cloud-task-token-preview": ("src", f"studio-cloud-task-token.{language}.png"),
              "cpu-model-sql-replay": ("poster", cpu_replay + ".png"),
              "cpu-model-sql-replay-source": ("src", cpu_replay + ".mp4"),
              "journal-write-video": ("poster", journal_write + ".png"),
@@ -309,6 +310,7 @@ def build(destination):
     image_files.update(f"studio-named-worker.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-team-connection.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-cloud-review.{language}.png" for language in ("en", "ru"))
+    image_files.update(f"studio-cloud-task-token.{language}.png" for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))
     image_files.update(f"journal-write.{language}.{extension}"

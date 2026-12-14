@@ -1944,6 +1944,21 @@ test("Outside task review shows the live scoped access outcomes in both showcase
   }
 });
 
+test("Task-bound review tokens show both exact task results in the translated showcase", async ({page}) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto(url + "#studio-cloud-task-token");
+    const panel = page.locator("#studio-cloud-task-token");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-cloud-task-token[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText(language === "ru" ? "10,267 с" : "10.267 s");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href", /CLOUD-TASK-TOKENS-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width,width]);
+  }
+});
+
 test("Studio makes outside review opt-in and confirms a withdrawn task on a phone", async ({page}) => {
   const taskId = "483a56ac-75ce-4a2b-b539-9db20f1a4eb9";
   await page.route("**/api/service-node/status", route => route.fulfill({json: {
@@ -1955,7 +1970,10 @@ test("Studio makes outside review opt-in and confirms a withdrawn task on a phon
     expect(data.cloud_review).toBe(true);
     return route.fulfill({json:{id:taskId,cloud_review:true}});
   });
-  await page.route("**/api/service-node/cloud-visibility", route => route.fulfill({json:{id:taskId,cloud_review:true}}));
+  const claims = {project:"robot-service-aabbccddeeff",role:"cloud-reviewer",sub:"cloud-reviewer",task_id:taskId};
+  await page.route("**/api/service-node/cloud-visibility", route => route.fulfill({
+    json:{id:taskId,cloud_review:true,token_claims:claims}
+  }));
   await page.route("**/api/service-node/withdraw-cloud-review", route => {
     expect(route.request().postDataJSON()).toEqual({task_id:taskId});
     return route.fulfill({json:{id:taskId,cloud_review:false}});
@@ -1975,9 +1993,13 @@ test("Studio makes outside review opt-in and confirms a withdrawn task on a phon
   await review.locator(":scope > summary").press("Enter");
   await review.getByRole("textbox").fill(taskId);
   await review.getByRole("button",{name:"Check outside access"}).click();
+  const scopedClaims = review.locator("#cloud-review-claims");
+  await scopedClaims.locator(":scope > summary").click();
+  await expect(scopedClaims.getByRole("textbox")).toHaveValue(JSON.stringify(claims,null,2));
   await review.getByRole("button",{name:"Withdraw outside access"}).click();
   await expect(review.getByRole("status")).toHaveText("Outside access withdrawn. The task is still in the team queue.");
   await expect(review.getByRole("button",{name:"Withdraw outside access"})).toBeHidden();
+  await expect(scopedClaims).toBeHidden();
   expect(await pageSize(page)).toEqual([390,390]);
 });
 

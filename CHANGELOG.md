@@ -30,6 +30,10 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.30 · 2026-12-14
+
+- A private outside-review route can require a signed task ID and expiration. Studio shows the selected task’s claims for the trusted issuer. Two Vultr tokens were independently restricted to their own approved tasks. [Guide](docs/CLOUD-REVIEW.en.md#limit-the-token-to-one-task) · [Test record](docs/CLOUD-TASK-TOKENS-RESULTS.json)
+
 ## 0.2.0-rc.29 · 2026-12-14
 
 - Service Node can give an outside reviewer explicit per-task read access with a separate approved profile. Studio checks visibility and can withdraw it while keeping the native task. In an Ubuntu/Vultr run, the same valid JWT lost access immediately after withdrawal. [Guide](docs/CLOUD-REVIEW.en.md) · [Test results](docs/CLOUD-REVIEW-RESULTS.json)

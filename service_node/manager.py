@@ -331,7 +331,12 @@ class ServiceNode:
                 item = self.visibility_item(config, task_id)
                 if marker in item["tags"]:
                     raise ValueError("cloudReviewConflict")
-            return {"id": task_id, "cloud_review": marker in item["tags"]}
+            shared = marker in item["tags"]
+            result = {"id": task_id, "cloud_review": shared}
+            if shared:
+                result["token_claims"] = {"project": config["project"], "sub": CLOUD_REVIEW_ROLE,
+                                          "role": CLOUD_REVIEW_ROLE, "task_id": task_id}
+            return result
 
     def create_item(self, config, fields):
         result = self.task_operation(config, "operator", "items_write", {"atomic": True, "ops": [{"op": "create", **fields}]})

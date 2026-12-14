@@ -51,6 +51,14 @@ An MCP client on the existing Vultr machine connected through an outbound SSH tu
 
 The first series of client checks took **10.737 s**. This includes the catalog, profile, task and refusal checks on this specific connection. [English Studio capture](assets/studio-cloud-review.en.png) · [Native test record](CLOUD-REVIEW-RESULTS.json)
 
+## Limit the token to one task
+
+Add `"require_cloud_task_claim": true` to the gateway settings and restart the private Team MCP listener. The `--check` result reports that the claim is required. In Studio, check the selected task and open **Claims for a one-task token**. Copy the fields into the trusted issuer's configuration for that token. The issuer adds `iss`, `aud`, a short-lived `exp` and its signature. The value of the signed `task_id` must be the full ID supplied to `cloud_task_read`.
+
+The gateway checks the signed task ID against the request. The native queue also checks that the operator currently allows outside access. With the setting omitted or false, a role token can read any approved task when given its full ID. Use the single-task mode for invitations assigned to individual reviews.
+
+A Vultr client tested two separately approved task IDs and two signed tokens. Each token succeeded on its assigned ID and was refused on the other. Missing and invalid task claims, an expired token and another project were also refused. After Studio withdrew access to one task, its token lost access and the other token still read its own task. The first set of checks took **10.267 s** over the private SSH connection. [Studio screen](assets/studio-cloud-task-token.en.png) · [Verification record](CLOUD-TASK-TOKENS-RESULTS.json) · [Agentgateway request policy](https://agentgateway.dev/docs/standalone/latest/reference/cel/variables/#when-mcp-is-available)
+
 ## Hosted clients and the next verification
 
 Provider documentation describes browser connectors for Grok, Grok Bot custom remote connectors, Kimi Hosted Agents and Gemini Managed Agents. They use different setup and authentication paths. The private SSH experiment verifies the Robot-System role. Direct provider enrollment with the intended account, HTTPS, token lifecycle and background behavior is tracked separately. [Grok browser](https://docs.grok.com/grok/connectors#custom-mcp-connectors) · [Grok Bot](https://docs.grok.com/grok-bot/mcp) · [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Acceptance](https://github.com/ZoriyAI/Robot-System/issues/164)

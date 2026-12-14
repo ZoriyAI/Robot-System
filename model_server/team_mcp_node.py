@@ -9,7 +9,7 @@ import sys
 
 from service_node.cloud_review import CLOUD_TASK_TOOL, register_cloud_review
 from service_node.github_evidence import register_github_evidence
-from service_node.manager import CLOUD_REVIEW_ROLE, ServiceNode
+from service_node.manager import CLOUD_REVIEW_ROLE, TASK_ID, ServiceNode
 from service_node.overview import register_status
 from service_node.shared_attempts import register_attempts
 from .mcp_node import GATEWAY_VERSION, PROFILE_TOOLS, ROOT, checked_gateway, port_number, trusted_issuer
@@ -18,7 +18,7 @@ from .team_roles import DEFAULT_WORKERS, gateway_worker, is_worker_role
 
 
 CONFIG_FIELDS = {"gateway_binary", "service_state", "issuer", "audience", "jwks", "listen_port"}
-OPTIONAL_FIELDS = {"team_memory_port", "metrics_port", "roles", "profile", "cloud_profile"}
+OPTIONAL_FIELDS = {"team_memory_port", "metrics_port", "roles", "profile", "cloud_profile", "require_cloud_task_claim"}
 QUEUE_READ = ("items_read", "notes_read")
 QUEUE_WRITE = ("advance",)
 TEAM_MEMORY_READ = ("bm_list", "bm_read", "bm_search")
@@ -40,12 +40,21 @@ def gateway_roster(service, config):
     return DEFAULT_WORKERS, False, False
 
 
-def role_route(role, service, config, profile, auth, memory_port=None, share_attempts=False):
+def role_route(role, service, config, profile, auth, memory_port=None, share_attempts=False, *, require_cloud_task_claim=False):
     audience, issuer, jwks = auth
     project = json.dumps(config["project"])
     label = json.dumps(role)
     membership = f"jwt.project == {project} && jwt.role == {label} && jwt.sub == {label}"
     cloud = role == CLOUD_REVIEW_ROLE
+    if cloud and require_cloud_task_claim:
+        pattern = json.dumps("^" + TASK_ID.pattern + "$")
+        # The HTTP-level policy sees call arguments. MCP tool authorization sees only tool identity.
+        membership += (
+            f' && has(jwt.exp) && has(jwt.task_id) && type(jwt.task_id) == string && jwt.task_id.matches({pattern})'
+            f' && has(mcp.methodName) && (mcp.methodName != "tools/call" || (has(mcp.tool.name)'
+            f' && (mcp.tool.name != "{CLOUD_TASK_TOOL}" || (has(mcp.tool.arguments.task_id)'
+            f' && mcp.tool.arguments.task_id == jwt.task_id))))'
+        )
     queue_tools = QUEUE_READ if role == "viewer" else (*QUEUE_READ, *QUEUE_WRITE)
     profile_tools = (*PROFILE_TOOLS, CLOUD_TASK_TOOL) if cloud else TEAM_PROFILE_READ
     native_role = role
@@ -128,6 +137,9 @@ def load_settings(path):
     profiles = {}
     regular = [role for role in roles if role != CLOUD_REVIEW_ROLE]
     cloud = CLOUD_REVIEW_ROLE in roles
+    require_task = info.get("require_cloud_task_claim", False)
+    if type(require_task) is not bool or (require_task and not cloud):
+        raise ValueError("Task-bound tokens require the cloud-reviewer route.")
     if regular:
         if "profile" not in info:
             raise ValueError("Provide the approved profile for the regular Team MCP roles.")
@@ -152,13 +164,15 @@ def load_settings(path):
         "gateways": {"team-mcp": {"bindAddress": "127.0.0.1", "port": listen_port}},
         "routes": [role_route(role, service, config,
                              profiles["cloud_review_profile" if role == CLOUD_REVIEW_ROLE else "profile"],
-                             (audience, issuer, jwks), memory_port, share_attempts)
+                             (audience, issuer, jwks), memory_port, share_attempts, require_cloud_task_claim=require_task)
                    for role in roles],
     }
     report = {"gateway_version": GATEWAY_VERSION, "project": config["project"], **identities,
               "endpoints": {role: f"http://127.0.0.1:{listen_port}{role_path(role)}" for role in roles}}
     if regular:
         report["status_tool"] = "team_status_read"
+    if cloud:
+        report["cloud_task_claim_required"] = require_task
     if memory_port is not None and regular:
         report["team_memory"] = {"tools": list(TEAM_MEMORY_READ), "port": memory_port}
     if metrics_port:
