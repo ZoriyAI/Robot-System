@@ -441,6 +441,27 @@
     }
   },
   {
+    "id": "grok-review-discovery",
+    "guide": "#review-connector-discovery",
+    "proof": "GROK-MCP-DISCOVERY-RESULTS.json",
+    "en": {
+      "workflow": "Team MCP · Grok Bot",
+      "problem": "Tool search reports namespace not found during an outside review",
+      "action": "Use the connected review server and call cloud_task_read by name for an approved task. Verify the ID and SHA-256 on a scheduled run.",
+      "evidence": "A live Grok routine read the original task. An independent HTTPS client confirmed the updated MCP catalog and the scoped read.",
+      "guideLabel": "Set up periodic checks",
+      "proofLabel": "Read the protocol results"
+    },
+    "ru": {
+      "workflow": "Team MCP · Grok Bot",
+      "problem": "Поиск Grok сообщает namespace not found при внешнем ревью",
+      "action": "Выберите подключённый коннектор и вызовите cloud_task_read по имени для разрешённой задачи. Сверьте ID и SHA-256 в фоновом запуске.",
+      "evidence": "Процедура Grok прочитала исходную задачу. Независимый HTTPS-клиент проверил обновлённый каталог MCP и границы доступа.",
+      "guideLabel": "Настроить фоновую проверку",
+      "proofLabel": "Открыть протокол"
+    }
+  },
+  {
     "id": "shared-model-contention",
     "guide": "#shared-model-workers",
     "proof": "OPENCODE-SHARED-MODEL-RESULTS.json",

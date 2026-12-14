@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "deployment": "Temporary HTTPS relay on existing Vultr to a scoped Ubuntu QEMU Service Node",
+  "approved_assignment": "One synthetic task and one signed report ID",
+  "before": {
+    "advertised_capabilities": [
+      "prompts",
+      "resources",
+      "tools"
+    ],
+    "resources_list_http": 400,
+    "prompts_list_http": 400,
+    "tools_list_http": 200,
+    "tool_count": 5,
+    "client_search_symptom": "namespace not found, reported by the user in Grok",
+    "scheduled_read_confirmed_local": "2026-12-14T08:03:04+05:00",
+    "scheduled_read_hash_matches": true
+  },
+  "after": {
+    "environment": "Independent Vultr HTTPS client over the existing temporary tunnel",
+    "endpoint_unchanged": true,
+    "server_info": {
+      "name": "robot-system-review",
+      "title": "Robot-System Review",
+      "version": "1.0.0"
+    },
+    "catalog_count": 5,
+    "advertised_lists_http": 200,
+    "unknown_method_error": -32601,
+    "read_exact_sha256": true,
+    "structural_tool_result": true,
+    "wrong_task_denied": true,
+    "wrong_origin_denied": true,
+    "uninvited_path_denied": true,
+    "mcp_sdk_version": "2.3.0",
+    "cutover_local": "2026-12-14T08:22:10+05:00",
+    "native_report_replay_same_hash": true,
+    "wrong_report_id_refused": true,
+    "connected_grok_read_local": "2026-12-14T08:26:04+05:00",
+    "connected_grok_read_exact_hash": true
+  },
+  "acceptance": {
+    "connector_protocol": "verified from an independent HTTPS client",
+    "routine_before_transport_swap": "matched the assigned task and SHA-256",
+    "grok_search_ui_after_transport_swap": "requires observation in the connected account",
+    "direct_grok_read_after_transport_swap": "verified on the original URL"
+  },
+  "source_sha256": {
+    "model_server/review_connector.py": "2d2ea95096d272afce31d410f84330321c8c7e0fcdd824ac5ba4cbc41119ea0d",
+    "model_server/outside_review_bot.py": "ab22d54faaac56bce236a49b6fcce5b992b1911318509f3d6d17916f8e6146fe"
+  }
+}

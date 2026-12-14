@@ -71,13 +71,17 @@ class OutsideReviewBot:
             async with Client(streamable_http_client(self.endpoint, http_client=http)) as client:
                 return unpack(await client.call_tool(tool, arguments))
 
-    async def read_assignment(self):
-        self.task_digest = None
+    async def read_task(self):
         task_id = self.invitation.task_id
         observed = await self.call(CLOUD_TASK_TOOL, {"task_id": task_id})
         projected = task_projection({"id":task_id, "title":observed.get("title"), "description":observed.get("description")})
         if projected != observed:
             raise ValueError("The approved task ID or SHA-256 failed verification.")
+        return projected
+
+    async def read_assignment(self):
+        self.task_digest = None
+        projected = await self.read_task()
         skill = await self.call("skills_read", {"name":SKILL_NAME, "revision":SKILL_REVISION})
         markdown = skill.get("markdown")
         if (skill.get("name") != SKILL_NAME or skill.get("revision") != SKILL_REVISION
@@ -90,7 +94,10 @@ class OutsideReviewBot:
     async def submit_report(self, summary, evidence):
         if self.task_digest is None:
             raise ValueError("Read the invited task before sending a report.")
-        entry = proposal(self.invitation.task_id, self.invitation.submission_id, self.task_digest, summary, evidence)
+        return await self.store_review(self.task_digest, summary, evidence)
+
+    async def store_review(self, task_sha256, summary, evidence):
+        entry = proposal(self.invitation.task_id, self.invitation.submission_id, task_sha256, summary, evidence)
         arguments = {name:value for name,value in entry.items() if name != "schema"}
         result = await self.call(PROPOSAL_TOOL, arguments)
         expected_sha = sha256(encoded(entry)).hexdigest()

@@ -32,6 +32,12 @@
 
 - The RC33 push check stopped before Chromium ran because an unrelated Microsoft APT source on the hosted runner returned HTTP 403. The Chromium dependency step uses the runner’s signed Ubuntu sources. [Failed push check](https://github.com/ZoriyAI/Robot-System/actions/runs/49197208659/attempts/1)
 
+## 0.2.0-rc.36 · 2026-12-14
+
+- The temporary JSON bridge returned HTTP 400 for two catalog methods it advertised. The outside review connector now serves them through the pinned MCP SDK and preserves the original tool names, task scope and native review receipt. [Compatibility checks](docs/GROK-MCP-DISCOVERY-RESULTS.json)
+- Verified a read-only Grok routine against the same task and SHA-256. Mobile clients can call `cloud_task_read` by name if their search reports `namespace not found`. [Grok guide](docs/CLOUD-REVIEW.en.md#check-discovery-and-scheduled-reads)
+- The RC35 README download links returned HTTP 404 between the merge and asset publication. Verified the published ZIP and ISO and added a link to all published builds in both READMEs. [RC35 files](https://github.com/ZoriyAI/Robot-System/releases/tag/v0.2.0-rc.35)
+
 ## 0.2.0-rc.35 · 2026-12-14
 
 - Scheduled OpenCode workers can obtain an atomic Main permit per model before claiming a task. With one slot, the second worker stayed out of the adapter and later ran the original task. [Operator guide](docs/AGENT-WORKER.en.md#share-a-model-between-opencode-workers) · [Two live Ubuntu guests](docs/OPENCODE-SHARED-MODEL-RESULTS.json)

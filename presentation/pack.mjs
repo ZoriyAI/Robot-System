@@ -1300,7 +1300,15 @@ function clusterReadinessCase(russian) {
   return `<section class="block light" id="cluster-readiness" aria-labelledby="cluster-readiness-title"><div class="wrap">` +
     `<div class="section-head"><h2 id="cluster-readiness-title">${title}</h2><p>${copy("The home cluster and a rented Ubuntu node on Vultr exchange tasks and model requests over private connections. Research by Grok Deep, Gemini and Kimi helped shape scoped roles, task-bound invitations and verified review results.",
       "Домашний кластер и Ubuntu-нода на Vultr обмениваются задачами и запросами по приватным каналам. Исследования Grok Deep, Gemini и Kimi помогли определить раздельные роли, приглашения на одну задачу и проверку отчёта.")}</p></div>` +
-    `<div class="scope-grid">${cards.map(([heading,text,href,label]) => `<article><h3>${heading}</h3><p>${text}</p><a href="${href}">${label}</a></article>`).join("")}</div><p class="caption"><a href="../docs/${guide}">${copy("Open the full readiness guide", "Открыть полную карту готовности")}</a></p></div></section>`;
+    `<div class="scope-grid">${cards.map(([heading,text,href,label]) => `<article><h3>${heading}</h3><p>${text}</p><a href="${href}">${label}</a></article>`).join("")}</div>` +
+    `<section class="use-case-start" id="review-connector-discovery" aria-labelledby="review-connector-discovery-title">` +
+    `<div><h3 id="review-connector-discovery-title">${copy("Read a review task on a schedule", "Читайте задачу ревью по расписанию")}</h3>` +
+    `<p>${copy("A Grok routine returned the assigned task and its original SHA-256. For a recurring check, call cloud_task_read by name with the approved task ID.", "Процедура Grok вернула назначенную задачу и её исходный SHA-256. Для периодической проверки вызовите cloud_task_read по имени с ID разрешённой задачи.")}</p>` +
+    `<a href="../docs/${copy("CLOUD-REVIEW.en.md#check-discovery-and-scheduled-reads", "CLOUD-REVIEW.md#проверьте-каталог-и-чтение-по-расписанию")}">${copy("Set up a check", "Настроить проверку")}</a></div>` +
+    `<div><h3>${copy("Check what the connector advertises", "Проверьте каталог коннектора")}</h3>` +
+    `<p>${copy("The review connector now answers the MCP catalogs it advertises. Its supported tools and the single-task access checks passed over HTTPS.", "Коннектор отвечает на запросы объявленных каталогов MCP. Доступные инструменты и ограничение одной задачей проверены через HTTPS.")}</p>` +
+    `<a href="../docs/GROK-MCP-DISCOVERY-RESULTS.json">${copy("Open the protocol results", "Открыть протокол")}</a></div></section>` +
+    `<p class="caption"><a href="../docs/${guide}">${copy("Open the full readiness guide", "Открыть полную карту готовности")}</a></p></div></section>`;
 }
 
 function sharedModelWorkers(russian) {
