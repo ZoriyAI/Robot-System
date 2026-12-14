@@ -18,9 +18,10 @@ from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
 from model_server.cluster_enrollment import save_config
+from model_server.team_roles import WORKER_PATTERN, is_worker_role
 from .manager import QueueUnavailable, ServiceNode, TRANSIENT_QUEUE_HTTP
 from .shared_attempts import OUTCOMES, receipt_key, timestamp
-from .worker import TaskWorker, WORKERS, worker_lock
+from .worker import TaskWorker, worker_lock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -186,7 +187,7 @@ def normalize_settings(settings, role, *, for_probe=False, verify_executable=Tru
     main_url = local_endpoint(settings.get("main_url"), "/v1")
     team_value = settings.get("team_url")
     if isinstance(team_value, str):
-        team_value = re.sub(r"/mcp(?:/(?:viewer|worker-one|worker-two))?/?$", "", team_value).removesuffix("/")
+        team_value = re.sub(rf"/mcp(?:/(?:viewer|{WORKER_PATTERN}))?/?$", "", team_value).removesuffix("/")
     team_url = local_endpoint(team_value, "")
     main_key = settings.get("main_key")
     if not isinstance(main_key, str) or not re.fullmatch(r"[A-Za-z0-9_.~-]{16,256}", main_key):
@@ -244,7 +245,7 @@ class AgentNode:
     """Queue transport for TaskWorker. The model only receives a viewer token."""
 
     def __init__(self, root, role):
-        if role not in WORKERS:
+        if not is_worker_role(role):
             raise ValueError("scheduleRole")
         self.state = ServiceNode(root)
         self.root, self.role = self.state.root, role
@@ -438,7 +439,7 @@ def agent_action(root, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", required=True, type=Path)
-    parser.add_argument("--role", required=True, choices=WORKERS)
+    parser.add_argument("--role", required=True)
     parser.add_argument("action", choices=("probe", "configure", "status", "pause", "resume", "run-once"))
     args = parser.parse_args()
     try:

@@ -531,6 +531,8 @@ async function restoreMCPNode() {
 let serviceNodeState = null;
 let serviceNodeConfigured = false;
 let serviceAttemptSharing = false;
+let serviceWorkerRoles = ["worker-one", "worker-two"];
+const knownAgentRoles = new Set(serviceWorkerRoles);
 let serviceNodeMessage = "";
 let serviceTaskDraft = null;
 let serviceTaskResult = null;
@@ -571,6 +573,10 @@ function renderServiceNode() {
   byId("service-node-check").hidden = !serviceNodeConfigured;
   byId("service-node-stop").hidden = !serviceNodeConfigured;
   byId("service-node-share-settings").hidden = !serviceNodeConfigured || serviceAttemptSharing;
+  byId("service-node-workers").hidden = !serviceNodeConfigured;
+  extendWorkerSelect(byId("service-node-role"), serviceWorkerRoles);
+  extendWorkerSelect(byId("service-schedule-form").elements.role, serviceWorkerRoles);
+  extendWorkerSelect(byId("agent-node-form").elements.role, new Set([...serviceWorkerRoles, ...knownAgentRoles]));
   byId("service-node-details").hidden = !serviceNodeState;
   byId("service-team-plan").hidden = !serviceNodeConfigured;
   byId("team-memory").hidden = !serviceNodeConfigured;
@@ -581,8 +587,19 @@ function renderServiceNode() {
     text("service-node-scope", t("serviceNodeScope", { project: serviceNodeState.project }));
   }
 }
+function workerRoleLabel(role) {
+  if (role === "worker-one") return t("serviceNodeWorkerOne");
+  if (role === "worker-two") return t("serviceNodeWorkerTwo");
+  return role || t("teamStatusWorkerUnknown");
+}
+function extendWorkerSelect(select, roles) {
+  const existing = new Set([...select.options].map(option => option.value));
+  for (const role of roles) {
+    if (!existing.has(role)) select.add(new Option(workerRoleLabel(role), role));
+  }
+}
 async function serviceNodeAction(action, message, execute) {
-  const buttons = ["start", "check", "stop", "copy", "task", "share"].map(name => byId("service-node-" + name));
+  const buttons = ["start", "check", "stop", "copy", "task", "share", "worker-add"].map(name => byId("service-node-" + name));
   serviceNodeMessage = message;
   renderServiceNode();
   buttons.forEach(button => { button.disabled = true; });
@@ -604,6 +621,7 @@ for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "se
     const result = await api("/api/service-node/" + operation, {});
     serviceNodeConfigured = true;
     if (typeof result.attempt_sharing === "boolean") serviceAttemptSharing = result.attempt_sharing;
+    if (Array.isArray(result.workers)) serviceWorkerRoles = result.workers;
     serviceNodeState = result.stopped ? null : result;
     serviceNodeMessage = result.stopped ? "serviceNodeStopped" : "serviceNodeReady";
     byId("service-node-token").value = "";
@@ -617,6 +635,28 @@ byId("service-node-share").addEventListener("click", () =>
     serviceNodeMessage = "teamAttemptsEnabled";
     byId("service-node-start").focus();
   }));
+byId("service-node-worker-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const result = byId("service-node-worker-result");
+  const role = form.elements.worker_id.value.trim();
+  const locked = ["start", "check", "stop", "share", "worker-add"].map(name => byId("service-node-" + name));
+  locked.forEach(button => { button.disabled = true; });
+  result.textContent = t("teamWorkerRegistering");
+  try {
+    const roster = await api("/api/service-node/register-worker", {role});
+    serviceWorkerRoles = roster.workers;
+    renderServiceNode();
+    byId("service-node-role").value = roster.worker;
+    form.reset();
+    result.textContent = t("teamWorkerRegistered", {role: roster.worker});
+  } catch (error) {
+    result.textContent = error.message;
+  } finally {
+    locked.forEach(button => { button.disabled = false; });
+    result.focus();
+  }
+});
 byId("service-node-copy").addEventListener("click", () => serviceNodeAction("connection", "", async operation => {
   const role = byId("service-node-role").value;
   const result = await api("/api/service-node/" + operation, { role });
@@ -657,7 +697,7 @@ function renderWorkerReceipts(list, attempts) {
     const row = document.createElement("li");
     const label = document.createElement("strong");
     const message = document.createElement("p");
-    const role = t(attempt.role === "worker-one" ? "serviceNodeWorkerOne" : "serviceNodeWorkerTwo");
+    const role = workerRoleLabel(attempt.role);
     label.textContent = t("serviceWorkerReceiptLabel", { id: attempt.task_id.slice(0, 8), role });
     label.title = attempt.task_id;
     message.textContent = t(serviceWorkerLabels[attempt.status]);
@@ -804,6 +844,8 @@ async function restoreServiceNode() {
     const result = await api("/api/service-node/status");
     serviceNodeConfigured = result.configured;
     serviceAttemptSharing = result.attempt_sharing === true;
+    if (Array.isArray(result.workers)) serviceWorkerRoles = result.workers;
+    for (const role of result.agent_workers || []) knownAgentRoles.add(role);
     serviceNodeState = result.node;
     serviceNodeMessage = result.node ? "serviceNodeReady" : "";
     renderServiceNode();

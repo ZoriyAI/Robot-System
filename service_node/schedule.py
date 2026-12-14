@@ -1,4 +1,4 @@
-"""Manage the two Service Node schedules through the local user's systemd manager."""
+"""Manage Service Node schedules through the local user's systemd manager."""
 
 import argparse
 import json
@@ -10,8 +10,9 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from model_server.cluster_enrollment import save_config
+from model_server.team_roles import is_worker_role
 from .manager import ServiceNode
-from .worker import TaskWorker, WORKERS
+from .worker import TaskWorker
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,7 +86,7 @@ class WorkerSchedule:
         return dict(line.split("=", 1) for line in data.splitlines() if "=" in line)
 
     def profile(self, role):
-        if role not in WORKERS:
+        if not is_worker_role(role):
             raise ValueError("scheduleRole")
         return self.node.root / f"{role}.schedule.json"
 
@@ -263,7 +264,7 @@ def install_unit(path, content):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", required=True, type=Path)
-    parser.add_argument("--role", required=True, choices=WORKERS)
+    parser.add_argument("--role", required=True)
     sub = parser.add_subparsers(dest="action", required=True)
     setup = sub.add_parser("configure")
     setup.add_argument("--runner", required=True)

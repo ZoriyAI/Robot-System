@@ -14,6 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, ProxyHandler
 
 from model_server.cluster_enrollment import private_file, save_config
+from model_server.team_roles import DEFAULT_WORKERS, gateway_worker, is_worker_role
 
 
 COMPOSE = Path(__file__).with_name("compose.yaml")
@@ -29,13 +30,26 @@ ROLES = {
     "worker-two": ("agent", ["read", "advance"]),
     "viewer": ("agent", ["read"]),
 }
-GATEWAY_WORKERS = {role: "gateway-" + role for role in ("worker-one", "worker-two")}
-SHARING_ROLES = {role: ("agent", ["read", "advance", "write-notes"]) for role in GATEWAY_WORKERS.values()}
 TRANSIENT_QUEUE_HTTP = frozenset((429, 500, 502, 503, 504))
+MAX_AUTHORIZATION_BYTES = 16384
 
 
 class QueueUnavailable(ValueError):
     """The queue transport did not confirm an operation."""
+
+
+def worker_permissions(workers, *, sharing):
+    permissions = {**ROLES, **{role: ("agent", ["read", "advance"]) for role in workers}}
+    if sharing:
+        permissions.update({gateway_worker(role): ("agent", ["read", "advance", "write-notes"]) for role in workers})
+    return permissions
+
+
+def authorization_entry(project, role, kind, capabilities, digest):
+    record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
+    if kind == "agent":
+        record["scope"] = {"tags_include": [project]}
+    return record
 
 
 class ServiceNode:
@@ -84,23 +98,42 @@ class ServiceNode:
             if create and not path.exists() and not path.is_symlink():
                 private_file(path, secrets.token_urlsafe(32) + "\n")
             digest = sha256(self.read_key(role).encode("ascii")).hexdigest()
-            record = {"id": role, "kind": kind, "capabilities": capabilities, "token_sha256": digest}
-            if kind == "agent":
-                record["scope"] = {"tags_include": [config["project"]]}
-            entries.append(record)
+            entries.append(authorization_entry(config["project"], role, kind, capabilities, digest))
         return {"version": 1, "tokens": entries}
 
     def read_authorization(self):
         path = self.root / "api-tokens.json"
-        if path.is_symlink() or not path.is_file() or path.stat().st_size > 16384:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_AUTHORIZATION_BYTES:
             raise ValueError("The task authorization file is invalid.")
         return json.loads(path.read_text())
 
+    def worker_roster(self, config, *, check_all_keys=True):
+        manifest = self.read_authorization()
+        rows = manifest.get("tokens") if isinstance(manifest, dict) else None
+        if (not isinstance(rows, list) or set(manifest) != {"version", "tokens"} or type(manifest["version"]) is not int
+                or manifest["version"] != 1 or any(not isinstance(row, dict) or not isinstance(row.get("id"), str)
+                or not isinstance(row.get("token_sha256"), str) for row in rows)):
+            raise ValueError("The task authorization file is invalid.")
+        if len({row["token_sha256"] for row in rows}) != len(rows):
+            raise ValueError("Give each role its own queue credential.")
+        extras = (row["id"] for row in rows if is_worker_role(row["id"]) and row["id"] not in DEFAULT_WORKERS)
+        workers = (*DEFAULT_WORKERS, *dict.fromkeys(extras))
+        sharing = any(row["id"].startswith("gateway-") for row in rows)
+        permissions = worker_permissions(workers, sharing=sharing)
+        if len(rows) != len(permissions):
+            raise ValueError("The task authorization file differs from this workspace's roles.")
+        for row, (role, (kind, caps)) in zip(rows, permissions.items(), strict=True):
+            digest = row["token_sha256"]
+            if not re.fullmatch(r"[a-f0-9]{64}", digest) or row != authorization_entry(config["project"], role, kind, caps, digest):
+                raise ValueError("The task authorization file differs from this workspace's roles.")
+            path = self.root / (role + ".key")
+            if check_all_keys or path.exists() or path.is_symlink():
+                if sha256(self.read_key(role).encode("ascii")).hexdigest() != digest:
+                    raise ValueError("The task authorization file differs from this workspace's credentials.")
+        return workers, sharing
+
     def attempt_sharing(self, config):
-        try:
-            return self.read_authorization() == self.authorization(config, ROLES | SHARING_ROLES)
-        except (OSError, ValueError):
-            return False
+        return self.worker_roster(config, check_all_keys=False)[1]
 
     def initialize(self, port, *, share_attempts=False):
         if not valid_port(port):
@@ -114,29 +147,45 @@ class ServiceNode:
                 config = {"schema": 1, "project": "robot-service-" + secrets.token_hex(6), "task_port": port}
                 save_config(self.config, config)
             tokens = self.root / "api-tokens.json"
-            baseline = self.authorization(config, ROLES, create=True)
             if tokens.exists() or tokens.is_symlink():
-                if self.read_authorization() != baseline and not self.attempt_sharing(config):
-                    raise ValueError("The task authorization file differs from this workspace's credentials.")
-                if share_attempts and not self.attempt_sharing(config):
+                workers, sharing = self.worker_roster(config)
+                if share_attempts and not sharing:
                     raise ValueError("Enable attempt sharing for the existing Service Node while its queue is stopped.")
             else:
-                manifest = self.authorization(config, ROLES | SHARING_ROLES, create=True) if share_attempts else baseline
+                workers = DEFAULT_WORKERS
+                manifest = self.authorization(config, worker_permissions(workers, sharing=share_attempts), create=True)
                 save_config(tokens, manifest)
             # The non-root container reads the hashes through a read-only bind mount.
             tokens.chmod(0o644)
-            return {**config, "roles": list(ROLES)}
+            return {**config, "roles": list(worker_permissions(workers, sharing=False)), "workers": list(workers)}
+
+    def save_worker_roster(self, config, workers, *, sharing, stop_code="teamWorkersStopQueue"):
+        if self.compose(config, ["ps", "--status", "running", "--quiet", "tasks"], limit=12).strip():
+            raise ValueError(stop_code)
+        expected = self.authorization(config, worker_permissions(workers, sharing=sharing), create=True)
+        if len(json.dumps(expected, indent=2).encode("ascii")) + 1 > MAX_AUTHORIZATION_BYTES:
+            raise ValueError("teamWorkersLimit")
+        path = self.root / "api-tokens.json"
+        save_config(path, expected)
+        path.chmod(0o644)
+
+    def register_worker(self, role):
+        if not is_worker_role(role):
+            raise ValueError("scheduleRole")
+        with self.locked():
+            config = self.load()
+            workers, sharing = self.worker_roster(config)
+            if role not in workers:
+                self.save_worker_roster(config, (*workers, role), sharing=sharing)
+            return {"worker": role, "workers": list(self.worker_roster(config)[0])}
 
     def enable_attempt_sharing(self):
         with self.locked():
             config = self.load()
             manifest = self.root / "api-tokens.json"
-            if not self.attempt_sharing(config):
-                if self.read_authorization() != self.authorization(config, ROLES):
-                    raise ValueError("The task authorization file differs from this workspace's credentials.")
-                if self.compose(config, ["ps", "--status", "running", "--quiet", "tasks"], limit=12).strip():
-                    raise ValueError("teamAttemptsStopQueue")
-                save_config(manifest, self.authorization(config, ROLES | SHARING_ROLES, create=True))
+            workers, sharing = self.worker_roster(config)
+            if not sharing:
+                self.save_worker_roster(config, workers, sharing=True, stop_code="teamAttemptsStopQueue")
             manifest.chmod(0o644)
             return {"project": config["project"], "attempt_sharing": self.attempt_sharing(config)}
 
@@ -177,7 +226,8 @@ class ServiceNode:
         memory = json.loads(response)
         if memory.get("project") != "main" or memory.get("read") is not True:
             raise ValueError("Basic Memory did not read the shared project.")
-        return {**config, "tasks": True, "memory": True, "attempt_sharing": self.attempt_sharing(config),
+        workers, sharing = self.worker_roster(config)
+        return {**config, "tasks": True, "memory": True, "attempt_sharing": sharing, "workers": list(workers),
                 "task_mcp": f"http://127.0.0.1:{config['task_port']}/mcp",
                 "memory_project": memory["project"]}
 
@@ -225,10 +275,12 @@ class ServiceNode:
         return items[0]
 
     def connection(self, role):
-        if not isinstance(role, str) or role not in ("worker-one", "worker-two", "viewer"):
+        if role != "viewer" and not is_worker_role(role):
             raise ValueError("serviceNodeRole")
         with self.locked():
             config = self.load()
+            if role != "viewer" and role not in self.worker_roster(config)[0]:
+                raise ValueError("serviceNodeRole")
             return {"url": f"http://127.0.0.1:{config['task_port']}/mcp",
                     "project": config["project"], "token": self.read_key(role)}
 
@@ -260,7 +312,7 @@ class ServiceNode:
                     continue
                 value = json.loads(raw)
                 if (value["task_id"] != path.parent.parent.name or value["attempt_id"] != path.parent.name
-                        or value["role"] not in ("worker-one", "worker-two")
+                        or not is_worker_role(value["role"])
                         or (role is not None and value["role"] != role)
                         or value["status"] not in ("awaiting_review", "lease_lost", "lease_unconfirmed",
                                                    "runner_failed", "runner_timeout", "invalid_result")):

@@ -1,0 +1,82 @@
+{
+  "environment": "QEMU Ubuntu Service Node and Agent Node, Qwen3-4B through Main on existing Vultr",
+  "independent_registered_workers": [
+    "worker-one",
+    "worker-two",
+    "worker-qa"
+  ],
+  "legacy_race_winners": 1,
+  "named_worker_cannot_release_legacy_lease": true,
+  "foreign_project_denied": true,
+  "legacy_queue_task_preserved": true,
+  "named_worker": {
+    "id": "worker-qa",
+    "same_task": true,
+    "lease_visible": true,
+    "shared_result": true,
+    "private_digest_match": true,
+    "read_by_legacy_worker": true,
+    "adapter_s": 28.617,
+    "setup_to_shared_read_s": 42.237
+  },
+  "schema": 1,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "named_role_in_picker": true,
+      "exact_shared_receipt": true,
+      "overflow": false,
+      "capture": "assets/studio-named-worker.en.png",
+      "capture_sha256": "fae77272cd8b73b5d7110e3061ec1c9144db43c60644b20d9a4d8c03a4690a08"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "named_role_in_picker": true,
+      "exact_shared_receipt": true,
+      "overflow": false,
+      "capture": "assets/studio-named-worker.ru.png",
+      "capture_sha256": "9299720251ef80a5db891603bef4b16e79d8875c794024a61316db26e10b0c4f"
+    }
+  ],
+  "source_sha256": {
+    "model_server/team_roles.py": "ef9434ce5b293195499b3fb8ab6c645917487d80d6eb77ffcd05d5ebf96331cf",
+    "model_server/team_mcp_node.py": "cd80c7c021ea6fa1aa54acbefec0966287a5dc2842dcc1f56c4cc161707ffb45",
+    "service_node/manager.py": "11a9eb09c4002a792a4544e671842e0d6f6eac794dde863d2e0a2bfaaf8751da",
+    "studio_web/studio.js": "a4207c1e932c03ae2ff7872bb8e4d09b77f822d275287f362f74e76db4e405d6"
+  },
+  "separate_gateways": {
+    "environment": "Separate loopback gateways connected over SSH to the native QEMU queue",
+    "checks": [
+      {
+        "case": "legacy_viewer",
+        "roles": {
+          "viewer": {
+            "exact_task": true,
+            "shared_receipt_exact": false
+          }
+        },
+        "private_key_files": 1,
+        "operator_key_present": false,
+        "direct_named_worker_key_present": false
+      },
+      {
+        "case": "named_worker_receipt",
+        "roles": {
+          "viewer": {
+            "exact_task": true,
+            "shared_receipt_exact": true
+          },
+          "worker-qa": {
+            "exact_task": true,
+            "shared_receipt_exact": true
+          }
+        },
+        "private_key_files": 2,
+        "operator_key_present": false,
+        "direct_named_worker_key_present": false
+      }
+    ]
+  }
+}

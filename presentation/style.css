@@ -390,7 +390,7 @@ html:has(body.reduce-motion) {scroll-behavior:auto}
 .team-mcp-lanes summary { display: list-item; min-height: 2.75rem; padding-block: .6rem; cursor: pointer; font-weight: 700; }
 .team-mcp-lanes p { margin: 0; color: var(--muted); }
 .mcp-node-showcase .bench { padding: 0; border: 0; margin: 0; }
-:is(#studio-team-status,#studio-github-evidence,#studio-agent-capacity,#studio-shared-attempt,#studio-attempt-metrics,#studio-lease-recovery) .bench > img { max-height: 44rem; width: auto; object-fit: contain; object-position: left top; }
+:is(#studio-team-status,#studio-github-evidence,#studio-agent-capacity,#studio-shared-attempt,#studio-attempt-metrics,#studio-lease-recovery,#studio-named-worker) .bench > img { max-height: 44rem; width: auto; object-fit: contain; object-position: left top; }
 .mcp-node-showcase figcaption { margin: .5rem 0 0; color: var(--muted); font-size: .85rem; }
 .team-memory-tests { display: grid; gap: .5rem; margin: 1rem 0; }
 .team-memory-tests > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }

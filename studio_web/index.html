@@ -86,6 +86,17 @@
           <p data-copy="teamAttemptsSetupHelp">Pause your workers and stop the Service Node. Enable sharing, start the Service Node again, then restart Team MCP and refresh the Agent Node connections.</p>
           <button type="button" id="service-node-share" class="secondary" data-copy="teamAttemptsEnable">Enable sharing</button>
         </details>
+        <details id="service-node-workers" class="mcp-details" hidden>
+          <summary data-copy="teamWorkersTitle">Add a worker identity</summary>
+          <p data-copy="teamWorkersHelp">Give each worker its own ID. Pause the workers and stop the queue before adding an identity. Then restart the Service Node and Team MCP gateway.</p>
+          <form id="service-node-worker-form">
+            <label><span data-copy="teamWorkerId">Worker ID</span>
+              <input name="worker_id" placeholder="worker-qa" pattern="worker-[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="32" required autocomplete="off" spellcheck="false">
+            </label>
+            <button id="service-node-worker-add" type="submit" class="secondary" data-copy="teamWorkerRegister">Add worker</button>
+            <p id="service-node-worker-result" role="status" tabindex="-1"></p>
+          </form>
+        </details>
         <div id="service-node-details" class="mcp-details" hidden>
           <label><span data-copy="serviceNodeAddress">Task queue MCP address</span><input id="service-node-address" readonly spellcheck="false"></label>
           <p id="service-node-scope"></p>
@@ -257,6 +268,15 @@
         <a id="agent-node-guide" href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/AGENT-NODE.en.md" target="_blank" rel="noopener" data-copy="agentNodeGuide">Install and connect Agent Node ↗</a>
         <details id="agent-node-panel" class="mcp-details">
           <summary data-copy="agentNodeSetup">Set up an OpenCode worker</summary>
+          <details class="agent-node-named-role">
+            <summary data-copy="teamWorkerUseNamed">Use a worker from another Service Node</summary>
+            <form id="agent-node-named-role">
+              <label><span data-copy="teamWorkerId">Worker ID</span>
+                <input name="worker_id" placeholder="worker-qa" pattern="worker-[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="32" required autocomplete="off" spellcheck="false">
+              </label>
+              <button type="submit" class="secondary" data-copy="teamWorkerUse">Select this worker</button>
+            </form>
+          </details>
           <p id="agent-node-capacity" class="agent-node-capacity" role="status" hidden></p>
           <form id="agent-node-form" class="agent-node-form">
             <label><span data-copy="serviceNodeRoleLabel">Access for an agent</span>

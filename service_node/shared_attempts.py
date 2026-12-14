@@ -6,8 +6,8 @@ import json
 import re
 from typing import Literal
 
+from model_server.team_roles import gateway_worker, is_worker_role
 from .attempt_usage import TOKEN_FIELDS, validated_usage
-from .manager import GATEWAY_WORKERS
 from .overview import FULL_TASK_ID
 
 
@@ -49,7 +49,7 @@ def receipt_body(task_id, worker, attempt_id, claimed_at, model, outcome, elapse
     identifier(attempt_id, ATTEMPT_ID)
     identifier(model, MODEL_ID)
     identifier(receipt_sha256, DIGEST)
-    if worker not in GATEWAY_WORKERS or outcome not in OUTCOMES or type(elapsed_ms) is not int or not 0 <= elapsed_ms <= 3_660_000:
+    if not is_worker_role(worker) or outcome not in OUTCOMES or type(elapsed_ms) is not int or not 0 <= elapsed_ms <= 3_660_000:
         raise ValueError("teamAttemptInput")
     return {"schema": 1, "task_id": task_id, "worker": worker, "attempt_id": attempt_id,
             "claimed_at": timestamp(claimed_at), "model": model, "outcome": outcome, "elapsed_ms": elapsed_ms,
@@ -67,7 +67,7 @@ def submit_attempt(node, role, task_id, attempt_id, claimed_at, model, outcome, 
     config = node.load()
     if not node.attempt_sharing(config):
         raise ValueError("teamAttemptsDisabled")
-    principal = GATEWAY_WORKERS[role]
+    principal = gateway_worker(role)
     data = node.task_operation(config, principal, "items_read", {"select": "context", "itemId": task_id})
     item, lease = data.get("item"), data.get("claimDetail")
     if (not isinstance(item, dict) or item.get("id") not in (task_id, task_id[:8]) or item.get("role") != "work"
@@ -135,7 +135,7 @@ def read_attempts(node, task_id, receipt_id=None, *, role="viewer"):
     config = node.load()
     if not node.attempt_sharing(config):
         return {"task_id": task_id, "enabled": False, "attempts": [], "truncated": False}
-    native_role = GATEWAY_WORKERS.get(role, role)
+    native_role = gateway_worker(role) if is_worker_role(role) else role
     keys, truncated = visible_notes(node, config, native_role, task_id, receipt_id)
     attempts = [decode_receipt(node.task_operation(config, native_role, "notes_read",
                                                   {"select": "get", "itemId": task_id, "key": key}), task_id, key)
@@ -163,7 +163,7 @@ def task_attempt_metrics(node, task_id, receipt_id=None, *, role="viewer"):
     usage = []
     if attempts:
         config = node.load()
-        native_role = GATEWAY_WORKERS.get(role, role)
+        native_role = gateway_worker(role) if is_worker_role(role) else role
         bindings = {usage_key(attempt["receipt_id"]): attempt for attempt in attempts}
         page = node.task_operation(config, native_role, "notes_read",
                                    {"select": "list", "itemId": task_id, "role": "work", "keys": list(bindings), "limit": MAX_READ})
@@ -201,7 +201,7 @@ def register_attempts(server, node, role):
         """Read measured adapter durations, outcomes and token coverage for a task or exact receipt."""
         return task_attempt_metrics(node, task_id, receipt_id, role=role)
 
-    if role in GATEWAY_WORKERS:
+    if is_worker_role(role):
         @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
                                                  idempotentHint=True, openWorldHint=False))
         def team_attempt_submit(task_id: str, attempt_id: str, claimed_at: str, model: str,

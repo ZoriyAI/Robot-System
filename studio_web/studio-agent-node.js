@@ -111,6 +111,17 @@
   }
 
   panel.addEventListener("toggle", () => { if (panel.open && !profileLoaded) update("status", { fill: true }); });
+  byId("agent-node-named-role").addEventListener("submit", event => {
+    event.preventDefault();
+    if (busy) return;
+    const role = event.currentTarget.elements.worker_id.value.trim();
+    knownAgentRoles.add(role);
+    extendWorkerSelect(fields.role, knownAgentRoles);
+    fields.role.value = role;
+    fields.role.dispatchEvent(new Event("change"));
+    event.currentTarget.closest("details").open = false;
+    fields.role.focus();
+  });
   fields.role.addEventListener("change", () => {
     profileLoaded = false;
     schedule = null;

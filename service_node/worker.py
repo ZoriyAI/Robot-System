@@ -15,11 +15,11 @@ from time import monotonic, sleep
 from uuid import UUID
 
 from model_server.cluster_enrollment import save_config
+from model_server.team_roles import is_worker_role
 from .attempt_usage import validated_usage
 from .manager import QueueUnavailable, ServiceNode
 
 
-WORKERS = ("worker-one", "worker-two")
 MAX_RESULT_BYTES = 65536
 STOP_RESERVE_SECONDS = 9.25
 HEARTBEAT_TIMEOUT = 4
@@ -59,7 +59,7 @@ def worker_lock(root, role):
 class TaskWorker:
     def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120, check_capacity=None,
                  share_attempt=None, read_usage=False):
-        if role not in WORKERS:
+        if not is_worker_role(role):
             raise ValueError("Choose a worker role from the Service Node.")
         self.node = node
         self.role = role
@@ -300,7 +300,7 @@ def load_result(path, item_id, *, read_usage=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", type=Path, required=True)
-    parser.add_argument("--role", choices=WORKERS, required=True)
+    parser.add_argument("--role", required=True)
     parser.add_argument("--runner", type=Path, required=True, help="Local adapter executable that reads a task from stdin")
     parser.add_argument("--timeout", type=int, default=600, help="Maximum adapter wall time in seconds")
     parser.add_argument("--agent-node", action="store_true", help="Use the saved Team MCP role of this Agent Node")

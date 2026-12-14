@@ -1869,3 +1869,54 @@ test("Worker lease recovery shows the tested QEMU outcomes on both showcases", a
     expect(await pageSize(page)).toEqual([width, width]);
   }
 });
+
+test("Named team worker results load in both showcase languages", async ({page}) => {
+  for (const [language, url, width] of [["en", defaultSite, 1280], ["ru", site, 390]]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto(url + "#studio-named-worker");
+    const panel = page.locator("#studio-named-worker");
+    const capture = panel.getByRole("img");
+    await capture.scrollIntoViewIfNeeded();
+    await expect(capture).toHaveAttribute("src", new RegExp(`studio-named-worker[.]${language}[.]png$`));
+    await expect.poll(() => capture.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(panel).toContainText("worker-qa");
+    await expect(panel).toContainText(language === "ru" ? "28,617 с" : "28.617 s");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href", /TEAM-WORKERS-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width, width]);
+  }
+});
+
+test("Studio registers a named Service Node worker and opens its role on a phone", async ({page}) => {
+  await page.route("**/api/service-node/status", route => route.fulfill({
+    json: {configured:true, node:null, attempt_sharing:true, workers:["worker-one","worker-two"], agent_workers:[]},
+  }));
+  await page.route("**/api/service-node/register-worker", route => {
+    expect(route.request().postDataJSON()).toEqual({role:"worker-qa"});
+    return route.fulfill({json:{worker:"worker-qa", workers:["worker-one","worker-two","worker-qa"]}});
+  });
+  const queriedRoles=[];
+  await page.route("**/api/agent-node", route => {
+    queriedRoles.push(route.request().postDataJSON().role);
+    return route.fulfill({json:{profile:null, schedule:{settings:null}, attempts:[], capacity:null}});
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio + "/#setup");
+  const registry=page.locator("#service-node-workers");
+  await registry.locator(":scope > summary").press("Enter");
+  await registry.getByLabel("Worker ID").fill("worker-qa");
+  await registry.getByRole("button",{name:"Add worker"}).click();
+  await expect(registry.locator("#service-node-worker-result")).toContainText("Worker worker-qa is registered");
+  await expect(registry.locator("#service-node-worker-result")).toBeFocused();
+  await expect(page.locator("#service-node-role")).toHaveValue("worker-qa");
+  const panel=page.locator("#agent-node-panel");
+  await panel.locator(":scope > summary").press("Enter");
+  await panel.locator("select[name=role]").selectOption("worker-qa");
+  await expect.poll(() => queriedRoles.at(-1)).toBe("worker-qa");
+  await panel.getByText("Use a worker from another Service Node",{exact:true}).click();
+  await panel.locator("#agent-node-named-role input").fill("worker-remote");
+  await panel.getByRole("button",{name:"Select this worker"}).click();
+  await expect.poll(() => queriedRoles.at(-1)).toBe("worker-remote");
+  await page.locator('[data-language="ru"]').click();
+  await expect(panel.locator("select[name=role]")).toHaveValue("worker-remote");
+  expect(await pageSize(page)).toEqual([390,390]);
+});

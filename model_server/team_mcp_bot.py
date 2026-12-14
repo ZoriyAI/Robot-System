@@ -9,6 +9,7 @@ from uuid import UUID
 
 from .mcp_node_probe import unpack
 from .mcp_profile import positive_revision
+from .team_roles import is_worker_role
 
 
 def viewer_endpoint(value):
@@ -120,7 +121,7 @@ async def read_agent_attempt(endpoint, token, query):
         raise ValueError("The team queue did not return the exact requested receipt.")
     item = entries[0]
     if (not isinstance(item, dict) or any(item.get(key) != value for key, value in query.items())
-            or item.get("worker") not in ("worker-one", "worker-two")
+            or not is_worker_role(item.get("worker"))
             or item.get("outcome") not in ("awaiting_review", "runner_failed", "runner_timeout", "invalid_result")
             or not isinstance(item.get("receipt_sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", item["receipt_sha256"])):
         raise ValueError("The team queue returned an invalid attempt summary.")

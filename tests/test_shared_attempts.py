@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
-from service_node.manager import GATEWAY_WORKERS, ROLES, ServiceNode
+from model_server.team_roles import DEFAULT_WORKERS, gateway_worker
+from service_node.manager import ROLES, ServiceNode
 from service_node.shared_attempts import read_attempts, submit_attempt
 from service_node.worker import TaskWorker
 
@@ -81,7 +82,7 @@ class SharedAttemptsTest(unittest.TestCase):
             self.assertTrue(node.enable_attempt_sharing()["attempt_sharing"])
             self.assertTrue(node.attempt_sharing(node.initialize(41318)))
             self.assertEqual({role: node.read_key(role) for role in ROLES}, original_keys)
-            for role in GATEWAY_WORKERS.values():
+            for role in map(gateway_worker, DEFAULT_WORKERS):
                 with self.assertRaisesRegex(ValueError, "serviceNodeRole"):
                     node.connection(role)
                 self.assertEqual((node.root / (role + ".key")).stat().st_mode & 0o777, 0o600)

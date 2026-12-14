@@ -3,14 +3,13 @@
 from datetime import datetime, timezone
 import re
 
-from .manager import GATEWAY_WORKERS
+from model_server.team_roles import display_worker
 
 
 MAX_ROWS = 8
 WORK_ITEM_ID = re.compile(r"(?:[a-f0-9]{8}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})")
 FULL_TASK_ID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 ROLES = ("queue", "work", "review", "blocked", "terminal")
-WORKERS = ("worker-one", "worker-two")
 
 
 def checked_number(value):
@@ -57,13 +56,12 @@ def lease_state(detail):
         raise ValueError("teamStatusUnavailable")
     found = detail.get("claimedBy")
     actor = found.removeprefix("api:") if isinstance(found, str) else None
-    actor = next((role for role, name in GATEWAY_WORKERS.items() if actor == name), actor)
     until = detail.get("claimExpiresAt")
     if isinstance(until, str):
         until = datetime.fromisoformat(until).isoformat()
     elif until is not None or not expired:
         raise ValueError("teamStatusUnavailable")
-    return {"state": "expired" if expired else "held", "worker": actor if actor in WORKERS else None,
+    return {"state": "expired" if expired else "held", "worker": display_worker(actor),
             "expires_at": until}
 
 
