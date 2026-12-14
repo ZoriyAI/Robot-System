@@ -42,6 +42,27 @@
     }
   },
   {
+    "id": "team-mail",
+    "guide": "#team-mail",
+    "proof": "TEAM-MAIL-RESULTS.json",
+    "en": {
+      "workflow": "Team Mail",
+      "problem": "I need to ask one agent a question and see their answer",
+      "action": "Send a private letter to that agent's MCP inbox. Keep the answer in the same thread.",
+      "evidence": "A local model and OpenCode 2 each answered through their own inbox. The reply and delivery receipt survived a restart.",
+      "guideLabel": "See the mail workflow",
+      "proofLabel": "Read the live test record"
+    },
+    "ru": {
+      "workflow": "Team Mail",
+      "problem": "Хочу задать вопрос конкретному агенту и увидеть его ответ",
+      "action": "Отправьте письмо в его личный MCP-ящик. Ответ придёт в ту же ветку.",
+      "evidence": "Локальная модель и OpenCode 2 ответили из своих ящиков. Ответ и квитанция сохранились после перезапуска.",
+      "guideLabel": "Посмотреть работу почты",
+      "proofLabel": "Открыть протокол проверки"
+    }
+  },
+  {
     "id": "agent-team-throughput",
     "guide": "#team-productivity",
     "proof": "TEAM-PRODUCTIVITY-RESULTS.json",

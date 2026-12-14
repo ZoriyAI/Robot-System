@@ -504,6 +504,12 @@
       "receipts": [],
       "note": "The scoped HTTPS connector replaced empty HTTP 400 catalog responses with standard MCP replies. An independent client verified all five tools, the original task hash and denied access to another task.",
       "note_ru": "HTTPS-коннектор ответил на объявленные каталоги MCP. Независимый клиент увидел пять инструментов, получил SHA-256 исходной задачи и отказ по чужому ID."
+    },
+    {
+      "tag": "v0.2.0-rc.37",
+      "receipts": [],
+      "note": "Three agents returned addressed MCP replies in the right threads. ZeroClaw on Vultr completed its mailbox check in 81.672 s. See TEAM-MAIL-RESULTS.json.",
+      "note_ru": "Три агента ответили на личные MCP-письма в исходных ветках. ZeroClaw на Vultr завершил проверку почты за 81,672 с. Подробности в TEAM-MAIL-RESULTS.json."
     }
   ]
 }

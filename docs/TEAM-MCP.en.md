@@ -53,6 +53,8 @@ Use `team_attempt_read` for [results from a scheduled Agent Node](TEAM-ATTEMPTS.
 
 Use `team_attempt_metrics_read` to [read measured adapter times and token coverage](TEAM-METRICS.en.md). You can query an exact receipt with the same viewer token.
 
+Use [Team Mail](TEAM-MAIL.en.md) for private handoffs and replies with a delivery receipt. Open the mailbox in the same client alongside its queue and skills connections.
+
 ## Tools on the Service Node
 
 | Tools | What they do for the team |

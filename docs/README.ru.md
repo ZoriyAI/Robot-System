@@ -26,6 +26,7 @@
 | Включить, приостановить или возобновить опрос очереди из Studio | [Настройка расписания](AGENT-WORKER.md#настройте-расписание-в-studio) · [Проверка расписания](AGENT-SCHEDULE-RESULTS.json) |
 | Проверить результат агента и повторить прогон OpenCode | [Запуск агента](AGENT-WORKER.md) · [Прогон OpenCode](AGENT-WORKER-RESULTS.json) |
 | Подключить агентов к общим инструкциям и навыкам | [MCP Node](CLUSTER-MCP.md#mcp-node) · [Совместная работа](TEAM-WORKFLOW.md) |
+| Отправить агенту личное письмо и получить ответ в той же ветке | [Team Mail](TEAM-MAIL.md) · [Результаты проверки](TEAM-MAIL-RESULTS.json) |
 | Дать удалённому агенту адрес его роли для работы с очередью и навыками | [Team MCP](TEAM-MCP.md) · [Подключения и проверка прав](TEAM-MCP-RESULTS.json) |
 | Подключить третьего и следующих исполнителей с отдельными ID | [Именованные исполнители](TEAM-WORKERS.md) · [Проверка очереди и отчётов](TEAM-WORKERS-RESULTS.json) |
 | Проверить, могут ли роли прочитать очередь и утверждённый профиль | [Проверка Team MCP](TEAM-CONNECTION.md) · [Результаты](TEAM-CONNECTION-RESULTS.json) |

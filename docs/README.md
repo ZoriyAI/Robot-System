@@ -28,6 +28,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Review the result and reproduce the OpenCode run | [Agent worker setup](AGENT-WORKER.en.md) · [OpenCode record](AGENT-WORKER-RESULTS.json) |
 | Plan nodes and move model files | [Cluster and datastore](MODEL-CLUSTER.en.md) |
 | Connect several agents to the same instructions and skills | [MCP Node](CLUSTER-MCP.en.md#mcp-node) · [Team workflow](TEAM-WORKFLOW.en.md) |
+| Send an agent a private letter and get a threaded reply | [Team Mail](TEAM-MAIL.en.md) · [Live results](TEAM-MAIL-RESULTS.json) |
 | Give a remote agent a role address for the team queue and skills | [Team MCP](TEAM-MCP.en.md) · [Live connections and claims](TEAM-MCP-RESULTS.json) |
 | Add a separate identity for the third and later workers | [Named workers](TEAM-WORKERS.en.md) · [Live claims and receipts](TEAM-WORKERS-RESULTS.json) |
 | Verify that the selected roles actually read the queue and profile | [Team MCP connection test](TEAM-CONNECTION.en.md) · [Live results](TEAM-CONNECTION-RESULTS.json) |

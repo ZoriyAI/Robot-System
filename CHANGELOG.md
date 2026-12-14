@@ -32,6 +32,10 @@
 
 - The RC33 push check stopped before Chromium ran because an unrelated Microsoft APT source on the hosted runner returned HTTP 403. The Chromium dependency step uses the runner’s signed Ubuntu sources. [Failed push check](https://github.com/ZoriyAI/Robot-System/actions/runs/49197208659/attempts/1)
 
+## 0.2.0-rc.37 · 2026-12-14
+
+- Team Mail adds addressed MCP messages, delivery receipts and replies in the same thread. Huihui, OpenCode 2, and ZeroClaw on Vultr returned correct answers through separate inboxes. The letter and receipt survived a restart. The agent skill gives the reply recipient explicitly after a local test selected its own identity. [Setup](docs/TEAM-MAIL.en.md) · [Live evidence](docs/TEAM-MAIL-RESULTS.json)
+
 ## 0.2.0-rc.36 · 2026-12-14
 
 - The temporary JSON bridge returned HTTP 400 for two catalog methods it advertised. The outside review connector now serves them through the pinned MCP SDK and preserves the original tool names, task scope and native review receipt. [Compatibility checks](docs/GROK-MCP-DISCOVERY-RESULTS.json)
