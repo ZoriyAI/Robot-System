@@ -1,0 +1,74 @@
+{
+  "environment": "Ubuntu QEMU native queue, pinned agentgateway, remote MCP client on existing Vultr over outbound SSH with loopback listeners",
+  "before": {
+    "task_ids": [
+      "55794985-860b-4ac0-a3e7-33fe607fbfa5",
+      "5ca7bc6b-b70f-46b5-97ec-b1aedb679c16"
+    ],
+    "exclusive_both_directions": true,
+    "native_private_denied": true,
+    "missing_and_invalid_scope_denied": true,
+    "wrong_project_and_expired_denied": true,
+    "profile_sha256": "3b80e9de02bd32ff3a224c5968af398b37655802c8d2ef8a7d9dd1398aac7c9f",
+    "skill_sha256": "391c53018782795bf1e4b674bb3391d5fc34cd6a3ba70fbe540a61d20ab244d3",
+    "catalog": [
+      "cloud_task_read",
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "elapsed_s": 10.267
+  },
+  "after": {
+    "withdrawn_denied": true,
+    "other_bound_task_remained_readable": true,
+    "catalog": [
+      "cloud_task_read",
+      "cluster_instructions",
+      "skills_list",
+      "skills_read"
+    ],
+    "elapsed_s": 4.676
+  },
+  "same_gateway_token": true,
+  "native_scope_filters": true,
+  "local_tasks_remained": true,
+  "keys_on_gateway": [
+    "cloud-reviewer"
+  ],
+  "source_sha256": {
+    "service_node/manager.py": "140e472999d5a9b3fe477c4175c958f903f5788b339b438fa93bd6dae8325d9d",
+    "service_node/cloud_review.py": "593641f0335c764a1dc49e73de426967500d122fd00a849e33d85da714665b6d",
+    "model_server/team_mcp_node.py": "8675462afeeaed5910360cd34963ff8462671185d68e43cf3347e4d08dbfc5e8",
+    "studio.py": "bed28233274a13027b5f802be96423f6d7390c42de486cf95bd05add524cd6e5",
+    "studio_web/studio.js": "7670668ac2b2aa1dee181d1d3563a7d594e1cbb5e0b4d095d6c2e69642b3eeff",
+    "examples/cloud-review-profile/manifest.json": "b6a08df74efad6cec648860624568db9f663914c7bd33e0c8c176d454e03668a"
+  },
+  "schema": 1,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "ordinary_task_private": true,
+      "approved_visible": true,
+      "withdrawal_confirmed": false,
+      "focused_result": true,
+      "overflow": false,
+      "issued_claims_match": true,
+      "capture": "assets/studio-cloud-task-token.en.png",
+      "capture_sha256": "838074de410e9d346cd752036786d185eb429eb2985c72eccde0f75951af8053"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "ordinary_task_private": true,
+      "approved_visible": true,
+      "withdrawal_confirmed": true,
+      "focused_result": true,
+      "overflow": false,
+      "issued_claims_match": true,
+      "capture": "assets/studio-cloud-task-token.ru.png",
+      "capture_sha256": "880c9f865e53fd4d655d888a7660e6ea6e07867eaaf878a6f47b0b88f16f8afe"
+    }
+  ]
+}

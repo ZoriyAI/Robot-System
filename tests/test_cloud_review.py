@@ -75,6 +75,22 @@ class CloudReviewTests(unittest.TestCase):
         self.assertTrue(self.node.authorization_roles(self.config)[2])
         self.assertEqual(self.node.read_key(CLOUD_REVIEW_ROLE), key)
 
+    def test_task_bound_route_checks_arguments_in_the_http_authorization_layer(self):
+        self.enable()
+        self.settings["require_cloud_task_claim"] = True
+        config, report = self.load_gateway()
+        self.assertTrue(report["cloud_task_claim_required"])
+        policies = config["routes"][0]["policies"]
+        self.assertIn("mcp.tool.arguments.task_id == jwt.task_id", policies["authorization"]["rules"][0])
+        self.assertIn("has(jwt.exp)", policies["authorization"]["rules"][0])
+        self.assertNotIn("mcp.tool.arguments", " ".join(policies["mcpAuthorization"]["rules"]))
+        self.settings["require_cloud_task_claim"] = False
+        _, relaxed = self.load_gateway()
+        self.assertFalse(relaxed["cloud_task_claim_required"])
+        with patch.object(self.node, "task_operation", return_value=self.item):
+            self.assertEqual(self.node.cloud_visibility(TASK_ID)["token_claims"],
+                             {"project": self.project, "role": CLOUD_REVIEW_ROLE, "sub": CLOUD_REVIEW_ROLE, "task_id": TASK_ID})
+
     def test_projection_excludes_internal_data_and_refuses_unmarked_tasks(self):
         with patch.object(self.node, "task_operation", return_value=self.item) as invoke:
             preview = read_cloud_task(self.node, TASK_ID)

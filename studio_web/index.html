@@ -114,6 +114,12 @@
             </div>
           </form>
           <p id="cloud-review-status" role="status" tabindex="-1"></p>
+          <details id="cloud-review-claims" hidden>
+            <summary data-copy="cloudReviewClaims">Claims for a one-task token</summary>
+            <p data-copy="cloudReviewClaimsHelp">Use these fields with your trusted token issuer. The issuer supplies the audience, expiration and signature.</p>
+            <textarea id="cloud-review-claims-text" data-copy-label="cloudReviewClaims" rows="7" readonly spellcheck="false"></textarea>
+            <button type="button" class="secondary" id="cloud-review-copy-claims" data-copy="cloudReviewCopyClaims">Copy claims</button>
+          </details>
           <a id="cloud-review-guide" href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/CLOUD-REVIEW.en.md" target="_blank" rel="noopener" data-copy="cloudReviewGuide">Connect the review role ↗</a>
         </details>
         <div id="service-node-details" class="mcp-details" hidden>

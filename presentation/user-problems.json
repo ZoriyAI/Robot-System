@@ -336,6 +336,27 @@
     }
   },
   {
+    "id": "outside-review-token-scope",
+    "guide": "#studio-cloud-task-token",
+    "proof": "CLOUD-TASK-TOKENS-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "Each outside reviewer should see their assignment only",
+      "action": "Require a signed task ID on the review route and copy the selected task’s claims in Studio.",
+      "evidence": "Two Vultr tokens read separate approved IDs and were refused on the other. Withdrawing one task preserved access to the second.",
+      "guideLabel": "Set up task-bound tokens",
+      "proofLabel": "Two-token verification"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "У каждого внешнего наблюдателя своя задача",
+      "action": "Включите проверку подписанного ID в маршруте и скопируйте поля выбранной задачи из Studio.",
+      "evidence": "Два токена с Vultr прочитали каждый свой ID. Закрытие доступа к одной задаче сохранило доступ ко второй.",
+      "guideLabel": "Настроить токены по ID",
+      "proofLabel": "Проверка двух токенов"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",
