@@ -315,6 +315,27 @@
     }
   },
   {
+    "id": "outside-review-task-access",
+    "guide": "#studio-cloud-review",
+    "proof": "CLOUD-REVIEW-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "An outside reviewer only needs the task I selected",
+      "action": "Share the title and description of one task. Check or withdraw its access from Studio.",
+      "evidence": "A client on Vultr read the approved ID, was denied the internal task, and lost access after withdrawal. Both tasks stayed in the queue.",
+      "guideLabel": "Open the outside review workflow",
+      "proofLabel": "Ubuntu and Vultr results"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Внешнему наблюдателю нужна только выбранная мной задача",
+      "action": "Откройте доступ к заголовку и описанию задачи. Проверить и закрыть доступ можно в Studio.",
+      "evidence": "Клиент на Vultr прочитал одобренный ID. Внутреннюю задачу он не прочитал, а после закрытия доступа получил отказ по обеим. Задачи остались в очереди.",
+      "guideLabel": "Открыть сценарий внешнего просмотра",
+      "proofLabel": "Результаты Ubuntu и Vultr"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

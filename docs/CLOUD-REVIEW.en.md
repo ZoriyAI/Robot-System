@@ -1,0 +1,56 @@
+# Give an outside reviewer access to one approved task
+
+[Русский](CLOUD-REVIEW.md) · [Team MCP](TEAM-MCP.en.md) · [Hosted client work](https://github.com/ZoriyAI/Robot-System/issues/164)
+
+Use the outside-review role when a second machine needs to read a deliberately shared task. The reviewer gets the task title and description by full ID, plus instructions and skills from a separate approved profile. The ordinary team queue and memory stay in the team workspace. The operator can withdraw the task's access in Studio.
+
+## Prepare the Service Node in Viewfinder Studio
+
+1. Pause the workers, wait for active work to finish, and select **Stop services**. In **Share a task with an outside reviewer**, select **Enable outside review**. Start the Service Node again.
+2. When adding a task, review its title and description. Select **Allow an outside reviewer to read this title and description** and submit the task. Copy its full ID when Studio confirms that it is available for outside review. The default for every task is team access.
+3. Open **Share a task with an outside reviewer** again. Enter the task ID and select **Check outside access**. When the reviewer has access, Studio offers **Withdraw outside access**. The task stays visible to the team after withdrawal. A receipt hash only identifies the content fetched at that time. Clients are responsible for copies they have already fetched.
+
+## Connect the private review route
+
+Use the same pinned agentgateway and trusted issuer setup as Team MCP. Put the settings in an owner-only directory. With a separate gateway, use the Service Node's `service.json`, its current `api-tokens.json` manifest, and just `cloud-reviewer.key` for this route. Set `task_port` in the gateway copy of `service.json` to the loopback end of the existing private connection to the native queue.
+
+The example includes only the outside profile. The published [example profile](../examples/cloud-review-profile) has its own instructions, skill and SHA‑256 manifest. If you also serve regular team roles from the same gateway, use a different regular `profile` and list every planned role explicitly.
+
+~~~json
+{
+  "gateway_binary": "/private/agentgateway-linux-amd64",
+  "service_state": "/private/review-queue-credentials",
+  "cloud_profile": "/path/to/Robot-System/examples/cloud-review-profile",
+  "issuer": "https://identity.example.org",
+  "audience": "robot-system-cloud-review",
+  "jwks": "/private/issuer-public-keys.json",
+  "listen_port": 39367,
+  "roles": ["cloud-reviewer"]
+}
+~~~
+
+~~~sh
+python3 -B -m model_server.team_mcp_node /private/cloud-review.json --check
+python3 -B -m model_server.team_mcp_node /private/cloud-review.json
+~~~
+
+Issue a short-lived JWT with the configured issuer, audience and project. Set both `role` and `sub` to `cloud-reviewer`. Use the role address printed by `--check`. A client on a remote machine can connect to its own loopback end of a protected SSH channel. For a controlled test, the home machine can open a reverse forward to a rented host it already trusts.
+
+~~~sh
+ssh -NT -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes \
+  -R 127.0.0.1:39367:127.0.0.1:39367 reviewer-host.example.org
+~~~
+
+In that example the client on the rented machine uses `http://127.0.0.1:39367/mcp/cloud-reviewer`. It presents the JWT over that private connection. Its catalog contains `cluster_instructions`, `skills_list`, `skills_read` and `cloud_task_read`. Give it only the full ID of the approved task. Check the returned ID and SHA‑256 against the evidence it reports.
+
+For reproducibility, the receipt digest hashes a UTF‑8 JSON object with keys `task_id`, `title`, `description`, sorted keys, compact separators and unescaped Unicode. The native grant uses only the project's outside-review tag. The queue interprets multiple allowed tags as alternatives, so the ordinary project tag belongs only on the regular team role grant. [Task Orchestrator scope rules](https://github.com/jpicklyk/task-orchestrator/wiki/api-rest#3-scope-filtering)
+
+## What was verified
+
+An MCP client on the existing Vultr machine connected through an outbound SSH tunnel to a pinned Team MCP gateway and the native Ubuntu QEMU queue. It read one approved task and matched the instruction, skill and task hashes. A private task, random task ID, foreign project and expired token were refused. After the operator withdrew access from the Russian phone layout, the same valid token also received a refusal for the previously shared ID. The operator could still read both tasks at their original IDs. The gateway had one scoped native key.
+
+The first series of client checks took **10.737 s**. This includes the catalog, profile, task and refusal checks on this specific connection. [English Studio capture](assets/studio-cloud-review.en.png) · [Native test record](CLOUD-REVIEW-RESULTS.json)
+
+## Hosted clients and the next verification
+
+Provider documentation describes browser connectors for Grok, Grok Bot custom remote connectors, Kimi Hosted Agents and Gemini Managed Agents. They use different setup and authentication paths. The private SSH experiment verifies the Robot-System role. Direct provider enrollment with the intended account, HTTPS, token lifecycle and background behavior is tracked separately. [Grok browser](https://docs.grok.com/grok/connectors#custom-mcp-connectors) · [Grok Bot](https://docs.grok.com/grok-bot/mcp) · [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Acceptance](https://github.com/ZoriyAI/Robot-System/issues/164)
