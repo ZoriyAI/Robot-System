@@ -498,6 +498,12 @@
       "receipts": [],
       "note": "Two OpenCode workers completed two tasks per run. A single managed Main permit kept the waiting task in the queue with zero attempts; it later ran with the same ID.",
       "note_ru": "Два OpenCode-исполнителя вернули по два отчёта за каждый прогон. При одном разрешении Main ожидающая задача осталась в очереди без попыток и затем запустилась с тем же ID."
+    },
+    {
+      "tag": "v0.2.0-rc.36",
+      "receipts": [],
+      "note": "The scoped HTTPS connector replaced empty HTTP 400 catalog responses with standard MCP replies. An independent client verified all five tools, the original task hash and denied access to another task.",
+      "note_ru": "HTTPS-коннектор ответил на объявленные каталоги MCP. Независимый клиент увидел пять инструментов, получил SHA-256 исходной задачи и отказ по чужому ID."
     }
   ]
 }

@@ -2197,6 +2197,7 @@ test("The showcase explains private coverage and the one-slot result in both lan
     await expect(status).toContainText(/VMware Workstation/);
     await expect(status).toContainText(/Grok Deep/);
     await expect(status.locator("a[href$='GROK-MCP-PHONE-RESULTS.json']")).toBeVisible();
+    await expect(status.locator("#review-connector-discovery a[href$='GROK-MCP-DISCOVERY-RESULTS.json']")).toBeVisible();
     await expect(status.getByRole("link").last()).toHaveAttribute("href",
       language==="en"?/CLUSTER-READINESS\.en\.md$/:/CLUSTER-READINESS\.md$/);
     const pair=page.locator("#shared-model-workers");

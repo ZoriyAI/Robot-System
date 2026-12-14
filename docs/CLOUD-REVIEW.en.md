@@ -109,6 +109,35 @@ In the live trial, ZeroClaw 0.9.0 with Qwen3-4B on Vultr reviewed a four-check r
 
 - In Grok chat, open **Connectors → New Connector → Custom**. Grok needs an Internet-reachable MCP URL. Use a dedicated HTTPS endpoint for the outside-review profile and check the available sign-in flow on the selected account. [Grok connectors](https://docs.grok.com/grok/connectors#custom-mcp-connectors)
 - In Grok Bot desktop, open **Connect apps → Add a custom connector → Remote HTTPS**. Grok Bot supports Streamable HTTP, OAuth and an Authorization header. An initial test can use a short-lived bearer token for one task and one report. Set reusable instructions as a skill or expose the approved skill through a tool. [Grok Bot setup](https://docs.grok.com/grok-bot/computer-and-apps#connect-an-app) · [MCP authentication and tools](https://docs.grok.com/grok-bot/mcp)
-- For background checks, Grok Bot supports scheduled and webhook-triggered routines. Start by verifying a real manual tool call and the report SHA-256 in Studio. Then verify that a routine calls the connector and returns a new assigned report. A successful webhook response confirms receipt of the trigger. [Routine triggers](https://docs.grok.com/grok-bot/routine-triggers)
+- For background checks, Grok Bot supports scheduled and webhook-triggered routines. Start by verifying a real manual tool call and the report SHA-256 in Studio. Then verify that the routine calls the connector and returns the assigned task ID and SHA-256. A successful webhook response confirms receipt of the trigger. [Routine triggers](https://docs.grok.com/grok-bot/routine-triggers)
 
-ZeroClaw passed the private SSH trial. Grok on a phone discovered five tools, read the synthetic task and submitted the expected HOLD on a device-check timeout. The native queue returned the same receipt SHA-256 reported by the client. This trial used an expiring HTTPS link for the isolated fixture. Background runs and persistent team access have separate acceptance. [Mobile Grok receipt](GROK-MCP-PHONE-RESULTS.json) Kimi Hosted Agents and Gemini Managed Agents each have a separate setup path. [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Acceptance](https://github.com/ZoriyAI/Robot-System/issues/164)
+ZeroClaw passed the private SSH trial. Grok on a phone discovered five tools, read the synthetic task and submitted the expected HOLD on a device-check timeout. The native queue returned the same receipt SHA-256 reported by the client. A scheduled read later returned the original task and SHA-256 without another submission. Persistent team access, Kimi Hosted Agents and Gemini Managed Agents have separate acceptance. [Mobile Grok receipt](GROK-MCP-PHONE-RESULTS.json) · [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Acceptance](https://github.com/ZoriyAI/Robot-System/issues/164)
+
+## Check discovery and scheduled reads
+
+The temporary JSON bridge used during the first phone test returned HTTP 400 to the resource and prompt catalogs it advertised. The review connector now uses the pinned MCP SDK, exposes the stable name `robot-system-review`, answers both catalogs, and returns JSON-RPC `-32601` for an unsupported method. `tools/list` gives the exact names clients can call. [Protocol and live checks](GROK-MCP-DISCOVERY-RESULTS.json) · [MCP tool discovery](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#listing-tools)
+
+If Grok reports `namespace not found` in its search, select the installed **Robot-System Review** connector and ask it to call `cloud_task_read` directly with the assigned task ID. Verify that ID and SHA-256 in the reply. For a routine that just checks availability, save that direct read as the action. A successful direct call returns the task digest. The connected Grok client also completed a direct read after the transport update. [Grok Bot tool support](https://docs.grok.com/grok-bot/mcp)
+
+For an isolated test through an HTTPS relay that requires JSON responses, first set up the private signed Team MCP route above, including one task and one report claim. Install the pinned MCP requirements from the release and prepare an owner-only JSON file:
+
+~~~json
+{
+  "port": 39368,
+  "gateway_port": 39367,
+  "path": "/mcp/review/<random-invitation-component>",
+  "mcp_token": "<signed JWT for the assigned review>",
+  "expires": 0,
+  "public_origin": "https://review.example.org",
+  "tools": ["cloud_task_read"]
+}
+~~~
+
+Replace the path component with at least 32 random URL-safe characters, set `expires` to a Unix timestamp within 24 hours and within the token lifetime, and set the public origin to the exact address provided by your HTTPS relay. For a catalog with additional approved tools, include their exact names in `tools`. The signed Team MCP route still validates the task and report ID on every call.
+
+~~~sh
+chmod 600 /private/review-connector.json
+python3 -B -m model_server.review_connector /private/review-connector.json
+~~~
+
+Forward HTTPS traffic to the connector’s loopback port and give the intended reviewer the exact invitation URL. Keep the JSON file and URL private. To close the invitation, withdraw its task in Studio. The loopback connector expires separately at the configured time.

@@ -109,6 +109,35 @@ auto_approve = ["outside__read_outside_assignment", "outside__submit_outside_rep
 
 - В чате Grok откройте **Connectors → New Connector → Custom**. Grok должен видеть адрес MCP из интернета. Для профиля внешнего наблюдателя нужен отдельный HTTPS-адрес и проверка входа в выбранном аккаунте. [Коннекторы Grok](https://docs.grok.com/grok/connectors#custom-mcp-connectors)
 - В приложении Grok Bot откройте **Connect apps → Add a custom connector → Remote HTTPS**. Grok Bot поддерживает Streamable HTTP, OAuth и заголовок Authorization. Для первого теста можно взять короткоживущий токен на одну задачу и один отчёт. Инструкции передайте навыком Grok Bot или через инструмент чтения утверждённого навыка. [Настройка Grok Bot](https://docs.grok.com/grok-bot/computer-and-apps#connect-an-app) · [Авторизация и инструменты MCP](https://docs.grok.com/grok-bot/mcp)
-- Grok Bot умеет запускать фоновые процедуры по расписанию или вебхуку. Сначала проверьте ручной вызов и SHA-256 отчёта в Studio. Затем убедитесь, что фоновый запуск обращается к коннектору и сдаёт новый назначенный отчёт. Успешный ответ вебхука подтверждает приём запуска. [Запуск по расписанию и вебхуку](https://docs.grok.com/grok-bot/routine-triggers)
+- Grok Bot умеет запускать фоновые процедуры по расписанию или вебхуку. Сначала проверьте ручной вызов и SHA-256 отчёта в Studio. Затем убедитесь, что фоновый запуск обращается к коннектору и возвращает ID назначенной задачи и SHA-256. Успешный ответ вебхука подтверждает приём запуска. [Запуск по расписанию и вебхуку](https://docs.grok.com/grok-bot/routine-triggers)
 
-ZeroClaw прошёл проверку через приватный SSH. Grok с телефона увидел пять инструментов, прочитал синтетическую задачу и сдал верный отчёт HOLD о тайм-ауте проверки. Очередь вернула тот же SHA-256, что сообщил клиент. Испытание использовало временный HTTPS-адрес для изолированной задачи. Фоновые запуски и постоянный доступ команды требуют отдельной приёмки. [Протокол Grok с телефона](GROK-MCP-PHONE-RESULTS.json) Для Kimi Hosted Agents и Gemini Managed Agents действуют свои инструкции. [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Критерии проверки](https://github.com/ZoriyAI/Robot-System/issues/164)
+ZeroClaw прошёл проверку через приватный SSH. Grok с телефона увидел пять инструментов, прочитал синтетическую задачу и сдал верный отчёт HOLD о тайм-ауте проверки. Очередь вернула тот же SHA-256, что сообщил клиент. Фоновый запуск затем прочитал тот же ID и SHA-256. Постоянный доступ команды, Kimi Hosted Agents и Gemini Managed Agents проверяются отдельно. [Протокол Grok с телефона](GROK-MCP-PHONE-RESULTS.json) · [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Критерии проверки](https://github.com/ZoriyAI/Robot-System/issues/164)
+
+## Проверьте каталог и чтение по расписанию
+
+В первом тесте с телефона временный JSON-шлюз объявлял каталоги ресурсов и шаблонов. Запросы к обоим каталогам возвращали HTTP 400. Новый коннектор работает на закреплённом MCP SDK. Он объявляет постоянное имя `robot-system-review`, отвечает на оба каталога и возвращает ошибку JSON-RPC `-32601` для неизвестного метода. Через `tools/list` клиент получает точные имена доступных инструментов. [Протокол проверки](GROK-MCP-DISCOVERY-RESULTS.json) · [Каталог инструментов MCP](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#listing-tools)
+
+Если поиск в Grok сообщает `namespace not found`, выберите установленный коннектор **Robot-System Review** и попросите вызвать `cloud_task_read` по имени с ID разрешённой задачи. Сверьте ID и SHA-256 в ответе. Для проверки по расписанию сохраните этот прямой вызов как действие процедуры. Успешный прямой вызов возвращает SHA-256 задачи. Подключённый Grok прочитал её и после обновления транспорта. [Поддержка инструментов в Grok Bot](https://docs.grok.com/grok-bot/mcp)
+
+Для изолированного теста через HTTPS-шлюз, который требует JSON, сначала подготовьте приватный маршрут Team MCP и подпишите приглашение с ID одной задачи и одного отчёта. Установите закреплённые зависимости MCP из выпуска и сохраните JSON только для чтения владельцем:
+
+~~~json
+{
+  "port": 39368,
+  "gateway_port": 39367,
+  "path": "/mcp/review/<случайная-часть-адреса>",
+  "mcp_token": "<подписанный JWT приглашения>",
+  "expires": 0,
+  "public_origin": "https://review.example.org",
+  "tools": ["cloud_task_read"]
+}
+~~~
+
+Возьмите для пути не меньше 32 случайных символов, безопасных для URL. В `expires` укажите Unix-время истечения в пределах 24 часов и срока действия JWT. В `public_origin` укажите точный внешний HTTPS-адрес шлюза. Дополнительные разрешённые инструменты перечислите по имени в `tools`. Team MCP продолжает проверять ID задачи и отчёта при каждом вызове.
+
+~~~sh
+chmod 600 /private/review-connector.json
+python3 -B -m model_server.review_connector /private/review-connector.json
+~~~
+
+Направьте входящие HTTPS-запросы на порт коннектора в loopback и передайте назначенному наблюдателю точный адрес приглашения. Сами настройки и адрес храните приватно. Чтобы закрыть доступ досрочно, отзовите приглашение в Studio. Отдельный адрес перестанет принимать запросы в указанное время.
