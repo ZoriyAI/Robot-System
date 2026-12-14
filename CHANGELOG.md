@@ -33,6 +33,7 @@
 ## 0.2.0-rc.28 · 2026-12-14
 
 - Studio can check the actual Team MCP queue and profile before launching OpenCode. Verify both role catalogs, read a task by ID and recompute the selected skill hash. Four native Ubuntu scenarios covered expected reads, an expired worker token and an unreadable task. [Operator guide](docs/TEAM-CONNECTION.en.md) · [Results](docs/TEAM-CONNECTION-RESULTS.json)
+- The new status rows overflowed at 320 px because the value column kept its full content width. Status tables now wrap and stack on narrow screens.
 
 ## 0.2.0-rc.27 · 2026-12-14
 
