@@ -2,6 +2,7 @@
 
 import argparse
 from base64 import urlsafe_b64decode
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -21,7 +22,7 @@ from model_server.cluster_enrollment import save_config
 from model_server.team_roles import WORKER_PATTERN, is_worker_role
 from .manager import QueueUnavailable, ServiceNode, TRANSIENT_QUEUE_HTTP
 from .shared_attempts import OUTCOMES, receipt_key, timestamp
-from .worker import TaskWorker, worker_lock
+from .worker import AdapterCleanupError, TaskWorker, worker_lock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -334,10 +335,55 @@ class AgentNode:
                 state = "unknown"
         except ValueError as error:
             state = "access_denied" if str(error) == "agentNodeCredential" else "unknown"
+        return self.record_capacity(config,state)
+
+    def record_capacity(self, config, state):
         stamp = {"identity": self.capacity_identity(config), "state": state,
                  "observed_at": datetime.now(timezone.utc).isoformat(), "model": config["model"]}
         save_config(self.capacity_file, stamp)
         return state
+
+    def permit_request(self, config, path, body, *, allow_missing=False):
+        target = Request(config["main_url"] + path, data=json.dumps(body).encode(),
+                         headers={"Authorization":"Bearer " + config["main_key"], "Content-Type":"application/json"})
+        return response_json(target,failure="agentNodeMain",timeout=4,allow_missing=allow_missing)
+
+    @contextmanager
+    def model_admission(self, config, timeout):
+        trusted_binary(config["binary"])
+        permit = None
+        legacy = False
+        try:
+            observed = self.permit_request(config, "/agent-permit",
+                                           {"model":config["model"], "ttl_seconds":timeout + 90}, allow_missing=True)
+            if observed is None:
+                legacy = True
+                state = self.check_capacity(config)
+            elif observed.get("model") != config["model"]:
+                state = "unknown"
+            else:
+                state = observed.get("state")
+                value = observed.get("permit")
+                if state == "ready" and isinstance(value,str) and re.fullmatch(r"[0-9a-f]{32}",value):
+                    permit = value
+                elif state not in ("busy", "unavailable"):
+                    state = "unknown"
+        except ValueError as error:
+            state = "access_denied" if str(error) == "agentNodeCredential" else "unknown"
+        try:
+            if not legacy:
+                self.record_capacity(config,state)
+            yield state
+        except AdapterCleanupError:
+            # A runner may still be using the model. Its permit expires independently.
+            permit = None
+            raise
+        finally:
+            if permit is not None:
+                try:
+                    self.permit_request(config,"/agent-permit-release",{"permit":permit})
+                except ValueError:
+                    pass
 
     def last_capacity(self, config):
         if config is None or not self.capacity_file.is_file() or self.capacity_file.is_symlink():
@@ -394,7 +440,7 @@ class AgentNode:
 
     def worker(self, timeout=600, *, runner=None):
         return TaskWorker(self, self.role, self.runner if runner is None else runner,
-                          run_timeout=timeout, check_capacity=self.check_capacity, share_attempt=self.share_attempt,
+                          run_timeout=timeout, admission=self.model_admission, share_attempt=self.share_attempt,
                           read_usage=runner is None or Path(runner).resolve() == self.runner)
 
 

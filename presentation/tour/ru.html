@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Локальные модели на CPU, обучение LoRA, симуляция робота и рабочее место Robot X.">
+  <meta name="description" content="Запуск моделей на CPU, работа команды агентов, дообучение LoRA, симулятор и рабочее место Robot X.">
   <title>Robot-System · Краткий тур</title>
   <link rel="canonical" href="https://zoriyai.github.io/Robot-System/ru/tour/">
   <link rel="alternate" hreflang="en" href="https://zoriyai.github.io/Robot-System/tour/">
@@ -140,7 +140,24 @@
             <span class="reading"><a href="__ROOT__cluster-node32.ru.gif">Открыть GIF с развёртыванием</a><a href="__DOCS__CLUSTER-NODE32-RESULTS.json">Замеры развёртывания</a></span>
           </figcaption>
         </figure>
-        <p class="reading"><a href="__DOCS__CLUSTER-QUICKSTART.md">Первый запуск кластера</a><a href="../#cluster-flow">Полная демонстрация кластера</a><a href="../#main-bot-node-setup">Запуск Bot Node из Main</a><a href="../#cluster-maintenance">Пауза на время обслуживания ноды</a><a href="../#cluster-background-jobs">Запустить фоновую задачу</a><a href="../#cluster-diagnostics">Проверить связь с нодой</a></p>
+        <p class="reading"><a href="__DOCS__CLUSTER-QUICKSTART.md">Первый запуск кластера</a><a href="../#cluster-flow">Полная демонстрация кластера</a><a href="#agent-team">Организовать команду агентов</a><a href="../#main-bot-node-setup">Запуск Bot Node из Main</a><a href="../#cluster-maintenance">Пауза на время обслуживания ноды</a><a href="../#cluster-background-jobs">Запустить фоновую задачу</a><a href="../#cluster-diagnostics">Проверить связь с нодой</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="agent-team">
+      <h2>Распределите независимые задачи между агентами</h2>
+      <p class="section-lead">Service Node хранит общую очередь, утверждённые навыки и отчёты, которые можно сверить в Studio.</p>
+      <div class="scenarios agent-paths">
+        <article class="cluster scenario-content">
+          <h3>Подключите несколько OpenCode к одной модели</h3>
+          <p>При занятом слоте задача осталась в очереди. Две OpenCode-ноды вернули ожидаемые решения. Для одновременного инференса выделите независимые ресурсы моделей.</p>
+          <p class="reading"><a href="../#shared-model-workers">Открыть оба прогона</a><a href="__DOCS__AGENT-WORKER.md">Настроить исполнителя</a></p>
+        </article>
+        <article class="cluster scenario-content">
+          <h3>Пригласите внешнего наблюдателя на одну задачу</h3>
+          <p>ZeroClaw на приватной ноде Vultr вернул отчёт по исходному ID задачи. Studio подтвердила хеш. В Grok Bot предусмотрен свой MCP-коннектор. Подключение из аккаунта проверяется отдельным прогоном.</p>
+          <p class="reading"><a href="../#studio-outside-review-bot">Посмотреть проверенный отчёт</a><a href="__DOCS__CLOUD-REVIEW.md#облачные-клиенты-и-следующая-проверка">Узнать варианты подключения Grok</a></p>
+        </article>
       </div>
     </section>
 

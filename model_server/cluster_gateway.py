@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import re
-from secrets import compare_digest
+from secrets import compare_digest, token_hex
 import signal
 from sqlite3 import Error as DatabaseError
 from tempfile import TemporaryDirectory
@@ -18,7 +18,7 @@ from time import monotonic, sleep
 from urllib.parse import parse_qs
 
 from .cluster_batch import BatchQueue
-from .cluster_capacity import model_capacity
+from .cluster_capacity import MAX_AGENT_PERMIT_SECONDS, model_capacity
 from .cluster_diagnostics import PROBE_STATES, export_report, probe_worker
 from .cluster_enrollment import NodePanel, node_location
 from .cluster_plan import digest
@@ -67,6 +67,7 @@ class RoutingPool:
         self.lock = Condition()
         self.replicas = {}
         self.waiting = set()
+        self.agent_permits = {}
         self.last_turn = 0
 
     def report(self, replica, *, ready=True, context_window=None, maintenance=False, probe=None, transport="loopback",
@@ -144,6 +145,24 @@ class RoutingPool:
             entries = self.routable_entries(name)
             return model_capacity(name, len(entries), sum(not entry["active"] for entry in entries),
                                   name in self.waiting)
+
+    def reserve_agent(self, name, duration):
+        with self.lock:
+            now = self.clock()
+            self.agent_permits = {ticket:value for ticket,value in self.agent_permits.items() if now < value[1]}
+            ready = self.routable_entries(name)
+            if not ready:
+                return {"model":name, "state":"unavailable"}
+            existing = sum(model == name for model, _ in self.agent_permits.values())
+            if name in self.waiting or existing >= len(ready) or all(entry["active"] for entry in ready):
+                return {"model":name, "state":"busy"}
+            permit = token_hex(16)
+            self.agent_permits[permit] = (name, now + duration)
+            return {"model":name, "state":"ready", "permit":permit}
+
+    def release_agent(self, permit):
+        with self.lock:
+            return self.agent_permits.pop(permit, None) is not None
 
     def status(self):
         with self.lock:
@@ -416,6 +435,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400, {"error": {"message": "Provide one valid model ID."}})
         return self.reply(200, self.server.pool.capacity(name))
 
+    def agent_permit(self):
+        if self.headers.get("Transfer-Encoding") or self.headers.get_content_type() != "application/json":
+            return self.reply(400, {"error":{"code":"agent_permit_input"}})
+        try:
+            size = int(self.headers.get("Content-Length",""))
+            if not 1 <= size <= 1024:
+                raise ValueError
+            raw = self.rfile.read(size)
+            if len(raw) != size:
+                raise ValueError
+            body = json.loads(raw)
+            if not isinstance(body,dict):
+                raise ValueError
+            if self.path == "/v1/agent-permit-release":
+                if set(body) != {"permit"} or not isinstance(body["permit"],str) or not re.fullmatch(r"[0-9a-f]{32}", body["permit"]):
+                    raise ValueError
+                return self.reply(200, {"released":self.server.pool.release_agent(body["permit"])})
+            if set(body) != {"model","ttl_seconds"}:
+                raise ValueError
+            name = model_id(body["model"])
+            duration = body["ttl_seconds"]
+            if type(duration) is not int or not 1 <= duration <= MAX_AGENT_PERMIT_SECONDS:
+                raise ValueError
+        except (ValueError,TypeError,RecursionError):
+            return self.reply(400, {"error":{"code":"agent_permit_input"}})
+        except TimeoutError:
+            return self.reply(408, {"error":{"code":"agent_permit_input_timeout"}})
+        return self.reply(200, self.server.pool.reserve_agent(name,duration))
+
     def do_POST(self):
         if self.path == "/manage/panel-handoff":
             return self.panel_handoff()
@@ -425,6 +473,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.panel_api()
         if not self.authorized():
             return self.reply(401,{"error":{"message":"Gateway credential required."}})
+        if self.path in ("/v1/agent-permit", "/v1/agent-permit-release"):
+            return self.agent_permit()
         if self.path!="/v1/chat/completions":
             return self.reply(404,{"error":{"message":"Unknown route."}})
         if self.headers.get("Transfer-Encoding") or self.headers.get_content_type()!="application/json":

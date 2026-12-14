@@ -441,6 +441,27 @@
     }
   },
   {
+    "id": "shared-model-contention",
+    "guide": "#shared-model-workers",
+    "proof": "OPENCODE-SHARED-MODEL-RESULTS.json",
+    "en": {
+      "workflow": "Main · Agent Node",
+      "problem": "Two OpenCode workers want the same model at once",
+      "action": "Use current Main so a worker without a free permit leaves work in the queue. Add an independent model or validated replica for more inference capacity.",
+      "evidence": "Two real QEMU workers returned the expected decisions. The waiting task remained unclaimed and ran with its original ID when Main freed a slot.",
+      "guideLabel": "Compare the two runs",
+      "proofLabel": "Open the native receipts"
+    },
+    "ru": {
+      "workflow": "Main · Agent Node",
+      "problem": "Два OpenCode одновременно обращаются к одной модели",
+      "action": "Подключите актуальный Main. При занятом слоте задача остаётся в очереди. Для большего параллелизма добавьте независимую модель или проверенную реплику.",
+      "evidence": "Две QEMU-ноды вернули верные решения. Ожидающая задача сохранила свой ID и запустилась после освобождения слота.",
+      "guideLabel": "Сравнить два прогона",
+      "proofLabel": "Открыть протоколы"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

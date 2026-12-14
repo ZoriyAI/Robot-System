@@ -54,6 +54,13 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Install pinned browser runner
         run: |
+          # Chromium's native dependencies are provided by the Ubuntu archive.
+          # Keep vendor repositories on the hosted image out of this job's dependency lookup.
+          browser_apt_sources="$RUNNER_TEMP/robot-system-browser-apt"
+          install -d -m 0755 "$browser_apt_sources"
+          install -m 0644 /etc/apt/sources.list.d/ubuntu.sources "$browser_apt_sources/ubuntu.sources"
+          printf 'Dir::Etc::sourcelist "-";\nDir::Etc::sourceparts "%s";\nAcquire::Retries "3";\n' "$browser_apt_sources" |
+            sudo tee /etc/apt/apt.conf.d/99robot-system-browser-sources >/dev/null
           npm --prefix tests/browser ci --ignore-scripts --no-audit --no-fund
           npm --prefix tests/browser exec -- playwright install --with-deps chromium
       - name: Verify presentation and Studio in Chromium

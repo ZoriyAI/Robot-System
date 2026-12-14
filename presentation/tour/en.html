@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore local CPU models, LoRA training, robot simulation, and the Robot X workspace.">
+  <meta name="description" content="Explore CPU models, agent teams, LoRA training, robot simulation, and the Robot X workspace.">
   <title>Robot-System · Guided tour</title>
   <link rel="canonical" href="https://zoriyai.github.io/Robot-System/tour/">
   <link rel="alternate" hreflang="ru" href="https://zoriyai.github.io/Robot-System/ru/tour/">
@@ -140,7 +140,24 @@
             <span class="reading"><a href="__ROOT__cluster-node32.en.gif">Open the deployment GIF</a><a href="__DOCS__CLUSTER-NODE32-RESULTS.json">Deployment measurements</a></span>
           </figcaption>
         </figure>
-        <p class="reading"><a href="__DOCS__CLUSTER-QUICKSTART.en.md">Cluster quick start</a><a href="../#cluster-flow">Full cluster demonstration</a><a href="../#main-bot-node-setup">Set up a Bot Node from Main</a><a href="../#cluster-maintenance">Pause a Node for maintenance</a><a href="../#cluster-background-jobs">Run a background job</a><a href="../#cluster-diagnostics">Diagnose a Node</a></p>
+        <p class="reading"><a href="__DOCS__CLUSTER-QUICKSTART.en.md">Cluster quick start</a><a href="../#cluster-flow">Full cluster demonstration</a><a href="#agent-team">Coordinate an agent team</a><a href="../#main-bot-node-setup">Set up a Bot Node from Main</a><a href="../#cluster-maintenance">Pause a Node for maintenance</a><a href="../#cluster-background-jobs">Run a background job</a><a href="../#cluster-diagnostics">Diagnose a Node</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="agent-team">
+      <h2>Give independent work to several agents</h2>
+      <p class="section-lead">Use Service Node to keep one task queue, approved skills, and reports you can verify in Studio.</p>
+      <div class="scenarios agent-paths">
+        <article class="cluster scenario-content">
+          <h3>Share your model across OpenCode workers</h3>
+          <p>When the model slot was occupied, Main kept the waiting task in its original queue. Two OpenCode guests later returned the expected decisions. Use independent model capacity for concurrent inference.</p>
+          <p class="reading"><a href="../#shared-model-workers">See both timings and results</a><a href="__DOCS__AGENT-WORKER.en.md">Set up a worker</a></p>
+        </article>
+        <article class="cluster scenario-content">
+          <h3>Share one task with an outside reviewer</h3>
+          <p>ZeroClaw on a private Vultr node returned a report on its original task. Studio matched the report hash. Grok Bot documents a custom MCP connector, and testing its account connection requires a separate run.</p>
+          <p class="reading"><a href="../#studio-outside-review-bot">See the recorded review</a><a href="__DOCS__CLOUD-REVIEW.en.md#hosted-clients-and-the-next-verification">Check Grok connection options</a></p>
+        </article>
       </div>
     </section>
 

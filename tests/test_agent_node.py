@@ -151,7 +151,7 @@ class AgentNodeTests(TestCase):
                 self.assertEqual(observation["model"], "local-gguf")
                 self.assertIsNone(self.node.last_capacity({**config, "model": "other-model"}))
                 self.assertNotIn(config["main_key"], self.node.capacity_file.read_text())
-        self.assertEqual(response.call_args.args[0].full_url, "http://127.0.0.1:41305/v1/model-capacity?model=local-gguf")
+        self.assertEqual(response.call_args.args[0].full_url, "http://127.0.0.1:41305/v1/agent-permit")
         self.assertTrue(response.call_args.kwargs["allow_missing"])
         queue_call.assert_not_called()
         self.assertEqual(self.node.recent_attempts(), [])
@@ -168,6 +168,35 @@ class AgentNodeTests(TestCase):
         self.assertEqual(outcome, {"status": "idle", "reason": "empty_queue", "runner_started": False})
         self.assertEqual(self.node.last_capacity(config)["state"], "legacy")
         self.assertEqual(queue_call.call_args.args[2], "advance")
+
+    @patch("service_node.agent_node.team_call")
+    @patch("service_node.agent_node.response_json")
+    def test_permit_is_released_when_no_task_is_available(self, response, queue_call):
+        config=normalize_settings(self.inputs,"worker-one")
+        with self.node.locked(create=True):
+            self.node.prepare(config)
+        permit="a"*32
+        response.side_effect=[{"model":"local-gguf","state":"ready","permit":permit},{"released":True}]
+        queue_call.return_value={"ok":True,"data":{"results":[{"ok":True,"claimed":False}]}}
+        self.assertEqual(self.node.worker().tick()["status"],"idle")
+        self.assertEqual(len(response.call_args_list),2)
+        release=response.call_args_list[1].args[0]
+        self.assertTrue(release.full_url.endswith("/v1/agent-permit-release"))
+        self.assertEqual(json.loads(release.data),{"permit":permit})
+        self.assertNotIn(permit,self.node.capacity_file.read_text())
+
+    @patch("service_node.agent_node.response_json")
+    def test_unstopped_adapter_keeps_its_permit_until_main_expires_it(self, response):
+        from service_node.worker import AdapterCleanupError
+
+        config=normalize_settings(self.inputs,"worker-one")
+        with self.node.locked(create=True):
+            self.node.prepare(config)
+        response.return_value={"model":"local-gguf","state":"ready","permit":"a"*32}
+        with self.assertRaises(AdapterCleanupError):
+            with self.node.model_admission(config,75):
+                raise AdapterCleanupError("test runner did not stop")
+        response.assert_called_once()
 
     @patch("service_node.agent_node.AgentNode.worker")
     def test_scheduled_process_uses_agent_node_admission_path(self, worker):

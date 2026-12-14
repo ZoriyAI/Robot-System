@@ -30,6 +30,13 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+- The RC33 push check stopped before Chromium ran because an unrelated Microsoft APT source on the hosted runner returned HTTP 403. The Chromium dependency step uses the runner’s signed Ubuntu sources. [Failed push check](https://github.com/ZoriyAI/Robot-System/actions/runs/49197208659/attempts/1)
+
+## 0.2.0-rc.35 · 2026-12-14
+
+- Scheduled OpenCode workers can obtain an atomic Main permit per model before claiming a task. With one slot, the second worker stayed out of the adapter and later ran the original task. [Operator guide](docs/AGENT-WORKER.en.md#share-a-model-between-opencode-workers) · [Two live Ubuntu guests](docs/OPENCODE-SHARED-MODEL-RESULTS.json)
+- The bilingual showcase explains team work, private outside reviews and the difference between a cloud VM test and verified provider-account enrollment.
+
 ## 0.2.0-rc.34 · 2026-12-14
 
 - Service Node can start with a private IPv4 /26 range checked against existing Docker subnets and local routes. Studio distinguishes a full Docker address pool from a slow first Basic Memory read. The live Ubuntu guest kept the earlier task accessible while opening project memory on its internal network. [Setup](docs/SERVICE-NODE.en.md#choose-a-private-range-for-a-new-service-node) · [Native test](docs/SERVICE-NODE-NETWORK-RESULTS.json)

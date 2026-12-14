@@ -1,7 +1,7 @@
 """Claim at most one queued task and run an explicitly selected local agent adapter."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import fcntl
@@ -58,7 +58,7 @@ def worker_lock(root, role):
 
 class TaskWorker:
     def __init__(self, node, role, runner, *, run_timeout=600, lease_seconds=120, check_capacity=None,
-                 share_attempt=None, read_usage=False):
+                 admission=None, share_attempt=None, read_usage=False):
         if not is_worker_role(role):
             raise ValueError("Choose a worker role from the Service Node.")
         self.node = node
@@ -73,6 +73,7 @@ class TaskWorker:
         self.run_timeout = run_timeout
         self.lease_seconds = lease_seconds
         self.check_capacity = check_capacity
+        self.admission = admission
         self.share_attempt = share_attempt
         self.read_usage = read_usage
 
@@ -119,32 +120,38 @@ class TaskWorker:
             if not locked:
                 return {"status": "busy", "runner_started": False}
             config = self.node.load()
-            if self.check_capacity is not None:
-                state = self.check_capacity(config)
+            if self.admission is not None:
+                route = self.admission(config, self.run_timeout)
+            else:
+                route = nullcontext(self.check_capacity(config) if self.check_capacity is not None else "ready")
+            with route as state:
                 if state not in ("ready", "legacy"):
                     return {"status": "waiting_for_model", "reason": state, "runner_started": False}
-            attempt = secrets.token_hex(12)
-            lease = WorkerLease(monotonic() + self.lease_seconds)
-            receipt = self.advance(config, {"op": "claim", "ttlSeconds": self.lease_seconds, "claimRef": attempt,
-                "select": {"role": "queue", "type": "task", "tags": [config["project"]], "orderBy": "oldest"}})
-            if receipt.get("claimed") is not True:
-                return {"status": "idle", "reason": receipt.get("reason", "empty_queue"), "runner_started": False}
-            item_id = str(UUID(receipt["itemId"]))
-            try:
-                item = self.node.task_operation(config, self.role, "items_read", {"select": "get", "itemId": item_id})
-                if item.get("id") != item_id or not isinstance(item.get("title"), str):
-                    raise ValueError("The task returned after claim does not match the queue item.")
-                self.advance(config, {"op": "transition", "itemId": item_id, "trigger": "start"})
-                result = self.execute(config, item_id, attempt, item, lease)
-                if self.share_attempt is not None:
-                    self.record_publication(config, receipt, result)
-            except AdapterCleanupError:
-                raise
-            except Exception:
-                self.release(config, item_id, lease)
-                raise
-            result["claim_released"] = result["status"] != "lease_lost" and self.release(config, item_id, lease)
-            return result
+                return self.run_claim(config)
+
+    def run_claim(self, config):
+        attempt = secrets.token_hex(12)
+        lease = WorkerLease(monotonic() + self.lease_seconds)
+        receipt = self.advance(config, {"op": "claim", "ttlSeconds": self.lease_seconds, "claimRef": attempt,
+            "select": {"role": "queue", "type": "task", "tags": [config["project"]], "orderBy": "oldest"}})
+        if receipt.get("claimed") is not True:
+            return {"status": "idle", "reason": receipt.get("reason", "empty_queue"), "runner_started": False}
+        item_id = str(UUID(receipt["itemId"]))
+        try:
+            item = self.node.task_operation(config, self.role, "items_read", {"select": "get", "itemId": item_id})
+            if item.get("id") != item_id or not isinstance(item.get("title"), str):
+                raise ValueError("The task returned after claim does not match the queue item.")
+            self.advance(config, {"op": "transition", "itemId": item_id, "trigger": "start"})
+            result = self.execute(config, item_id, attempt, item, lease)
+            if self.share_attempt is not None:
+                self.record_publication(config, receipt, result)
+        except AdapterCleanupError:
+            raise
+        except Exception:
+            self.release(config, item_id, lease)
+            raise
+        result["claim_released"] = result["status"] != "lease_lost" and self.release(config, item_id, lease)
+        return result
 
     def record_publication(self, config, claim, result):
         private = self.node.root / result["receipt_path"]
