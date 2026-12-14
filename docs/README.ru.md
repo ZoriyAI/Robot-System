@@ -30,6 +30,7 @@
 | Подключить третьего и следующих исполнителей с отдельными ID | [Именованные исполнители](TEAM-WORKERS.md) · [Проверка очереди и отчётов](TEAM-WORKERS-RESULTS.json) |
 | Проверить, могут ли роли прочитать очередь и утверждённый профиль | [Проверка Team MCP](TEAM-CONNECTION.md) · [Результаты](TEAM-CONNECTION-RESULTS.json) |
 | Дать внешнему наблюдателю доступ к выбранной задаче и закрыть его | [Роль наблюдателя](CLOUD-REVIEW.md) · [Проверка QEMU и Vultr](CLOUD-REVIEW-RESULTS.json) |
+| Запустить Service Node с проверенной сетью IPv4 | [Настройка и диагностика](SERVICE-NODE.md#выберите-диапазон-для-нового-service-node) · [Протокол](SERVICE-NODE-NETWORK-RESULTS.json) |
 | Дать Bot Node конкретное ревью | [Настройка ZeroClaw](CLOUD-REVIEW.md#подключите-bot-node-к-приглашению) · [Ответ модели и протокол](OUTSIDE-REVIEW-BOT-RESULTS.json) |
 | Выдать токен на один подписанный ID отчёта | [Приглашение в Studio](CLOUD-REVIEW.md#выдайте-токен-на-один-id-отчёта) · [Проверка Vultr](CLOUD-SIGNED-INVITATION-RESULTS.json) |
 | Открыть внешний отчёт по исходной задаче | [Studio и инструмент отчёта](CLOUD-REVIEW.md#получите-отчёт-в-исходной-задаче) · [Протокол очереди](CLOUD-PROPOSALS-RESULTS.json) |

@@ -486,6 +486,12 @@
       "receipts": [],
       "note": "ZeroClaw 0.9.0 and Qwen3-4B on Vultr completed one signed review in 79.844 s. The model correctly decided to hold and named the timed-out check. Its receipt matched the native queue.",
       "note_ru": "ZeroClaw 0.9.0 и Qwen3-4B на Vultr выполнили ревью по подписанному приглашению за 79,844 с. Модель остановила выпуск из-за нужной проверки и вернула SHA-256, совпавший с очередью."
+    },
+    {
+      "tag": "v0.2.0-rc.34",
+      "receipts": [],
+      "note": "The native private-network run reached verified queue and Basic Memory reads in 164.689 s for the memory startup step. The extra OpenCode node returned the expected decision in 58.526 adapter seconds.",
+      "note_ru": "Этап запуска памяти до её проверенного чтения занял 164,689 с. Дополнительная OpenCode-нода вернула верное решение за 58,526 с работы адаптера."
     }
   ]
 }

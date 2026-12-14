@@ -2151,3 +2151,35 @@ test("Both locales show the verified Bot Node decision and native receipt", asyn
     expect(await pageSize(page)).toEqual([width,width]);
   }
 });
+
+test("A custom Service Node range stays editable after an overlap and is shown after startup", async ({page}) => {
+  const first="10.233.224.0/26";
+  const second="10.233.225.0/26";
+  const requests=[];
+  await page.route("**/api/service-node/status", route=>route.fulfill({json:{configured:false}}));
+  await page.route("**/api/service-node/start", route=>{
+    const input=route.request().postDataJSON();
+    requests.push(input.network_pool);
+    if(input.network_pool===first)
+      return route.fulfill({status:400,json:{error:"serviceNodeNetworkOverlap"}});
+    return route.fulfill({json:{task_mcp:"http://127.0.0.1:31492/mcp",project:"robot-service-aabbccddeeff",
+                                network_pool:second,tasks:true,memory:true}});
+  });
+  await page.setViewportSize({width:320,height:844});
+  await page.goto(studio+"/#setup");
+  const network=page.locator("#service-node-network-options");
+  await network.locator(":scope > summary").press("Enter");
+  await network.getByRole("textbox",{name:"Private IPv4 range"}).fill(first);
+  const start=page.locator("#service-node-start");
+  await start.click();
+  const status=page.locator("#service-node-status");
+  await expect(status).toContainText("overlaps an existing Docker network");
+  await expect(network).toBeVisible();
+  await network.getByRole("textbox",{name:"Private IPv4 range"}).fill(second);
+  await start.click();
+  await expect(status).toHaveText("The task queue and project notes responded.");
+  await expect(network).toBeHidden();
+  await expect(page.locator("#service-node-network-active")).toContainText(second);
+  expect(requests).toEqual([first,second]);
+  expect(await pageSize(page)).toEqual([320,320]);
+});

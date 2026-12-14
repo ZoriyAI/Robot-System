@@ -116,6 +116,8 @@ const cloudReviewImages = await localizedCapture("studio-cloud-review");
 const cloudReview = JSON.parse(await read("../docs/CLOUD-REVIEW-RESULTS.json"));
 const cloudTaskTokenImages = await localizedCapture("studio-cloud-task-token");
 const cloudTaskTokens = JSON.parse(await read("../docs/CLOUD-TASK-TOKENS-RESULTS.json"));
+const serviceNetworkImages = await localizedCapture("studio-service-network");
+const serviceNetwork = JSON.parse(await read("../docs/SERVICE-NODE-NETWORK-RESULTS.json"));
 const outsideReviewBotImages = await localizedCapture("studio-outside-review-bot");
 const outsideReviewBot = JSON.parse(await read("../docs/OUTSIDE-REVIEW-BOT-RESULTS.json"));
 const signedInvitationImages = await localizedCapture("studio-signed-invitation");
@@ -1251,6 +1253,31 @@ function studioOutsideReviewBot(russian) {
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
+function studioServiceNetwork(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = serviceNetworkImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const time = new Intl.NumberFormat(lang, {minimumFractionDigits: 3, maximumFractionDigits: 3});
+  const title = copy("Choose a private range for a separate Service Node", "Выберите приватную сеть отдельного Service Node");
+  const caption = copy("Studio verifies the task queue and project memory on the chosen private network.",
+    "Studio проверяет очередь и память на выбранной приватной сети.");
+  const guide = copy("SERVICE-NODE.en.md#choose-a-private-range-for-a-new-service-node",
+    "SERVICE-NODE.md#выберите-диапазон-для-нового-service-node");
+  const elapsed = time.format(serviceNetwork.native.memory_start_to_verified_read_s) + " " + copy("s", "с");
+  const review = time.format(serviceNetwork.new_agent.adapter_s) + " " + copy("s", "с");
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-service-network" aria-labelledby="studio-service-network-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-service-network-heading">${title}</h3>` +
+    `<p>${copy("The Ubuntu fixture refused an overlapping range and kept the original task accessible. The step that started Basic Memory and verified its project took",
+      "Ubuntu отклонила пересекающийся диапазон и сохранила исходную задачу. Этап запуска Basic Memory с проверкой проекта занял")} <strong>${elapsed}</strong>.</p>` +
+    `<p>${copy("The extra OpenCode node using this queue returned the correct release decision through Main. Its adapter took",
+      "Дополнительная OpenCode-нода в этой очереди вернула правильное решение по выпуску через Main. Адаптер отработал за")} <strong>${review}</strong>.</p>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up the network", "Настроить сеть")}</a>` +
+    `<a href="../docs/SERVICE-NODE-NETWORK-RESULTS.json">${copy("Read the Ubuntu and OpenCode checks", "Открыть проверки Ubuntu и OpenCode")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-service-network-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
 function mainBotNodeCase(russian) {
   const word = (en, ru) => russian ? ru : en;
   const number = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
@@ -2272,6 +2299,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-team-connection></div>', () => studioTeamConnectionCase(russian))
     .replace('<div data-studio-cloud-review></div>', () => studioCloudReviewCase(russian))
     .replace('<div data-studio-cloud-task-token></div>', () => studioCloudTaskTokenCase(russian))
+    .replace('<div data-studio-service-network></div>', () => studioServiceNetwork(russian))
     .replace('<div data-studio-outside-review-bot></div>', () => studioOutsideReviewBot(russian))
     .replace('<div data-studio-signed-invitation></div>', () => studioSignedInvitationCase(russian))
     .replace('<div data-studio-cloud-proposals></div>', () => studioCloudProposalCase(russian))

@@ -1,0 +1,18 @@
+# Used only for a new Service Node configured with its own private IPv4 range.
+networks:
+  queue:
+    ipam:
+      config:
+        - subnet: "${ROBOT_SERVICE_QUEUE_CIDR:?Set the private task subnet}"
+  downloads:
+    ipam:
+      config:
+        - subnet: "${ROBOT_SERVICE_DOWNLOADS_CIDR:?Set the private seed subnet}"
+  memory:
+    ipam:
+      config:
+        - subnet: "${ROBOT_SERVICE_MEMORY_CIDR:?Set the private memory subnet}"
+  team-readers:
+    ipam:
+      config:
+        - subnet: "${ROBOT_SERVICE_TEAM_READERS_CIDR:?Set the private Team Memory subnet}"

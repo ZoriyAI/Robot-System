@@ -193,6 +193,7 @@ def build_language(destination, language):
              "studio-team-connection-preview": ("src", f"studio-team-connection.{language}.png"),
              "studio-cloud-review-preview": ("src", f"studio-cloud-review.{language}.png"),
              "studio-cloud-task-token-preview": ("src", f"studio-cloud-task-token.{language}.png"),
+             "studio-service-network-preview": ("src", f"studio-service-network.{language}.png"),
              "studio-outside-review-bot-preview": ("src", f"studio-outside-review-bot.{language}.png"),
              "studio-signed-invitation-preview": ("src", f"studio-signed-invitation.{language}.png"),
              "studio-cloud-proposals-preview": ("src", f"studio-cloud-proposals.{language}.png"),
@@ -313,7 +314,7 @@ def build(destination):
     image_files.update(f"studio-named-worker.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-team-connection.{language}.png" for language in ("en", "ru"))
     image_files.update(f"studio-cloud-review.{language}.png" for language in ("en", "ru"))
-    image_files.update(f"{stem}.{language}.png" for stem in ("studio-cloud-task-token", "studio-cloud-proposals", "studio-signed-invitation", "studio-outside-review-bot")
+    image_files.update(f"{stem}.{language}.png" for stem in ("studio-cloud-task-token", "studio-cloud-proposals", "studio-signed-invitation", "studio-outside-review-bot", "studio-service-network")
                        for language in ("en", "ru"))
     image_files.update(f"cluster-flow.{language}.{extension}"
                        for language in ("en", "ru") for extension in ("png",))

@@ -81,6 +81,14 @@
           </div>
           <small id="service-node-status" role="status"></small>
         </div>
+        <details id="service-node-network-options" class="mcp-details" hidden>
+          <summary data-copy="serviceNodeNetworkOptions">Private network settings</summary>
+          <p data-copy="serviceNodeNetworkHelp">Use automatic addressing, or set an unused private IPv4 /26 supplied by your administrator.</p>
+          <label><span data-copy="serviceNodeNetworkLabel">Private IPv4 range</span>
+            <input id="service-node-network-pool" maxlength="18" autocomplete="off" spellcheck="false">
+          </label>
+        </details>
+        <p id="service-node-network-active" hidden></p>
         <details id="service-node-share-settings" class="mcp-details" hidden>
           <summary data-copy="teamAttemptsSetup">Share agent results with the team</summary>
           <p data-copy="teamAttemptsSetupHelp">Pause your workers and stop the Service Node. Enable sharing, start the Service Node again, then restart Team MCP and refresh the Agent Node connections.</p>

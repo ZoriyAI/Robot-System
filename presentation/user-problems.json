@@ -420,6 +420,27 @@
     }
   },
   {
+    "id": "service-network-exhausted",
+    "guide": "#studio-service-network",
+    "proof": "SERVICE-NODE-NETWORK-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "Docker ran out of free subnets for my next Service Node",
+      "action": "Choose an unused private range for a separate Node; Studio checks for overlaps before saving it.",
+      "evidence": "Ubuntu refused the duplicate range, kept the task, and verified project memory. A separate OpenCode worker used the new queue.",
+      "guideLabel": "Open the Service Node network check",
+      "proofLabel": "Read the lab evidence"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "Docker не выделяет сеть для следующего Service Node",
+      "action": "Укажите отдельный приватный диапазон. Studio проверит пересечения перед сохранением.",
+      "evidence": "Ubuntu отклонила повторный диапазон, сохранила задачу и открыла память проекта. Отдельный OpenCode работал с новой очередью.",
+      "guideLabel": "Открыть проверку сети",
+      "proofLabel": "Прочитать протокол"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

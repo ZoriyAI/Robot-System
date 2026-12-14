@@ -32,6 +32,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Add a separate identity for the third and later workers | [Named workers](TEAM-WORKERS.en.md) · [Live claims and receipts](TEAM-WORKERS-RESULTS.json) |
 | Verify that the selected roles actually read the queue and profile | [Team MCP connection test](TEAM-CONNECTION.en.md) · [Live results](TEAM-CONNECTION-RESULTS.json) |
 | Share and withdraw one approved task for outside review | [Outside role](CLOUD-REVIEW.en.md) · [QEMU and Vultr test](CLOUD-REVIEW-RESULTS.json) |
+| Start a separate Service Node with a checked private IPv4 range | [Configure or diagnose the network](SERVICE-NODE.en.md#choose-a-private-range-for-a-new-service-node) · [Native evidence](SERVICE-NODE-NETWORK-RESULTS.json) |
 | Let a Bot Node act on its invitation | [ZeroClaw setup](CLOUD-REVIEW.en.md#use-an-invitation-with-a-bot-node) · [Model review and receipt](OUTSIDE-REVIEW-BOT-RESULTS.json) |
 | Issue a token with one signed report ID | [Invitation in Studio](CLOUD-REVIEW.en.md#issue-a-token-for-one-report-id) · [Vultr verification](CLOUD-SIGNED-INVITATION-RESULTS.json) |
 | Read an outside report on the original task | [Studio and the bounded report tool](CLOUD-REVIEW.en.md#receive-a-report-on-the-same-task) · [Native receipt](CLOUD-PROPOSALS-RESULTS.json) |
