@@ -442,8 +442,8 @@
     {
       "tag": "v0.2.0-rc.26",
       "receipts": [],
-      "note": "The worker recovered from one HTTP 503 during a real Vultr review and shared a receipt in 25.951 s of adapter time. Four controlled lease trials ran separately.",
-      "note_ru": "При одном HTTP 503 исполнитель сохранил отчёт реальной проверки на Vultr за 25,951 с работы адаптера. Отдельно проверены четыре сценария продления."
+      "note": "A real Vultr review shared its receipt after one HTTP 503 in 32.921 s of adapter time. Six controlled trials include a 15 s claim after delayed setup.",
+      "note_ru": "Реальная проверка на Vultr сохранила отчёт после одного HTTP 503. Адаптер работал 32,921 с. Шесть контрольных прогонов включают захват на 15 с после задержки настройки."
     }
   ]
 }

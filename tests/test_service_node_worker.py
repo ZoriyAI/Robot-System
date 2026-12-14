@@ -146,6 +146,40 @@ class TaskWorkerTests(unittest.TestCase):
         self.assertLess(advance.call_args.kwargs["timeout"], 4)
         self.assertEqual(lease.confirmed_until, 112)
 
+    def test_short_claim_reserves_time_for_renewal_before_shutdown_margin(self):
+        worker = TaskWorker(self.node, "worker-one", self.runner, run_timeout=15, lease_seconds=15)
+        now = 100.0
+        lease = WorkerLease(now + 10.25)
+
+        def wait_once(*, input, timeout):
+            nonlocal now
+            if input is not None:
+                now += timeout
+                raise subprocess.TimeoutExpired(str(self.runner), timeout)
+            return None, None
+
+        with patch("service_node.worker.monotonic", side_effect=lambda: now), \
+                patch("service_node.worker.subprocess.Popen") as popen, \
+                patch("service_node.worker.stop_adapter"), \
+                patch("service_node.worker.load_result", return_value={"summary": "verified", "evidence": []}), \
+                patch.object(worker, "advance", return_value={"claimed": True}) as advance:
+            popen.return_value.returncode = 0
+            popen.return_value.communicate.side_effect = wait_once
+            receipt = worker.execute(self.node.load(), ITEM, "fixture", {"title": "Verify a short lease"}, lease)
+        self.assertEqual(receipt["status"], "awaiting_review")
+        self.assertEqual(advance.call_count, 2)
+        self.assertGreater(advance.call_args_list[0].kwargs["timeout"], 0.1)
+
+    def test_worker_can_renew_after_slow_setup_before_starting_an_adapter(self):
+        worker = TaskWorker(self.node, "worker-one", self.runner, lease_seconds=15)
+        lease = WorkerLease(108)
+        with patch("service_node.worker.monotonic", return_value=100), \
+                patch.object(worker, "advance", return_value={"claimed": True}) as advance:
+            receipt = worker.execute(self.node.load(), ITEM, "fixture", {"title": "Renew before starting"}, lease)
+        self.assertTrue(receipt["runner_started"])
+        self.assertEqual(receipt["status"], "awaiting_review")
+        self.assertEqual(advance.call_count, 2)
+
     def test_unconfirmed_lease_preserves_a_distinct_private_attempt(self):
         attempt = "5" * 24
         with patch.object(self.worker, "renew", side_effect=LeaseUnconfirmed("timeout")):

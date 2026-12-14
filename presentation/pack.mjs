@@ -1050,6 +1050,7 @@ function studioLeaseRecoveryCase(russian) {
     [copy("Updated worker with one HTTP 503", "Обновлённый исполнитель при одном HTTP 503"), copy("Confirmed again and shared result", "Подтвердил захват и сохранил отчёт")],
     [copy("Two transport errors", "Две ошибки связи"), copy("Stopped with renewal unconfirmed", "Остановился с неподтверждённым продлением")],
     [copy("Native queue refused renewal", "Очередь отказала в продлении"), copy("Stopped after the first refusal", "Остановился после первого отказа")],
+    [copy("15 s claim with delayed setup", "Захват на 15 с при задержке настройки"), copy("Renewed and shared result", "Продлил захват и сохранил отчёт")],
   ];
   const elapsed = number.format(leaseRecovery.real_model.elapsed_s) + " " + copy("s", "с");
   return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-lease-recovery" aria-labelledby="studio-lease-recovery-heading">` +

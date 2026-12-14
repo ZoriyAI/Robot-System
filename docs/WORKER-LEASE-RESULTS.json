@@ -4,7 +4,7 @@
   "source_sha256": {
     "service_node/agent_node.py": "2ae5cae7449568ad0172fae1c590b36252735d7ee86444281e18048af50d55dc",
     "service_node/manager.py": "a3f42d5b76d21aff476e08e567650a2fce5138315588ef5c4850a9355e6487d8",
-    "service_node/worker.py": "a854c8f15efc30745acf85c463cef7370ec62b435a046f230211d0325ac57101"
+    "service_node/worker.py": "7eaabe9ce5d5e46bc763f37882ad60773d1b02575ba6b8d575a8be6b84901d6a"
   },
   "trials": [
     {
@@ -13,11 +13,12 @@
         "simulated_503": 1,
         "native_release": false
       },
+      "adapter_started": true,
       "adapter_finished": false,
       "status": "lease_lost",
       "publication": "unconfirmed",
       "released": true,
-      "elapsed_s": 8.022,
+      "elapsed_s": 8.02,
       "case": "previous_transient",
       "shared_result": false
     },
@@ -27,11 +28,12 @@
         "simulated_503": 1,
         "native_release": false
       },
+      "adapter_started": true,
       "adapter_finished": true,
       "status": "awaiting_review",
       "publication": "stored",
       "released": true,
-      "elapsed_s": 11.553,
+      "elapsed_s": 11.939,
       "case": "recovered_transient",
       "shared_result": true
     },
@@ -41,11 +43,12 @@
         "simulated_503": 2,
         "native_release": false
       },
+      "adapter_started": true,
       "adapter_finished": false,
       "status": "lease_unconfirmed",
       "publication": "unconfirmed",
       "released": true,
-      "elapsed_s": 8.034,
+      "elapsed_s": 7.928,
       "case": "persistent_unconfirmed",
       "shared_result": false
     },
@@ -55,19 +58,54 @@
         "simulated_503": 0,
         "native_release": true
       },
+      "adapter_started": true,
       "adapter_finished": false,
       "status": "lease_lost",
       "publication": "unconfirmed",
       "released": false,
-      "elapsed_s": 9.879,
+      "elapsed_s": 9.207,
       "case": "explicit_denial",
       "shared_result": false
+    },
+    {
+      "scope": {
+        "heartbeats": 0,
+        "simulated_503": 0,
+        "native_release": false,
+        "setup_delay_s": 2.8
+      },
+      "adapter_started": false,
+      "adapter_finished": false,
+      "status": "lease_unconfirmed",
+      "publication": "unconfirmed",
+      "released": true,
+      "elapsed_s": 0.0,
+      "lease_seconds": 15,
+      "case": "short_lease_before_review_fix",
+      "shared_result": false
+    },
+    {
+      "scope": {
+        "heartbeats": 8,
+        "simulated_503": 0,
+        "native_release": false,
+        "setup_delay_s": 2.8
+      },
+      "adapter_started": true,
+      "adapter_finished": true,
+      "status": "awaiting_review",
+      "publication": "stored",
+      "released": true,
+      "elapsed_s": 12.706,
+      "lease_seconds": 15,
+      "case": "short_lease_after_review_fix",
+      "shared_result": true
     }
   ],
   "schema": 1,
   "real_model": {
     "scope": {
-      "heartbeats": 2,
+      "heartbeats": 3,
       "simulated_503": 1,
       "native_release": false
     },
@@ -75,7 +113,7 @@
     "status": "awaiting_review",
     "publication": "stored",
     "released": true,
-    "elapsed_s": 25.951,
+    "elapsed_s": 32.921,
     "exact_private_hash": true,
     "owner_rule_applied": true,
     "case": "real_model_transient",

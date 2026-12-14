@@ -33,7 +33,7 @@
 ## 0.2.0-rc.26 · 2026-12-14
 
 - A temporary queue timeout had stopped an adapter on its first failed claim renewal. The worker now retries a transient error once within its last confirmed lease, while keeping time for shutdown. A persistent outage leaves an unconfirmed receipt in Studio, and an explicit refusal ends the attempt. [Operator guide](docs/AGENT-WORKER.en.md#when-the-queue-stops-answering)
-- Four live Ubuntu trials covered the previous behavior, recovery, persistent errors and native refusal. A separate Qwen3‑4B run on Vultr survived one injected HTTP 503 and submitted the exact report in 25.951 s of adapter time. [Test results](docs/WORKER-LEASE-RESULTS.json)
+- Six live Ubuntu trials covered a single error, persistent errors, native refusal and a 15 s claim with delayed setup. The short claim now renews in time to start the adapter. A real Qwen3‑4B run on Vultr survived one injected HTTP 503 and submitted the exact report in 32.921 s of adapter time. [Test results](docs/WORKER-LEASE-RESULTS.json)
 - Long recovery outcomes widened both mobile showcases. The outcome labels now wrap in their own rows on narrow screens. Browser regressions cover 320 px, 390 px and desktop. [Recovery case](https://zoriyai.github.io/Robot-System/#studio-lease-recovery)
 
 ## 0.2.0-rc.25 · 2026-12-14

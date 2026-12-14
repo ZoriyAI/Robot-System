@@ -37,8 +37,8 @@ class LeaseUnconfirmed(ValueError):
 class WorkerLease:
     confirmed_until: float
 
-    def safe_seconds(self):
-        return self.confirmed_until - monotonic() - STOP_RESERVE_SECONDS
+    def safe_seconds(self, shutdown_reserve=STOP_RESERVE_SECONDS):
+        return self.confirmed_until - monotonic() - shutdown_reserve
 
 
 @contextmanager
@@ -87,10 +87,10 @@ class TaskWorker:
             raise ValueError("The task service did not confirm the requested action.")
         return record
 
-    def renew(self, config, item_id, lease):
+    def renew(self, config, item_id, lease, *, shutdown_reserve=STOP_RESERVE_SECONDS):
         operation = {"op": "heartbeat", "itemId": item_id, "ttlSeconds": self.lease_seconds}
         for _ in range(2):
-            remaining = lease.safe_seconds()
+            remaining = lease.safe_seconds(shutdown_reserve)
             if remaining <= 0.1:
                 break
             started = monotonic()
@@ -167,11 +167,19 @@ class TaskWorker:
         input_doc = {"task_id": item_id, "title": item["title"], "description": item.get("description"),
                      "project": config["project"], "attempt_id": attempt}
         started = monotonic()
-        may_start = lease.safe_seconds() > 0.1
+        status, runner_result = "lease_unconfirmed", None
+        may_start = False
+        try:
+            if lease.safe_seconds() <= 0.1:
+                # With no adapter running, renew before setting aside time to stop one.
+                self.renew(config, item_id, lease, shutdown_reserve=0)
+            may_start = lease.safe_seconds() > 0.1
+        except LeaseUnconfirmed:
+            pass
+        except ValueError:
+            status = "lease_lost"
         if may_start:
             status, runner_result = self.run_adapter(config, item_id, directory, input_doc, lease)
-        else:
-            status, runner_result = "lease_unconfirmed", None
         receipt = {"task_id": item_id, "attempt_id": attempt, "role": self.role, "status": status,
                    "runner_started": may_start, "elapsed_s": round(monotonic() - started, 3),
                    "recorded_at": datetime.now(timezone.utc).isoformat(), "result": runner_result}
@@ -190,7 +198,7 @@ class TaskWorker:
             try:
                 while True:
                     try:
-                        wait_for = min(interval, budget - monotonic(), lease.safe_seconds())
+                        wait_for = min(interval, budget - monotonic(), lease.safe_seconds() - HEARTBEAT_TIMEOUT)
                         process.communicate(input=payload, timeout=max(0.05, wait_for))
                         break
                     except subprocess.TimeoutExpired:
