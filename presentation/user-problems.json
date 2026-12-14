@@ -399,6 +399,27 @@
     }
   },
   {
+    "id": "outside-review-bot-setup",
+    "guide": "#studio-outside-review-bot",
+    "proof": "OUTSIDE-REVIEW-BOT-RESULTS.json",
+    "en": {
+      "workflow": "Bot Node",
+      "problem": "I want my bot to review only the task in its invitation",
+      "action": "Give a dedicated bot the scoped assignment and report tools.",
+      "evidence": "ZeroClaw and Qwen3-4B held a premature release and returned the native queue’s exact report hash.",
+      "guideLabel": "Connect a review bot",
+      "proofLabel": "Read the model result"
+    },
+    "ru": {
+      "workflow": "Bot Node",
+      "problem": "Боту в ревью нужна только задача из приглашения",
+      "action": "Выдайте боту инструменты чтения назначенной задачи и сдачи отчёта.",
+      "evidence": "ZeroClaw и Qwen3‑4B отложили преждевременный релиз и вернули точный SHA-256 отчёта из очереди.",
+      "guideLabel": "Подключить бота для ревью",
+      "proofLabel": "Прочитать результат модели"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

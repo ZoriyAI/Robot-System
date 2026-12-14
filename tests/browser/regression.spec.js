@@ -2136,3 +2136,18 @@ test("The signed invitation evidence and captures fit the localized showcase", a
     expect(await pageSize(page)).toEqual([width,width]);
   }
 });
+
+test("Both locales show the verified Bot Node decision and native receipt", async ({page}) => {
+  for (const [language,url,width] of [["en",defaultSite,1280],["ru",site,390]]) {
+    await page.setViewportSize({width,height:844});
+    await page.goto(url+"#studio-outside-review-bot");
+    const panel=page.locator("#studio-outside-review-bot");
+    const preview=panel.getByRole("img");
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview).toHaveAttribute("src",new RegExp("studio-outside-review-bot[.]"+language+"[.]png$"));
+    await expect.poll(()=>preview.evaluate(image=>image.complete && image.naturalWidth>0)).toBe(true);
+    await expect(panel).toContainText(language==="ru"?"79,844 с":"79.844 s");
+    await expect(panel.getByRole("link").last()).toHaveAttribute("href",/OUTSIDE-REVIEW-BOT-RESULTS\.json$/);
+    expect(await pageSize(page)).toEqual([width,width]);
+  }
+});

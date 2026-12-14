@@ -1,0 +1,66 @@
+{
+  "environment": "ZeroClaw on existing Vultr and signed Team MCP over private SSH to a QEMU Ubuntu Service Node",
+  "bot": {
+    "bot": "ZeroClaw 0.9.0",
+    "model": "qwen3-4b-q4-k-m",
+    "status": 0,
+    "elapsed_s": 79.844,
+    "allowed_tools": [
+      "outside__read_outside_assignment",
+      "outside__submit_outside_report"
+    ],
+    "receipt_id": "outside-review-98468a7edc611e6f0746a32b9af53e7c",
+    "receipt_sha256": "1b5fed01ef5f65159728965f6494c250ac7546fb442f72ff5d09896e731eebec"
+  },
+  "quality_checks": {
+    "blocked": true,
+    "named_blocker": true,
+    "cited_timeout": true
+  },
+  "matches_model_ack": true,
+  "task_role": "queue",
+  "native_report": {
+    "receipt_id": "outside-review-98468a7edc611e6f0746a32b9af53e7c",
+    "receipt_sha256": "1b5fed01ef5f65159728965f6494c250ac7546fb442f72ff5d09896e731eebec",
+    "schema": 1,
+    "task_id": "c34fe10b-dbb0-4c6b-bcf3-c8a5c6c29ec3",
+    "submission_id": "f94ac0af-da66-41d0-ad84-79ba4b400f6b",
+    "task_sha256": "f2c7c157ec1e1fa5da1a73c08eba56125b94b66a692fdd95bb6a46b71a91ed2c",
+    "summary": "The release cannot publish now. The Ubuntu device API check timed out, which is a blocking issue. The other checks passed, but this failure prevents the release from being approved.",
+    "evidence": [
+      "Ubuntu device API timed out"
+    ],
+    "source_current": true
+  },
+  "source_sha256": {
+    "model_server/outside_review_bot.py": "0a0418d8241f8a1549aeafc2bfc727956617f84ffb11949bcf4537f8185493d2",
+    "examples/cloud-review-profile/manifest.json": "6f088cdc5371c23115cccd506924901656d8ef216d1e7db291f67e051ee64bb0"
+  },
+  "schema": 1,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "ordinary_task_private": true,
+      "approved_visible": true,
+      "withdrawal_confirmed": false,
+      "focused_result": true,
+      "overflow": false,
+      "report_receipt_matches": true,
+      "capture": "assets/studio-outside-review-bot.en.png",
+      "capture_sha256": "7601b08e31c035bf4b59cca6026f8777ab8040a5578b0f580d2481af6fcad6c4"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "ordinary_task_private": true,
+      "approved_visible": true,
+      "withdrawal_confirmed": true,
+      "focused_result": true,
+      "overflow": false,
+      "report_receipt_matches": true,
+      "capture": "assets/studio-outside-review-bot.ru.png",
+      "capture_sha256": "d41ca871bb9efd8a03e4d1bb12681ac86dc8b6f66daf7e0b117b0089fde50a1e"
+    }
+  ]
+}

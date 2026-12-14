@@ -30,6 +30,10 @@
 - RC10 publication stopped after five minutes while the Ubuntu source job for the tagged commit was still running. The job later passed for the same commit, and the second publication attempt succeeded. The publication gate now allows about ten minutes while still requiring all four successful source checks for that exact commit. [First publication attempt](https://github.com/ZoriyAI/Robot-System/actions/runs/49065875771) · [Source evidence](https://github.com/ZoriyAI/Robot-System/actions/runs/49065867965)
 - The OCI verification for the regular channel originally required prerelease metadata. It now verifies the expected public channel for regular, release-candidate and preview tags and rejects a mismatch. [Release-channel tests](tests/test_release_channel.py)
 
+## 0.2.0-rc.33 · 2026-12-14
+
+- The invited Bot Node adapter reads the one signed assignment and its approved skill, then sends the report and verifies the receipt. ZeroClaw 0.9.0 with Qwen3-4B on Vultr correctly held a test release and returned the same SHA-256 as the native queue. [Setup](docs/CLOUD-REVIEW.en.md#use-an-invitation-with-a-bot-node) · [Live receipt](docs/OUTSIDE-REVIEW-BOT-RESULTS.json)
+
 ## 0.2.0-rc.32 · 2026-12-14
 
 - Studio prepares a unique report ID for the trusted issuer. A Team MCP setting can require that ID in the signed token for submissions. The Vultr test accepted a retry with the same receipt and refused extra IDs, while a read credential could still open the assigned task. [Guide](docs/CLOUD-REVIEW.en.md#issue-a-token-for-one-report-id) · [Native test](docs/CLOUD-SIGNED-INVITATION-RESULTS.json)

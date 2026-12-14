@@ -81,6 +81,30 @@ MCP-клиент на существующей машине Vultr подключ
 
 В приватном испытании Vultr поля из Studio разрешили запись по одному ID. Запросы с другим ID получили отказ до и после отправки. Повтор по исходному ID дал тот же SHA-256. Токены без корректного ID отчёта прочитали одобренную задачу, а при отправке получили отказ. [Снимок Studio](assets/studio-signed-invitation.ru.png) · [Протокол очереди](CLOUD-SIGNED-INVITATION-RESULTS.json)
 
+## Подключите Bot Node к приглашению
+
+Запустите адаптер на машине бота. Установите закреплённые зависимости MCP из репозитория и сделайте его Python-модули доступными клиенту. Подготовьте подписанное приглашение по инструкции выше, сохраните токен в закрытом файле с правами `0600` и передайте адаптеру путь к файлу. Токен читает процесс адаптера. Модель получает назначенную задачу, утверждённый навык и два инструмента ревью. Оставьте открытым приватный SSH-канал. Для нового приглашения запускайте отдельный процесс адаптера.
+
+Добавьте в ZeroClaw сервер, набор MCP и профиль прав из примера. Назначьте их отдельному агенту и выберите действующего провайдера модели. Первая команда может быть такой. **Прочитай назначенную задачу через MCP и верни краткий отчёт.**
+
+~~~toml
+[[mcp.servers]]
+name = "outside"
+command = "/path/to/robot-system-mcp-venv/bin/python"
+args = ["-B", "-m", "model_server.outside_review_bot", "--endpoint", "http://127.0.0.1:39367/mcp/cloud-reviewer", "--token-file", "/private/review.jwt"]
+
+[mcp_bundles.outside]
+servers = ["outside"]
+
+[risk_profiles.outside-review]
+level = "supervised"
+workspace_only = true
+allowed_tools = ["outside__read_outside_assignment", "outside__submit_outside_report"]
+auto_approve = ["outside__read_outside_assignment", "outside__submit_outside_report"]
+~~~
+
+На Vultr ZeroClaw 0.9.0 и Qwen3-4B за **79,844 с** проверили задачу о релизе с четырьмя проверками. Модель верно отложила публикацию из-за тайм-аута Ubuntu Device API, сдала заметку в очередь и указала в финальном ответе точный SHA-256. Studio прочитала отчёт после закрытия доступа. [Живой отчёт](OUTSIDE-REVIEW-BOT-RESULTS.json) · [Снимок Studio](assets/studio-outside-review-bot.ru.png) · [ZeroClaw MCP v0.9.0](https://github.com/zeroclaw-labs/zeroclaw/blob/v0.9.0/docs/book/src/tools/mcp.md)
+
 ## Облачные клиенты и следующая проверка
 
 В документации провайдеров описаны пользовательские коннекторы Grok, удалённый MCP для Grok Bot, Kimi Hosted Agents и Gemini Managed Agents. У них разные способы подключения и авторизации. Приватный SSH-тест подтверждает работу роли Robot-System. Прямое подключение в нужном аккаунте, HTTPS, отзыв токенов и фоновая работа проверяются отдельно. [Grok в браузере](https://docs.grok.com/grok/connectors#custom-mcp-connectors) · [Grok Bot](https://docs.grok.com/grok-bot/mcp) · [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Критерии проверки](https://github.com/ZoriyAI/Robot-System/issues/164)

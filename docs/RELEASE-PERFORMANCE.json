@@ -480,6 +480,12 @@
       "receipts": [],
       "note": "Studio supplied a signed report ID. The Vultr test verified the exact retry, denial of additional IDs and preserved read access in 16.139 s.",
       "note_ru": "Приглашение готовили в Studio. На Vultr за 16,139 с проверены точный повтор, отказ по дополнительному ID и сохранение доступа на просмотр."
+    },
+    {
+      "tag": "v0.2.0-rc.33",
+      "receipts": [],
+      "note": "ZeroClaw 0.9.0 and Qwen3-4B on Vultr completed one signed review in 79.844 s. The model correctly decided to hold and named the timed-out check. Its receipt matched the native queue.",
+      "note_ru": "ZeroClaw 0.9.0 и Qwen3-4B на Vultr выполнили ревью по подписанному приглашению за 79,844 с. Модель остановила выпуск из-за нужной проверки и вернула SHA-256, совпавший с очередью."
     }
   ]
 }
