@@ -450,6 +450,12 @@
       "receipts": [],
       "note": "A third worker joined the Ubuntu queue and used OpenCode with Qwen3‑4B on Vultr. Adapter time was 28.617 s for one review.",
       "note_ru": "Третий исполнитель подключился к очереди Ubuntu и выполнил проверку в OpenCode с Qwen3‑4B на Vultr. Время одного прогона адаптера — 28,617 с."
+    },
+    {
+      "tag": "v0.2.0-rc.28",
+      "receipts": [],
+      "note": "One native test verified both role catalogs, exact task and approved skill in 6.414 s. Separate runs exercised an expired worker token and an unreadable ID.",
+      "note_ru": "В живом тесте проверка двух ролей, точного ID и утверждённого навыка заняла 6,414 с. Отдельно проверены просроченный токен и недоступный ID."
     }
   ]
 }

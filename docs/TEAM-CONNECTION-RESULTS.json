@@ -1,0 +1,166 @@
+{
+  "environment": "Native Task Orchestrator in Ubuntu QEMU, Team MCP over loopback and private SSH",
+  "exact_task": {
+    "ready": true,
+    "profile": {
+      "instructions": "verified",
+      "skill": "verified",
+      "instructions_sha256": "7288d2ee7418519e35f2084b5cde2e5ffd1b68758878aa73b5edbf5d554192ec",
+      "verified_skill": {
+        "name": "robot-system-agent",
+        "revision": 1,
+        "sha256": "65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc"
+      }
+    },
+    "roles": [
+      {
+        "role": "worker-qa",
+        "catalog": "verified",
+        "queue": "verified"
+      },
+      {
+        "role": "viewer",
+        "catalog": "verified",
+        "queue": "verified"
+      }
+    ],
+    "task_id": "f6005d44-662e-4e8b-a749-b7119c95adfe",
+    "elapsed_ms": 6414,
+    "advertised": {
+      "memory": false,
+      "github": true,
+      "receipts": true,
+      "metrics": true
+    }
+  },
+  "bounded_queue": {
+    "ready": true,
+    "profile": {
+      "instructions": "verified",
+      "skill": "verified",
+      "instructions_sha256": "7288d2ee7418519e35f2084b5cde2e5ffd1b68758878aa73b5edbf5d554192ec",
+      "verified_skill": {
+        "name": "robot-system-agent",
+        "revision": 1,
+        "sha256": "65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc"
+      }
+    },
+    "roles": [
+      {
+        "role": "worker-qa",
+        "catalog": "verified",
+        "queue": "verified"
+      },
+      {
+        "role": "viewer",
+        "catalog": "verified",
+        "queue": "verified"
+      }
+    ],
+    "task_id": null,
+    "elapsed_ms": 6340,
+    "advertised": {
+      "memory": false,
+      "github": true,
+      "receipts": true,
+      "metrics": true
+    }
+  },
+  "expired_worker": {
+    "ready": false,
+    "profile": {
+      "instructions": "verified",
+      "skill": "verified",
+      "instructions_sha256": "7288d2ee7418519e35f2084b5cde2e5ffd1b68758878aa73b5edbf5d554192ec",
+      "verified_skill": {
+        "name": "robot-system-agent",
+        "revision": 1,
+        "sha256": "65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc"
+      }
+    },
+    "roles": [
+      {
+        "role": "worker-qa",
+        "catalog": "denied",
+        "queue": "skipped"
+      },
+      {
+        "role": "viewer",
+        "catalog": "verified",
+        "queue": "verified"
+      }
+    ],
+    "task_id": "f6005d44-662e-4e8b-a749-b7119c95adfe",
+    "elapsed_ms": 4505,
+    "advertised": {
+      "memory": false,
+      "github": true,
+      "receipts": true,
+      "metrics": true
+    }
+  },
+  "unreadable_id": {
+    "ready": false,
+    "profile": {
+      "instructions": "verified",
+      "skill": "verified",
+      "instructions_sha256": "7288d2ee7418519e35f2084b5cde2e5ffd1b68758878aa73b5edbf5d554192ec",
+      "verified_skill": {
+        "name": "robot-system-agent",
+        "revision": 1,
+        "sha256": "65fbd862d9e6b45de8acba5afb7db71597f51a26a073a09656b60e52e40c97fc"
+      }
+    },
+    "roles": [
+      {
+        "role": "worker-qa",
+        "catalog": "verified",
+        "queue": "task_unverified"
+      },
+      {
+        "role": "viewer",
+        "catalog": "verified",
+        "queue": "task_unverified"
+      }
+    ],
+    "task_id": "04413f89-5173-490c-87f4-fa917c403d97",
+    "elapsed_ms": 6344,
+    "advertised": {
+      "memory": false,
+      "github": true,
+      "receipts": true,
+      "metrics": true
+    }
+  },
+  "queue_and_receipt_unchanged": true,
+  "source_sha256": {
+    "service_node/team_connection.py": "e7a331bf22fd14bfcfdd298e7f442939ca6affa1a3d7a873b8283e1600a0970d",
+    "service_node/agent_node.py": "f3dc9e3a99a5c5fbb393eee623543501f33dd3f80dcdcf8603c41dfa60cd0a76",
+    "model_server/team_mcp_node.py": "461876c857fa61988c503fb101ff6a9dd5c8183ac266a639a08485a15402944e"
+  },
+  "schema": 1,
+  "browser": [
+    {
+      "locale": "en",
+      "viewport_css_px": 1280,
+      "exact_read": true,
+      "verified_skill": true,
+      "overflow": false,
+      "result_focus": true,
+      "elapsed_ms": 6294,
+      "capture": "assets/studio-team-connection.en.png",
+      "capture_sha256": "d636933f980fbd058b3330c174cd7784e523dc63cefb946ee7b8c861f33d76e3"
+    },
+    {
+      "locale": "ru",
+      "viewport_css_px": 390,
+      "exact_read": true,
+      "verified_skill": true,
+      "overflow": false,
+      "result_focus": true,
+      "elapsed_ms": 6457,
+      "capture": "assets/studio-team-connection.ru.png",
+      "capture_sha256": "92ca41e90657f7da602285b2cc70db87cab029cc7c953afd3a15dd3af4b60579"
+    }
+  ]
+}

@@ -31,6 +31,9 @@ ROLE_TOKEN = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
 PROJECT = re.compile(r"robot-service-[a-f0-9]{12}")
 CAPACITY_STATES = ("ready", "busy", "unavailable", "legacy", "access_denied", "unknown")
 PROFILE_FIELDS = ("binary", "main_url", "model", "main_key", "team_url", "worker_token", "viewer_token", "context", "dispatch")
+TEAM_FIELDS = ("team_url", "worker_token", "viewer_token")
+TEAM_WORKER_TOOLS = frozenset(("items_read", "advance"))
+TEAM_VIEWER_WRITES = frozenset(("advance", "items_write", "notes_write", "team_attempt_submit"))
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -173,29 +176,35 @@ def team_call(endpoint, token, tool, arguments, **options):
     return data
 
 
-def tool_names(endpoint, token):
-    result = team_request(endpoint, token, "tools/list", {})
+def tool_names(endpoint, token, **options):
+    result = team_request(endpoint, token, "tools/list", {}, **options)
     tools = result.get("tools")
     if not isinstance(tools, list):
         raise ValueError("agentNodeTeam")
     return {row["name"] for row in tools if isinstance(row, dict) and isinstance(row.get("name"), str)}
 
 
-def normalize_settings(settings, role, *, for_probe=False, verify_executable=True):
-    resolve_binary = trusted_binary if verify_executable else binary_location
-    binary = resolve_binary(settings.get("binary"))
-    main_url = local_endpoint(settings.get("main_url"), "/v1")
+def normalize_team(settings, role):
     team_value = settings.get("team_url")
     if isinstance(team_value, str):
         team_value = re.sub(rf"/mcp(?:/(?:viewer|{WORKER_PATTERN}))?/?$", "", team_value).removesuffix("/")
     team_url = local_endpoint(team_value, "")
-    main_key = settings.get("main_key")
-    if not isinstance(main_key, str) or not re.fullmatch(r"[A-Za-z0-9_.~-]{16,256}", main_key):
-        raise ValueError("agentNodeCredential")
     worker_token, viewer_token = settings.get("worker_token"), settings.get("viewer_token")
     project = role_project(worker_token, role)
     if role_project(viewer_token, "viewer") != project:
         raise ValueError("agentNodeCredential")
+    return {"project": project, "role": role, "team_url": team_url,
+            "worker_token": worker_token, "viewer_token": viewer_token}
+
+
+def normalize_settings(settings, role, *, for_probe=False, verify_executable=True):
+    resolve_binary = trusted_binary if verify_executable else binary_location
+    binary = resolve_binary(settings.get("binary"))
+    main_url = local_endpoint(settings.get("main_url"), "/v1")
+    main_key = settings.get("main_key")
+    if not isinstance(main_key, str) or not re.fullmatch(r"[A-Za-z0-9_.~-]{16,256}", main_key):
+        raise ValueError("agentNodeCredential")
+    team = normalize_team(settings, role)
     model, context = settings.get("model"), settings.get("context", 8192)
     if not for_probe and (not isinstance(model, str) or not MODEL_ID.fullmatch(model)):
         raise ValueError("agentNodeModel")
@@ -204,8 +213,7 @@ def normalize_settings(settings, role, *, for_probe=False, verify_executable=Tru
     dispatch = settings.get("dispatch") or "prepared"
     if dispatch not in ("prepared", "tools"):
         raise ValueError("agentNodeDispatchMode")
-    return {"schema": 1, "project": project, "role": role, "binary": binary, "main_url": main_url,
-            "main_key": main_key, "team_url": team_url, "worker_token": worker_token, "viewer_token": viewer_token,
+    return {"schema": 1, **team, "binary": binary, "main_url": main_url, "main_key": main_key,
             "model": model or "", "context": context, "dispatch": dispatch, "share_attempts": settings.get("share_attempts") is True,
             "share_usage": settings.get("share_usage") is True}
 
@@ -215,10 +223,10 @@ def probe(settings):
     version = opencode_version(settings["binary"])
     models = ready_models(settings["main_url"], settings["main_key"])
     worker = tool_names(settings["team_url"] + "/mcp/" + settings["role"], settings["worker_token"])
-    if not {"items_read", "advance"} <= worker:
+    if not TEAM_WORKER_TOOLS <= worker:
         raise ValueError("agentNodeTeam")
     viewer = tool_names(settings["team_url"] + "/mcp/viewer", settings["viewer_token"])
-    if "skills_read" not in viewer or {"advance", "team_attempt_submit"} & viewer:
+    if "skills_read" not in viewer or TEAM_VIEWER_WRITES & viewer:
         raise ValueError("agentNodeTeam")
     sharing = "team_attempt_submit" in worker and "team_attempt_read" in viewer
     return {"version": version, "models": models, "project": settings["project"], "memory": "bm_read" in viewer,
@@ -395,6 +403,12 @@ def agent_action(root, data):
 
     role, action = data.get("role"), data.get("action")
     node = AgentNode(root, role)
+    if action == "team-check":
+        from .team_connection import check_team_connection
+
+        saved = node.load() if node.config.exists() else {}
+        fields = {key: data.get(key) or saved.get(key) for key in TEAM_FIELDS}
+        return check_team_connection(normalize_team(fields, role), data.get("task_id"))
     schedule = WorkerSchedule(node, agent_node=True)
     if action == "status":
         profile = node.view()
@@ -440,10 +454,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", required=True, type=Path)
     parser.add_argument("--role", required=True)
-    parser.add_argument("action", choices=("probe", "configure", "status", "pause", "resume", "run-once"))
+    parser.add_argument("action", choices=("probe", "configure", "status", "pause", "resume", "run-once", "team-check"))
     args = parser.parse_args()
     try:
-        data = json.load(sys.stdin) if args.action in ("probe", "configure") else {}
+        data = json.load(sys.stdin) if args.action in ("probe", "configure", "team-check") else {}
         if not isinstance(data, dict):
             raise ValueError("agentNodeProfile")
         if args.action == "run-once":

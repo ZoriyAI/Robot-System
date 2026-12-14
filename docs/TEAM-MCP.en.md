@@ -43,6 +43,8 @@ python3 -B -m model_server.team_mcp_node /absolute/path/to/team.json
 
 Use `team_status_read` to see ready and blocked tasks, inspect a worker lease by ID, or explain an item waiting on a dependency. The same state is available in Studio. [Team status and local metrics](TEAM-STATUS.en.md)
 
+Use the [Team MCP connection check](TEAM-CONNECTION.en.md) to verify actual role access and the approved profile before starting a worker.
+
 The managed GitHub review skill uses `github_checks_read` for one operator-selected public repository and an exact pull request head. [GitHub setup and read-only tool](GITHUB-EVIDENCE.en.md)
 
 Use `team_attempt_read` for [results from a scheduled Agent Node](TEAM-ATTEMPTS.en.md) when sharing is enabled. Viewer tokens can look up the exact receipt. The scheduled worker records it with its own role.

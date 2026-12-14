@@ -312,6 +312,18 @@
             </div>
             <p id="agent-node-status" role="status" tabindex="-1"></p>
           </form>
+          <details class="mcp-details" id="agent-node-team-check">
+            <summary data-copy="teamCheckTitle">Test Team MCP separately</summary>
+            <p data-copy="teamCheckHelp">Use the Team MCP address and role tokens above. Enter a task ID to check that both roles can read that exact task.</p>
+            <form id="agent-node-team-check-form">
+              <label><span data-copy="teamCheckOptionalTask">Task ID (optional)</span>
+                <input name="task_id" maxlength="36" pattern="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" autocomplete="off" spellcheck="false">
+              </label>
+              <button type="submit" class="secondary" data-copy="teamCheckRun">Verify Team MCP</button>
+            </form>
+            <p id="agent-node-team-check-status" role="status" tabindex="-1"></p>
+            <dl id="agent-node-team-check-results" class="team-check-results" hidden></dl>
+          </details>
           <p id="agent-node-attempt-empty" data-copy="serviceWorkerEmpty" hidden>Recorded results will appear here after a worker attempts a task.</p>
           <ul id="agent-node-attempts" class="service-worker-results"></ul>
         </details>
