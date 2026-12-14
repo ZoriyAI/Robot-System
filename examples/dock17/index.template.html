@@ -4,90 +4,198 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="{{appRoot}}icon-180.png">
 <title>{{title}}</title>
 <!--LICENSE_NOTICES-->
 <script>performance.mark("dock17:boot");</script>
 <style><!--INLINE_CSS--></style>
 </head>
 <body>
+<div id="safe-area" aria-hidden="true"></div>
+<div id="game-display">
 <main id="racer">
     <canvas id="course" tabindex="-1" aria-label="{{course}}"></canvas>
     <div id="veils" aria-hidden="true"></div>
     <div id="boost-veil" aria-hidden="true"></div>
     <section class="menu sheet" id="menu" aria-labelledby="race-title">
+        <div id="garage-art" aria-hidden="true"></div>
         <p class="kicker">{{league}}</p>
-        <h1 id="race-title">Dock<span>‑</span>17</h1>
+        <h1 id="race-title"><span class="visually-hidden">Dock‑17</span></h1>
         <p class="description">{{opening}}</p>
         <p class="status" id="ready" role="status">{{loading}}</p>
+        <button type="button" id="reload-menu" hidden>{{reloadGraphics}}</button>
+        <p id="offline-ready" class="mode-format" role="status" hidden>{{offlineReady}}</p>
+        <button type="button" class="primary" id="open-campaign" disabled>{{campaign}}</button>
         <div class="actions">
-            <button type="button" class="primary" id="start" disabled>{{start}}</button>
-            <button type="button" id="trial" disabled>{{trial}}</button>
+            <div class="mode-choice">
+                <button type="button" id="start" aria-describedby="race-format race-record" disabled>{{start}} <span class="start-arrow" aria-hidden="true"></span></button>
+                <span id="race-format" class="mode-format">{{raceFormat}}</span>
+                <span id="race-record" class="mode-record" hidden></span>
+            </div>
+            <div class="mode-choice">
+                <button type="button" id="trial" aria-describedby="trial-format trial-record" disabled>{{trial}}</button>
+                <span id="trial-format" class="mode-format">{{trialFormat}}</span>
+                <span id="trial-record" class="mode-record" hidden></span>
+            </div>
         </div>
         <div class="menu-links">
+            <button type="button" class="text-button" id="open-garage">{{garage}}</button>
+            <button type="button" class="text-button" id="open-courses">{{courses}}</button>
+            <button type="button" class="text-button" id="practice" disabled>{{practice}}</button>
             <button type="button" class="text-button" id="open-settings">{{settings}}</button>
+            <button type="button" class="text-button" id="menu-fullscreen" hidden>{{fullscreen}}</button>
             <a href="{{languageHref}}" lang="{{targetLang}}" hreflang="{{targetLang}}">{{languageLabel}}</a>
         </div>
         <p class="portrait-hint">{{landscape}}</p>
     </section>
+    <section id="garage-panel" hidden></section>
+    <section id="course-panel" hidden></section>
+    <section id="campaign-panel" class="dialog" role="dialog" aria-modal="true" aria-labelledby="campaign-heading" hidden></section>
+    <p id="mission-hud" hidden></p>
+    <section id="starting-grid" class="dialog" aria-labelledby="grid-title" hidden>
+        <div class="sheet grid-sheet">
+            <h2 id="grid-title" tabindex="-1">{{rivalSettings}}</h2>
+            <p id="grid-format" class="description"></p>
+            <div class="grid-choices">
+                <label class="setting" for="rivals">{{rivalCount}}
+                    <select id="rivals"><option value="3">3</option><option value="5">5</option></select>
+                </label>
+                <label class="setting" for="rival-level">{{difficulty}}
+                    <select id="rival-level"><option value="rookie">{{rookie}}</option>
+                        <option value="standard" selected>{{standardRivals}}</option><option value="expert">{{expert}}</option></select>
+                </label>
+            </div>
+            <p id="grid-roster" class="status" aria-live="polite"></p>
+            <div class="actions">
+                <button type="button" class="primary" id="start-rival-race">{{launchGrid}}</button>
+                <button type="button" class="text-button" id="cancel-grid">{{menu}}</button>
+            </div>
+        </div>
+    </section>
     <section class="hud" id="hud" aria-label="{{hud}}" hidden>
         <div class="race-data">
-            <div class="metric"><span>{{position}}</span><strong id="position">1 / 4</strong></div>
-            <div class="metric"><span>{{lap}}</span><strong id="lap">1 / 2</strong></div>
+            <div class="metric metric-primary"><span id="position-label">{{position}}</span><strong id="position">1 / 4</strong></div>
+            <div class="metric" id="race-lap"><span>{{lap}}</span><strong id="lap">1 / 2</strong></div>
             <div class="metric elapsed"><span>{{time}}</span><strong id="elapsed">0:00.000</strong></div>
         </div>
+        <p id="race-target" class="race-target"></p>
         <div class="map-zone">
             <canvas id="minimap" width="172" height="110" aria-label="{{minimap}}"></canvas>
-            <button type="button" id="pause" aria-label="{{pause}}">Ⅱ</button>
+            <button type="button" id="pause" aria-label="{{pause}}"><span class="visually-hidden">{{pause}}</span></button>
         </div>
         <div class="telemetry">
-            <div class="meters">
-                <label for="boost-meter">{{boost}}</label><meter id="boost-meter" min="0" max="1" value="1"></meter>
-                <label for="heat-meter">{{heat}}</label><meter id="heat-meter" min="0" max="1" value="0"></meter>
-            </div>
             <div class="speed"><strong id="speed">0</strong><span>{{speedUnit}}</span></div>
+            <div class="meters">
+                <div class="resource resource-boost"><label for="boost-meter">{{boost}}</label><meter id="boost-meter" min="0" max="1" value="1"></meter></div>
+                <div class="resource resource-heat"><label for="heat-meter">{{heat}}</label><meter id="heat-meter" min="0" max="1" value="0"></meter></div>
+            </div>
         </div>
         <p id="race-callout" class="callout" aria-live="off"></p>
     </section>
     <div id="touch" role="group" aria-label="{{touch}}" hidden>
-        <div class="drive-stick" data-control="stick" data-virtual-stick role="group"
+        <div id="drive-stick" class="drive-stick" data-control="stick" data-virtual-stick role="group"
              aria-label="{{stickLabel}}">
-            <span class="stick-mark stick-up" aria-hidden="true">▲</span>
-            <span class="stick-mark stick-left" aria-hidden="true">‹</span>
-            <span class="stick-mark stick-right" aria-hidden="true">›</span>
-            <span class="stick-mark stick-down" aria-hidden="true">▼</span>
+            <span class="stick-mark stick-up" aria-hidden="true"></span>
+            <span class="stick-mark stick-left" aria-hidden="true"></span>
+            <span class="stick-mark stick-right" aria-hidden="true"></span>
+            <span class="stick-mark stick-down" aria-hidden="true"></span>
             <span class="stick-handle" aria-hidden="true"></span>
         </div>
         <div class="touch-group">
-            <button type="button" data-control="brake"><span aria-hidden="true">▰</span>{{brake}}</button>
-            <button type="button" data-control="boost"><span aria-hidden="true">ϟ</span>{{boost}}</button>
+            <button type="button" data-control="brake">{{brake}}</button>
+            <button type="button" id="touch-gas" data-control="gas" aria-label="{{gasLabel}}">{{gas}}</button>
+            <button type="button" data-control="boost">{{boost}}</button>
         </div>
     </div>
     <div id="count" aria-live="assertive" hidden></div>
     <section id="settings" class="dialog" aria-labelledby="controls-title" hidden>
         <div class="sheet">
             <h2 id="controls-title">{{settings}}</h2>
-            <p class="description">{{keyboard}}</p>
-            <p class="description">{{stickHelp}}</p>
             <p class="description">{{tiltHelp}}</p>
-            <p class="description">{{padsHelp}}</p>
-            <p class="description">{{draftHelp}}</p>
             <div class="actions">
                 <button type="button" id="enable-tilt" disabled>{{tilt}}</button>
             </div>
             <p id="input-message" class="status" role="status">{{manual}}</p>
+            <label class="setting" for="touch-layout">{{touchLayout}}
+                <select id="touch-layout"><option value="wheel">{{wheelAndPedals}}</option>
+                    <option value="stick">{{classicStick}}</option></select>
+            </label>
+            <fieldset class="tilt-tuning">
+                <legend>{{tiltSensitivity}}</legend>
+                <label class="setting"><input type="checkbox" id="tilt-pedals-enabled" checked> {{tiltPedalsEnabled}}</label>
+                <div class="tilt-tuning-row">
+                    <label for="tilt-steering">{{steeringSensitivity}}</label>
+                    <output id="tilt-steering-value" for="tilt-steering" aria-hidden="true">100%</output>
+                    <input id="tilt-steering" type="range" min="60" max="150" step="5" value="100">
+                </div>
+                <div class="tilt-tuning-row">
+                    <label for="tilt-pedals">{{pedalsSensitivity}}</label>
+                    <output id="tilt-pedals-value" for="tilt-pedals" aria-hidden="true">100%</output>
+                    <input id="tilt-pedals" type="range" min="60" max="150" step="5" value="100">
+                </div>
+                <button type="button" class="text-button" id="reset-tilt">{{resetTilt}}</button>
+            </fieldset>
+            <p class="description" id="iphone-fullscreen-help" hidden>{{iphoneFullscreen}}</p>
+            <p class="description" id="iphone-rotation-help" hidden>{{iphoneRotation}}</p>
             <label class="setting"><input type="checkbox" id="sound" checked> {{sound}}</label>
             <label class="setting"><input type="checkbox" id="less-motion"> {{motion}}</label>
+            <label class="setting"><input type="checkbox" id="show-ghost" checked> {{showGhost}}</label>
             <label class="setting" for="quality">{{graphics}}
                 <select id="quality"><option value="high">{{high}}</option><option value="low">{{low}}</option></select>
             </label>
             <button type="button" class="primary" id="close-settings">{{done}}</button>
+            <details class="controls-help" id="cinema-controls">
+                <summary>{{cinemaTitle}}</summary>
+                <p class="description">{{cinemaHelp}}</p>
+                <div class="cinema-options">
+                    <fieldset class="tilt-tuning">
+                        <legend>{{cinemaLight}}</legend>
+                        <label class="setting"><input type="checkbox" data-cinema="ao"> SSAO</label>
+                        <label>{{cinemaRadius}} <input type="range" data-cinema="aoRadius" min="4" max="18" step="1" value="10"></label>
+                        <label>{{cinemaDistance}} <input type="range" data-cinema="aoRange" min=".01" max=".10" step=".001" value=".035"></label>
+                        <label class="setting"><input type="checkbox" data-cinema="bloom"> {{cinemaFullBloom}}</label>
+                        <label>{{cinemaBloom}} <input type="range" data-cinema="bloomStrength" min="0" max=".85" step=".01" value=".46"></label>
+                        <label>{{cinemaThreshold}} <input type="range" data-cinema="bloomThreshold" min=".55" max="1.8" step=".05" value=".95"></label>
+                    </fieldset>
+                    <fieldset class="tilt-tuning">
+                        <legend>{{cinemaOptics}}</legend>
+                        <label class="setting"><input type="checkbox" data-cinema="depth"> {{cinemaDepth}}</label>
+                        <label>{{cinemaFocus}} <input type="range" data-cinema="focus" min="5" max="80" step="1" value="12"></label>
+                        <label>{{cinemaAperture}} <input type="range" data-cinema="aperture" min=".0002" max=".002" step=".0001" value=".0006"></label>
+                        <label>{{cinemaVignette}} <input type="range" data-cinema="vignette" min="0" max=".20" step=".01" value=".11"></label>
+                        <label>{{cinemaGrain}} <input type="range" data-cinema="grain" min="0" max=".035" step=".001" value="0"></label>
+                    </fieldset>
+                    <fieldset class="tilt-tuning">
+                        <legend>{{cinemaColor}}</legend>
+                        <label>{{cinemaContrast}} <input type="range" data-cinema="contrast" min=".85" max="1.3" step=".01" value="1.13"></label>
+                        <label>{{cinemaSaturation}} <input type="range" data-cinema="saturation" min=".8" max="1.25" step=".005" value="1.055"></label>
+                        <label>{{cinemaTemperature}} <input type="range" data-cinema="temperature" min="-.18" max=".18" step=".01" value="0"></label>
+                        <label>{{cinemaExposure}} <input type="range" data-cinema="exposure" min=".85" max="1.2" step=".01" value="1.02"></label>
+                    </fieldset>
+                </div>
+                <button type="button" class="text-button" id="reset-cinema">{{cinemaReset}}</button>
+            </details>
+            <details class="controls-help">
+                <summary>{{controlsHelp}}</summary>
+                <p class="description">{{keyboard}}</p>
+                <p class="description">{{gamepad}}</p>
+                <p class="description">{{stickHelp}}</p>
+                <p class="description">{{padsHelp}}</p>
+                <p class="description">{{draftHelp}}</p>
+            </details>
         </div>
     </section>
     <section id="paused" class="dialog" aria-labelledby="pause-title" hidden>
         <div class="sheet">
             <h2 id="pause-title">{{pause}}</h2>
+            <p class="description" id="pause-message" hidden></p>
             <div class="actions">
                 <button type="button" class="primary" id="resume">{{resume}}</button>
+                <button type="button" id="pause-fullscreen" hidden>{{fullscreen}}</button>
+                <button type="button" id="reload-graphics" hidden>{{reloadGraphics}}</button>
                 <button type="button" id="pause-settings">{{controls}}</button>
                 <button type="button" class="text-button" id="exit-race">{{menu}}</button>
             </div>
@@ -95,17 +203,39 @@
     </section>
     <section id="result" class="dialog" aria-labelledby="result-title" hidden>
         <div class="sheet">
-            <p class="kicker">DOCK‑17</p>
+            <p class="kicker" id="result-mode">DOCK‑17</p>
             <h2 id="result-title">{{finish}}</h2>
+            <p id="result-verdict" class="result-verdict"></p>
             <p id="result-time" class="result-time"></p>
-            <p id="best" class="description"></p>
+            <p id="result-standing" class="result-standing"></p>
+            <p id="result-delta" class="result-delta"></p>
+            <p id="result-splits" class="description" hidden></p>
+            <p id="mission-result" class="story-objective" role="status" hidden></p>
+            <p id="wallet-result" class="description" role="status" hidden></p>
+            <p id="result-rings" class="description" hidden></p>
+            <dl class="result-stats" id="record-result-stats">
+                <div><dt>{{personalBest}}</dt><dd id="best"></dd></div>
+                <div><dt>{{fastestLap}}</dt><dd id="result-lap"></dd></div>
+            </dl>
+            <dl class="result-stats" id="practice-result-stats" hidden>
+                <div><dt>{{exitSpeed}}</dt><dd><span id="practice-exit-speed"></span> {{speedUnit}}</dd></div>
+                <div><dt>{{wallContacts}}</dt><dd id="practice-wall-contacts"></dd></div>
+            </dl>
+            <p id="record-storage" class="record-storage"></p>
+            <p id="retry-hint" class="description retry-hint"></p>
+            <details id="race-standings" class="controls-help" hidden>
+                <summary>{{standings}}</summary>
+                <ol id="standings-list"></ol>
+            </details>
             <div class="actions">
                 <button type="button" class="primary" id="retry">{{retry}}</button>
+                <button type="button" id="next-mission" hidden>{{campaign}}</button>
                 <button type="button" id="result-menu">{{mainMenu}}</button>
             </div>
         </div>
     </section>
 </main>
+</div>
 <script type="module"><!--INLINE_JS--></script>
 </body>
 </html>

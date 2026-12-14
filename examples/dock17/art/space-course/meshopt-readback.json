@@ -1,0 +1,43 @@
+{
+  "tool": "gltfpack@1.3.0",
+  "arguments": [
+    "-cc",
+    "-kn",
+    "-km",
+    "-noq"
+  ],
+  "sourceBytes": 178292,
+  "packedBytes": 74472,
+  "packedSha256": "a9d39b9668e439afa7fa113c23aa96ce7b96d698d5e95ecee97f75fed14909ee",
+  "exactDecodedTriangles": true,
+  "quantization": false,
+  "meshBatches": [
+    {
+      "name": "Gate_Carbon_Batch",
+      "material": "Gate_Carbon",
+      "triangles": 1104
+    },
+    {
+      "name": "Gate_Ceramic_Batch",
+      "material": "Gate_Ceramic",
+      "triangles": 208
+    },
+    {
+      "name": "Gate_Emission_Batch",
+      "material": "Gate_Emission",
+      "triangles": 1248
+    },
+    {
+      "name": "Gate_IndexAmber_Batch",
+      "material": "Gate_IndexAmber",
+      "triangles": 112
+    },
+    {
+      "name": "Gate_Titanium_Batch",
+      "material": "Gate_Titanium",
+      "triangles": 1188
+    }
+  ],
+  "runtimeDecoder": "three@0.187.0 GLTFLoader + bundled MeshoptDecoder",
+  "browserRendered": "separate course_render evidence required"
+}

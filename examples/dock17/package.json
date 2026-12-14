@@ -8,7 +8,7 @@
     "build": "node build.mjs",
     "build:qa": "node build.mjs --qa",
     "verify:build": "node build.mjs --check",
-    "test": "node tests/controls-check.mjs && node tests/simulation-check.mjs && node tests/verify-road-features.mjs && node tests/verify-slipstream.mjs"
+    "test": "node tests/controls-check.mjs && node tests/gravity-filter-check.mjs && node tests/simulation-check.mjs && node tests/verify-road-features.mjs && node tests/verify-slipstream.mjs && node tests/trial-trace-check.mjs && node tests/corner-practice-check.mjs && node tests/space-course-check.mjs && node tests/course-catalog-check.mjs && node tests/bike-physics-check.mjs && node tests/garage-economy-check.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

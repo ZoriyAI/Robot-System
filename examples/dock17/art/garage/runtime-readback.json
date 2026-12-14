@@ -1,0 +1,187 @@
+{
+  "decoder": "three0.187.0 bundled MeshoptDecoder",
+  "quantization": false,
+  "assets": [
+    {
+      "asset": "vector",
+      "bytes": 108648,
+      "sourceBytes": 204516,
+      "sha256": "2da8bd4423a7fe5f5c422ac62bf430143628bfd3a526ac77c43c9c98fd225324",
+      "exactDecodedTriangles": true,
+      "meshBatches": 8,
+      "triangles": 3732,
+      "bounds": {
+        "min": [
+          -0.699999988,
+          0.129999995,
+          -2.03299999
+        ],
+        "max": [
+          0.699999988,
+          1.03951514,
+          2.22000003
+        ]
+      },
+      "materials": [
+        "vector_Accent",
+        "vector_Armor",
+        "vector_Canopy",
+        "vector_Graphite",
+        "vector_Ion",
+        "vector_Pilot",
+        "vector_Tail",
+        "vector_Titanium"
+      ],
+      "sockets": {
+        "root_bike": [
+          0,
+          0,
+          0
+        ],
+        "socket_thruster_L": [
+          -0.49000001,
+          0.354999989,
+          -2.03500009
+        ],
+        "socket_thruster_R": [
+          0.49000001,
+          0.354999989,
+          -2.03500009
+        ]
+      }
+    },
+    {
+      "asset": "manta",
+      "bytes": 118400,
+      "sourceBytes": 225140,
+      "sha256": "7705c29340b1810b5c5299ad62c1bee62d7346be8e90baaead01777019144949",
+      "exactDecodedTriangles": true,
+      "meshBatches": 8,
+      "triangles": 4080,
+      "bounds": {
+        "min": [
+          -1.11486375,
+          0.140000001,
+          -2.36800003
+        ],
+        "max": [
+          1.11486375,
+          1.03951514,
+          2.56999993
+        ]
+      },
+      "materials": [
+        "manta_Accent",
+        "manta_Armor",
+        "manta_Canopy",
+        "manta_Graphite",
+        "manta_Ion",
+        "manta_Pilot",
+        "manta_Tail",
+        "manta_Titanium"
+      ],
+      "sockets": {
+        "root_bike": [
+          0,
+          0,
+          0
+        ],
+        "socket_thruster_L": [
+          -0.769999981,
+          0.36500001,
+          -2.36999989
+        ],
+        "socket_thruster_R": [
+          0.769999981,
+          0.36500001,
+          -2.36999989
+        ]
+      }
+    },
+    {
+      "asset": "upgrade-modules",
+      "bytes": 64488,
+      "sourceBytes": 131272,
+      "sha256": "84955559eacf31168192fa8b04e1ad216010cce84ee91dd83d37b0b437922e60",
+      "exactDecodedTriangles": true,
+      "meshBatches": 15,
+      "triangles": 2320,
+      "bounds": {
+        "min": [
+          -1.08849561,
+          0.160999998,
+          -2.2650001
+        ],
+        "max": [
+          1.08849561,
+          0.809000015,
+          0.109999999
+        ]
+      },
+      "materials": [
+        "Upgrade_Copper",
+        "Upgrade_Graphite",
+        "Upgrade_Ion",
+        "Upgrade_Titanium"
+      ],
+      "groups": [
+        "Thruster",
+        "Stabilizer",
+        "Brake",
+        "Capacitor",
+        "Cooling"
+      ]
+    },
+    {
+      "asset": "relay-arch",
+      "bytes": 19896,
+      "sourceBytes": 40080,
+      "sha256": "beede044279e6a9556bf82c36bb3b324cb7efaf3b186817d2c459bc80b13725f",
+      "exactDecodedTriangles": true,
+      "meshBatches": 3,
+      "triangles": 692,
+      "bounds": {
+        "min": [
+          -8.19999981,
+          0,
+          -0.850000024
+        ],
+        "max": [
+          8.19999981,
+          11.1199999,
+          0.850000024
+        ]
+      },
+      "materials": [
+        "Relay_Alloy",
+        "Relay_Ceramic",
+        "Relay_Emission"
+      ]
+    },
+    {
+      "asset": "eclipse-rocks",
+      "bytes": 6744,
+      "sourceBytes": 9676,
+      "sha256": "41a63ff1e909d85fcb0062b369a5305f8e9337ff54839867028b7e5e6972ce78",
+      "exactDecodedTriangles": true,
+      "meshBatches": 2,
+      "triangles": 152,
+      "bounds": {
+        "min": [
+          -16.0084362,
+          0,
+          -12.0144291
+        ],
+        "max": [
+          19.9488487,
+          27.2000008,
+          9.48360729
+        ]
+      },
+      "materials": [
+        "Eclipse_Basalt",
+        "Eclipse_Ore"
+      ]
+    }
+  ]
+}
