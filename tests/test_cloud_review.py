@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from uuid import UUID
 
 from model_server.team_mcp_node import load_settings
 from service_node.cloud_review import read_cloud_task
@@ -108,6 +109,43 @@ class CloudReviewTests(unittest.TestCase):
         self.settings["require_cloud_task_claim"] = False
         with self.assertRaisesRegex(ValueError, "task-bound route"):
             self.load_gateway()
+
+    def test_signed_submission_policy_gates_writes_and_keeps_read_access_separate(self):
+        self.enable()
+        self.settings["require_cloud_task_claim"] = True
+        self.settings["require_cloud_submission_claim"] = True
+        with self.assertRaisesRegex(ValueError, "enabled outside proposal route"):
+            self.load_gateway()
+        with patch.object(self.node, "compose", return_value=""):
+            self.node.enable_cloud_proposals()
+        self.settings["allow_cloud_review_proposals"] = True
+        self.settings["require_cloud_submission_claim"] = "true"
+        with self.assertRaisesRegex(ValueError, "enabled outside proposal route"):
+            self.load_gateway()
+        self.settings["require_cloud_submission_claim"] = True
+        config, report = self.load_gateway()
+        self.assertTrue(report["cloud_submission_claim_required"])
+        rules = config["routes"][0]["policies"]
+        self.assertIn('mcp.tool.name != "cloud_review_submit" ||', rules["authorization"]["rules"][0])
+        self.assertIn("mcp.tool.arguments.submission_id == jwt.submission_id", rules["authorization"]["rules"][0])
+        self.assertNotIn("submission_id", str(rules["mcpAuthorization"]))
+
+    def test_operator_prepares_only_an_approved_task_and_a_fresh_report_id(self):
+        self.enable()
+        with patch.object(self.node, "visibility_item", return_value=self.item):
+            with self.assertRaisesRegex(ValueError, "cloudSubmissionUnavailable"):
+                self.node.cloud_visibility(TASK_ID, prepare_submission=True)
+            with patch.object(self.node, "compose", return_value=""):
+                self.node.enable_cloud_proposals()
+            claims = self.node.cloud_visibility(TASK_ID, prepare_submission=True)["token_claims"]
+            second = self.node.cloud_visibility(TASK_ID, prepare_submission=True)["token_claims"]
+            self.assertEqual(UUID(claims["submission_id"]).version, 4)
+            self.assertNotEqual(claims["submission_id"], second["submission_id"])
+            self.assertEqual(claims["task_id"], TASK_ID)
+            self.assertNotIn("submission_id", self.node.cloud_visibility(TASK_ID)["token_claims"])
+        with patch.object(self.node, "visibility_item", return_value={**self.item, "tags":[self.project]}):
+            with self.assertRaisesRegex(ValueError, "cloudSubmissionUnavailable"):
+                self.node.cloud_visibility(TASK_ID, prepare_submission=True)
 
     def test_projection_excludes_internal_data_and_refuses_unmarked_tasks(self):
         with patch.object(self.node, "task_operation", return_value=self.item) as invoke:

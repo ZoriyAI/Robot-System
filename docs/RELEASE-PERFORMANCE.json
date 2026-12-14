@@ -474,6 +474,12 @@
       "receipts": [],
       "note": "A private Vultr client tested report submission, exact replay and refusals in 14.886 s. A native queue restart and exact readback took 10.414 s.",
       "note_ru": "Клиент на Vultr проверил отправку, точный повтор и отказы за 14,886 с. Перезапуск очереди и чтение с исходным SHA-256 заняли 10,414 с."
+    },
+    {
+      "tag": "v0.2.0-rc.32",
+      "receipts": [],
+      "note": "Studio supplied a signed report ID. The Vultr test verified the exact retry, denial of additional IDs and preserved read access in 16.139 s.",
+      "note_ru": "Приглашение готовили в Studio. На Vultr за 16,139 с проверены точный повтор, отказ по дополнительному ID и сохранение доступа на просмотр."
     }
   ]
 }

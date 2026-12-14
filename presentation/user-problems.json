@@ -378,6 +378,27 @@
     }
   },
   {
+    "id": "signed-review-invitation",
+    "guide": "#studio-signed-invitation",
+    "proof": "CLOUD-SIGNED-INVITATION-RESULTS.json",
+    "en": {
+      "workflow": "Service Node",
+      "problem": "One reviewer could send several reports with the same token",
+      "action": "Prepare one report ID in Studio, then have the issuer sign it with the task ID.",
+      "evidence": "The Vultr client could retry the same ID. It received a refusal for any different report ID in the fixture.",
+      "guideLabel": "Prepare the signed invitation",
+      "proofLabel": "Read the refusal and retry results"
+    },
+    "ru": {
+      "workflow": "Service Node",
+      "problem": "У наблюдателя должен быть один отчёт на приглашение",
+      "action": "Подготовьте один ID в Studio и подпишите его у издателя вместе с ID задачи.",
+      "evidence": "Клиент на Vultr повторил отправку с тем же ID и получил отказ при попытке использовать другой.",
+      "guideLabel": "Подготовить приглашение",
+      "proofLabel": "Результаты отказов и повтора"
+    }
+  },
+  {
     "id": "model-network",
     "guide": "#model-server",
     "proof": "MODEL-SERVER-NETWORK-RESULTS.json",

@@ -20,7 +20,7 @@ from .team_roles import gateway_worker, is_worker_role
 
 CONFIG_FIELDS = {"gateway_binary", "service_state", "issuer", "audience", "jwks", "listen_port"}
 OPTIONAL_FIELDS = {"team_memory_port", "metrics_port", "roles", "profile", "cloud_profile", "require_cloud_task_claim",
-                   "allow_cloud_review_proposals"}
+                   "allow_cloud_review_proposals", "require_cloud_submission_claim"}
 QUEUE_READ = ("items_read", "notes_read")
 QUEUE_WRITE = ("advance",)
 TEAM_MEMORY_READ = ("bm_list", "bm_read", "bm_search")
@@ -43,7 +43,7 @@ def gateway_roster(service, config):
 
 
 def role_route(role, service, config, profile, auth, memory_port=None, share_attempts=False, *,
-               require_cloud_task_claim=False, allow_cloud_review_proposals=False):
+               require_cloud_task_claim=False, allow_cloud_review_proposals=False, require_cloud_submission_claim=False):
     audience, issuer, jwks = auth
     project = json.dumps(config["project"])
     label = json.dumps(role)
@@ -58,6 +58,12 @@ def role_route(role, service, config, profile, auth, memory_port=None, share_att
             f' && has(mcp.methodName) && (mcp.methodName != "tools/call" || (has(mcp.tool.name)'
             f' && (!(mcp.tool.name in {json.dumps(cloud_tools)}) || (has(mcp.tool.arguments.task_id)'
             f' && mcp.tool.arguments.task_id == jwt.task_id))))'
+        )
+    if cloud and require_cloud_submission_claim:
+        membership += (
+            f' && (mcp.methodName != "tools/call" || mcp.tool.name != {json.dumps(PROPOSAL_TOOL)} ||'
+            f' (has(jwt.submission_id) && type(jwt.submission_id) == string && jwt.submission_id.matches({pattern})'
+            f' && has(mcp.tool.arguments.submission_id) && mcp.tool.arguments.submission_id == jwt.submission_id))'
         )
     queue_tools = QUEUE_READ if role == "viewer" else (*QUEUE_READ, *QUEUE_WRITE)
     profile_tools = (*PROFILE_TOOLS, *cloud_tools) if cloud else TEAM_PROFILE_READ
@@ -150,6 +156,9 @@ def load_settings(path):
     proposals = info.get("allow_cloud_review_proposals", False)
     if type(proposals) is not bool or (proposals and not (require_task and grants.cloud_proposals)):
         raise ValueError("Outside proposals require a task-bound route and the scoped Service Node grant.")
+    require_submission = info.get("require_cloud_submission_claim", False)
+    if type(require_submission) is not bool or (require_submission and not proposals):
+        raise ValueError("Signed report IDs require an enabled outside proposal route.")
     if proposals:
         service.read_key(CLOUD_PROPOSAL_ROLE)
     if regular:
@@ -177,7 +186,8 @@ def load_settings(path):
         "routes": [role_route(role, service, config,
                              profiles["cloud_review_profile" if role == CLOUD_REVIEW_ROLE else "profile"],
                              (audience, issuer, jwks), memory_port, share_attempts,
-                             require_cloud_task_claim=require_task, allow_cloud_review_proposals=proposals)
+                             require_cloud_task_claim=require_task, allow_cloud_review_proposals=proposals,
+                             require_cloud_submission_claim=require_submission)
                    for role in roles],
     }
     report = {"gateway_version": GATEWAY_VERSION, "project": config["project"], **identities,
@@ -187,6 +197,7 @@ def load_settings(path):
     if cloud:
         report["cloud_task_claim_required"] = require_task
         report["cloud_review_proposals"] = proposals
+        report["cloud_submission_claim_required"] = require_submission
     if memory_port is not None and regular:
         report["team_memory"] = {"tools": list(TEAM_MEMORY_READ), "port": memory_port}
     if metrics_port:

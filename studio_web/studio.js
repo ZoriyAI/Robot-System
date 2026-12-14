@@ -612,6 +612,15 @@ function renderCloudReview() {
   cloudReviewWithdraw.hidden = cloudReviewResult?.cloud_review !== true;
   cloudReviewClaims.hidden = !cloudReviewResult?.token_claims;
   cloudReviewClaimsText.value = cloudReviewResult?.token_claims ? JSON.stringify(cloudReviewResult.token_claims, null, 2) : "";
+  const prepareSubmission = byId("cloud-prepare-submission");
+  prepareSubmission.hidden = !serviceCloudProposals;
+  prepareSubmission.disabled = cloudReviewBusy;
+  const submissionId = cloudReviewResult?.token_claims?.submission_id || "";
+  byId("cloud-submission-value").hidden = !submissionId;
+  byId("cloud-submission-id").value = submissionId;
+  const submissionStatus = byId("cloud-submission-status");
+  submissionStatus.hidden = !submissionId;
+  submissionStatus.textContent = submissionStatus.hidden ? "" : t("cloudSubmissionReady");
   text("cloud-review-status", cloudReviewError || t(cloudReviewMessage));
   byId("cloud-review-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
     (studioLanguage === "ru" ? "CLOUD-REVIEW.md" : "CLOUD-REVIEW.en.md");
@@ -684,6 +693,24 @@ byId("cloud-proposal-read").addEventListener("click", async () => {
     cloudReviewBusy = false;
     renderCloudReview();
     byId("cloud-proposal-status").focus();
+  }
+});
+byId("cloud-prepare-submission").addEventListener("click", async () => {
+  const taskId = cloudReviewResult?.id;
+  if (cloudReviewBusy || !taskId) return;
+  cloudReviewBusy = true;
+  cloudReviewError = "";
+  renderCloudReview();
+  try {
+    const prepared = await api("/api/service-node/prepare-cloud-submission", {task_id:taskId});
+    if (cloudReviewResult?.id === taskId) cloudReviewResult = prepared;
+  } catch (error) {
+    cloudReviewError = error.message;
+  } finally {
+    cloudReviewBusy = false;
+    renderCloudReview();
+    if (cloudReviewError) byId("cloud-review-status").focus();
+    else if (cloudReviewResult?.token_claims?.submission_id) byId("cloud-submission-status").focus();
   }
 });
 byId("cloud-review-copy-claims").addEventListener("click", async () => {

@@ -13,6 +13,7 @@ import stat
 import subprocess
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, ProxyHandler
+from uuid import uuid4
 
 from model_server.cluster_enrollment import private_file, save_config
 from model_server.team_roles import DEFAULT_WORKERS, gateway_worker, is_worker_role
@@ -348,7 +349,7 @@ class ServiceNode:
             raise ValueError("cloudReviewInput")
         return item
 
-    def cloud_visibility(self, task_id, *, withdraw=False):
+    def cloud_visibility(self, task_id, *, withdraw=False, prepare_submission=False):
         with self.locked():
             config = self.load()
             item = self.visibility_item(config, task_id)
@@ -369,6 +370,10 @@ class ServiceNode:
             if shared:
                 result["token_claims"] = {"project": config["project"], "sub": CLOUD_REVIEW_ROLE,
                                           "role": CLOUD_REVIEW_ROLE, "task_id": task_id}
+            if prepare_submission:
+                if not shared or not self.queue_grants(config).cloud_proposals:
+                    raise ValueError("cloudSubmissionUnavailable")
+                result["token_claims"]["submission_id"] = str(uuid4())
             return result
 
     def create_item(self, config, fields):
