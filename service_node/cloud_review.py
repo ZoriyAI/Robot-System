@@ -9,6 +9,16 @@ from .manager import CLOUD_REVIEW_ROLE, TASK_ID, QueueUnavailable, cloud_review_
 CLOUD_TASK_TOOL = "cloud_task_read"
 
 
+def task_projection(task):
+    title, description = task.get("title"), task.get("description")
+    if (not isinstance(title, str) or not 1 <= len(title) <= 160
+            or not isinstance(description, str) or not 1 <= len(description) <= 3000):
+        raise ValueError("cloudReviewTaskUnreadable")
+    preview = {"task_id": task["id"], "title": title, "description": description}
+    digest = sha256(json.dumps(preview, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    return {**preview, "sha256": digest}
+
+
 def read_cloud_task(node, task_id):
     if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id):
         raise ValueError("cloudReviewTaskUnreadable")
@@ -19,15 +29,11 @@ def read_cloud_task(node, task_id):
         raise ValueError("cloudReviewUnavailable") from None
     except (ValueError, OSError):
         raise ValueError("cloudReviewTaskUnreadable") from None
-    title, description, tags = task.get("title"), task.get("description"), task.get("tags")
+    tags = task.get("tags")
     if (task.get("id") != task_id or task.get("type") != "task" or not isinstance(tags, list)
-            or config["project"] not in tags or cloud_review_tag(config["project"]) not in tags
-            or not isinstance(title, str) or not 1 <= len(title) <= 160
-            or not isinstance(description, str) or not 1 <= len(description) <= 3000):
+            or config["project"] not in tags or cloud_review_tag(config["project"]) not in tags):
         raise ValueError("cloudReviewTaskUnreadable")
-    preview = {"task_id": task_id, "title": title, "description": description}
-    digest = sha256(json.dumps(preview, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
-    return {**preview, "sha256": digest}
+    return task_projection(task)
 
 
 def register_cloud_review(server, node):

@@ -532,6 +532,7 @@ let serviceNodeState = null;
 let serviceNodeConfigured = false;
 let serviceAttemptSharing = false;
 let serviceCloudReview = false;
+let serviceCloudProposals = false;
 let serviceWorkerRoles = ["worker-one", "worker-two"];
 const knownAgentRoles = new Set(serviceWorkerRoles);
 let serviceNodeMessage = "";
@@ -541,6 +542,8 @@ let cloudReviewResult = null;
 let cloudReviewMessage = "";
 let cloudReviewError = "";
 let cloudReviewBusy = false;
+let cloudProposals = null;
+let cloudProposalError = "";
 function renderServiceTask() {
   text("service-node-task-result", serviceTaskResult ? t(serviceTaskResult.message, { id: serviceTaskResult.id }) : "");
 }
@@ -603,6 +606,7 @@ function renderCloudReview() {
   byId("service-node-cloud-review").hidden = !serviceNodeConfigured;
   byId("cloud-review-setup").hidden = serviceCloudReview;
   byId("cloud-review-task-choice").hidden = !serviceCloudReview;
+  byId("cloud-proposal-setup").hidden = !serviceCloudReview || serviceCloudProposals;
   cloudReviewForm.hidden = !serviceCloudReview || !serviceNodeState;
   for (const field of cloudReviewForm.elements) field.disabled = cloudReviewBusy;
   cloudReviewWithdraw.hidden = cloudReviewResult?.cloud_review !== true;
@@ -611,6 +615,25 @@ function renderCloudReview() {
   text("cloud-review-status", cloudReviewError || t(cloudReviewMessage));
   byId("cloud-review-guide").href = "https://github.com/ZoriyAI/Robot-System/blob/main/docs/" +
     (studioLanguage === "ru" ? "CLOUD-REVIEW.md" : "CLOUD-REVIEW.en.md");
+  renderCloudProposals();
+}
+function renderCloudProposals() {
+  byId("cloud-proposal-read").hidden = !serviceCloudProposals || !cloudReviewResult?.id;
+  byId("cloud-proposal-results").hidden = !cloudProposals && !cloudProposalError;
+  const output = byId("cloud-proposal-list");
+  output.replaceChildren();
+  text("cloud-proposal-status", cloudProposalError || (cloudProposals
+    ? t("cloudProposalCount", {count:cloudProposals.proposals.length}) + (cloudProposals.truncated ? " " + t("cloudProposalMore") : "") : ""));
+  for (const report of cloudProposals?.proposals || []) {
+    const item = listItem(output, report.summary);
+    if (!report.source_current) item.appendChild(document.createElement("p")).textContent = t("cloudProposalSourceChanged");
+    const details = item.appendChild(document.createElement("details"));
+    details.appendChild(document.createElement("summary")).textContent = t("cloudProposalEvidence");
+    const evidence = details.appendChild(document.createElement("ul"));
+    for (const line of report.evidence) listItem(evidence, line);
+    const checksum = details.appendChild(document.createElement("code"));
+    checksum.textContent = report.receipt_sha256;
+  }
 }
 async function inspectCloudReview(withdraw = false) {
   if (cloudReviewBusy || !cloudReviewForm.reportValidity()) return;
@@ -641,9 +664,28 @@ cloudReviewForm.elements.task_id.addEventListener("input", () => {
   cloudReviewResult = null;
   cloudReviewMessage = "";
   cloudReviewError = "";
+  cloudProposals = null;
+  cloudProposalError = "";
   renderCloudReview();
 });
 cloudReviewWithdraw.addEventListener("click", () => inspectCloudReview(true));
+byId("cloud-proposal-read").addEventListener("click", async () => {
+  if (cloudReviewBusy || !cloudReviewResult?.id) return;
+  cloudReviewBusy = true;
+  cloudProposals = null;
+  cloudProposalError = t("cloudProposalReading");
+  renderCloudReview();
+  try {
+    cloudProposals = await api("/api/service-node/cloud-proposals", {task_id:cloudReviewResult.id});
+    cloudProposalError = "";
+  } catch (error) {
+    cloudProposalError = error.message;
+  } finally {
+    cloudReviewBusy = false;
+    renderCloudReview();
+    byId("cloud-proposal-status").focus();
+  }
+});
 byId("cloud-review-copy-claims").addEventListener("click", async () => {
   if (cloudReviewClaims.hidden) return;
   try {
@@ -667,7 +709,8 @@ function extendWorkerSelect(select, roles) {
   }
 }
 async function serviceNodeAction(action, message, execute) {
-  const buttons = ["start", "check", "stop", "copy", "task", "share", "worker-add", "cloud-enable"].map(name => byId("service-node-" + name));
+  const buttons = ["start", "check", "stop", "copy", "task", "share", "worker-add", "cloud-enable",
+    "cloud-proposals-enable"].map(name => byId("service-node-" + name));
   serviceNodeMessage = message;
   renderServiceNode();
   buttons.forEach(button => { button.disabled = true; });
@@ -675,7 +718,7 @@ async function serviceNodeAction(action, message, execute) {
     await execute(action);
   } catch (error) {
     serviceNodeMessage = error.message === t("teamAttemptsStopQueue") ? "teamAttemptsStopQueue" : "serviceNodeUnavailable";
-    if (action === "enable-cloud-review") cloudReviewError = error.message;
+    if (action === "enable-cloud-review" || action === "enable-cloud-proposals") cloudReviewError = error.message;
     if (action === "start" || action === "check") serviceNodeState = null;
   } finally {
     buttons.forEach(button => { button.disabled = false; });
@@ -691,6 +734,7 @@ for (const [action, message] of [["start", "serviceNodeStarting"], ["check", "se
     serviceNodeConfigured = true;
     if (typeof result.attempt_sharing === "boolean") serviceAttemptSharing = result.attempt_sharing;
     if (typeof result.cloud_review === "boolean") serviceCloudReview = result.cloud_review;
+    if (typeof result.cloud_proposals === "boolean") serviceCloudProposals = result.cloud_proposals;
     if (Array.isArray(result.workers)) serviceWorkerRoles = result.workers;
     serviceNodeState = result.stopped ? null : result;
     serviceNodeMessage = result.stopped ? "serviceNodeStopped" : "serviceNodeReady";
@@ -711,6 +755,16 @@ byId("service-node-cloud-enable").addEventListener("click", () => {
     const result = await api("/api/service-node/" + operation, {});
     serviceCloudReview = result.cloud_review === true;
     cloudReviewMessage = "cloudReviewEnableDone";
+    serviceNodeMessage = "serviceNodeStopped";
+    byId("cloud-review-status").focus();
+  });
+});
+byId("service-node-cloud-proposals-enable").addEventListener("click", () => {
+  cloudReviewError = "";
+  serviceNodeAction("enable-cloud-proposals", "serviceNodeChecking", async operation => {
+    const result = await api("/api/service-node/" + operation, {});
+    serviceCloudProposals = result.cloud_proposals === true;
+    cloudReviewMessage = "cloudProposalEnabled";
     serviceNodeMessage = "serviceNodeStopped";
     byId("cloud-review-status").focus();
   });
@@ -925,6 +979,7 @@ async function restoreServiceNode() {
     serviceNodeConfigured = result.configured;
     serviceAttemptSharing = result.attempt_sharing === true;
     serviceCloudReview = result.cloud_review === true;
+    serviceCloudProposals = result.cloud_proposals === true;
     if (Array.isArray(result.workers)) serviceWorkerRoles = result.workers;
     for (const role of result.agent_workers || []) knownAgentRoles.add(role);
     serviceNodeState = result.node;

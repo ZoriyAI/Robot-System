@@ -116,6 +116,8 @@ const cloudReviewImages = await localizedCapture("studio-cloud-review");
 const cloudReview = JSON.parse(await read("../docs/CLOUD-REVIEW-RESULTS.json"));
 const cloudTaskTokenImages = await localizedCapture("studio-cloud-task-token");
 const cloudTaskTokens = JSON.parse(await read("../docs/CLOUD-TASK-TOKENS-RESULTS.json"));
+const cloudProposalImages = await localizedCapture("studio-cloud-proposals");
+const cloudProposals = JSON.parse(await read("../docs/CLOUD-PROPOSALS-RESULTS.json"));
 const maintenanceImages = await localizedCapture("cluster-maintenance");
 const backgroundImages = await localizedCapture("cluster-background-jobs");
 const diagnosticsImages = await localizedCapture("cluster-diagnostics");
@@ -1174,6 +1176,33 @@ function studioCloudTaskTokenCase(russian) {
     `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
 }
 
+function studioCloudProposalCase(russian) {
+  const copy = (en, ru) => russian ? ru : en;
+  const lang = copy("en", "ru");
+  const capture = cloudProposalImages[lang];
+  const header = Buffer.from(capture.slice(0, 32), "base64");
+  const time = new Intl.NumberFormat(lang, {minimumFractionDigits: 3, maximumFractionDigits: 3});
+  const title = copy("Keep the reviewer’s report on the original task", "Храните отчёт наблюдателя в исходной задаче");
+  const caption = copy("Studio displays the report, evidence and receipt SHA-256.",
+    "Studio показывает отчёт, обоснование и его SHA-256.");
+  const guide = copy("CLOUD-REVIEW.en.md#receive-a-report-on-the-same-task", "CLOUD-REVIEW.md#получите-отчёт-в-исходной-задаче");
+  const elapsed = time.format(cloudProposals.before.elapsed_s) + " " + copy("s", "с");
+  const outcomes = [
+    [copy("Same submission sent twice", "Отчёт отправлен два раза"), copy("One saved report", "В очереди один отчёт")],
+    [copy("After closing the invitation", "После закрытия приглашения"), copy("Operator still sees it", "Оператор видит отчёт")],
+    [copy("After restarting the queue", "После перезапуска очереди"), copy("Same receipt hash", "Исходный SHA-256 сохранился")],
+  ];
+  return `<section class="feature-measurements fixes-update mcp-node-showcase" id="studio-cloud-proposals" aria-labelledby="studio-cloud-proposals-heading">` +
+    `<div class="mcp-node-copy"><h3 id="studio-cloud-proposals-heading">${title}</h3>` +
+    `<p>${copy("An MCP client on Vultr submitted a report to the existing task and ran the first set of refusal and retry checks in",
+      "Клиент MCP на Vultr вернул отчёт в исходную задачу. Первая серия проверок отправки, повтора и отказов заняла")} <strong>${elapsed}</strong>.</p>` +
+    `<dl class="team-memory-tests">${outcomes.map(([name, outcome]) => `<div><dt>${name}</dt><dd>${outcome}</dd></div>`).join("")}</dl>` +
+    `<div class="mcp-node-actions"><a href="../docs/${guide}">${copy("Set up outside reports", "Настроить внешние отчёты")}</a>` +
+    `<a href="../docs/CLOUD-PROPOSALS-RESULTS.json">${copy("Read the submission and recovery tests", "Открыть проверки отправки и восстановления")}</a></div></div>` +
+    `<figure class="bench"><img id="studio-cloud-proposals-preview" width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}" ` +
+    `src="data:image/png;base64,${capture}" alt="${caption}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure></section>`;
+}
+
 function mainBotNodeCase(russian) {
   const word = (en, ru) => russian ? ru : en;
   const number = new Intl.NumberFormat(russian ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
@@ -2195,6 +2224,7 @@ for (const [filename, page, russian] of [["complete.html", englishPage(template)
     .replace('<div data-studio-team-connection></div>', () => studioTeamConnectionCase(russian))
     .replace('<div data-studio-cloud-review></div>', () => studioCloudReviewCase(russian))
     .replace('<div data-studio-cloud-task-token></div>', () => studioCloudTaskTokenCase(russian))
+    .replace('<div data-studio-cloud-proposals></div>', () => studioCloudProposalCase(russian))
     .replace('<div data-studio-training-package></div>', () => studioTrainingPackage(russian))
     .replace('<div data-sft-results></div>', () => ownCorpusResults(russian))
     .replace('<div data-sft-corpus-memory></div>', () => sftCorpusMemoryResults(russian))

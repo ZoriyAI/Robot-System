@@ -32,6 +32,7 @@ Start with the [user guide](USER-GUIDE.en.md). It takes you from checking the do
 | Add a separate identity for the third and later workers | [Named workers](TEAM-WORKERS.en.md) · [Live claims and receipts](TEAM-WORKERS-RESULTS.json) |
 | Verify that the selected roles actually read the queue and profile | [Team MCP connection test](TEAM-CONNECTION.en.md) · [Live results](TEAM-CONNECTION-RESULTS.json) |
 | Share and withdraw one approved task for outside review | [Outside role](CLOUD-REVIEW.en.md) · [QEMU and Vultr test](CLOUD-REVIEW-RESULTS.json) |
+| Read an outside report on the original task | [Studio and the bounded report tool](CLOUD-REVIEW.en.md#receive-a-report-on-the-same-task) · [Native receipt](CLOUD-PROPOSALS-RESULTS.json) |
 | Bind the reviewer’s signed token to one approved task | [Task-scoped token](CLOUD-REVIEW.en.md#limit-the-token-to-one-task) · [Observed checks](CLOUD-TASK-TOKENS-RESULTS.json) |
 | Configure a scheduled OpenCode worker with a Main model | [Agent Node](AGENT-NODE.en.md) · [Live setup and task results](AGENT-NODE-RESULTS.json) |
 | Compare sequential and parallel team task completion | [Team scheduling measurements](TEAM-PRODUCTIVITY.en.md) · [Raw observations](TEAM-PRODUCTIVITY-RESULTS.json) |

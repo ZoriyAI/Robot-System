@@ -59,6 +59,18 @@ The gateway checks the signed task ID against the request. The native queue also
 
 A Vultr client tested two separately approved task IDs and two signed tokens. Each token succeeded on its assigned ID and was refused on the other. Missing and invalid task claims, an expired token and another project were also refused. After Studio withdrew access to one task, its token lost access and the other token still read its own task. The first set of checks took **10.267 s** over the private SSH connection. [Studio screen](assets/studio-cloud-task-token.en.png) · [Verification record](CLOUD-TASK-TOKENS-RESULTS.json) · [Agentgateway request policy](https://agentgateway.dev/docs/standalone/latest/reference/cel/variables/#when-mcp-is-available)
 
+## Receive a report on the same task
+
+Use the task-bound route above. In Studio, stop the Service Node, open **Receive outside reviews**, select **Enable outside reports**, then start the Service Node again. Add `"allow_cloud_review_proposals": true` to the existing Team MCP configuration and restart its private listener. A gateway maintained on a separate machine needs the scoped `cloud-review-proposals.key` in the same private state directory as the outside reader key and the verified queue manifest. Use the approved profile and keep the read-only configuration for invitations that only need task context.
+
+1. The reviewer opens the assigned task with `cloud_task_read` and uses the returned `sha256` as `task_sha256`.
+2. To send a report, call `cloud_review_submit` with the same `task_id`, a new UUID in `submission_id`, a short `summary` and up to six short `evidence` lines. Preserve the UUID and the report text when retrying. The response contains the receipt ID, SHA-256 and disposition. If the task text has changed, read it again and review the change before submitting.
+3. In Studio enter the task ID, select **Check outside access**, then **Read outside reports**. Expand **Evidence and report hash**. The operator can retrieve this report after closing the review invitation.
+
+The native grant is scoped to the outside-review tag and allows notes. The gateway allows a single typed report tool for that grant. The original task's stage remains under the internal team’s control. For one task and submission UUID, the queue preserves the first accepted report. The list in Studio shows up to six reports per request and indicates when there may be more.
+
+In the private QEMU and Vultr trial, the first submission and an identical retry returned the same receipt. A conflicting retry, stale task text, wrong task and expired token were refused. The same signed token could no longer submit after withdrawal in Studio. The operator reopened the one saved report with its original SHA-256 after restarting the native queue. [Studio screen](assets/studio-cloud-proposals.en.png) · [Native test record](CLOUD-PROPOSALS-RESULTS.json)
+
 ## Hosted clients and the next verification
 
 Provider documentation describes browser connectors for Grok, Grok Bot custom remote connectors, Kimi Hosted Agents and Gemini Managed Agents. They use different setup and authentication paths. The private SSH experiment verifies the Robot-System role. Direct provider enrollment with the intended account, HTTPS, token lifecycle and background behavior is tracked separately. [Grok browser](https://docs.grok.com/grok/connectors#custom-mcp-connectors) · [Grok Bot](https://docs.grok.com/grok-bot/mcp) · [Kimi Hosted Agents](https://platform.kimi.ai/docs/hosted-agents/mcp) · [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/expanding-managed-agents-gemini-api/) · [Acceptance](https://github.com/ZoriyAI/Robot-System/issues/164)

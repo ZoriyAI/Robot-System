@@ -468,6 +468,12 @@
       "receipts": [],
       "note": "Two outside-review tokens were independently limited to their approved task IDs on the existing Vultr node. The first positive and negative suite took 10.267 s.",
       "note_ru": "На Vultr два токена внешнего наблюдателя прочитали каждый свой одобренный ID. Первая серия проверок доступа и отказов заняла 10,267 с."
+    },
+    {
+      "tag": "v0.2.0-rc.31",
+      "receipts": [],
+      "note": "A private Vultr client tested report submission, exact replay and refusals in 14.886 s. A native queue restart and exact readback took 10.414 s.",
+      "note_ru": "Клиент на Vultr проверил отправку, точный повтор и отказы за 14,886 с. Перезапуск очереди и чтение с исходным SHA-256 заняли 10,414 с."
     }
   ]
 }

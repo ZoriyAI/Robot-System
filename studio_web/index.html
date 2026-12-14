@@ -104,6 +104,11 @@
             <p data-copy="cloudReviewSetup">Pause the workers and stop the queue before enabling this role. Start the queue again and configure its Team MCP address.</p>
             <button type="button" id="service-node-cloud-enable" class="secondary" data-copy="cloudReviewEnable">Enable outside review</button>
           </div>
+          <details id="cloud-proposal-setup" hidden>
+            <summary data-copy="cloudProposalTitle">Receive outside reviews</summary>
+            <p data-copy="cloudProposalHelp">Stop services to enable proposed reports, then start the queue. Configure the task-bound review route to accept reports.</p>
+            <button type="button" id="service-node-cloud-proposals-enable" class="secondary" data-copy="cloudProposalEnable">Enable outside reports</button>
+          </details>
           <form id="cloud-review-task-form" hidden>
             <label><span data-copy="teamStatusTaskLabel">Task ID</span>
               <input name="task_id" maxlength="36" pattern="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" required autocomplete="off" spellcheck="false">
@@ -111,6 +116,7 @@
             <div class="actions">
               <button type="submit" class="secondary" data-copy="cloudReviewCheck">Check outside access</button>
               <button type="button" id="cloud-review-withdraw" class="secondary" data-copy="cloudReviewWithdraw" hidden>Withdraw outside access</button>
+              <button type="button" id="cloud-proposal-read" class="secondary" data-copy="cloudProposalRead" hidden>Read outside reports</button>
             </div>
           </form>
           <p id="cloud-review-status" role="status" tabindex="-1"></p>
@@ -120,6 +126,10 @@
             <textarea id="cloud-review-claims-text" data-copy-label="cloudReviewClaims" rows="7" readonly spellcheck="false"></textarea>
             <button type="button" class="secondary" id="cloud-review-copy-claims" data-copy="cloudReviewCopyClaims">Copy claims</button>
           </details>
+          <section id="cloud-proposal-results" hidden>
+            <p id="cloud-proposal-status" role="status" tabindex="-1"></p>
+            <ul id="cloud-proposal-list" class="service-worker-results"></ul>
+          </section>
           <a id="cloud-review-guide" href="https://github.com/ZoriyAI/Robot-System/blob/main/docs/CLOUD-REVIEW.en.md" target="_blank" rel="noopener" data-copy="cloudReviewGuide">Connect the review role ↗</a>
         </details>
         <div id="service-node-details" class="mcp-details" hidden>

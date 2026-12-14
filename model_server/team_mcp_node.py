@@ -8,17 +8,19 @@ import subprocess
 import sys
 
 from service_node.cloud_review import CLOUD_TASK_TOOL, register_cloud_review
+from service_node.cloud_proposals import PROPOSAL_TOOL, register_proposal_submission
 from service_node.github_evidence import register_github_evidence
-from service_node.manager import CLOUD_REVIEW_ROLE, TASK_ID, ServiceNode
+from service_node.manager import CLOUD_PROPOSAL_ROLE, CLOUD_REVIEW_ROLE, TASK_ID, QueueGrants, ServiceNode
 from service_node.overview import register_status
 from service_node.shared_attempts import register_attempts
 from .mcp_node import GATEWAY_VERSION, PROFILE_TOOLS, ROOT, checked_gateway, port_number, trusted_issuer
 from .mcp_profile import MCPProfile, read_bytes
-from .team_roles import DEFAULT_WORKERS, gateway_worker, is_worker_role
+from .team_roles import gateway_worker, is_worker_role
 
 
 CONFIG_FIELDS = {"gateway_binary", "service_state", "issuer", "audience", "jwks", "listen_port"}
-OPTIONAL_FIELDS = {"team_memory_port", "metrics_port", "roles", "profile", "cloud_profile", "require_cloud_task_claim"}
+OPTIONAL_FIELDS = {"team_memory_port", "metrics_port", "roles", "profile", "cloud_profile", "require_cloud_task_claim",
+                   "allow_cloud_review_proposals"}
 QUEUE_READ = ("items_read", "notes_read")
 QUEUE_WRITE = ("advance",)
 TEAM_MEMORY_READ = ("bm_list", "bm_read", "bm_search")
@@ -35,28 +37,30 @@ def role_path(role):
 def gateway_roster(service, config):
     manifest = service.root / "api-tokens.json"
     if manifest.exists() or manifest.is_symlink():
-        return service.authorization_roles(config, check_all_keys=False)
+        return service.queue_grants(config, check_all_keys=False)
     # Older separate gateways received only the selected legacy queue keys.
-    return DEFAULT_WORKERS, False, False
+    return QueueGrants()
 
 
-def role_route(role, service, config, profile, auth, memory_port=None, share_attempts=False, *, require_cloud_task_claim=False):
+def role_route(role, service, config, profile, auth, memory_port=None, share_attempts=False, *,
+               require_cloud_task_claim=False, allow_cloud_review_proposals=False):
     audience, issuer, jwks = auth
     project = json.dumps(config["project"])
     label = json.dumps(role)
     membership = f"jwt.project == {project} && jwt.role == {label} && jwt.sub == {label}"
     cloud = role == CLOUD_REVIEW_ROLE
+    cloud_tools = (CLOUD_TASK_TOOL, PROPOSAL_TOOL) if allow_cloud_review_proposals else (CLOUD_TASK_TOOL,)
     if cloud and require_cloud_task_claim:
         pattern = json.dumps("^" + TASK_ID.pattern + "$")
         # The HTTP-level policy sees call arguments. MCP tool authorization sees only tool identity.
         membership += (
             f' && has(jwt.exp) && has(jwt.task_id) && type(jwt.task_id) == string && jwt.task_id.matches({pattern})'
             f' && has(mcp.methodName) && (mcp.methodName != "tools/call" || (has(mcp.tool.name)'
-            f' && (mcp.tool.name != "{CLOUD_TASK_TOOL}" || (has(mcp.tool.arguments.task_id)'
+            f' && (!(mcp.tool.name in {json.dumps(cloud_tools)}) || (has(mcp.tool.arguments.task_id)'
             f' && mcp.tool.arguments.task_id == jwt.task_id))))'
         )
     queue_tools = QUEUE_READ if role == "viewer" else (*QUEUE_READ, *QUEUE_WRITE)
-    profile_tools = (*PROFILE_TOOLS, CLOUD_TASK_TOOL) if cloud else TEAM_PROFILE_READ
+    profile_tools = (*PROFILE_TOOLS, *cloud_tools) if cloud else TEAM_PROFILE_READ
     native_role = role
     if share_attempts and not cloud:
         profile_tools = (*profile_tools, *TEAM_RECEIPT_READ)
@@ -68,6 +72,8 @@ def role_route(role, service, config, profile, auth, memory_port=None, share_att
         "cmd": sys.executable, "args": ["-B", "-m", "model_server.team_mcp_node", "--profile-stdio", str(profile),
                                        "--status-state", str(service.root), "--status-role", role],
     }}]
+    if cloud and allow_cloud_review_proposals:
+        targets[0]["stdio"]["args"].append("--cloud-review-proposals")
     if not cloud:
         tools.append(f'mcp.tool.target == "tasks" && mcp.tool.name in {json.dumps(queue_tools)}')
         targets.append({"name": "tasks", "mcp": {"host": f"http://127.0.0.1:{config['task_port']}/mcp"},
@@ -111,10 +117,11 @@ def load_settings(path):
     if service.root.is_symlink() or not service.root.is_dir() or service.root.stat().st_mode & 0o077:
         raise ValueError("Use a private directory for the queue credentials.")
     config = service.load()
-    workers, share_attempts, cloud_review = gateway_roster(service, config)
-    allowed = ["viewer", *workers]
+    grants = gateway_roster(service, config)
+    share_attempts = grants.sharing
+    allowed = ["viewer", *grants.workers]
     roles = info.get("roles", list(allowed))
-    if cloud_review:
+    if grants.cloud_review:
         allowed.append(CLOUD_REVIEW_ROLE)
     if (not isinstance(roles, list) or not roles or any(role not in allowed for role in roles)
             or len(set(roles)) != len(roles)):
@@ -140,6 +147,11 @@ def load_settings(path):
     require_task = info.get("require_cloud_task_claim", False)
     if type(require_task) is not bool or (require_task and not cloud):
         raise ValueError("Task-bound tokens require the cloud-reviewer route.")
+    proposals = info.get("allow_cloud_review_proposals", False)
+    if type(proposals) is not bool or (proposals and not (require_task and grants.cloud_proposals)):
+        raise ValueError("Outside proposals require a task-bound route and the scoped Service Node grant.")
+    if proposals:
+        service.read_key(CLOUD_PROPOSAL_ROLE)
     if regular:
         if "profile" not in info:
             raise ValueError("Provide the approved profile for the regular Team MCP roles.")
@@ -164,7 +176,8 @@ def load_settings(path):
         "gateways": {"team-mcp": {"bindAddress": "127.0.0.1", "port": listen_port}},
         "routes": [role_route(role, service, config,
                              profiles["cloud_review_profile" if role == CLOUD_REVIEW_ROLE else "profile"],
-                             (audience, issuer, jwks), memory_port, share_attempts, require_cloud_task_claim=require_task)
+                             (audience, issuer, jwks), memory_port, share_attempts,
+                             require_cloud_task_claim=require_task, allow_cloud_review_proposals=proposals)
                    for role in roles],
     }
     report = {"gateway_version": GATEWAY_VERSION, "project": config["project"], **identities,
@@ -173,6 +186,7 @@ def load_settings(path):
         report["status_tool"] = "team_status_read"
     if cloud:
         report["cloud_task_claim_required"] = require_task
+        report["cloud_review_proposals"] = proposals
     if memory_port is not None and regular:
         report["team_memory"] = {"tools": list(TEAM_MEMORY_READ), "port": memory_port}
     if metrics_port:
@@ -183,7 +197,7 @@ def load_settings(path):
     return checked_gateway(resolve(info["gateway_binary"]).resolve(strict=True)), cfg, report
 
 
-def serve_profile(path, state=None, role=None):
+def serve_profile(path, state=None, role=None, *, cloud_proposals=False):
     from mcp.server import MCPServer
 
     server = MCPServer("Robot-System team instructions and skills")
@@ -193,18 +207,22 @@ def serve_profile(path, state=None, role=None):
     profile.register(server)
     if state is not None and role is not None:
         service = ServiceNode(state)
-        workers, share_attempts, cloud_review = gateway_roster(service, service.load())
+        grants = gateway_roster(service, service.load())
         if role == CLOUD_REVIEW_ROLE:
-            if not cloud_review:
+            if not grants.cloud_review:
                 raise ValueError("Enable outside task review on this Service Node first.")
             register_cloud_review(server, service)
+            if cloud_proposals:
+                if not grants.cloud_proposals:
+                    raise ValueError("Enable outside review proposals on this Service Node first.")
+                register_proposal_submission(server, service)
         else:
-            if role != "viewer" and role not in workers:
+            if role != "viewer" and role not in grants.workers:
                 raise ValueError("Choose a role registered on this Service Node.")
-            native_role = gateway_worker(role) if share_attempts and is_worker_role(role) else role
+            native_role = gateway_worker(role) if grants.sharing and is_worker_role(role) else role
             register_status(server, service, native_role)
             register_github_evidence(server, service)
-            if share_attempts:
+            if grants.sharing:
                 register_attempts(server, service, role)
     server.run(transport="stdio")
 
@@ -216,12 +234,16 @@ def main():
     parser.add_argument("--profile-stdio", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--status-state", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--status-role", help=argparse.SUPPRESS)
+    parser.add_argument("--cloud-review-proposals", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
         if args.profile_stdio is not None and args.settings is None:
             if (args.status_state is None) != (args.status_role is None):
                 raise ValueError("Team status requires a queue state and role.")
-            return serve_profile(args.profile_stdio, args.status_state, args.status_role)
+            if args.cloud_review_proposals and args.status_role != CLOUD_REVIEW_ROLE:
+                raise ValueError("Outside proposals require the cloud-reviewer route.")
+            return serve_profile(args.profile_stdio, args.status_state, args.status_role,
+                                 cloud_proposals=args.cloud_review_proposals)
         if args.settings is None or args.profile_stdio is not None:
             raise ValueError("Provide the Team MCP configuration path.")
         binary, config, report = load_settings(args.settings)
